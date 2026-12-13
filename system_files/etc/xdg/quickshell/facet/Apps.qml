@@ -9,8 +9,15 @@ import "lib/logic.js" as Logic
 Singleton {
     id: apps
 
+    // On the live USB, "Install Facet OS" comes first.
+    readonly property bool live: Quickshell.env("FACET_LIVE") === "1"
+    readonly property var installPin: [
+        { id: "install", name: "Install Facet OS", icons: ["facet", "anaconda", "org.fedoraproject.AnacondaInstaller", "system-software-install"] }
+    ]
+    readonly property var pins: (live ? installPin : []).concat(basePins)
+
     // icons: tried left to right until one exists in the icon theme.
-    readonly property var pins: [
+    readonly property var basePins: [
         { id: "browser",  name: "Google Chrome", icons: ["com.google.Chrome", "google-chrome", "web-browser"] },
         { id: "steam",    name: "Steam",         icons: ["steam", "com.valvesoftware.Steam", "applications-games"] },
         { id: "files",    name: "Files",         icons: ["system-file-manager", "org.kde.dolphin", "folder"] },

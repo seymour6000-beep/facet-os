@@ -19,18 +19,25 @@ class Build(unittest.TestCase):
             self.assertIn("jobs", y)
             self.assertTrue(y[True] if True in y else y["on"])  # 'on' key
 
-    def test_iso_config_renders_and_is_interactive(self):
-        txt = read("disk_config", "iso.toml.in").replace("@IMAGE_REF@", "ghcr.io/me/facet-os:stable")
-        cfg = tomllib.loads(txt)
-        ks = cfg["customizations"]["installer"]["kickstart"]["contents"]
-        self.assertIn("bootc switch --mutate-in-place --transport registry ghcr.io/me/facet-os:stable", ks)
-        # Never wipe disks on its own: no partitioning commands in the kickstart.
-        for bad in ("clearpart", "zerombr", "autopart", "ignoredisk", "part "):
-            self.assertNotIn(bad, ks)
-        self.assertIn("printf 'universalblue\\nuniversalblue\\n'", ks)
-        mods = cfg["customizations"]["installer"]["modules"]["enable"]
-        self.assertIn("org.fedoraproject.Anaconda.Modules.Users", mods)
-        self.assertIn("org.fedoraproject.Anaconda.Modules.Storage", mods)
+    def test_installer_iso(self):
+        iso = yaml.safe_load(read("installer", "iso.yaml"))
+        label = iso["label"]
+        self.assertEqual(label, "Facet-OS-Live")
+        for e in iso["grub2"]["entries"]:
+            self.assertIn("CDLABEL=" + label + " ", e["linux"] + " ")   # boot entries must find the USB
+            self.assertIn("Facet OS", e["name"])
+        for f in ("titanoboa_hook_preinitramfs.sh", "titanoboa_hook_postrootfs.sh"):
+            self.assertIn("'facet-os*'", read("installer", f))
+            self.assertNotIn("'bazzite*'", read("installer", f))
+        post = read("installer", "titanoboa_hook_postrootfs.sh")
+        self.assertNotIn("$imageref == *-nvidia*", post.split("is_nvidia_image() {")[1].split("}")[1])
+        self.assertIn("/etc/facet-live-nvidia", read("installer", "build.sh"))
+        self.assertIn("facet-firstboot.service", post)          # not run inside the live USB
+        self.assertIn("/etc/facet-live", post)
+        self.assertIn("app/com.google.Chrome/x86_64/stable", read("installer", "kde_flatpaks", "flatpaks"))
+        wf = yaml.safe_load(read(".github", "workflows", "build-iso.yml"))
+        steps = wf["jobs"]["iso"]["steps"]
+        self.assertTrue(any(str(st.get("uses", "")).startswith("ublue-os/titanoboa@") for st in steps))
 
     def test_containerfile_sources(self):
         cf = read("Containerfile")

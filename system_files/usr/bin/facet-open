@@ -41,6 +41,10 @@ case "${1:-}" in
         exec systemsettings kcm_networkmanagement ;;
     display-settings)
         exec systemsettings kcm_kscreen ;;
+    install)
+        # Live USB: start the installer (same as the desktop's install icon).
+        have liveinst && exec liveinst
+        exec gtk-launch liveinst ;;
     bluetooth)
         exec systemsettings kcm_bluetooth ;;
     sound-settings)
@@ -62,7 +66,7 @@ case "${1:-}" in
         exec busctl --user call org.kde.kglobalaccel /component/kwin \
             org.kde.kglobalaccel.Component invokeShortcut s Overview ;;
     *)
-        echo "usage: facet-open browser|steam|files|terminal|store|settings|network-settings|display-settings|bluetooth|sound-settings|nightlight|controllers|screenshot|update|overview|--running" >&2
+        echo "usage: facet-open browser|steam|files|terminal|store|settings|network-settings|display-settings|install|bluetooth|sound-settings|nightlight|controllers|screenshot|update|overview|--running" >&2
         exit 2 ;;
 esac
 echo "facet-open: nothing found to open for '$1'" >&2

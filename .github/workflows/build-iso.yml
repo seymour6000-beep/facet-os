@@ -1,7 +1,8 @@
 name: Build Facet OS installer ISO
 
-# Run this by hand (Actions tab > "Build Facet OS installer ISO" > Run workflow)
-# after "Build Facet OS image" has finished at least once.
+# Builds a Facet OS live USB image with the same tools Bazzite uses for its own
+# ISOs (Titanoboa). Run it by hand: Actions > "Build Facet OS installer ISO" >
+# Run workflow. Takes about 1-2 hours. Download from the run's Artifacts.
 on:
   workflow_dispatch:
 
@@ -9,20 +10,15 @@ permissions:
   contents: read
   packages: read
 
-env:
-  IMAGE_NAME: facet-os
-  # The ISO builder. If it ever moves, set the repository variable FACET_ISO_BUILDER
-  # (Settings > Secrets and variables > Actions > Variables) instead of editing this file.
-  ISO_BUILDER: ${{ vars.FACET_ISO_BUILDER || 'quay.io/centos-bootc/bootc-image-builder:latest' }}
+concurrency:
+  group: build-iso
+  cancel-in-progress: true
 
 jobs:
   iso:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 300
     steps:
-      - name: Check out
-        uses: actions/checkout@v4
-
       - name: Free disk space
         uses: jlumbroso/free-disk-space@main
         with:
@@ -34,59 +30,63 @@ jobs:
           docker-images: true
           swap-storage: true
 
+      - name: Big container storage (btrfs loopback, like Bazzite's build)
+        run: |
+          sudo truncate -s 110G /mnt/podman-storage.img
+          sudo mkfs.btrfs -f -m single -d single /mnt/podman-storage.img
+          sudo podman system reset --force
+          sudo systemctl stop podman.service || true
+          LOOP=$(sudo losetup --find --show --direct-io=on /mnt/podman-storage.img)
+          sudo mkdir -p /mnt/podman-storage
+          sudo mount -o compress-force=zstd:2,discard=async,noatime "$LOOP" /mnt/podman-storage
+          sudo mkdir -p /mnt/podman-storage/storage /mnt/podman-storage/tmp
+          sudo mount --bind /mnt/podman-storage/storage /var/lib/containers/storage
+          sudo systemctl start podman.service || true
+
+      - name: Check out
+        uses: actions/checkout@v4
+
       - name: Work out names
         id: meta
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
-          echo "image=ghcr.io/${owner}/${IMAGE_NAME}:stable" >> "$GITHUB_OUTPUT"
-          echo "iso=Facet-OS-$(date -u +%Y%m%d).iso" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${owner}/facet-os:stable" >> "$GITHUB_OUTPUT"
+          echo "iso=Facet-OS-$(date -u +%Y%m%d)-live-amd64.iso" >> "$GITHUB_OUTPUT"
 
-      - name: Write installer config
+      - name: Build the installer image
         run: |
-          sed "s#@IMAGE_REF@#${{ steps.meta.outputs.image }}#g" disk_config/iso.toml.in > disk_config/iso.toml
-          cat disk_config/iso.toml
+          sudo env TMPDIR=/mnt/podman-storage/tmp podman build \
+            --cap-add sys_admin \
+            --security-opt label=disable \
+            --build-arg BASE_IMAGE="${{ steps.meta.outputs.image }}" \
+            --build-arg INSTALL_IMAGE_PAYLOAD="${{ steps.meta.outputs.image }}" \
+            --build-arg FLATPAK_DIR_SHORTNAME=kde_flatpaks \
+            -t localhost/payload:latest installer/
 
-      - name: Pull the Facet OS image
-        run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
-          sudo podman pull "${{ steps.meta.outputs.image }}"
+      - name: Show disk space
+        if: always()
+        run: sudo df -h
 
-      - name: Prepare the installer copy
-        # The ISO builder only knows plain Fedora/CentOS/RHEL. Bazzite is Fedora
-        # underneath, so the copy embedded in the installer says "fedora"; after
-        # installing, the PC switches to the real online image (kickstart + facet-firstboot).
-        run: |
-          printf 'FROM %s\nRUN sed -i -e "s/^ID=.*/ID=fedora/" -e "s/^ID_LIKE=.*/ID_LIKE=\\"fedora\\"/" /usr/lib/os-release && grep -E "^(ID|VERSION_ID)=" /usr/lib/os-release\n' \
-            "${{ steps.meta.outputs.image }}" > /tmp/Containerfile.iso
-          cat /tmp/Containerfile.iso
-          sudo podman build -t localhost/facet-os-installer:stable -f /tmp/Containerfile.iso /tmp
+      - name: Build the ISO (Titanoboa)
+        uses: ublue-os/titanoboa@cb43b4bd9a015fa70dd12a92668fb8d928128416
+        id: build
+        with:
+          image-ref: localhost/payload:latest
+          iso-dest: ${{ steps.meta.outputs.iso }}
 
-      - name: Build the ISO
+      - name: Checksum
+        id: out
         run: |
-          mkdir -p output
-          sudo podman run --rm --privileged --pull=newer \
-            --security-opt label=type:unconfined_t \
-            -v "$PWD/output:/output" \
-            -v "$PWD/disk_config/iso.toml:/config.toml:ro" \
-            -v /var/lib/containers/storage:/var/lib/containers/storage \
-            "${ISO_BUILDER}" \
-            --type anaconda-iso \
-            --rootfs btrfs \
-            localhost/facet-os-installer:stable
-          iso="$(sudo find output -name '*.iso' | head -n1)"
-          test -n "$iso"
-          sudo mv "$iso" "${{ steps.meta.outputs.iso }}"
-          sudo chown "$(id -u):$(id -g)" "${{ steps.meta.outputs.iso }}"
-          sha256sum "${{ steps.meta.outputs.iso }}" > "${{ steps.meta.outputs.iso }}.sha256"
-          ls -lh Facet-OS-*
+          mkdir -p upload
+          mv "${{ steps.build.outputs.iso-dest }}" upload/
+          cd upload && sha256sum *.iso | tee "${{ steps.meta.outputs.iso }}-CHECKSUM"
+          ls -lh
 
       - name: Upload ISO
         uses: actions/upload-artifact@v4
         with:
           name: Facet-OS-ISO
-          path: |
-            ${{ steps.meta.outputs.iso }}
-            ${{ steps.meta.outputs.iso }}.sha256
+          path: upload/
           compression-level: 0
           retention-days: 90
           if-no-files-found: error

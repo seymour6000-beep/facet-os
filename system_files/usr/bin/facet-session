@@ -27,11 +27,15 @@ esac
 
 [ -f "$FACET_STATE/classic" ] && exit 0
 
+# Live USB (installer): no name/PIN setup, tour or first-login tweaks there.
+LIVE=0
+[ -f "${FACET_ROOT:-}/etc/facet-live" ] && LIVE=1
+
 # Only one copy per login.
 exec 9>"$FACET_STATE/session.lock"
 flock -n 9 || { facet_log "already running"; exit 0; }
 
-/usr/libexec/facet/firstlogin || true
+[ "$LIVE" = 1 ] || /usr/libexec/facet/firstlogin || true
 
 fails=0
 splash=1
@@ -39,14 +43,16 @@ welcome=0
 [ -f "$FACET_STATE/welcome-v1" ] || welcome=1
 setup=0
 [ -f "$FACET_STATE/setup-v1" ] || setup=1   # name + PIN, until finished
+if [ "$LIVE" = 1 ]; then welcome=0; setup=0; fi
 touch "$FACET_STATE/welcome-v1"
 while :; do
     started=$(date +%s)
-    FACET_SPLASH=$splash FACET_WELCOME=$welcome FACET_SETUP=$setup "$QS" -c facet 9>&- &
+    FACET_LIVE=$LIVE FACET_SPLASH=$splash FACET_WELCOME=$welcome FACET_SETUP=$setup "$QS" -c facet 9>&- &
     pid=$!
     splash=0
     welcome=0
     [ -f "$FACET_STATE/setup-v1" ] && setup=0
+    [ "$LIVE" = 1 ] && setup=0
 
     # Hide Plasma's panel only once the shell has stayed up for a few seconds.
     (

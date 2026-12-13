@@ -39,7 +39,7 @@ ST="$XDG_STATE_HOME/facet"
 echo "facet-session"
 cat > "$FAKE/qs" <<EOF
 #!/usr/bin/env bash
-echo "qs splash=\$FACET_SPLASH welcome=\$FACET_WELCOME" >> "$LOG"
+echo "qs splash=\$FACET_SPLASH welcome=\$FACET_WELCOME setup=\$FACET_SETUP live=\$FACET_LIVE" >> "$LOG"
 n=\$(cat "$T/qsruns" 2>/dev/null || echo 0); echo \$((n+1)) > "$T/qsruns"
 exit \${QS_RC:-1}
 EOF
@@ -62,6 +62,13 @@ check "--classic restores panel and remembers" '[ -f "$ST/classic" ] && grep -q 
 : > "$LOG"; rm -f "$T/qsruns"
 timeout 10 facet-session; check "classic mode: Facet does not start" '[ ! -f "$T/qsruns" ]'
 rm -f "$ST/classic"
+
+echo "live USB session"
+mkdir -p "$T/liveroot/etc"; echo live > "$T/liveroot/etc/facet-live"
+rm -rf "$ST"; mkdir -p "$ST"; : > "$LOG"; rm -f "$T/qsruns"
+FACET_ROOT="$T/liveroot" QS_RC=0 timeout 30 facet-session
+check "live USB: no PIN setup or tour, Install button on" 'grep -q "qs splash=1 welcome=0 setup=0 live=1" "$LOG"'
+check "live USB: first-login tweaks skipped" '! grep -q plasma-apply-colorscheme "$LOG"'
 
 echo "firstlogin browser default"
 : > "$LOG"; touch "$T/chrome-installed"
