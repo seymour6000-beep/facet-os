@@ -26,6 +26,7 @@ Windows.
 | **Chrome** | Installed automatically from Flathub the first time the PC is online, and set as your default browser. |
 | **Updates** | The image rebuilds every day on GitHub with the latest Bazzite and security fixes; your PC picks them up in the background. |
 | **Safety net** | If the Facet shell ever crashes 3 times in a row, Plasma's normal taskbar comes back by itself. |
+| **Name + PIN** | First-boot setup asks your name and a 4-digit PIN. The lock screen opens the moment you type the 4th digit, and automatic sign-in at power-on goes straight to it. |
 | **Security** | Firewall, virus scanner with weekly scans, hardened network and kernel settings, auto-lock, and a Security card in the control deck. See [Security](#security). |
 | **Classic mode** | Control deck → *Classic Plasma desktop* turns Facet off for your account. Search "Facet Shell" in the app menu to turn it back on. |
 
@@ -207,6 +208,25 @@ and Welcome tour. If that command complains about the image signature, use this 
   (BIOS) boot order.
 
 ---
+
+## Your name and PIN
+
+The first time Facet OS starts, a setup screen asks for:
+
+1. **Your name**: how Facet greets you.
+2. **A 4-digit PIN**, typed twice. Each entry moves on the moment the 4th digit is in.
+3. **Sign in automatically at power-on** (on by default): the PC skips the sign-in screen
+   and goes straight to your lock screen.
+
+Then it asks once for the password you made in the installer; after that the PIN replaces it.
+The lock screen unlocks **as soon as the 4th digit is typed**, with no Enter needed, after
+power-on, after sleep, and whenever the PC locks itself. To change your name, PIN or auto
+sign-in later, search **Facet Account Setup** in the launcher.
+
+Good to know: the PIN is also your admin password (for `sudo` and installing system
+settings). Because auto sign-in starts the session before you type your PIN, Chrome stores its
+saved passwords itself instead of in KDE Wallet. Choose *Encrypt my data* at install if the
+PC could be stolen.
 
 ## Everyday tips
 
