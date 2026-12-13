@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Facet Account Setup
+GenericName=Name and PIN
+Comment=Change your name, 4-digit PIN and automatic sign-in
+Exec=qs -c facet ipc call setup open
+Icon=facet
+Categories=Settings;
+Keywords=pin;password;name;account;login;sign in;autologin;

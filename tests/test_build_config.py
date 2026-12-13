@@ -109,6 +109,25 @@ class ShellPitfalls(unittest.TestCase):
                         self.assertNotRegex(later, r"\$\{?" + name + r"\b", f"{path}:{n}")
 
 
+class Pin(unittest.TestCase):
+    def test_polkit_policy(self):
+        import xml.etree.ElementTree as ET
+        root = ET.parse(os.path.join(SF, "usr/share/polkit-1/actions/org.facet.os.account-setup.policy")).getroot()
+        act = root.find("action")
+        self.assertEqual(act.find("defaults/allow_active").text, "auth_admin")   # always asks for a password
+        self.assertEqual(act.find("defaults/allow_any").text, "no")
+        path = [a.text for a in act.findall("annotate") if a.get("key") == "org.freedesktop.policykit.exec.path"][0]
+        self.assertTrue(os.path.exists(os.path.join(SF, path.lstrip("/"))))
+        setup = read("system_files", "etc", "xdg", "quickshell", "facet", "Setup.qml")
+        self.assertIn('"pkexec", "' + path + '"', setup)
+
+    def test_wired_network_supported(self):
+        net = read("system_files", "usr", "bin", "facet-net")
+        self.assertIn('d["type"] == "ethernet" and d["state"] == "connected"', net)
+        privacy = read("system_files", "usr", "lib", "NetworkManager", "conf.d", "60-facet-privacy.conf")
+        self.assertNotIn("ethernet.cloned-mac-address", privacy)   # wired keeps its real address
+
+
 class Security(unittest.TestCase):
     def test_firewall_zones(self):
         import xml.etree.ElementTree as ET

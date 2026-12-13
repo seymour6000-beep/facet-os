@@ -37,13 +37,16 @@ fails=0
 splash=1
 welcome=0
 [ -f "$FACET_STATE/welcome-v1" ] || welcome=1
+setup=0
+[ -f "$FACET_STATE/setup-v1" ] || setup=1   # name + PIN, until finished
 touch "$FACET_STATE/welcome-v1"
 while :; do
     started=$(date +%s)
-    FACET_SPLASH=$splash FACET_WELCOME=$welcome "$QS" -c facet 9>&- &
+    FACET_SPLASH=$splash FACET_WELCOME=$welcome FACET_SETUP=$setup "$QS" -c facet 9>&- &
     pid=$!
     splash=0
     welcome=0
+    [ -f "$FACET_STATE/setup-v1" ] && setup=0
 
     # Hide Plasma's panel only once the shell has stayed up for a few seconds.
     (

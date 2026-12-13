@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Runs after the Facet setup screen saved your name and PIN.
+set -u
+source /usr/libexec/facet/common.sh
+touch "$FACET_STATE/setup-v1"
+
+# KDE Wallet (saved Wi-Fi/app passwords) was locked with the old installer
+# password. Keep a backup of it and let a fresh wallet be created; with
+# automatic sign-in Chrome keeps its own saved passwords instead.
+wdir="${XDG_DATA_HOME:-$HOME/.local/share}/kwalletd"
+for f in "$wdir/kdewallet.kwl" "$wdir/kdewallet.salt"; do
+    [ -f "$f" ] && mv -f "$f" "$f.before-pin"
+done
+flags="$HOME/.var/app/com.google.Chrome/config/chrome-flags.conf"
+if [ -f "${FACET_ROOT:-}/etc/plasmalogin.conf.d/zz-facet-autologin.conf" ]; then
+    mkdir -p "$(dirname "$flags")"
+    grep -qx -- "--password-store=basic" "$flags" 2>/dev/null || echo "--password-store=basic" >> "$flags"
+else
+    [ -f "$flags" ] && sed -i '/^--password-store=basic$/d' "$flags"
+fi
+facet_notify "You're all set" "Your PIN now unlocks this PC."

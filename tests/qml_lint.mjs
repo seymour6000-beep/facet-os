@@ -18,7 +18,7 @@ const err = (f, m) => errors.push(`${f}: ${m}`);
 const known = new Set(`Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
 Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
 ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region
-PwObjectTracker QtObject Connections Flow`.split(/\s+/));
+PwObjectTracker QtObject Connections Flow SequentialAnimation`.split(/\s+/));
 const enums = new Set(`Qt Font Text TextInput Image GridView Flickable Easing Gradient WlrLayershell WlrLayer WlrKeyboardFocus ExclusionMode
 SystemClock UPowerDeviceState Math JSON Quickshell Pipewire UPower SystemTray DesktopEntries Logic Layout`.split(/\s+/));
 

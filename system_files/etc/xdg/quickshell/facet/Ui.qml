@@ -14,6 +14,7 @@ Singleton {
     property bool deckOpen: false
     property bool splashDone: Quickshell.env("FACET_SPLASH") === "0"
     property bool welcomeOpen: Quickshell.env("FACET_WELCOME") === "1"
+    property bool setupOpen: Quickshell.env("FACET_SETUP") === "1"
 
     function toggleLauncher() {
         deckOpen = false;
@@ -36,6 +37,12 @@ Singleton {
         function toggle(): void { ui.toggleLauncher(); }
         function open(): void { ui.deckOpen = false; ui.launcherOpen = true; }
         function close(): void { ui.launcherOpen = false; }
+    }
+
+    IpcHandler {
+        target: "setup"
+        function open(): void { ui.closeAll(); ui.setupOpen = true; }
+        function close(): void { ui.setupOpen = false; }
     }
 
     IpcHandler {

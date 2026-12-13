@@ -25,6 +25,7 @@ ShellRoot {
     // One launcher, deck and splash; the compositor shows them on the active screen.
     Launcher {}
     ControlDeck {}
+    Setup {}
     Welcome {}
     Splash {}
 }
