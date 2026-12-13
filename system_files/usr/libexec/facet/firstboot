@@ -60,6 +60,17 @@ if [ -n "$ref" ] && [ ! -f "$STATE/tracking" ]; then
     fi
 fi
 
+# 3. The installer carries an "installer copy" of the image; fetch the real
+#    online image once so the next restart runs exactly what GitHub built.
+if [ -f "$STATE/tracking" ] && [ ! -f "$STATE/upgraded" ]; then
+    if bootc upgrade; then
+        touch "$STATE/upgraded"
+    else
+        echo "facet-firstboot: first update failed (offline?), will retry" >&2
+        ok=0
+    fi
+fi
+
 if [ "$ok" = 1 ]; then
     touch "$STATE/firstboot-done"
     exit 0

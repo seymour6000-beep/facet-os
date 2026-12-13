@@ -116,6 +116,7 @@ check "switches local install to the online image" 'grep -q "bootc switch ghcr.i
 check "installs Heroic, Lutris, ProtonUp-Qt" 'grep -q "install --system -y --noninteractive flathub com.heroicgameslauncher.hgl net.lutris.Lutris net.davidotek.pupgui2 com.usebottles.bottles com.discordapp.Discord org.videolan.VLC org.libreoffice.LibreOffice com.obsproject.Studio" "$LOG"'
 check "online: installs Chrome and finishes" '[ $rc = 0 ] && [ -f $STATE_DIR/firstboot-done ] && grep -q "install --system -y --noninteractive flathub com.google.Chrome" "$LOG"'
 check "does not switch twice" '! grep -q "bootc switch" "$LOG"'
+check "fetched the real online image once (and not again)" '[ -f $STATE_DIR/upgraded ] && ! grep -q "bootc upgrade" "$LOG"'
 rm -rf "$STATE_DIR"; rm -f "$T/chrome-installed"
 echo '{"status":{"booted":{"image":{"image":{"image":"ghcr.io/me/facet-os:stable","transport":"registry"}}}}}' > "$T/bootc.json"
 : > "$LOG"; /usr/libexec/facet/firstboot

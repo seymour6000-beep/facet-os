@@ -51,6 +51,16 @@ jobs:
           echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
           sudo podman pull "${{ steps.meta.outputs.image }}"
 
+      - name: Prepare the installer copy
+        # The ISO builder only knows plain Fedora/CentOS/RHEL. Bazzite is Fedora
+        # underneath, so the copy embedded in the installer says "fedora"; after
+        # installing, the PC switches to the real online image (kickstart + facet-firstboot).
+        run: |
+          printf 'FROM %s\nRUN sed -i -e "s/^ID=.*/ID=fedora/" -e "s/^ID_LIKE=.*/ID_LIKE=\\"fedora\\"/" /usr/lib/os-release && grep -E "^(ID|VERSION_ID)=" /usr/lib/os-release\n' \
+            "${{ steps.meta.outputs.image }}" > /tmp/Containerfile.iso
+          cat /tmp/Containerfile.iso
+          sudo podman build -t localhost/facet-os-installer:stable -f /tmp/Containerfile.iso /tmp
+
       - name: Build the ISO
         run: |
           mkdir -p output
@@ -62,7 +72,7 @@ jobs:
             "${ISO_BUILDER}" \
             --type anaconda-iso \
             --rootfs btrfs \
-            "${{ steps.meta.outputs.image }}"
+            localhost/facet-os-installer:stable
           iso="$(sudo find output -name '*.iso' | head -n1)"
           test -n "$iso"
           sudo mv "$iso" "${{ steps.meta.outputs.iso }}"
