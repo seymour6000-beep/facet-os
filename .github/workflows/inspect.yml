@@ -16,17 +16,10 @@ jobs:
           img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
           sudo podman pull -q "$img" >/dev/null
           sudo podman run --rm --entrypoint bash "$img" -c '
-            echo "== display manager"; ls -l /etc/systemd/system/display-manager.service 2>&1
-            ls /usr/lib/systemd/system | grep -iE "sddm|plasmalogin|gdm" ;
-            echo "== dm config"; ls -R /etc/sddm.conf.d /etc/plasmalogin.conf.d /usr/lib/sddm/sddm.conf.d /usr/lib/plasmalogin* 2>&1 | head -40
-            cat /etc/plasmalogin.conf 2>/dev/null | head -40; cat /usr/lib/sddm/sddm.conf.d/*.conf 2>/dev/null | head -40
-            echo "== sessions"; ls /usr/share/wayland-sessions /usr/share/xsessions 2>&1
-            echo "== lnf"; ls /usr/share/plasma/look-and-feel/
-            echo "== lockscreen files"; find /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/lockscreen -type f
-            for f in $(find /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/lockscreen -name "*.qml"); do echo "=== $f"; cat "$f"; done
-            echo "== breeze metadata"; cat /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/metadata.json
-            echo "== kscreenlocker"; rpm -q kscreenlocker plasma-workspace plasma-login-manager sddm 2>&1
-            echo "== accounts"; rpm -q accountsservice; ls /usr/share/polkit-1/actions | grep -i account
-            echo "== pwquality"; cat /etc/security/pwquality.conf | grep -v "^#" | grep -v "^$"
-            echo "== kwallet pam"; grep -rl kwallet /etc/pam.d/ 2>/dev/null
+            echo "== lockscreen qml files"
+            find / -xdev \( -name "LockScreen*.qml" -o -name "MainBlock.qml" -o -name "LockScreenUi.qml" \) 2>/dev/null
+            rpm -ql kscreenlocker | grep -iE "qml|greeter|lockscreen" | head -40
+            f=$(find / -xdev -name "LockScreenUi.qml" 2>/dev/null | head -1)
+            [ -n "$f" ] && { d=$(dirname "$f"); ls -la "$d"; for q in "$d"/*.qml; do echo "=== $q"; cat "$q"; done; }
+            echo "== pam"; ls /etc/pam.d | head -50; cat /etc/pam.d/plasmalogin 2>/dev/null; cat /etc/pam.d/kde 2>/dev/null
           '
