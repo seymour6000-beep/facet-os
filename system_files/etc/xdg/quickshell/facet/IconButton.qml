@@ -1,0 +1,66 @@
+import QtQuick
+
+// Round-cornered button holding an icon (or any content), with hover/press states.
+Rectangle {
+    id: btn
+
+    property string icon: ""
+    property var icons: []
+    property int iconSize: 20
+    property color tint: "transparent"
+    property bool active: false
+    property bool dot: false
+    property string letter: ""
+    default property alias content: holder.data
+
+    signal clicked()
+    signal rightClicked()
+    signal wheeled(int delta)
+
+    implicitWidth: 40
+    implicitHeight: 40
+    radius: Theme.smallRadius
+    color: mouse.pressed ? Theme.pressed : (mouse.containsMouse || active ? Theme.hover : "transparent")
+    Behavior on color { ColorAnimation { duration: Theme.anim } }
+
+    Icon {
+        anchors.centerIn: parent
+        visible: btn.icon !== "" || btn.icons.length > 0
+        name: btn.icon
+        names: btn.icons
+        size: btn.iconSize
+        tint: btn.tint
+        letter: btn.letter
+        scale: mouse.pressed ? 0.92 : 1
+        Behavior on scale { NumberAnimation { duration: 90 } }
+    }
+
+    Item {
+        id: holder
+        anchors.fill: parent
+    }
+
+    Rectangle {
+        visible: btn.dot
+        width: 5
+        height: 5
+        radius: 2.5
+        color: Theme.accent
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 2
+    }
+
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton) btn.rightClicked();
+            else btn.clicked();
+        }
+        onWheel: wheel => btn.wheeled(wheel.angleDelta.y)
+    }
+}

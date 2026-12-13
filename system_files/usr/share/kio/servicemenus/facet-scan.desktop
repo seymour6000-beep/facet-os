@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=all/all;
+Actions=facetScan;
+X-KDE-Priority=TopLevel
+
+[Desktop Action facetScan]
+Name=Scan for viruses
+Icon=security-high
+Exec=facet-scan %F

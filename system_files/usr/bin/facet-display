@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""facet-display: monitor size, refresh rate and scaling for Facet (wraps kscreen-doctor).
+
+  facet-display list                     JSON: every connected monitor + recommendations
+  facet-display auto [--scale] [--refresh] [--only-new]
+                                         sharpest settings: native resolution, fastest
+                                         refresh, and a scale that matches the screen's
+                                         real pixel density (so nothing looks zoomed in)
+  facet-display scale OUTPUT VALUE       e.g. facet-display scale DP-1 1.25
+  facet-display hdr OUTPUT on|off        HDR + wide colour (needs an HDR monitor)
+  facet-display hdr-active               exit 0 if any screen has HDR on (used by facet-game)
+  facet-display mode OUTPUT MODE_ID      change resolution/refresh; reverts after 15 s
+                                         (FACET_CONFIRM_SECONDS changes the wait)
+                                         unless you click "Keep" (protects against a
+                                         blank screen)
+
+Scale is chosen from pixels-per-inch: a 27" 1440p or 34" 3440x1440 ultrawide stays at
+100%, a 27" 4K gets 150%, a 32" 4K 125%, a 49" 5120x1440 super-ultrawide 100%.
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+
+KSD = os.environ.get("FACET_KSCREEN", "kscreen-doctor")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "facet")
+SCALES = [1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
+
+
+def ksd(args, timeout=20):
+    try:
+        p = subprocess.run([KSD] + args, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, p.stdout, p.stderr
+    except FileNotFoundError:
+        return 127, "", "kscreen-doctor not found"
+    except subprocess.TimeoutExpired:
+        return 124, "", "kscreen-doctor timed out"
+
+
+def num(v, default=0.0):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return default
+
+
+def norm_mode(m):
+    size = m.get("size") or {}
+    w, h = int(num(size.get("width"))), int(num(size.get("height")))
+    if (not w or not h) and "x" in str(m.get("name", "")):
+        try:
+            res = str(m["name"]).split("@")[0]
+            w, h = (int(x) for x in res.split("x"))
+        except ValueError:
+            pass
+    return {"id": str(m.get("id", "")), "w": w, "h": h, "hz": round(num(m.get("refreshRate")), 2)}
+
+
+def recommend_scale(w, h, mm_w, mm_h):
+    """Scale from pixel density. Falls back to resolution when the monitor
+    doesn't report its physical size (some TVs and adapters)."""
+    ppi = 0.0
+    if mm_w > 0 and mm_h > 0 and w and h:
+        diag_in = math.hypot(mm_w, mm_h) / 25.4
+        # Reject nonsense sizes (projectors/TVs reporting 0 or aspect-only values).
+        if 10 <= diag_in <= 100:
+            ppi = math.hypot(w, h) / diag_in
+    if ppi:
+        # Target ~105-125 effective PPI, leaning to the smaller size.
+        if ppi < 130:
+            s = 1.0
+        elif ppi < 160:
+            s = 1.25
+        elif ppi < 190:
+            s = 1.5
+        elif ppi < 225:
+            s = 1.75
+        elif ppi < 275:
+            s = 2.0
+        else:
+            s = 2.5
+    else:
+        short = min(w, h)
+        s = 1.5 if short >= 2160 else (1.25 if short >= 1800 else 1.0)
+    # Never let the scale shrink the usable desktop below 1280x720 logical pixels.
+    while s > 1.0 and (max(w, h) / s < 1280 or min(w, h) / s < 720):
+        s = SCALES[SCALES.index(s) - 1]
+    return s, round(ppi)
+
+
+HDR_CAP = 0x8   # libkscreen Output::Capability::HighDynamicRange
+
+
+def hdr_capable(o):
+    if "hdr" not in o:
+        return False
+    caps = o.get("capabilities")
+    if isinstance(caps, int):
+        return bool(caps & HDR_CAP) or bool(o.get("hdr"))
+    return True
+
+
+def outputs():
+    code, out, err = ksd(["-j"])
+    if code != 0:
+        return None, err.strip() or "kscreen-doctor failed"
+    try:
+        data = json.loads(out)
+    except json.JSONDecodeError:
+        return None, "kscreen-doctor gave unreadable output"
+    result = []
+    for o in data.get("outputs", []):
+        if not o.get("connected", True):
+            continue
+        modes = [norm_mode(m) for m in o.get("modes", []) if isinstance(m, dict)]
+        modes = [m for m in modes if m["w"] and m["h"]]
+        cur_id = str(o.get("currentModeId", ""))
+        cur = next((m for m in modes if m["id"] == cur_id), None)
+        preferred = [str(x) for x in (o.get("preferredModes") or [])]
+        pref = next((m for m in modes if m["id"] in preferred), None)
+        native = pref or (max(modes, key=lambda m: (m["w"] * m["h"], m["hz"])) if modes else None)
+        # Native resolution = the largest; preferred mode may be a lower TV resolution.
+        biggest = max(modes, key=lambda m: m["w"] * m["h"]) if modes else None
+        if biggest and native and biggest["w"] * biggest["h"] > native["w"] * native["h"]:
+            native = biggest
+        best = None
+        if native:
+            same = [m for m in modes if m["w"] == native["w"] and m["h"] == native["h"]]
+            best = max(same, key=lambda m: m["hz"])
+        mm = o.get("sizeMM") or o.get("sizeMm") or o.get("physicalSize") or {}
+        ref = best or cur or {"w": 0, "h": 0}
+        rec, ppi = recommend_scale(ref["w"], ref["h"], num(mm.get("width")), num(mm.get("height")))
+        rates = []
+        if cur:
+            rates = sorted({m["hz"] for m in modes if m["w"] == cur["w"] and m["h"] == cur["h"]}, reverse=True)
+        result.append({
+            "name": o.get("name", ""),
+            "enabled": bool(o.get("enabled", True)),
+            "scale": round(num(o.get("scale"), 1.0), 2),
+            "current": cur,
+            "best": best,
+            "rates": rates,
+            "ratesModes": {f"{r:g}": next(m["id"] for m in modes if m["w"] == cur["w"] and m["h"] == cur["h"] and m["hz"] == r) for r in rates} if cur else {},
+            "recommendedScale": rec,
+            "ppi": ppi,
+            "aspect": round(ref["w"] / ref["h"], 2) if ref["h"] else 0,
+            # None = KDE doesn't report HDR for this screen (no toggle shown).
+            "hdr": bool(o["hdr"]) if "hdr" in o else None,
+            "hdrCapable": hdr_capable(o),
+        })
+    return result, ""
+
+
+def apply(args):
+    code, _, err = ksd(args)
+    return code == 0, err.strip()
+
+
+def confirm_seconds():
+    try:
+        return max(5, min(120, int(os.environ.get("FACET_CONFIRM_SECONDS", "15"))))
+    except ValueError:
+        return 15
+
+
+def ask_keep(text):
+    """Show a notification with a Keep button. True if the user clicked Keep in time."""
+    secs = confirm_seconds()
+    try:
+        p = subprocess.run(["notify-send", "-a", "Facet", "-i", "video-display", "-u", "critical",
+                            "-t", str(secs * 1000), "-A", "keep=Keep", "-A", "revert=Undo", "--wait",
+                            "Keep these display settings?",
+                            f"{text} If the screen looks right, click Keep. Switching back in {secs} seconds."],
+                           capture_output=True, text=True, timeout=secs + 1)
+        return p.stdout.strip() == "keep"
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return False
+
+
+def set_mode_safely(name, mode_id, old_id, label):
+    ok, err = apply([f"output.{name}.mode.{mode_id}"])
+    if not ok:
+        return False, err or "The monitor refused that mode."
+    if old_id and old_id != mode_id and not ask_keep(label):
+        apply([f"output.{name}.mode.{old_id}"])
+        return False, "Kept the previous mode."
+    return True, ""
+
+
+def cmd_auto(flags):
+    outs, err = outputs()
+    if outs is None:
+        return {"ok": False, "message": err}
+    os.makedirs(STATE, exist_ok=True)
+    seen_file = os.path.join(STATE, "displays-seen")
+    seen = set()
+    if os.path.exists(seen_file):
+        with open(seen_file) as f:
+            seen = set(f.read().split())
+    do_scale = "--scale" in flags or not ({"--scale", "--refresh"} & flags)
+    do_rate = "--refresh" in flags or not ({"--scale", "--refresh"} & flags)
+    changed = []
+    for o in outs:
+        if not o["enabled"]:
+            continue
+        key = o["name"] + ":" + (f'{o["best"]["w"]}x{o["best"]["h"]}' if o["best"] else "?")
+        if "--only-new" in flags and key in seen:
+            continue
+        seen.add(key)
+        if do_scale and abs(o["scale"] - o["recommendedScale"]) > 0.01:
+            if apply([f"output.{o['name']}.scale.{o['recommendedScale']:g}"])[0]:
+                changed.append(f"{o['name']} {int(o['recommendedScale'] * 100)}%")
+        b, c = o["best"], o["current"]
+        if do_rate and b and c and b["id"] != c["id"]:
+            label = f"{o['name']}: {b['w']}×{b['h']} at {b['hz']:g} Hz."
+            ok, _ = set_mode_safely(o["name"], b["id"], c["id"], label)
+            if ok:
+                changed.append(f"{o['name']} {b['w']}×{b['h']} @ {b['hz']:g} Hz")
+    with open(seen_file, "w") as f:
+        f.write("\n".join(sorted(seen)))
+    return {"ok": True, "message": ("Set " + ", ".join(changed)) if changed else "Displays already at their best settings."}
+
+
+def main(argv):
+    if not argv:
+        print(__doc__, file=sys.stderr)
+        return 2
+    cmd, rest = argv[0], argv[1:]
+    # Everything after a lone "--" is a plain argument (an SSID may start with "--").
+    if "--" in rest:
+        cut = rest.index("--")
+        head, tail = rest[:cut], rest[cut + 1:]
+    else:
+        head, tail = rest, []
+    flags = {a for a in head if a.startswith("--")}
+    args = [a for a in head if not a.startswith("--")] + tail
+    if cmd == "list":
+        outs, err = outputs()
+        out = {"ok": outs is not None, "outputs": outs or [], "message": err}
+    elif cmd == "auto":
+        out = cmd_auto(flags)
+    elif cmd == "scale" and len(args) == 2:
+        v = num(args[1])
+        if not 0.5 <= v <= 3.0:
+            out = {"ok": False, "message": "Scale must be between 0.5 and 3."}
+        else:
+            ok, err = apply([f"output.{args[0]}.scale.{v:g}"])
+            out = {"ok": ok, "message": f"{args[0]} set to {int(round(v * 100))}%" if ok else err}
+    elif cmd == "hdr" and len(args) == 2 and args[1] in ("on", "off"):
+        verb = "enable" if args[1] == "on" else "disable"
+        ok, err = apply([f"output.{args[0]}.hdr.{verb}", f"output.{args[0]}.wcg.{verb}"])
+        out = {"ok": ok, "message": (f"HDR {args[1]} for {args[0]}" if ok
+                                     else "This screen didn't accept HDR. Check the monitor's HDR setting and use DisplayPort or HDMI 2.1.")}
+    elif cmd == "hdr-active":
+        outs, _ = outputs()
+        return 0 if any(o.get("hdr") for o in (outs or []) if o["enabled"]) else 1
+    elif cmd == "mode" and len(args) == 2:
+        outs, err = outputs()
+        o = next((x for x in (outs or []) if x["name"] == args[0]), None)
+        if not o:
+            out = {"ok": False, "message": err or "No such display."}
+        else:
+            old = o["current"]["id"] if o["current"] else ""
+            ok, msg = set_mode_safely(args[0], args[1], old, f"{args[0]}: new display mode.")
+            out = {"ok": ok, "message": "Display mode changed." if ok else msg}
+    else:
+        out = {"ok": False, "message": "Unknown command"}
+    print(json.dumps(out))
+    return 0 if out.get("ok") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

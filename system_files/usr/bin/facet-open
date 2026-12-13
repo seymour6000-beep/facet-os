@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# facet-open TARGET   — open one of Facet's built-in targets with sensible fallbacks.
+# facet-open --running — print JSON saying which targets are running right now.
+set -u
+
+have() { command -v "$1" >/dev/null 2>&1; }
+flat() { flatpak info "$1" >/dev/null 2>&1; }
+
+running_json() {
+    local out="{" first=1 name pat
+    for pair in "browser:chrome" "steam:steam" "files:dolphin" "terminal:ptyxis|konsole" \
+                "store:bazaar|plasma-discover" "settings:systemsettings"; do
+        name="${pair%%:*}"; pat="${pair#*:}"
+        if pgrep -u "$(id -u)" -x "$pat" >/dev/null 2>&1; then v=true; else v=false; fi
+        if [ $first = 1 ]; then first=0; else out+=","; fi
+        out+="\"$name\":$v"
+    done
+    printf '%s}\n' "$out"
+}
+
+case "${1:-}" in
+    --running) running_json; exit 0 ;;
+    browser|chrome) shift; exec facet-chrome "$@" ;;
+    steam)
+        have steam && exec steam
+        flat com.valvesoftware.Steam && exec flatpak run com.valvesoftware.Steam ;;
+    files)
+        have dolphin && exec dolphin
+        have nautilus && exec nautilus
+        exec xdg-open "$HOME" ;;
+    terminal)
+        have ptyxis && exec ptyxis --new-window
+        have konsole && exec konsole
+        exec xterm ;;
+    store)
+        flat io.github.kolunmi.Bazaar && exec flatpak run io.github.kolunmi.Bazaar
+        have plasma-discover && exec plasma-discover ;;
+    settings)
+        exec systemsettings "${@:2}" ;;
+    network-settings)
+        exec systemsettings kcm_networkmanagement ;;
+    display-settings)
+        exec systemsettings kcm_kscreen ;;
+    bluetooth)
+        exec systemsettings kcm_bluetooth ;;
+    sound-settings)
+        exec systemsettings kcm_pulseaudio ;;
+    nightlight)
+        exec systemsettings kcm_nightlight ;;
+    controllers)
+        exec systemsettings kcm_gamecontroller ;;
+    screenshot)
+        have spectacle && exec spectacle --region
+        exit 1 ;;
+    update)
+        # Bazzite's updater covers the system image, Flatpak apps and firmware.
+        cmd='echo "Updating Facet OS, apps and firmware…"; echo; if command -v ujust >/dev/null; then ujust update; else sudo bootc upgrade && flatpak update -y; fi; echo; read -r -p "Done. Restart to finish system updates. Press Enter to close." _'
+        have ptyxis && exec ptyxis --new-window -- bash -c "$cmd"
+        have konsole && exec konsole -e bash -c "$cmd"
+        exec xterm -e bash -c "$cmd" ;;
+    overview)
+        exec busctl --user call org.kde.kglobalaccel /component/kwin \
+            org.kde.kglobalaccel.Component invokeShortcut s Overview ;;
+    *)
+        echo "usage: facet-open browser|steam|files|terminal|store|settings|network-settings|display-settings|bluetooth|sound-settings|nightlight|controllers|screenshot|update|overview|--running" >&2
+        exit 2 ;;
+esac
+echo "facet-open: nothing found to open for '$1'" >&2
+exit 1

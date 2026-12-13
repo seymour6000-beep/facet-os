@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Facet Shell
+GenericName=Desktop shell
+Comment=Turn the Facet desktop back on (after using Classic Plasma)
+Exec=facet-session --facet
+Icon=facet
+Categories=Settings;DesktopSettings;
+Keywords=facet;shell;panel;taskbar;

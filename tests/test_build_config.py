@@ -1,0 +1,150 @@
+"""Checks for the build files: workflows parse, ISO config renders and is safe,
+Containerfile sources exist, desktop files are well-formed, every file the
+scripts reference is shipped."""
+import configparser, os, re, tomllib, unittest, yaml
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+SF = os.path.join(ROOT, "system_files")
+
+
+def read(*p):
+    with open(os.path.join(ROOT, *p)) as f:
+        return f.read()
+
+
+class Build(unittest.TestCase):
+    def test_workflows_parse(self):
+        for wf in ("build.yml", "build-iso.yml"):
+            y = yaml.safe_load(read(".github", "workflows", wf))
+            self.assertIn("jobs", y)
+            self.assertTrue(y[True] if True in y else y["on"])  # 'on' key
+
+    def test_iso_config_renders_and_is_interactive(self):
+        txt = read("disk_config", "iso.toml.in").replace("@IMAGE_REF@", "ghcr.io/me/facet-os:stable")
+        cfg = tomllib.loads(txt)
+        ks = cfg["customizations"]["installer"]["kickstart"]["contents"]
+        self.assertIn("bootc switch --mutate-in-place --transport registry ghcr.io/me/facet-os:stable", ks)
+        # Never wipe disks on its own: no partitioning commands in the kickstart.
+        for bad in ("clearpart", "zerombr", "autopart", "ignoredisk", "part "):
+            self.assertNotIn(bad, ks)
+        self.assertIn("printf 'universalblue\\nuniversalblue\\n'", ks)
+        mods = cfg["customizations"]["installer"]["modules"]["enable"]
+        self.assertIn("org.fedoraproject.Anaconda.Modules.Users", mods)
+        self.assertIn("org.fedoraproject.Anaconda.Modules.Storage", mods)
+
+    def test_containerfile_sources(self):
+        cf = read("Containerfile")
+        for src in re.findall(r"^COPY (\S+) ", cf, re.M):
+            self.assertTrue(os.path.exists(os.path.join(ROOT, src)), src)
+        self.assertIn("bootc container lint", cf)
+
+    def test_desktop_files(self):
+        for d in ("etc/xdg/autostart", "usr/share/applications"):
+            for f in os.listdir(os.path.join(SF, d)):
+                cp = configparser.ConfigParser(interpolation=None, strict=True)
+                cp.optionxform = str
+                cp.read(os.path.join(SF, d, f))
+                e = cp["Desktop Entry"]
+                for k in ("Type", "Name", "Exec"):
+                    self.assertIn(k, e, f)
+
+    def test_referenced_files_shipped(self):
+        shipped = {"/" + os.path.relpath(os.path.join(dp, f), SF) for dp, _, fs in os.walk(SF) for f in fs}
+        texts = [read("build_files", "build.sh")]
+        for dp, _, fs in os.walk(SF):
+            for f in fs:
+                if f.endswith((".png", ".svg")):
+                    continue
+                with open(os.path.join(dp, f), errors="ignore") as fh:
+                    texts.append(fh.read())
+        for t in texts:
+            for ref in re.findall(r"(/usr/(?:bin|libexec/facet|share/facet|share/plymouth)/[\w./-]+[\w])", t):
+                if "*" in ref or ref.endswith("image-ref") or ref.endswith("/facet") or ref.endswith("/themes"):
+                    continue
+                if ref.startswith("/usr/bin/") and not os.path.basename(ref).startswith("facet"):
+                    continue
+                self.assertIn(ref, shipped, ref)
+
+    def test_helpers_called_from_qml_exist(self):
+        qdir = os.path.join(SF, "etc/xdg/quickshell/facet")
+        bins = set(os.listdir(os.path.join(SF, "usr/bin")))
+        for f in os.listdir(qdir):
+            if not f.endswith(".qml"):
+                continue
+            with open(os.path.join(qdir, f)) as fh:
+                for name in re.findall(r'(?<!namespace: )"(facet-[\w-]+)"', fh.read()):
+                    self.assertIn(name, bins, f"{f} calls {name}")
+
+    def test_open_targets_match(self):
+        opener = read("system_files", "usr", "bin", "facet-open")
+        qml = read("system_files", "etc", "xdg", "quickshell", "facet", "Apps.qml")
+        for pid in re.findall(r'id: "(\w+)"', qml):
+            self.assertRegex(opener, rf"\n\s+{pid}[|)]", pid)
+        deck = read("system_files", "etc", "xdg", "quickshell", "facet", "ControlDeck.qml")
+        for qid in re.findall(r'\{ id: "([\w-]+)",\s+label: "[^"]+",\s+icons', deck):
+            if qid in ("lock", "sleep", "logout", "restart", "windows", "shutdown"):
+                continue
+            self.assertRegex(opener, rf"\n\s+(\w+\|)?{re.escape(qid)}[|)]", "quick action " + qid)
+        power = read("system_files", "usr", "bin", "facet-power")
+        for act in re.findall(r'\{ id: "(\w+)",\s+label: "[^"]+",\s+icons: \[[^\]]*\], confirm', deck):
+            self.assertRegex(power, rf"\n\s+{act}\)", act)
+
+
+class Security(unittest.TestCase):
+    def test_firewall_zones(self):
+        import xml.etree.ElementTree as ET
+        zdir = os.path.join(SF, "usr/lib/firewalld/zones")
+        zones = {}
+        for f in os.listdir(zdir):
+            root = ET.parse(os.path.join(zdir, f)).getroot()
+            self.assertEqual(root.tag, "zone")
+            # Only ports (no named services that might not exist on the system).
+            self.assertFalse(root.findall("service"), f)
+            ports = set()
+            for p in root.findall("port"):
+                self.assertIn(p.get("protocol"), ("tcp", "udp"))
+                lo, _, hi = p.get("port").partition("-")
+                lo, hi = int(lo), int(hi or lo)
+                self.assertTrue(1 <= lo <= hi <= 65535, p.get("port"))
+                ports.add((p.get("protocol"), p.get("port")))
+            zones[f] = ports
+        base = zones["facet.xml"]
+        for need in [("udp", "27031-27036"), ("tcp", "27036-27037"), ("tcp", "27040"), ("udp", "546"), ("udp", "5353")]:
+            self.assertIn(need, base)          # Steam Remote Play, game transfer, DHCPv6, discovery
+        self.assertNotIn(("tcp", "1025-65535"), base)   # normal mode stays closed
+        self.assertIn(("tcp", "1025-65535"), zones["facet-hosting.xml"])
+        build = read("build_files", "build.sh")
+        self.assertIn("DefaultZone=facet", build)
+        self.assertIn("firewall-offline-cmd --check-config", build)
+
+    def test_sysctl(self):
+        with open(os.path.join(SF, "usr/lib/sysctl.d/60-facet-hardening.conf")) as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                self.assertRegex(line, r"^[a-z0-9_.]+ = -?\d+$")
+                key = line.split(" = ")[0]
+                # Never disable things games need: no unprivileged-namespace or mmap limits.
+                self.assertNotIn("unprivileged_userns", key)
+                self.assertNotIn("max_map_count", key)
+
+    def test_ini_files(self):
+        for rel in ["usr/lib/systemd/resolved.conf.d/60-facet.conf", "usr/lib/NetworkManager/conf.d/60-facet-privacy.conf",
+                    "etc/xdg/kscreenlockerrc", "usr/lib/systemd/user/facet-scan.service", "usr/lib/systemd/user/facet-scan.timer",
+                    "usr/share/kio/servicemenus/facet-scan.desktop", "usr/lib/systemd/system/facet-firstboot.service"]:
+            cp = configparser.ConfigParser(interpolation=None, strict=True)
+            cp.optionxform = str
+            cp.read(os.path.join(SF, rel))
+            self.assertTrue(cp.sections(), rel)
+        cp = configparser.ConfigParser(interpolation=None); cp.optionxform = str
+        cp.read(os.path.join(SF, "usr/lib/systemd/resolved.conf.d/60-facet.conf"))
+        self.assertEqual(cp["Resolve"]["DNSOverTLS"], "opportunistic")   # never "yes": would break captive Wi-Fi
+        cp = configparser.ConfigParser(interpolation=None); cp.optionxform = str
+        cp.read(os.path.join(SF, "etc/xdg/kscreenlockerrc"))
+        self.assertEqual(cp["Daemon"]["LockOnResume"], "true")
+        self.assertIn("facet-scan.timer", read("build_files", "build.sh"))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Facet
+Description=Facet OS boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/facet
+ScriptFile=/usr/share/plymouth/themes/facet/facet.script

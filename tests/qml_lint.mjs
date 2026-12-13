@@ -1,0 +1,132 @@
+// Structural checks for the Facet QML (no Qt needed):
+//  - brackets/braces balance (strings and comments respected)
+//  - every type used is a Facet component, a known Qt/Quickshell type, or a singleton
+//  - singletons have `pragma Singleton`
+//  - `onX:` handlers on Facet components match a declared signal/property of that
+//    component or of its base type
+//  - Logic.<fn> calls exist in lib/logic.js; property ids referenced exist
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../system_files/etc/xdg/quickshell/facet");
+const files = fs.readdirSync(dir).filter(f => f.endsWith(".qml"));
+const comps = new Set(files.map(f => f.replace(".qml", "")));
+const errors = [];
+const err = (f, m) => errors.push(`${f}: ${m}`);
+
+const known = new Set(`Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
+Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
+ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region
+PwObjectTracker QtObject Connections Flow`.split(/\s+/));
+const enums = new Set(`Qt Font Text TextInput Image GridView Flickable Easing Gradient WlrLayershell WlrLayer WlrKeyboardFocus ExclusionMode
+SystemClock UPowerDeviceState Math JSON Quickshell Pipewire UPower SystemTray DesktopEntries Logic Layout`.split(/\s+/));
+
+const logicSrc = fs.readFileSync(path.join(dir, "lib/logic.js"), "utf8");
+const logicFns = new Set([...logicSrc.matchAll(/^function (\w+)/gm)].map(m => m[1]));
+
+// Strip strings and comments (keeps length/lines roughly) for structure checks.
+function strip(src) {
+    let out = "", i = 0;
+    while (i < src.length) {
+        const c = src[i], n = src[i + 1];
+        if (c === "/" && n === "/") { while (i < src.length && src[i] !== "\n") i++; continue; }
+        if (c === "/" && n === "*") { i += 2; while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) i++; i += 2; continue; }
+        if (c === '"' || c === "'" || c === "`") {
+            const q = c; out += q; i++;
+            while (i < src.length && src[i] !== q) { if (src[i] === "\\") i++; i++; }
+            out += q; i++; continue;
+        }
+        // regex literal after ( or , or =  (logic.js style)
+        out += c; i++;
+    }
+    return out;
+}
+
+const info = {};
+for (const f of files) {
+    const src = fs.readFileSync(path.join(dir, f), "utf8");
+    const s = strip(src);
+    // balance
+    const stack = [], pairs = { "}": "{", ")": "(", "]": "[" };
+    let line = 1;
+    for (const ch of s) {
+        if (ch === "\n") line++;
+        if ("{([".includes(ch)) stack.push([ch, line]);
+        else if (pairs[ch]) {
+            const top = stack.pop();
+            if (!top || top[0] !== pairs[ch]) { err(f, `unbalanced '${ch}' at line ${line}`); break; }
+        }
+    }
+    if (stack.length) err(f, `unclosed '${stack[stack.length - 1][0]}' from line ${stack[stack.length - 1][1]}`);
+
+    const root = (s.match(/^\s*([A-Z]\w*)\s*\{/m) || [])[1];
+    const signals = [...s.matchAll(/^\s*signal\s+(\w+)/gm)].map(m => m[1]);
+    const props = [...s.matchAll(/^\s*(?:default\s+|readonly\s+|required\s+)*property\s+[\w<>]+\s+(\w+)/gm)].map(m => m[1]);
+    const aliases = [...s.matchAll(/^\s*(?:default\s+)?property\s+alias\s+(\w+)/gm)].map(m => m[1]);
+    info[f.replace(".qml", "")] = { root, signals, props: props.concat(aliases), src, s, singleton: /pragma Singleton/.test(src) };
+}
+
+const baseHandlers = {
+    Rectangle: ["clicked"], Item: [], Canvas: ["paint"], ColumnLayout: [], PanelWindow: [],
+};
+const commonChanged = p => p.endsWith("Changed");
+
+for (const [name, fi] of Object.entries(info)) {
+    const f = name + ".qml";
+    const s = fi.s;
+    // types used
+    for (const m of s.matchAll(/(?:^|[\s:;{])([A-Z][A-Za-z0-9]*)\s*\{/g)) {
+        const t = m[1];
+        if (!known.has(t) && !comps.has(t)) err(f, `unknown type '${t}'`);
+    }
+    // singleton usage
+    for (const m of s.matchAll(/\b(Theme|Ui|Net|Audio|Battery|Apps)\.(\w+)/g)) {
+        const target = info[m[1]];
+        if (!target.singleton) err(f, `${m[1]} used as singleton but lacks pragma Singleton`);
+        const members = new Set(target.props.concat([...target.s.matchAll(/function\s+(\w+)/g)].map(x => x[1])));
+        if (!members.has(m[2])) err(f, `${m[1]}.${m[2]} is not defined`);
+    }
+    // Logic functions
+    for (const m of s.matchAll(/\bLogic\.(\w+)/g)) if (!logicFns.has(m[1])) err(f, `Logic.${m[1]} missing`);
+    // handlers on Facet component instances: find "CompName {" blocks, scan first-level lines
+    for (const comp of comps) {
+        const re = new RegExp(`(^|[\\s{])${comp}\\s*\\{`, "g");
+        let m;
+        while ((m = re.exec(s))) {
+            let depth = 0, i = m.index + m[0].length - 1, body = "";
+            for (; i < s.length; i++) {
+                if (s[i] === "{") depth++;
+                if (s[i] === "}") { depth--; if (depth === 0) break; }
+                if (depth === 1) body += s[i]; else if (depth > 1) body += " ";
+            }
+            const ci = info[comp];
+            const allowed = new Set(ci.signals.concat(ci.props.map(p => p + "Changed")).concat(baseHandlers[ci.root] || []));
+            for (const h of body.matchAll(/\bon([A-Z]\w*)\s*:/g)) {
+                const sig = h[1][0].toLowerCase() + h[1].slice(1);
+                if (allowed.has(sig)) continue;
+                if (commonChanged(sig) && ["visibleChanged", "widthChanged", "heightChanged", "textChanged"].includes(sig)) continue;
+                err(f, `handler on${h[1]} on ${comp} has no matching signal`);
+            }
+        }
+    }
+    // ids referenced as id.prop must exist (in this file) unless known globals
+    const ids = new Set([...s.matchAll(/\bid:\s*(\w+)/g)].map(m => m[1]));
+    for (const m of s.matchAll(/(?<![\w.])([a-z]\w*)\.(\w+)/g)) {
+        const id = m[1];
+        if (ids.has(id) || ["parent", "modelData", "event", "mouse", "wheel", "this", "console", "ctx", "e", "it", "item", "n", "r", "s", "p", "list", "out", "vals", "cmd", "net", "text", "status", "sink", "dev", "font", "anchors", "border", "easing", "data", "delta", "v", "checked", "x", "q", "o"].includes(id)) continue;
+        if (/^(qsTr)$/.test(id)) continue;
+        // property names of this file's root (e.g. `cur.art`) are fine
+        if (info[name].props.includes(id)) continue;
+        err(f, `reference to unknown id '${id}.${m[2]}'`);
+    }
+}
+
+// shell.qml must instantiate the windows
+const shell = info.shell.s;
+for (const w of ["TopBar", "Rail", "Launcher", "ControlDeck", "Welcome", "Splash"])
+    if (!new RegExp(`\\b${w}\\s*\\{`).test(shell)) err("shell.qml", `${w} not created`);
+if (!/^\/\/@ pragma UseQApplication/m.test(info.shell.src)) err("shell.qml", "missing UseQApplication pragma (tray menus)");
+
+if (errors.length) { console.error(errors.join("\n")); console.error(`qml lint: ${errors.length} problem(s)`); process.exit(1); }
+console.log(`qml lint: ${files.length} files OK`);

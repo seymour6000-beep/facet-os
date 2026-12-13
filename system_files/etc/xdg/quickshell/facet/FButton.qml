@@ -1,0 +1,40 @@
+import QtQuick
+
+// Text button. `primary` uses the accent colour, `danger` turns red.
+Rectangle {
+    id: b
+    property string text: ""
+    property bool primary: false
+    property bool danger: false
+    property bool enabled2: true
+    signal clicked()
+
+    implicitWidth: label.implicitWidth + 28
+    implicitHeight: 34
+    radius: 10
+    opacity: enabled2 ? 1 : 0.45
+    color: danger ? (m.containsMouse ? "#ef5a5a" : Qt.rgba(0.97, 0.44, 0.44, 0.85))
+         : primary ? (m.containsMouse ? "#6f9aff" : Theme.accent)
+         : (m.pressed ? Theme.pressed : (m.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field))
+    border.width: primary || danger ? 0 : 1
+    border.color: Theme.edge
+
+    Text {
+        id: label
+        anchors.centerIn: parent
+        text: b.text
+        color: "white"
+        font.family: Theme.font
+        font.pixelSize: 13
+        font.weight: Font.DemiBold
+    }
+
+    MouseArea {
+        id: m
+        anchors.fill: parent
+        hoverEnabled: true
+        enabled: b.enabled2
+        cursorShape: Qt.PointingHandCursor
+        onClicked: b.clicked()
+    }
+}

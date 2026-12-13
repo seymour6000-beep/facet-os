@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<zone>
+  <short>Facet (game hosting)</short>
+  <description>Facet OS game-hosting mode: everything in the Facet zone, plus incoming connections on ports 1025-65535 so you can host game servers and peer-to-peer lobbies. Turn it off when you are done.</description>
+  <port protocol="udp" port="546"/>
+  <port protocol="udp" port="5353"/>
+  <port protocol="tcp" port="1714-1764"/>
+  <port protocol="udp" port="1714-1764"/>
+  <port protocol="tcp" port="1025-65535"/>
+  <port protocol="udp" port="1025-65535"/>
+  <forward/>
+</zone>

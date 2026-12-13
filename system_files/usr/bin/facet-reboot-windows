@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Restart straight into Windows once (the next boot only), using the firmware's
+# "BootNext" setting. Asks for your password because it changes a firmware setting.
+set -u
+source /usr/libexec/facet/common.sh
+
+entry="$(efibootmgr 2>/dev/null | awk '
+    /^Boot[0-9A-Fa-f]{4}/ && /Windows Boot Manager/ { print substr($1, 5, 4); exit }')"
+
+if [ -z "$entry" ]; then
+    facet_notify "Windows not found" "No \"Windows Boot Manager\" entry in your firmware. Use your PC's boot menu key instead."
+    echo "facet-reboot-windows: no Windows Boot Manager entry found" >&2
+    exit 1
+fi
+
+if pkexec efibootmgr --bootnext "$entry" >/dev/null; then
+    exec facet-power restart
+fi
+facet_notify "Couldn't switch to Windows" "The firmware setting wasn't changed."
+exit 1

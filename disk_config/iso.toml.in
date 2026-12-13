@@ -1,0 +1,35 @@
+# Installer settings for the Facet OS ISO (bootc-image-builder, type anaconda-iso).
+# @IMAGE_REF@ is filled in by the GitHub workflow.
+#
+# This kickstart has NO disk or partition commands on purpose: the installer
+# stops and lets you pick the drive yourself, so it can never wipe your
+# Windows drive by itself.
+
+[customizations.installer.kickstart]
+contents = """
+graphical
+
+%post --log=/root/facet-post.log
+# Follow the online image so the PC gets updates from GitHub.
+bootc switch --mutate-in-place --transport registry @IMAGE_REF@ || echo "bootc switch failed; facet-firstboot will retry"
+
+# Queue the Universal Blue Secure Boot key. On the first reboot a blue
+# "MOK management" screen appears: Enroll MOK -> Continue -> Yes,
+# password: universalblue
+if [ -f /etc/pki/akmods/certs/akmods-ublue.der ] && command -v mokutil >/dev/null; then
+    mokutil --timeout -1 || :
+    printf 'universalblue\\nuniversalblue\\n' | mokutil --import /etc/pki/akmods/certs/akmods-ublue.der || :
+fi
+%end
+"""
+
+[customizations.installer.modules]
+enable = [
+  "org.fedoraproject.Anaconda.Modules.Storage",
+  "org.fedoraproject.Anaconda.Modules.Users",
+  "org.fedoraproject.Anaconda.Modules.Timezone",
+  "org.fedoraproject.Anaconda.Modules.Localization"
+]
+disable = [
+  "org.fedoraproject.Anaconda.Modules.Subscription"
+]

@@ -1,0 +1,34 @@
+# Facet OS — a custom Bazzite image with the Facet desktop shell.
+#
+# BASE_IMAGE picks the GPU driver flavour:
+#   ghcr.io/ublue-os/bazzite-nvidia-open:stable  -> Nvidia GTX 16xx and every RTX card (default)
+#   ghcr.io/ublue-os/bazzite-nvidia:stable       -> Nvidia GTX 9xx / 10xx (older cards)
+#   ghcr.io/ublue-os/bazzite:stable              -> AMD or Intel graphics
+ARG BASE_IMAGE=ghcr.io/ublue-os/bazzite-nvidia-open:stable
+
+# Build context stage: these files are only visible during the build,
+# they never end up in the final image except where build.sh copies them.
+FROM scratch AS ctx
+COPY build_files /build_files
+COPY system_files /system_files
+COPY keys /keys
+
+FROM ${BASE_IMAGE}
+
+ARG IMAGE_REF=ghcr.io/example/facet-os:stable
+ARG SOURCE_URL=https://github.com/example/facet-os
+ARG ENABLE_PLYMOUTH=0
+
+LABEL org.opencontainers.image.title="Facet OS" \
+      org.opencontainers.image.description="Bazzite with the Facet glass desktop shell" \
+      org.opencontainers.image.source="${SOURCE_URL}" \
+      containers.bootc=1
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache \
+    --mount=type=cache,dst=/var/log \
+    --mount=type=tmpfs,dst=/tmp \
+    IMAGE_REF="${IMAGE_REF}" ENABLE_PLYMOUTH="${ENABLE_PLYMOUTH}" \
+    bash /ctx/build_files/build.sh
+
+RUN bootc container lint

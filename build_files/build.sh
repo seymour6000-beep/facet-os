@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Runs inside the image build (see Containerfile). Turns Bazzite into Facet OS.
+set -euxo pipefail
+
+CTX=/ctx
+IMAGE_REF="${IMAGE_REF:-ghcr.io/example/facet-os:stable}"
+ENABLE_PLYMOUTH="${ENABLE_PLYMOUTH:-0}"
+FEDORA="$(rpm -E %fedora)"
+
+# ---------------------------------------------------------------- files
+cp -a "$CTX"/system_files/. /
+chmod 0755 /usr/bin/facet-* /usr/libexec/facet/*
+mkdir -p /usr/share/facet
+printf '%s\n' "$IMAGE_REF" > /usr/share/facet/image-ref
+
+# ---------------------------------------------------------------- Quickshell
+# Quickshell isn't in the Fedora repos for current releases, so it comes from
+# COPR. Try the main COPR first, then a second one that also packages it.
+install_quickshell() {
+    local owner="$1" project="$2" repo="/etc/yum.repos.d/_facet_${project}.repo"
+    curl -fsSL --retry 3 \
+        "https://copr.fedorainfracloud.org/coprs/${owner}/${project}/repo/fedora-${FEDORA}/${owner}-${project}-fedora-${FEDORA}.repo" \
+        -o "$repo" || { rm -f "$repo"; return 1; }
+    if dnf5 -y install quickshell; then
+        rm -f "$repo"          # updates arrive with the next image build
+        return 0
+    fi
+    rm -f "$repo"
+    return 1
+}
+install_quickshell errornointernet quickshell || install_quickshell avengemedia quickshell
+command -v qs >/dev/null || command -v quickshell >/dev/null
+# Some packages only ship "quickshell"; Facet's scripts call "qs".
+if ! command -v qs >/dev/null; then ln -s "$(command -v quickshell)" /usr/bin/qs; fi
+
+# Fonts used by the shell (optional: the shell falls back to the default font).
+dnf5 -y install --skip-unavailable rsms-inter-fonts jetbrains-mono-fonts-all || true
+
+# ---------------------------------------------------------------- security
+# Virus scanner (ClamAV) with automatic definition updates.
+dnf5 -y install --skip-unavailable clamav clamav-update clamav-freshclam
+command -v clamscan >/dev/null
+sed -i '/^Example/d' /etc/freshclam.conf 2>/dev/null || true
+if [ -e /usr/lib/systemd/system/clamav-freshclam.service ]; then
+    systemctl enable clamav-freshclam.service
+fi
+# Weekly scan of Downloads for every user.
+systemctl --global enable facet-scan.timer
+
+# Firewall: Facet zone blocks all incoming connections except Steam Remote Play,
+# local game transfers, KDE Connect and network discovery.
+systemctl enable firewalld.service
+if grep -q '^DefaultZone=' /etc/firewalld/firewalld.conf; then
+    sed -i 's/^DefaultZone=.*/DefaultZone=facet/' /etc/firewalld/firewalld.conf
+else
+    echo 'DefaultZone=facet' >> /etc/firewalld/firewalld.conf
+fi
+if command -v firewall-offline-cmd >/dev/null; then
+    firewall-offline-cmd --check-config
+fi
+
+# No remote logins unless you turn them on yourself (sudo systemctl enable --now sshd).
+systemctl disable sshd.service 2>/dev/null || true
+
+# ---------------------------------------------------------------- services
+systemctl enable facet-firstboot.service
+
+# ---------------------------------------------------------------- image signing policy
+# If you added keys/cosign.pub (and the SIGNING_SECRET repo secret), updates are
+# verified with it. Without a key, the image is accepted unsigned.
+REPO_REF="${IMAGE_REF%:*}"
+POLICY=/etc/containers/policy.json
+if [ -f "$CTX/keys/cosign.pub" ]; then
+    install -Dm0644 "$CTX/keys/cosign.pub" /etc/pki/containers/facet-os.pub
+    jq --arg r "$REPO_REF" '.transports.docker[$r] = [{
+          "type": "sigstoreSigned",
+          "keyPath": "/etc/pki/containers/facet-os.pub",
+          "signedIdentity": {"type": "matchRepository"}}]' "$POLICY" > /tmp/policy.json
+    mkdir -p /etc/containers/registries.d
+    printf 'docker:\n  %s:\n    use-sigstore-attachments: true\n' "$REPO_REF" \
+        > /etc/containers/registries.d/facet-os.yaml
+else
+    jq --arg r "$REPO_REF" '.transports.docker[$r] = [{"type": "insecureAcceptAnything"}]' \
+        "$POLICY" > /tmp/policy.json
+fi
+mv /tmp/policy.json "$POLICY"
+
+# ---------------------------------------------------------------- branding
+# Only the display name changes; ID/VARIANT stay Bazzite's so its tools keep working.
+sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="Facet OS (Bazzite)"/' /usr/lib/os-release
+
+# ---------------------------------------------------------------- boot splash (opt-in)
+# Rebuilding the initramfs is the one risky step, so it is off unless the
+# ENABLE_PLYMOUTH build argument is 1. A failure here fails the build, never the PC.
+if [ "$ENABLE_PLYMOUTH" = "1" ]; then
+    plymouth-set-default-theme facet
+    KVER="$(find /usr/lib/modules -mindepth 1 -maxdepth 1 -printf '%f\n' | sort -V | tail -n1)"
+    dracut --no-hostonly --kver "$KVER" --reproducible --zstd -v --add ostree \
+        -f "/usr/lib/modules/$KVER/initramfs.img"
+    chmod 0600 "/usr/lib/modules/$KVER/initramfs.img"
+fi
+
+# ---------------------------------------------------------------- sanity checks
+test -f /etc/xdg/quickshell/facet/shell.qml
+test -x /usr/bin/facet-net
+python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security
+for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
+         /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/libexec/facet/*; do
+    bash -n "$s"
+done
+rm -rf /usr/bin/__pycache__

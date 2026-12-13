@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# System first-boot setup (runs as root from facet-firstboot.service until it
+# succeeds once): installs Google Chrome and makes sure the PC follows the
+# online Facet OS image for updates.
+set -u
+STATE=/var/lib/facet
+mkdir -p "$STATE"
+ok=1
+
+# 1. Google Chrome (Flatpak from Flathub)
+if ! flatpak info --system com.google.Chrome >/dev/null 2>&1; then
+    flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+    if ! flatpak install --system -y --noninteractive flathub com.google.Chrome; then
+        echo "facet-firstboot: Chrome install failed (offline?), will retry" >&2
+        ok=0
+    fi
+fi
+
+# 1b. Game launchers for games outside Steam (best effort; Bazzite may already ship some):
+#     Heroic (Epic Games + GOG + Amazon), Lutris (Battle.net, EA, Ubisoft, emulators),
+#     ProtonUp-Qt (extra Proton versions such as Proton-GE), Bottles (any Windows
+#     program, not just games). Everyday essentials: Discord, VLC (any video/music
+#     format), LibreOffice (Word/Excel/PowerPoint files), OBS Studio (recording/streaming).
+EXTRAS="com.heroicgameslauncher.hgl net.lutris.Lutris net.davidotek.pupgui2 com.usebottles.bottles com.discordapp.Discord org.videolan.VLC org.libreoffice.LibreOffice com.obsproject.Studio"
+tries="$(cat "$STATE/extras-tries" 2>/dev/null || echo 0)"
+if [ ! -f "$STATE/extras-done" ]; then
+    missing=""
+    for app in $EXTRAS; do
+        flatpak info --system "$app" >/dev/null 2>&1 || missing="$missing $app"
+    done
+    # shellcheck disable=SC2086
+    if [ -z "$missing" ] || flatpak install --system -y --noninteractive flathub $missing; then
+        touch "$STATE/extras-done"
+    else
+        tries=$((tries + 1)); echo "$tries" > "$STATE/extras-tries"
+        if [ "$tries" -ge 30 ]; then
+            echo "facet-firstboot: giving up on extra launchers:$missing" >&2
+            touch "$STATE/extras-done"
+        else
+            ok=0
+        fi
+    fi
+fi
+
+# 2. Update source: the installer copies the image from the USB stick; point
+#    the system at the online image so normal updates work.
+ref="$(cat /usr/share/facet/image-ref 2>/dev/null || true)"
+if [ -n "$ref" ] && [ ! -f "$STATE/tracking" ]; then
+    json="$(bootc status --format=json 2>/dev/null || true)"
+    cur="$(printf '%s' "$json" | jq -r '.status.booted.image.image.image // empty' 2>/dev/null)"
+    transport="$(printf '%s' "$json" | jq -r '.status.booted.image.image.transport // empty' 2>/dev/null)"
+    if [ "$cur" = "$ref" ] && [ "$transport" = "registry" ]; then
+        touch "$STATE/tracking"
+    elif bootc switch "$ref"; then
+        echo "facet-firstboot: now following $ref (applies at next restart)"
+        touch "$STATE/tracking"
+    else
+        echo "facet-firstboot: bootc switch to $ref failed, will retry" >&2
+        ok=0
+    fi
+fi
+
+if [ "$ok" = 1 ]; then
+    touch "$STATE/firstboot-done"
+    exit 0
+fi
+exit 1

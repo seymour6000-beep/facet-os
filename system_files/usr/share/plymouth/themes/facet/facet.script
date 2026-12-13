@@ -1,0 +1,71 @@
+// Facet OS Plymouth theme: logo that gently pulses, a progress bar,
+// and a password prompt for encrypted disks.
+
+Window.SetBackgroundTopColor(0.027, 0.039, 0.078);
+Window.SetBackgroundBottomColor(0.043, 0.063, 0.141);
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.x = Window.GetX() + Window.GetWidth() / 2 - logo.image.GetWidth() / 2;
+logo.y = Window.GetY() + Window.GetHeight() / 2 - logo.image.GetHeight() / 2 - 40;
+logo.sprite.SetPosition(logo.x, logo.y, 10);
+
+title.image = Image.Text("Facet OS", 0.93, 0.95, 1.0, 1, "Sans 22");
+title.sprite = Sprite(title.image);
+title.sprite.SetPosition(Window.GetX() + Window.GetWidth() / 2 - title.image.GetWidth() / 2,
+                         logo.y + logo.image.GetHeight() + 24, 10);
+
+bar.image = Image("bar.png");
+bar.width = bar.image.GetWidth();
+bar.x = Window.GetX() + Window.GetWidth() / 2 - bar.width / 2;
+bar.y = logo.y + logo.image.GetHeight() + 74;
+bar.sprite = Sprite();
+bar.sprite.SetPosition(bar.x, bar.y, 10);
+
+t = 0;
+fun refresh_callback() {
+    t++;
+    logo.sprite.SetOpacity(0.75 + 0.25 * Math.Sin(t / 20));
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+fun progress_callback(duration, progress) {
+    w = Math.Int(bar.width * progress);
+    if (w < 1) w = 1;
+    img = bar.image.Scale(w, 4);
+    bar.sprite.SetImage(img);
+}
+Plymouth.SetBootProgressFunction(progress_callback);
+
+// ---- password prompt (disk encryption) ----
+prompt.sprite = Sprite();
+bullets.sprite = Sprite();
+
+fun display_password_callback(text, count) {
+    prompt.image = Image.Text(text, 0.8, 0.85, 1.0, 1, "Sans 14");
+    prompt.sprite.SetImage(prompt.image);
+    prompt.sprite.SetPosition(Window.GetX() + Window.GetWidth() / 2 - prompt.image.GetWidth() / 2, bar.y + 30, 20);
+    s = "";
+    for (i = 0; i < count; i++) s += "•";
+    if (count == 0) s = " ";
+    bullets.image = Image.Text(s, 1, 1, 1, 1, "Sans 18");
+    bullets.sprite.SetImage(bullets.image);
+    bullets.sprite.SetPosition(Window.GetX() + Window.GetWidth() / 2 - bullets.image.GetWidth() / 2, bar.y + 60, 20);
+    prompt.sprite.SetOpacity(1);
+    bullets.sprite.SetOpacity(1);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_normal_callback() {
+    prompt.sprite.SetOpacity(0);
+    bullets.sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+
+fun message_callback(text) {
+    msg.image = Image.Text(text, 0.6, 0.65, 0.8, 1, "Sans 11");
+    msg.sprite = Sprite(msg.image);
+    msg.sprite.SetPosition(Window.GetX() + Window.GetWidth() / 2 - msg.image.GetWidth() / 2,
+                           Window.GetY() + Window.GetHeight() - 60, 20);
+}
+Plymouth.SetMessageFunction(message_callback);

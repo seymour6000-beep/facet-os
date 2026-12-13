@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Facet Shell
+Comment=Facet desktop shell (rail, top bar, launcher, control deck)
+Exec=/usr/bin/facet-session
+Icon=facet
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+NoDisplay=true

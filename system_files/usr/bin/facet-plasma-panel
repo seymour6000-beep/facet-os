@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# facet-plasma-panel hide|show|count
+# Facet replaces Plasma's taskbar. "hide" removes Plasma's panels; "show"
+# brings back the standard Plasma panel (used for Classic mode and as a
+# safety net if the Facet shell can't start).
+set -u
+source /usr/libexec/facet/common.sh
+
+facet_wait_plasma 30 || { facet_log "plasmashell is not running"; exit 1; }
+
+case "${1:-}" in
+    hide)
+        facet_plasma_script 'panels().forEach(function (p) { p.remove(); });' >/dev/null
+        touch "$FACET_STATE/panel-hidden" ;;
+    show)
+        facet_plasma_script 'if (panels().length === 0) { loadTemplate("org.kde.plasma.desktop.defaultPanel"); }' >/dev/null
+        rm -f "$FACET_STATE/panel-hidden" ;;
+    count)
+        facet_plasma_script 'print(panels().length);' ;;
+    *) echo "usage: facet-plasma-panel hide|show|count" >&2; exit 2 ;;
+esac

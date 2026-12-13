@@ -1,0 +1,16 @@
+[Unit]
+Description=Facet OS first-boot setup (Google Chrome, update source)
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/var/lib/facet/firstboot-done
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/facet/firstboot
+Restart=on-failure
+RestartSec=120
+TimeoutStartSec=45min
+
+[Install]
+WantedBy=multi-user.target

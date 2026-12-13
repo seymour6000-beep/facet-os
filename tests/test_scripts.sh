@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# Behaviour tests for Facet's shell scripts, using fake system commands.
+# Needs to be run as root on a scratch machine (it links /usr/libexec/facet).
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SF="$ROOT/system_files"
+T="$(mktemp -d)"; FAKE="$T/bin"; mkdir -p "$FAKE"
+LOG="$T/log"; : > "$LOG"
+pass=0; fail=0
+ok()  { pass=$((pass+1)); echo "  ok   $1"; }
+bad() { fail=$((fail+1)); echo "  FAIL $1"; }
+check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+
+# /usr/libexec/facet -> repo copy (scripts source it by absolute path)
+if [ ! -e /usr/libexec/facet ]; then ln -s "$SF/usr/libexec/facet" /usr/libexec/facet; LINKED=1; fi
+
+mk() { printf '#!/usr/bin/env bash\necho "%s $*" >> "%s"\n%s\n' "$1" "$LOG" "${2:-}" > "$FAKE/$1"; chmod +x "$FAKE/$1"; }
+mk busctl 'case "$*" in *"status org.kde.plasmashell"*) exit 0;; *evaluateScript*) echo "s \"\"";; esac'
+mk notify-send
+mk kwriteconfig6
+mk plasma-apply-colorscheme
+mk plasma-apply-wallpaperimage
+mk xdg-settings
+mk kscreen-doctor 'echo "{\"outputs\":[]}"'
+mk flatpak 'case "$1" in
+  info) app="${@: -1}"; [ "$app" = com.google.Chrome ] && [ -f "'"$T"'/chrome-installed" ] && exit 0; [ -f "'"$T"'/inst-$app" ] && exit 0; exit 1;;
+  install) [ -n "${FAIL_INSTALL:-}" ] && exit 1; for a in "$@"; do case "$a" in *.*.*) touch "'"$T"'/inst-$a";; esac; done
+           case "$*" in *com.google.Chrome*) touch "'"$T"'/chrome-installed";; esac;;
+esac'
+mk pkexec '[ -n "${DENY:-}" ] && exit 126; exit 0'
+mk systemctl
+mk loginctl
+mk efibootmgr 'cat "'"$T"'/efi" 2>/dev/null'
+mk bootc 'case "$1" in status) cat "'"$T"'/bootc.json";; switch) [ -n "${FAIL_SWITCH:-}" ] && exit 1; exit 0;; esac'
+export PATH="$FAKE:$SF/usr/bin:$PATH"
+export HOME="$T/home" XDG_STATE_HOME="$T/home/.local/state"; mkdir -p "$HOME"
+ST="$XDG_STATE_HOME/facet"
+
+echo "facet-session"
+cat > "$FAKE/qs" <<EOF
+#!/usr/bin/env bash
+echo "qs splash=\$FACET_SPLASH welcome=\$FACET_WELCOME" >> "$LOG"
+n=\$(cat "$T/qsruns" 2>/dev/null || echo 0); echo \$((n+1)) > "$T/qsruns"
+exit \${QS_RC:-1}
+EOF
+chmod +x "$FAKE/qs"
+QS_RC=1 timeout 30 facet-session; rc=$?
+check "gives up after 3 crashes" '[ "$(cat $T/qsruns)" = 3 ] && [ $rc = 1 ]'
+check "restores Plasma panel after crashes" 'grep -q "loadTemplate" "$LOG"'
+check "warns the user" 'grep -q "^notify-send" "$LOG"'
+check "splash + welcome only on first start" '[ "$(grep -c "qs splash=1 welcome=1" $LOG)" = 1 ] && [ "$(grep -c "qs splash=0 welcome=0" $LOG)" = 2 ]'
+check "first login set dark look + wallpaper" 'grep -q "plasma-apply-colorscheme BreezeDark" "$LOG" && grep -q "FacetAurora" "$LOG" && grep -q "^kscreen-doctor\|facet-display" "$LOG"'
+check "first login set keyboard shortcuts" 'grep -q "Meta+Space" "$LOG" && grep -q "ModifierOnlyShortcuts" "$LOG"'
+: > "$LOG"; rm -f "$T/qsruns"
+QS_RC=0 timeout 30 facet-session; rc=$?
+check "clean exit stops the loop" '[ "$(cat $T/qsruns)" = 1 ] && [ $rc = 0 ]'
+check "welcome not shown on second login" 'grep -q "welcome=0" "$LOG" && ! grep -q "welcome=1" "$LOG"'
+check "look applied only once" '! grep -q plasma-apply-colorscheme "$LOG"'
+: > "$LOG"
+facet-session --classic >/dev/null 2>&1
+check "--classic restores panel and remembers" '[ -f "$ST/classic" ] && grep -q loadTemplate "$LOG"'
+: > "$LOG"; rm -f "$T/qsruns"
+timeout 10 facet-session; check "classic mode: Facet does not start" '[ ! -f "$T/qsruns" ]'
+rm -f "$ST/classic"
+
+echo "firstlogin browser default"
+: > "$LOG"; touch "$T/chrome-installed"
+/usr/libexec/facet/firstlogin
+check "Chrome set as default browser once installed" 'grep -q "xdg-settings set default-web-browser com.google.Chrome.desktop" "$LOG" && [ -f "$ST/browser-v1" ]'
+rm -f "$T/chrome-installed"
+
+echo "facet-chrome"
+: > "$LOG"; touch "$T/chrome-installed"
+facet-chrome https://example.com
+check "runs installed Chrome with URL" 'grep -q "flatpak run com.google.Chrome https://example.com" "$LOG"'
+rm -f "$T/chrome-installed"
+
+echo "facet-reboot-windows"
+printf 'BootCurrent: 0002\nBootOrder: 0002,0000\nBoot0000* Windows Boot Manager\tHD(1,GPT,...)\nBoot0002* Fedora\tHD(1,GPT,...)\n' > "$T/efi"
+: > "$LOG"; facet-reboot-windows
+check "sets BootNext to the Windows entry and restarts" 'grep -q "pkexec efibootmgr --bootnext 0000" "$LOG" && grep -q "logoutAndReboot" "$LOG"'
+: > "$LOG"; DENY=1 facet-reboot-windows; rc=$?
+check "password cancelled: no restart" '[ $rc = 1 ] && ! grep -q logoutAndReboot "$LOG"'
+printf 'Boot0002* Fedora\tHD(1)\n' > "$T/efi"; : > "$LOG"; facet-reboot-windows 2>/dev/null; rc=$?
+check "no Windows entry: explains, no restart" '[ $rc = 1 ] && grep -q "^notify-send" "$LOG" && ! grep -q pkexec "$LOG"'
+
+echo "facet-power / facet-open"
+: > "$LOG"; facet-power shutdown; check "shutdown goes through Plasma" 'grep -q logoutAndShutdown "$LOG"'
+facet-power bogus 2>/dev/null; check "unknown power action rejected" '[ $? = 2 ]'
+out="$(facet-open --running)"; check "running list is valid JSON" 'echo "$out" | jq -e ".browser != null and .steam != null" >/dev/null'
+: > "$LOG"; facet-open overview; check "overview calls KWin" 'grep -q "invokeShortcut s Overview" "$LOG"'
+
+echo "facet-game"
+mk gamemoderun 'echo "ENV HDR=${DXVK_HDR:-0} PHDR=${PROTON_ENABLE_HDR:-0} WL=${PROTON_ENABLE_WAYLAND:-0}" >> "'"$LOG"'"'
+mk mangohud 'exec "$@"'
+printf '#!/usr/bin/env bash\nexit ${HDR_ON:-1}\n' > "$FAKE/facet-display"; chmod +x "$FAKE/facet-display"
+: > "$LOG"; facet-game /games/run.exe --x
+check "runs game through GameMode with its arguments" 'grep -q "gamemoderun /games/run.exe --x" "$LOG"'
+check "HDR off when screen HDR is off" 'grep -q "ENV HDR=0 PHDR=0 WL=0" "$LOG"'
+: > "$LOG"; HDR_ON=0 facet-game /games/run.exe
+check "HDR on for DirectX 9-12 when screen HDR is on" 'grep -q "ENV HDR=1 PHDR=1 WL=1" "$LOG"'
+: > "$LOG"; HDR_ON=0 FACET_HDR=0 FACET_HUD=1 facet-game /games/run.exe
+check "per-game override + FPS overlay" 'grep -q "ENV HDR=0" "$LOG" && grep -q "^mangohud gamemoderun /games/run.exe" "$LOG"'
+facet-game >/dev/null; check "no game given: shows help" '[ $? = 2 ]'
+rm -f "$FAKE/facet-display"
+
+echo "firstboot (system)"
+STATE_DIR=/var/lib/facet; rm -rf "$STATE_DIR"
+mkdir -p /usr/share/facet; HAD_REF=0; [ -f /usr/share/facet/image-ref ] && HAD_REF=1
+echo "ghcr.io/me/facet-os:stable" > /usr/share/facet/image-ref
+echo '{"status":{"booted":{"image":{"image":{"image":"ghcr.io/me/facet-os:stable","transport":"containers-storage"}}}}}' > "$T/bootc.json"
+: > "$LOG"; FAIL_INSTALL=1 /usr/libexec/facet/firstboot 2>/dev/null; rc=$?
+check "offline: fails so the service retries" '[ $rc = 1 ] && [ ! -f $STATE_DIR/firstboot-done ]'
+check "switches local install to the online image" 'grep -q "bootc switch ghcr.io/me/facet-os:stable" "$LOG" && [ -f $STATE_DIR/tracking ]'
+: > "$LOG"; /usr/libexec/facet/firstboot; rc=$?
+check "installs Heroic, Lutris, ProtonUp-Qt" 'grep -q "install --system -y --noninteractive flathub com.heroicgameslauncher.hgl net.lutris.Lutris net.davidotek.pupgui2 com.usebottles.bottles com.discordapp.Discord org.videolan.VLC org.libreoffice.LibreOffice com.obsproject.Studio" "$LOG"'
+check "online: installs Chrome and finishes" '[ $rc = 0 ] && [ -f $STATE_DIR/firstboot-done ] && grep -q "install --system -y --noninteractive flathub com.google.Chrome" "$LOG"'
+check "does not switch twice" '! grep -q "bootc switch" "$LOG"'
+rm -rf "$STATE_DIR"; rm -f "$T/chrome-installed"
+echo '{"status":{"booted":{"image":{"image":{"image":"ghcr.io/me/facet-os:stable","transport":"registry"}}}}}' > "$T/bootc.json"
+: > "$LOG"; /usr/libexec/facet/firstboot
+check "already following the online image: no switch" '! grep -q "bootc switch" "$LOG" && [ -f $STATE_DIR/tracking ]'
+rm -rf "$STATE_DIR"; [ $HAD_REF = 0 ] && rm -f /usr/share/facet/image-ref
+
+[ "${LINKED:-0}" = 1 ] && rm -f /usr/libexec/facet
+rm -rf "$T"
+echo "scripts: $pass passed, $fail failed"
+[ $fail = 0 ]

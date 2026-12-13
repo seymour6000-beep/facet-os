@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Per-user setup, run by facet-session at each login. Each step runs once.
+set -u
+source /usr/libexec/facet/common.sh
+
+# Wallpaper package with one image per screen shape (16:9, 16:10, 21:9, 32:9, 4:3,
+# portrait); Plasma picks the one closest to each monitor so nothing is stretched.
+WALL=/usr/share/wallpapers/FacetAurora
+
+# 1. Look: dark colours + Facet wallpaper (once).
+if [ ! -f "$FACET_STATE/look-v1" ] && facet_wait_plasma 30; then
+    command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme BreezeDark >/dev/null 2>&1
+    command -v plasma-apply-wallpaperimage >/dev/null && plasma-apply-wallpaperimage "$WALL" >/dev/null 2>&1
+    touch "$FACET_STATE/look-v1"
+fi
+
+# 1b. Displays (once): native resolution, fastest refresh rate, and a scale that
+#     matches each screen's pixel density (no "zoomed-in" look on any monitor).
+if [ ! -f "$FACET_STATE/display-v1" ] && facet_wait_plasma 30; then
+    # Runs before the Facet shell starts, so the "Keep?" pop-up is on a clear screen.
+    FACET_CONFIRM_SECONDS=30 facet-display auto >/dev/null 2>&1 || true
+    touch "$FACET_STATE/display-v1"
+fi
+
+# 2. Keys (once): Meta+Space opens the Facet launcher, the Windows/Meta key
+#    alone opens KWin's Overview (windows + search).
+if [ ! -f "$FACET_STATE/keys-v1" ] && command -v kwriteconfig6 >/dev/null; then
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group facet-launcher.desktop \
+        --key _launch "Meta+Space"
+    kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta \
+        "org.kde.kglobalaccel,/component/kwin,org.kde.kglobalaccel.Component,invokeShortcut,Overview"
+    busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
+    touch "$FACET_STATE/keys-v1"
+fi
+
+# 3. Chrome as the default browser, as soon as it is installed.
+if [ ! -f "$FACET_STATE/browser-v1" ] && flatpak info com.google.Chrome >/dev/null 2>&1; then
+    if xdg-settings set default-web-browser com.google.Chrome.desktop 2>/dev/null; then
+        touch "$FACET_STATE/browser-v1"
+    fi
+fi
+exit 0

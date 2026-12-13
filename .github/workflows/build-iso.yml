@@ -1,0 +1,82 @@
+name: Build Facet OS installer ISO
+
+# Run this by hand (Actions tab > "Build Facet OS installer ISO" > Run workflow)
+# after "Build Facet OS image" has finished at least once.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  IMAGE_NAME: facet-os
+  # The ISO builder. If it ever moves, set the repository variable FACET_ISO_BUILDER
+  # (Settings > Secrets and variables > Actions > Variables) instead of editing this file.
+  ISO_BUILDER: ${{ vars.FACET_ISO_BUILDER || 'quay.io/centos-bootc/bootc-image-builder:latest' }}
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - name: Work out names
+        id: meta
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "image=ghcr.io/${owner}/${IMAGE_NAME}:stable" >> "$GITHUB_OUTPUT"
+          echo "iso=Facet-OS-$(date -u +%Y%m%d).iso" >> "$GITHUB_OUTPUT"
+
+      - name: Write installer config
+        run: |
+          sed "s#@IMAGE_REF@#${{ steps.meta.outputs.image }}#g" disk_config/iso.toml.in > disk_config/iso.toml
+          cat disk_config/iso.toml
+
+      - name: Pull the Facet OS image
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          sudo podman pull "${{ steps.meta.outputs.image }}"
+
+      - name: Build the ISO
+        run: |
+          mkdir -p output
+          sudo podman run --rm --privileged --pull=newer \
+            --security-opt label=type:unconfined_t \
+            -v "$PWD/output:/output" \
+            -v "$PWD/disk_config/iso.toml:/config.toml:ro" \
+            -v /var/lib/containers/storage:/var/lib/containers/storage \
+            "${ISO_BUILDER}" \
+            --type anaconda-iso \
+            --rootfs btrfs \
+            "${{ steps.meta.outputs.image }}"
+          iso="$(sudo find output -name '*.iso' | head -n1)"
+          test -n "$iso"
+          sudo mv "$iso" "${{ steps.meta.outputs.iso }}"
+          sudo chown "$(id -u):$(id -g)" "${{ steps.meta.outputs.iso }}"
+          sha256sum "${{ steps.meta.outputs.iso }}" > "${{ steps.meta.outputs.iso }}.sha256"
+          ls -lh Facet-OS-*
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: Facet-OS-ISO
+          path: |
+            ${{ steps.meta.outputs.iso }}
+            ${{ steps.meta.outputs.iso }}.sha256
+          compression-level: 0
+          retention-days: 90
+          if-no-files-found: error

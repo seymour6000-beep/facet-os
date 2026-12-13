@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""facet-net: small JSON wrapper around NetworkManager's nmcli for the Facet shell.
+
+Commands (all print one JSON object on stdout):
+  facet-net status
+  facet-net scan [--rescan]
+  facet-net connect SSID [--hidden] [--stdin-password]
+  facet-net disconnect
+  facet-net forget SSID
+  facet-net radio on|off
+"""
+import json
+import os
+import subprocess
+import sys
+
+NMCLI = os.environ.get("FACET_NMCLI", "nmcli")
+
+
+def split_terse(line):
+    """Split one line of `nmcli -t` output. Colons and backslashes inside
+    values are escaped as \\: and \\\\ ."""
+    fields, cur, i = [], [], 0
+    while i < len(line):
+        c = line[i]
+        if c == "\\" and i + 1 < len(line):
+            cur.append(line[i + 1])
+            i += 2
+            continue
+        if c == ":":
+            fields.append("".join(cur))
+            cur = []
+        else:
+            cur.append(c)
+        i += 1
+    fields.append("".join(cur))
+    return fields
+
+
+def run(args, timeout=40):
+    try:
+        p = subprocess.run([NMCLI] + args, capture_output=True, text=True, timeout=timeout)
+    except FileNotFoundError:
+        return 127, "", "nmcli is not installed"
+    except subprocess.TimeoutExpired:
+        return 124, "", "NetworkManager took too long to answer"
+    return p.returncode, p.stdout, p.stderr
+
+
+def rows(args, n):
+    code, out, _ = run(["-t"] + args)
+    if code != 0:
+        return []
+    result = []
+    for line in out.splitlines():
+        if not line.strip():
+            continue
+        f = split_terse(line)
+        f += [""] * (n - len(f))
+        result.append(f[:n])
+    return result
+
+
+def devices():
+    return [
+        {"device": d, "type": t, "state": s, "connection": c}
+        for d, t, s, c in rows(["-f", "DEVICE,TYPE,STATE,CONNECTION", "device"], 4)
+    ]
+
+
+def saved_wifi():
+    return {
+        name
+        for name, ctype in rows(["-f", "NAME,TYPE", "connection", "show"], 2)
+        if ctype in ("802-11-wireless", "wifi")
+    }
+
+
+def wifi_device():
+    for d in devices():
+        if d["type"] == "wifi" and d["state"] != "unmanaged":
+            return d
+    return None
+
+
+def scan(rescan=False):
+    args = ["-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list"]
+    if rescan:
+        args += ["--rescan", "yes"]
+    saved = saved_wifi()
+    best = {}
+    for inuse, ssid, signal, security in rows(args, 4):
+        if not ssid:
+            continue  # hidden networks have no name to show
+        try:
+            sig = int(signal)
+        except ValueError:
+            sig = 0
+        sec = "" if security in ("", "--") else security
+        item = {
+            "ssid": ssid,
+            "signal": sig,
+            "security": sec,
+            "secure": sec != "",
+            # School/work networks (username + password) need KDE's full dialog.
+            "enterprise": "802.1X" in sec,
+            "active": inuse.strip() == "*",
+            "saved": ssid in saved,
+        }
+        old = best.get(ssid)
+        if old is None or item["active"] or (not old["active"] and sig > old["signal"]):
+            best[ssid] = item
+    nets = sorted(best.values(), key=lambda n: (not n["active"], not n["saved"], -n["signal"], n["ssid"].lower()))
+    return {"ok": True, "networks": nets}
+
+
+def status():
+    code, out, _ = run(["-t", "radio", "wifi"])
+    wifi_on = code == 0 and out.strip() == "enabled"
+    code, out, _ = run(["-t", "networking", "connectivity"])
+    connectivity = out.strip() if code == 0 and out.strip() else "unknown"
+    devs = devices()
+    wifi = next((d for d in devs if d["type"] == "wifi" and d["state"] != "unmanaged"), None)
+    wired = next((d for d in devs if d["type"] == "ethernet" and d["state"] == "connected"), None)
+    active_ssid, active_signal = "", 0
+    if wifi and wifi["state"] == "connected":
+        for inuse, ssid, signal in rows(["-f", "IN-USE,SSID,SIGNAL", "device", "wifi", "list", "--rescan", "no"], 3):
+            if inuse.strip() == "*":
+                active_ssid = ssid
+                active_signal = int(signal) if signal.isdigit() else 0
+                break
+        if not active_ssid:
+            active_ssid = wifi["connection"]
+    return {
+        "ok": True,
+        "wifiEnabled": wifi_on,
+        "hasWifi": wifi is not None,
+        "connectivity": connectivity,
+        "wired": wired is not None,
+        "wiredName": wired["connection"] if wired else "",
+        "activeSsid": active_ssid,
+        "activeSignal": active_signal,
+    }
+
+
+def friendly_error(err):
+    e = err.lower()
+    if "secrets were required" in e or "802-1x" in e or "wrong password" in e or "no secrets" in e:
+        return "Wrong password, or the network needs a password."
+    if "no network with ssid" in e:
+        return "That network is out of range."
+    if "timeout" in e or "took too long" in e:
+        return "The network didn't answer in time. Try again."
+    line = err.strip().splitlines()[-1] if err.strip() else "Couldn't connect."
+    return line.replace("Error: ", "")
+
+
+def connect(ssid, password, hidden):
+    existed = ssid in saved_wifi()
+    if existed and not password:
+        code, _, err = run(["--wait", "30", "connection", "up", "id", ssid])
+    else:
+        if existed:
+            # A saved profile with a new password: replace it.
+            run(["connection", "delete", "id", ssid])
+            existed = False
+        # Note: nmcli only accepts the password as an argument here; it is
+        # visible to this user's own processes for the moment nmcli runs.
+        args = ["--wait", "30", "device", "wifi", "connect", ssid]
+        if password:
+            args += ["password", password]
+        if hidden:
+            args += ["hidden", "yes"]
+        code, _, err = run(args)
+    if code == 0:
+        return {"ok": True, "message": "Connected to " + ssid}
+    if not existed:
+        # A failed attempt leaves a broken profile behind; remove it so the
+        # next try asks for the password again.
+        run(["connection", "delete", "id", ssid])
+    return {"ok": False, "message": friendly_error(err)}
+
+
+def disconnect():
+    dev = wifi_device()
+    if not dev:
+        return {"ok": False, "message": "No Wi-Fi adapter found."}
+    code, _, err = run(["device", "disconnect", dev["device"]])
+    return {"ok": code == 0, "message": "Disconnected" if code == 0 else friendly_error(err)}
+
+
+def forget(ssid):
+    code, _, err = run(["connection", "delete", "id", ssid])
+    return {"ok": code == 0, "message": ("Forgot " + ssid) if code == 0 else friendly_error(err)}
+
+
+def radio(state):
+    if state not in ("on", "off"):
+        return {"ok": False, "message": "Use on or off."}
+    code, _, err = run(["radio", "wifi", state])
+    return {"ok": code == 0, "message": "Wi-Fi " + state if code == 0 else friendly_error(err)}
+
+
+def main(argv):
+    if not argv:
+        print(__doc__, file=sys.stderr)
+        return 2
+    cmd, rest = argv[0], argv[1:]
+    # Everything after a lone "--" is a plain argument (an SSID may start with "--").
+    if "--" in rest:
+        cut = rest.index("--")
+        head, tail = rest[:cut], rest[cut + 1:]
+    else:
+        head, tail = rest, []
+    flags = {a for a in head if a.startswith("--")}
+    args = [a for a in head if not a.startswith("--")] + tail
+    if cmd == "status":
+        out = status()
+    elif cmd == "scan":
+        out = scan("--rescan" in flags)
+    elif cmd == "connect" and args:
+        password = ""
+        if "--stdin-password" in flags:
+            password = sys.stdin.readline().rstrip("\r\n")
+        out = connect(args[0], password, "--hidden" in flags)
+    elif cmd == "disconnect":
+        out = disconnect()
+    elif cmd == "forget" and args:
+        out = forget(args[0])
+    elif cmd == "radio" and args:
+        out = radio(args[0])
+    else:
+        out = {"ok": False, "message": "Unknown command"}
+    print(json.dumps(out))
+    return 0 if out.get("ok") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

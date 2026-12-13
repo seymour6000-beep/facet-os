@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# facet-game — optional Steam launch option that tunes a game for Facet OS.
+#
+# In Steam: right-click a game > Properties > Launch Options, enter:
+#     facet-game %command%
+#
+# What it does:
+#   * HDR: if HDR is on for your screen (control deck > Display), turns on HDR for
+#     DirectX 9/10/11 games (DXVK) and DirectX 12 games (VKD3D-Proton) through
+#     Proton's Wayland driver.
+#   * GameMode: asks the CPU/GPU for full performance while the game runs.
+#   * FPS overlay: add FACET_HUD=1 in front to show MangoHud
+#     (FACET_HUD=1 facet-game %command%).
+#   * FACET_HDR=0 or FACET_HDR=1 forces HDR off/on for one game.
+#
+# DirectX itself needs nothing here: Proton already translates DirectX 9/10/11
+# (DXVK) and DirectX 12 (VKD3D-Proton) to Vulkan for every Windows game.
+set -u
+
+if [ $# -eq 0 ]; then
+    sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+    exit 2
+fi
+
+hdr="${FACET_HDR:-auto}"
+if [ "$hdr" = auto ]; then
+    if facet-display hdr-active >/dev/null 2>&1; then hdr=1; else hdr=0; fi
+fi
+
+if [ "$hdr" = 1 ]; then
+    export PROTON_ENABLE_WAYLAND=1   # Proton's Wayland driver (needed for HDR output)
+    export PROTON_ENABLE_HDR=1
+    export DXVK_HDR=1                # DirectX 9/10/11 HDR
+    export ENABLE_HDR_WSI=1          # Vulkan HDR layer, for games that use it
+fi
+
+wrap=()
+if [ "${FACET_HUD:-0}" = 1 ] && command -v mangohud >/dev/null; then wrap+=(mangohud); fi
+if command -v gamemoderun >/dev/null; then wrap+=(gamemoderun); fi
+
+exec "${wrap[@]}" "$@"

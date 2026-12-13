@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Facet Welcome
+GenericName=Tour
+Comment=A one-minute tour of Facet OS
+Exec=qs -c facet ipc call welcome open
+Icon=facet
+Categories=System;
+Keywords=welcome;tour;tutorial;help;facet;

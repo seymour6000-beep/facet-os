@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# facet-power lock|sleep|logout|restart|shutdown|windows
+# Uses Plasma's own session manager so open apps get to save and close properly,
+# and falls back to systemd if Plasma isn't answering.
+set -u
+
+plasma() { busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown "$1" >/dev/null 2>&1; }
+
+case "${1:-}" in
+    lock)     loginctl lock-session ;;
+    sleep)    systemctl suspend ;;
+    logout)   plasma logout || loginctl terminate-session "${XDG_SESSION_ID:-}" ;;
+    restart)  plasma logoutAndReboot || systemctl reboot ;;
+    shutdown) plasma logoutAndShutdown || systemctl poweroff ;;
+    windows)  exec facet-reboot-windows ;;
+    *) echo "usage: facet-power lock|sleep|logout|restart|shutdown|windows" >&2; exit 2 ;;
+esac

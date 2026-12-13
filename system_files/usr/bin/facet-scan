@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# facet-scan — scan files for viruses with ClamAV and quarantine anything found.
+#
+#   facet-scan                  scan your Downloads folder
+#   facet-scan PATH...          scan files or folders (also: right-click > Scan for viruses)
+#   facet-scan --home           scan your whole home folder (slower)
+#   facet-scan --quiet ...      only notify when something is found (weekly scan)
+#   facet-scan --json ...       print one JSON line with the result (control deck)
+#
+# Infected files are moved to ~/.local/share/facet/quarantine, never deleted, so a
+# false alarm can be undone: move the file back out of that folder.
+set -u
+CLAMSCAN="${FACET_CLAMSCAN:-clamscan}"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+QUAR="${XDG_DATA_HOME:-$HOME/.local/share}/facet/quarantine"
+mkdir -p "$STATE" "$QUAR"
+chmod 700 "$QUAR"
+
+quiet=0; json=0; paths=()
+for a in "$@"; do
+    case "$a" in
+        --quiet) quiet=1 ;;
+        --json)  json=1 ;;
+        --home)  paths+=("$HOME") ;;
+        --)      ;;
+        *)       paths+=("$a") ;;
+    esac
+done
+if [ ${#paths[@]} -eq 0 ]; then
+    dl="$(xdg-user-dir DOWNLOAD 2>/dev/null || true)"
+    [ -n "$dl" ] && [ -d "$dl" ] || dl="$HOME/Downloads"
+    paths=("$dl")
+fi
+
+notify() { command -v notify-send >/dev/null && notify-send -a "Facet Security" -i "$1" "$2" "$3" || true; }
+emit() {  # ok found scanned message
+    local msg="$4"
+    printf '%s|%s|%s|%s\n' "$(date +%s)" "$2" "$3" "$msg" > "$STATE/last-scan"
+    if [ $json = 1 ]; then
+        python3 -c 'import json,sys; print(json.dumps({"ok": sys.argv[1]=="1", "found": int(sys.argv[2]), "scanned": int(sys.argv[3]), "message": sys.argv[4]}))' "$1" "$2" "$3" "$msg"
+    else
+        echo "$msg"
+    fi
+}
+
+if ! command -v "$CLAMSCAN" >/dev/null 2>&1; then
+    emit 0 0 0 "The virus scanner (ClamAV) isn't installed."
+    exit 2
+fi
+
+existing=()
+for p in "${paths[@]}"; do [ -e "$p" ] && existing+=("$p"); done
+if [ ${#existing[@]} -eq 0 ]; then
+    emit 1 0 0 "Nothing to scan."
+    exit 0
+fi
+
+log="$(mktemp)"
+# Skip huge files (game installs, disk images) to keep scans quick; ClamAV
+# also skips files it can't read.
+"$CLAMSCAN" --recursive --infected --move="$QUAR" --max-filesize=400M --max-scansize=400M \
+    --exclude-dir="^$QUAR" --exclude-dir='/\.local/share/Steam/' --exclude-dir='/\.var/app/[^/]+/cache/' \
+    "${existing[@]}" > "$log" 2>&1
+rc=$?
+
+found="$(grep -c ' FOUND$' "$log" || true)"
+scanned="$(awk -F': ' '/^Scanned files:/ {print $2; exit}' "$log")"
+scanned="${scanned:-0}"
+
+case $rc in
+    0)
+        emit 1 0 "$scanned" "No threats found ($scanned files checked)."
+        [ $quiet = 1 ] || notify security-high "No threats found" "$scanned files checked." ;;
+    1)
+        names="$(grep ' FOUND$' "$log" | head -n 3 | sed -E 's#^.*/([^/]+): (.*) FOUND$#\1 (\2)#' | paste -sd ', ')"
+        emit 1 "$found" "$scanned" "Found $found threat(s) and moved them to quarantine: $names"
+        notify security-low "Threat found and quarantined" "$names — moved to ~/.local/share/facet/quarantine." ;;
+    *)
+        if grep -qiE 'no supported database|cvd' "$log"; then
+            msg="Virus definitions aren't downloaded yet. Connect to the internet and try again in a few minutes."
+        else
+            msg="The scan couldn't finish: $(grep -iE 'error|warning' "$log" | tail -n 1)"
+        fi
+        emit 0 "$found" "$scanned" "$msg"
+        [ $quiet = 1 ] || notify security-medium "Virus scan didn't finish" "$msg" ;;
+esac
+rm -f "$log"
+[ $rc -le 1 ] && exit 0 || exit 2

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Runs every Facet OS check that works without a real PC.
+set -e
+cd "$(dirname "$0")/.."
+export PYTHONDONTWRITEBYTECODE=1
+echo "== shell syntax";   for f in system_files/usr/bin/facet-{chrome,open,power,session,plasma-panel,reboot-windows,game,scan} system_files/usr/libexec/facet/* build_files/build.sh; do bash -n "$f"; done; echo ok
+echo "== facet-net";      python3 -W ignore tests/test_facet_net.py 2>&1 | tail -1
+echo "== facet-display";  python3 -W ignore tests/test_facet_display.py 2>&1 | tail -1
+echo "== fuzz";           python3 -W ignore tests/test_fuzz.py 2>&1 | tail -1
+echo "== logic.js";       node tests/test_logic.mjs
+echo "== QML structure";  node tests/qml_lint.mjs
+echo "== build config";   python3 -W ignore tests/test_build_config.py 2>&1 | tail -1
+echo "== soak";           bash tests/test_soak.sh | tail -1
+echo "== security";       bash tests/test_security.sh | tail -1
+echo "== scripts";        bash tests/test_scripts.sh | tail -1

@@ -1,0 +1,5 @@
+cosign.key
+output/
+disk_config/iso.toml
+__pycache__/
+*.iso

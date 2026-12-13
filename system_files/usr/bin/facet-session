@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Starts the Facet shell inside the KDE Plasma session (run from autostart).
+#
+#   facet-session            start Facet (normal login)
+#   facet-session --classic  switch this account back to the plain Plasma desktop
+#   facet-session --facet    switch this account back to Facet (takes effect now)
+#
+# Safety net: if the shell crashes 3 times in a row, Plasma's own panel comes
+# back so you are never left without a taskbar.
+set -u
+source /usr/libexec/facet/common.sh
+
+QS="${FACET_QS:-qs}"
+MAX_FAILS=3
+
+case "${1:-}" in
+    --classic)
+        touch "$FACET_STATE/classic"
+        pkill -u "$(id -u)" -f "$QS -c facet" 2>/dev/null
+        facet-plasma-panel show
+        exit 0 ;;
+    --facet)
+        rm -f "$FACET_STATE/classic"
+        setsid "$0" >/dev/null 2>&1 < /dev/null 9>&- &
+        exit 0 ;;
+esac
+
+[ -f "$FACET_STATE/classic" ] && exit 0
+
+# Only one copy per login.
+exec 9>"$FACET_STATE/session.lock"
+flock -n 9 || { facet_log "already running"; exit 0; }
+
+/usr/libexec/facet/firstlogin || true
+
+fails=0
+splash=1
+welcome=0
+[ -f "$FACET_STATE/welcome-v1" ] || welcome=1
+touch "$FACET_STATE/welcome-v1"
+while :; do
+    started=$(date +%s)
+    FACET_SPLASH=$splash FACET_WELCOME=$welcome "$QS" -c facet 9>&- &
+    pid=$!
+    splash=0
+    welcome=0
+
+    # Hide Plasma's panel only once the shell has stayed up for a few seconds.
+    (
+        sleep 4
+        if kill -0 "$pid" 2>/dev/null && [ ! -f "$FACET_STATE/keep-plasma-panel" ]; then
+            facet-plasma-panel hide
+        fi
+    ) 9>&- &
+
+    wait "$pid"
+    rc=$?
+    [ -f "$FACET_STATE/classic" ] && exit 0
+    [ "$rc" -eq 0 ] && exit 0          # quit on purpose
+
+    if [ $(( $(date +%s) - started )) -gt 60 ]; then fails=1; else fails=$((fails + 1)); fi
+    facet_log "shell exited with code $rc (failure $fails of $MAX_FAILS)"
+    if [ "$fails" -ge "$MAX_FAILS" ]; then
+        facet-plasma-panel show
+        facet_notify "Facet shell stopped" "Plasma's panel is back. Run 'facet-session --facet' to try again."
+        exit 1
+    fi
+    sleep 2
+done

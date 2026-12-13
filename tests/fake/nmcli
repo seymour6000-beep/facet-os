@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Fake nmcli for tests. Logs each call; FAKE_SCENARIO: normal | badpw | wired
+echo "$*" >> "${FAKE_LOG:-/dev/null}"
+sc="${FAKE_SCENARIO:-normal}"
+args="$*"
+case "$args" in
+    "-t radio wifi") echo enabled ;;
+    "-t networking connectivity") echo full ;;
+    "-t -f DEVICE,TYPE,STATE,CONNECTION device")
+        if [ "$sc" = wired ]; then
+            echo "enp4s0:ethernet:connected:Wired connection 1"
+            echo "lo:loopback:connected (externally):lo"
+        else
+            echo 'wlp3s0:wifi:connected:Home\:WiFi'
+            echo "enp4s0:ethernet:unavailable:"
+            echo "p2p-dev-wlp3s0:wifi-p2p:disconnected:"
+        fi ;;
+    "-t -f NAME,TYPE connection show")
+        echo 'Home\:WiFi:802-11-wireless'
+        echo "Office:802-11-wireless"
+        echo "Wired connection 1:802-3-ethernet" ;;
+    "-t -f IN-USE,SSID,SIGNAL device wifi list --rescan no")
+        echo ' :Cafe:70'
+        echo '*:Home\:WiFi:82' ;;
+    "-t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list"*)
+        echo '*:Home\:WiFi:82:WPA2'
+        echo ' :Cafe:40:'
+        echo ' :Cafe:70:--'
+        echo ' ::55:WPA2'
+        echo ' :Office:30:WPA2 WPA3'
+        echo ' :Neighbour 5G:60:WPA2'
+        echo ' :eduroam:65:WPA2 802.1X' ;;
+    *"device wifi connect"*)
+        if [ "$sc" = badpw ]; then
+            echo "Error: Connection activation failed: Secrets were required, but not provided." >&2; exit 4
+        fi
+        echo "Device 'wlp3s0' successfully activated" ;;
+    *"connection up id"*) echo "Connection successfully activated" ;;
+    *"connection delete id"*) echo "Connection deleted" ;;
+    "radio wifi on"|"radio wifi off") ;;
+    "device disconnect "*) echo "Device disconnected" ;;
+    *) echo "fake nmcli: unhandled: $args" >&2; exit 2 ;;
+esac

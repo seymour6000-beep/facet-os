@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""facet-security: security status for the Facet control deck.
+
+  facet-security status          JSON with firewall, virus scanner, updates,
+                                 Secure Boot, disk encryption, SELinux, last scan
+  facet-security hosting on|off  game-hosting firewall mode (asks for your password)
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "facet")
+
+
+def out(cmd, timeout=10):
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, (p.stdout + p.stderr).strip()
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return 127, ""
+
+
+def firewall():
+    code, state = out(["firewall-cmd", "--state"])
+    running = code == 0 and state.startswith("running")
+    zone = out(["firewall-cmd", "--get-default-zone"])[1] if running else ""
+    return {"on": running, "zone": zone, "hosting": zone == "facet-hosting"}
+
+
+def antivirus():
+    code, ver = out(["clamscan", "--version"])
+    if code == 127 or not ver:
+        return {"installed": False, "definitions": "", "ageDays": -1}
+    # "ClamAV 1.4.1/27481/Sat Dec 12 09:26:13 2026"
+    parts = ver.split("/")
+    date = parts[2].strip() if len(parts) >= 3 else ""
+    age = -1
+    if date:
+        try:
+            t = time.mktime(time.strptime(re.sub(r"\s+", " ", date), "%a %b %d %H:%M:%S %Y"))
+            age = max(0, int((time.time() - t) // 86400))
+        except ValueError:
+            pass
+    return {"installed": True, "definitions": date, "ageDays": age}
+
+
+def last_scan():
+    try:
+        with open(os.path.join(STATE, "last-scan")) as f:
+            when, found, scanned, msg = f.read().strip().split("|", 3)
+        return {"when": int(when), "found": int(found), "scanned": int(scanned), "message": msg}
+    except (OSError, ValueError):
+        return None
+
+
+def secure_boot():
+    code, s = out(["mokutil", "--sb-state"])
+    if "enabled" in s.lower():
+        return "on"
+    if "disabled" in s.lower():
+        return "off"
+    return "unknown"
+
+
+def encryption():
+    code, s = out(["lsblk", "-rno", "TYPE,MOUNTPOINTS"])
+    if code != 0:
+        code, s = out(["lsblk", "-rno", "TYPE,MOUNTPOINT"])
+    return any(line.startswith("crypt") for line in s.splitlines())
+
+
+def selinux():
+    code, s = out(["getenforce"])
+    return s.lower() if code == 0 and s else "unknown"
+
+
+def status():
+    fw, av = firewall(), antivirus()
+    sb, enc, se = secure_boot(), encryption(), selinux()
+    issues = []
+    if not fw["on"]:
+        issues.append("Firewall is off")
+    if fw["hosting"]:
+        issues.append("Game hosting is open")
+    if not av["installed"]:
+        issues.append("Virus scanner missing")
+    elif av["ageDays"] > 7:
+        issues.append("Virus definitions are old")
+    if se not in ("enforcing", "unknown"):
+        issues.append("SELinux protection is off")
+    return {
+        "ok": True,
+        "firewall": fw,
+        "antivirus": av,
+        "lastScan": last_scan(),
+        "secureBoot": sb,
+        "encrypted": enc,
+        "selinux": se,
+        "autoUpdates": True,
+        "issues": issues,
+        "summary": "Protected" if not issues else issues[0],
+    }
+
+
+def hosting(on):
+    zone = "facet-hosting" if on else "facet"
+    code, msg = out(["pkexec", "firewall-cmd", "--set-default-zone=" + zone], timeout=120)
+    if code == 0:
+        return {"ok": True, "message": "Game hosting is on — remember to turn it off." if on else "Game hosting is off."}
+    return {"ok": False, "message": "Not changed (password cancelled or firewall unavailable)."}
+
+
+def main(argv):
+    if argv[:1] == ["status"]:
+        res = status()
+    elif len(argv) == 2 and argv[0] == "hosting" and argv[1] in ("on", "off"):
+        res = hosting(argv[1] == "on")
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    print(json.dumps(res))
+    return 0 if res.get("ok") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
