@@ -16,10 +16,10 @@ jobs:
           img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
           sudo podman pull -q "$img" >/dev/null
           sudo podman run --rm --entrypoint bash "$img" -c '
-            echo "== lockscreen qml files"
-            find / -xdev \( -name "LockScreen*.qml" -o -name "MainBlock.qml" -o -name "LockScreenUi.qml" \) 2>/dev/null
-            rpm -ql kscreenlocker | grep -iE "qml|greeter|lockscreen" | head -40
-            f=$(find / -xdev -name "LockScreenUi.qml" 2>/dev/null | head -1)
-            [ -n "$f" ] && { d=$(dirname "$f"); ls -la "$d"; for q in "$d"/*.qml; do echo "=== $q"; cat "$q"; done; }
-            echo "== pam"; ls /etc/pam.d | head -50; cat /etc/pam.d/plasmalogin 2>/dev/null; cat /etc/pam.d/kde 2>/dev/null
+            echo "== plm files"; rpm -ql plasma-login-manager | grep -vE "locale|/doc/|man/" | head -80
+            echo "== plm qml with password field"
+            for f in $(rpm -ql plasma-login-manager | grep -E "\.qml$"); do grep -l -E "PasswordField|passwordBox|startLogin" "$f"; done
+            for f in $(rpm -ql plasma-login-manager | grep -E "\.qml$" | xargs grep -l -E "PasswordField|passwordBox" 2>/dev/null); do echo "=== $f"; cat "$f"; done
+            echo "== pam"; cat /etc/pam.d/plasmalogin 2>/dev/null; ls /usr/lib/pam.d 2>/dev/null | head; cat /usr/lib/pam.d/plasmalogin 2>/dev/null
+            echo "== kscreenlocker pam"; cat /etc/pam.d/kde 2>/dev/null; cat /usr/lib/pam.d/kde 2>/dev/null
           '
