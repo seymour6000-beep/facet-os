@@ -111,35 +111,20 @@ run on their own; control deck → **Updates** runs them right now.
 
 ---
 
-## Step 1 — Put this project on GitHub (once, about 10 minutes)
+## Step 1 — The update server (already set up)
 
-You need a free GitHub account.
+This repository, **github.com/seymour6000-beep/facet-os**, is Facet OS's free update server:
 
-1. Go to **github.com/new**. Name the repository `facet-os`, choose **Public** (public
-   repos get free build time and free storage for the ISO), and click **Create repository**.
-2. Upload the files. The easiest way on Windows is **GitHub Desktop**:
-   *File → Add local repository →* choose this unzipped `facet-os` folder →
-   *create a repository here* → **Publish repository** (untick "Keep this code private").
-   Or with Git:
-   ```
-   cd facet-os
-   git init -b main
-   git add .
-   git commit -m "Facet OS"
-   git remote add origin https://github.com/YOUR-NAME/facet-os.git
-   git push -u origin main
-   ```
-   Make sure the hidden `.github` folder was uploaded. On github.com you should see
-   `.github/workflows/build.yml`.
-3. Open the **Actions** tab. If GitHub asks, click **I understand my workflows, enable them**.
+- Every change pushed here (by you, or by Claude from chat) rebuilds the system image
+  automatically on GitHub's free build servers (about 5–10 minutes).
+- It also rebuilds **every day**, so Bazzite's fixes and security updates flow in.
+- Your PC checks for a new image in the background and installs it; it's used from the next restart.
+- A bad update? Run `sudo bootc rollback` and restart to go back one version.
 
-## Step 2 — Build the system image (automatic, about 30–60 minutes)
+## Step 2 — Make the image public (once)
 
-Pushing the files starts **Build Facet OS image** by itself. Wait for the green check ✔.
-(If it didn't start: Actions → *Build Facet OS image* → **Run workflow**.)
-
-Then make the image public so your PC can download updates:
-**your profile → Packages → facet-os → Package settings → Change visibility → Public.**
+So your PC can download updates without a password:
+**github.com/seymour6000-beep → Packages → facet-os → Package settings → Change visibility → Public.**
 
 ### Which graphics card do you have?
 The default build is for **Nvidia GTX 16xx and all RTX cards**. If yours is older or different,
@@ -154,23 +139,24 @@ set a repository variable **before** building (Settings → Secrets and variable
 
 Not sure? On Windows press **Ctrl+Shift+Esc → Performance → GPU**; the name is at the top right.
 
-## Step 3 — Build the ISO (one click, about 40–90 minutes)
+## Step 3 — Get the installer (no build needed)
 
-Actions → **Build Facet OS installer ISO** → **Run workflow** → **Run workflow**.
+Facet OS installs in two parts: first **Bazzite** (the official, tested installer), then one
+command that turns it into Facet OS. This is the route Universal Blue recommends for custom
+images, and it's the same way your PC receives every future update.
 
-When it's green, open the run and scroll to **Artifacts**. Download **Facet-OS-ISO**
-(about 6–9 GB). It downloads as a `.zip`: right-click → *Extract All*. Inside are
-`Facet-OS-<date>.iso` and a `.sha256` checksum.
-
-GitHub keeps the download for **90 days**. If you need it after that, just run the ISO
-workflow again — it always builds from the newest image.
+1. Go to **bazzite.gg** and choose: **Desktop** → your GPU (**Nvidia**, newer cards = the
+   "open" option) → **KDE Plasma** desktop. Download the ISO.
+2. *(Optional, experimental)* A one-piece Facet OS ISO can also be built: Actions →
+   **Build Facet OS installer ISO** → Run workflow. It currently fails on Fedora 45 because
+   the ISO tool is being replaced upstream. Use the Bazzite ISO for now.
 
 ## Step 4 — Make the USB stick (Windows)
 
 You need a USB stick of **16 GB or more** (everything on it will be erased).
 
 1. Install **Fedora Media Writer** (fedoraproject.org/workstation/download), or **Rufus**.
-2. Fedora Media Writer: *Select .iso file* → pick `Facet-OS-<date>.iso` → choose your USB stick →
+2. Fedora Media Writer: *Select .iso file* → pick the Bazzite ISO you downloaded → choose your USB stick →
    **Write**. (In Rufus, when asked, pick **DD Image mode**.)
 
 ## Step 5 — Install on your new drive (keeps Windows)
@@ -184,22 +170,26 @@ You need a USB stick of **16 GB or more** (everything on it will be erased).
 
 **Install:**
 1. Fit the new drive, plug in the USB stick, and restart.
-2. Press your PC's **boot menu key** while it starts (often **F12**, **F11**, **F8** or **Esc**;
-   check your motherboard's manual) and choose the USB stick (the "UEFI" entry).
-3. The Facet OS installer opens. Pick your language.
-4. **Installation Destination — read this carefully.** Tick **only the new drive**. Check its
-   size and name so you don't pick the Windows drive. Leave *Automatic* selected; if it says
-   there isn't enough space, click **Reclaim space → Delete all → Reclaim space**. That only
-   affects the drive you ticked. Optional: tick *Encrypt my data* to protect the disk with a password.
-5. **User Creation:** your name, username and password. Tick **Make this user administrator**.
-6. Set your **Time & Date** (e.g. America/Halifax), then **Begin Installation**. When it's done,
-   click **Reboot System** and remove the USB stick.
+2. Press your PC's **boot menu key** while it starts (often **F12**, **F11**, **F8** or **Esc**)
+   and choose the USB stick (the "UEFI" entry).
+3. In the installer, at **Installation Destination**, tick **only the new drive**. Check its
+   size and name so you don't pick the Windows drive. If it says there isn't enough space:
+   **Reclaim space → Delete all → Reclaim space**. That only affects the drive you ticked.
+   Optional: *Encrypt my data*.
+4. Create your user (tick **administrator**), set the time zone, and install. Reboot when done.
 
 **Secure Boot (first restart only):** a blue **MOK management** screen appears.
 Choose **Enroll MOK → Continue → Yes**, type the password **`universalblue`**, then **Reboot**.
-This lets the Nvidia driver load with Secure Boot on, so Windows games with anti-cheat that
-need Secure Boot keep working. If you miss the screen, open a terminal later and run
-`ujust enroll-secure-boot-key`.
+
+**Switch to Facet OS (once):** sign in, open **Konsole** (the terminal) from the app menu, and run:
+
+```
+sudo bootc switch ghcr.io/seymour6000-beep/facet-os:stable
+```
+
+Type your password when asked. When it finishes, restart. Facet OS starts with its splash
+and Welcome tour. If that command complains about the image signature, use this instead:
+`sudo rpm-ostree rebase ostree-unverified-registry:ghcr.io/seymour6000-beep/facet-os:stable`
 
 ## Step 6 — First boot
 
@@ -243,7 +233,8 @@ need Secure Boot keep working. If you miss the screen, open a terminal later and
 | Problem | Fix |
 |---|---|
 | Build fails at "Check signing setup" | You committed `keys/cosign.pub` without the `SIGNING_SECRET` secret. Remove the file or add the secret. |
-| No ISO artifact | The image build must finish (green ✔) before you run the ISO workflow. |
+| `bootc switch` says "unauthorized" or "denied" | The package isn't public yet. See the end of Step 2. |
+| No ISO artifact | The experimental ISO build currently fails on Fedora 45; use the Bazzite ISO (Step 3). |
 | ISO build can't download the builder | The ISO tool is moving to a new home. Set the repository variable `FACET_ISO_BUILDER` to the new image name (see osbuild.org) and run it again. |
 | Black screen / no Nvidia driver | Do the MOK enrollment above, or turn Secure Boot off in the firmware. Check the GPU table in Step 2. |
 | No taskbar at all | Press **Alt+Space**, type *Terminal*, and run `facet-session --facet`; if Facet keeps crashing, Plasma's panel returns by itself. |
