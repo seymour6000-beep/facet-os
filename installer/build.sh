@@ -12,7 +12,9 @@ FLATPAK_DIR_SHORTNAME=${FLATPAK_DIR_SHORTNAME:?}
 
 # Facet OS: remember whether this is the Nvidia flavour before the kernel
 # swap below removes Nvidia's kernel package (checked by the post-rootfs hook).
-if rpm -qa | grep -qiE '^(nvidia-driver|kmod-nvidia|akmod-nvidia)'; then
+# (rpm -q by name: "rpm -qa | grep -q" fails under pipefail when grep exits early.)
+if rpm -q nvidia-driver >/dev/null 2>&1 || rpm -q kmod-nvidia >/dev/null 2>&1 ||
+    grep -q '^VARIANT_ID=.*nvidia' /usr/lib/os-release; then
     touch /etc/facet-live-nvidia
 fi
 

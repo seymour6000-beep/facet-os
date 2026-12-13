@@ -196,7 +196,7 @@ qrencode -o "$SECUREBOOT_DOC_URL_QR" "$SECUREBOOT_DOC_URL"
 # flavour from the installed driver packages instead.
 is_nvidia_image() {
     [[ $imageref == *-nvidia* ]] || [[ -f /etc/facet-live-nvidia ]] ||
-        rpm -qa | grep -qiE '^(nvidia-driver|kmod-nvidia|akmod-nvidia)'
+        [[ ${VARIANT_ID:-} == *nvidia* ]] || rpm -q nvidia-driver >/dev/null 2>&1
 }
 
 ### Livecds runtime tweaks ###
