@@ -17,7 +17,9 @@ printf '%s\n' "$IMAGE_REF" > /usr/share/facet/image-ref
 # Quickshell isn't in the Fedora repos for current releases, so it comes from
 # COPR. Try the main COPR first, then a second one that also packages it.
 install_quickshell() {
-    local owner="$1" project="$2" repo="/etc/yum.repos.d/_facet_${project}.repo"
+    local owner="$1"
+    local project="$2"
+    local repo="/etc/yum.repos.d/_facet_${project}.repo"
     curl -fsSL --retry 3 \
         "https://copr.fedorainfracloud.org/coprs/${owner}/${project}/repo/fedora-${FEDORA}/${owner}-${project}-fedora-${FEDORA}.repo" \
         -o "$repo" || { rm -f "$repo"; return 1; }

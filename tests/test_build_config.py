@@ -90,6 +90,25 @@ class Build(unittest.TestCase):
             self.assertRegex(power, rf"\n\s+{act}\)", act)
 
 
+class ShellPitfalls(unittest.TestCase):
+    def test_local_uses_own_variable(self):
+        """`local a=1 b=$a` reads $a before it is set (fails under set -u)."""
+        files = [os.path.join(ROOT, "build_files", "build.sh")]
+        for d in ("usr/bin", "usr/libexec/facet"):
+            for f in os.listdir(os.path.join(SF, d)):
+                files.append(os.path.join(SF, d, f))
+        for path in files:
+            with open(path, errors="ignore") as fh:
+                for n, line in enumerate(fh, 1):
+                    m = re.match(r"\s*(?:local|declare)\s+(.*)", line)
+                    if not m:
+                        continue
+                    names = re.findall(r"(\w+)=", m.group(1))
+                    for i, name in enumerate(names):
+                        later = m.group(1).split(name + "=", 1)[1]
+                        self.assertNotRegex(later, r"\$\{?" + name + r"\b", f"{path}:{n}")
+
+
 class Security(unittest.TestCase):
     def test_firewall_zones(self):
         import xml.etree.ElementTree as ET
