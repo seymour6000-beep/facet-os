@@ -35,7 +35,8 @@ class Build(unittest.TestCase):
         # "rpm -qa | grep -q" silently fails under pipefail (grep exits early) — the
         # bug that skipped the live-USB Nvidia step in the first ISO.
         for f in ("build.sh", "titanoboa_hook_postrootfs.sh"):
-            self.assertNotRegex(read("installer", f), r"rpm -qa \| grep -q")
+            code = "\n".join(l for l in read("installer", f).splitlines() if not l.lstrip().startswith("#"))
+            self.assertNotRegex(code, r"rpm -qa \| grep -q")
         self.assertIn("VARIANT_ID", post.split("is_nvidia_image() {")[1].split("}")[0])
         self.assertIn("facet-firstboot.service", post)          # not run inside the live USB
         self.assertIn("/etc/facet-live", post)
