@@ -1,0 +1,22 @@
+name: Check image is public
+
+# Confirms a PC can download Facet OS without signing in (Actions tab > Run workflow).
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download the image manifest without any login
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          ref="docker://ghcr.io/${owner}/facet-os:stable"
+          if skopeo inspect --no-creds "$ref" --format 'Public ✔  created {{.Created}}  digest {{.Digest}}'; then
+            echo "::notice::The image is public. 'sudo bootc switch ghcr.io/${owner}/facet-os:stable' will work."
+          else
+            echo "::error::The image is not public yet: Packages > facet-os > Package settings > Change visibility > Public."
+            exit 1
+          fi
