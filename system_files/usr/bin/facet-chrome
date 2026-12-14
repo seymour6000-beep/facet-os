@@ -4,7 +4,9 @@
 set -u
 APP=com.google.Chrome
 
-if flatpak info "$APP" >/dev/null 2>&1; then
+# Fast path (1.2.3): a plain folder check instead of asking flatpak first,
+# which saved a few hundred milliseconds on every click.
+if [ -d "${FACET_ROOT:-}/var/lib/flatpak/app/$APP/current/active" ] || flatpak info "$APP" >/dev/null 2>&1; then
     exec flatpak run "$APP" "$@"
 fi
 if command -v google-chrome-stable >/dev/null; then

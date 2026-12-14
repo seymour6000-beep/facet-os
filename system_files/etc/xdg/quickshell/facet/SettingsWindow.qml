@@ -23,7 +23,7 @@ PanelWindow {
     WlrLayershell.namespace: "facet-settings"
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-    property var cfg: ({ wallpaper: "on", mouse: "flat", search: "on", motion: "full" })
+    property var cfg: ({ wallpaper: "on", mouse: "flat", search: "on", motion: "full", warm: "on" })
 
     readonly property var pages: [
         { id: "display",    label: "Display",        facet: "display",    blurb: "Screen, resolution and night light" },
@@ -386,6 +386,13 @@ PanelWindow {
                         switchable: true
                         checked: win.cfg.motion === "reduced"
                         onToggled: on => win.set("motion", on ? "reduced" : "full")
+                    }
+                    SettingRow {
+                        title: "Faster first start"
+                        detail: "After you sign in, Facet quietly reads Chrome's files into memory so the first time you open it is quicker."
+                        switchable: true
+                        checked: win.cfg.warm !== "off"
+                        onToggled: on => win.set("warm", on ? "on" : "off")
                     }
                     SettingRow {
                         title: "Auto-hide taskbar"

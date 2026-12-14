@@ -104,6 +104,7 @@ PanelWindow {
             Repeater {
                 model: Apps.pins
                 delegate: IconButton {
+                    id: pin
                     required property var modelData
                     implicitWidth: bar.btn
                     implicitHeight: bar.btn
@@ -112,6 +113,33 @@ PanelWindow {
                     letter: modelData.name.charAt(0)
                     dot: Apps.running[modelData.id] === true
                     onClicked: Apps.open(modelData.id)
+
+                    // Quick feedback (1.2.3): the icon grows a touch and a soft glow
+                    // breathes behind it the instant you click, until the app is up.
+                    readonly property bool starting: Apps.launching[modelData.id] !== undefined
+                    scale: starting ? 1.1 : 1
+                    Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutBack } }
+                    // (children of an IconButton sit in a layer above its icon, so
+                    // this is a ring with only a faint tint, not a solid fill)
+                    Rectangle {
+                        property real pulse: 0.4
+                        anchors.fill: parent
+                        anchors.margins: 1
+                        radius: pin.radius
+                        border.width: 1.5
+                        border.color: Theme.accent
+                        opacity: pin.starting ? pulse : 0
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Qt.rgba(0.36, 0.55, 1, 0.14) }
+                            GradientStop { position: 1.0; color: Qt.rgba(0.55, 0.36, 0.96, 0.08) }
+                        }
+                        SequentialAnimation on pulse {
+                            running: pin.starting && !Theme.reduceMotion
+                            loops: Animation.Infinite
+                            NumberAnimation { from: 0.4; to: 1; duration: 420; easing.type: Easing.InOutSine }
+                            NumberAnimation { from: 1; to: 0.4; duration: 420; easing.type: Easing.InOutSine }
+                        }
+                    }
                 }
             }
 

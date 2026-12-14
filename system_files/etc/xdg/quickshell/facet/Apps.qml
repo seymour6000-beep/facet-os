@@ -27,6 +27,11 @@ Singleton {
     ]
 
     property var running: ({})
+    // Quick feedback (1.2.3): pins you just clicked → when. A pin glows until its
+    // app is running and at least 1.5 s have passed (the window usually takes that
+    // long after the process starts), and never longer than 8 s.
+    property var launching: ({})
+    property real launchStarted: 0
 
     // Desktop entries as plain objects for the launcher search.
     readonly property var list: {
@@ -50,12 +55,31 @@ Singleton {
 
     function open(pinId) {
         Quickshell.execDetached(["facet-open", pinId]);
-        pollSoon.restart();
+        // Only apps the running-check can see (Settings opens inside Facet at once).
+        if (["browser", "steam", "files", "terminal", "store"].indexOf(pinId) >= 0) {
+            var l = Object.assign({}, launching);
+            l[pinId] = Date.now();
+            launching = l;
+        }
+        launchStarted = Date.now();
+        fastPoll.restart();
     }
     function launch(item) {
         if (item && item.entry) item.entry.execute();
-        pollSoon.restart();
+        launchStarted = Date.now();
+        fastPoll.restart();
     }
+    function settle() {   // drop pins whose app is up (see above), or after 8 s
+        var l = {}, any = false, now = Date.now();
+        for (var k in launching) {
+            var age = now - launching[k];
+            var up = running[k] === true && age > 1500;
+            if (!up && age < 8000) { l[k] = launching[k]; any = true; }
+        }
+        launching = l;
+        return any;
+    }
+    onRunningChanged: settle()
     function search(query) { return Logic.rank(list, query); }
 
     Process {
@@ -72,9 +96,16 @@ Singleton {
         triggeredOnStart: true
         onTriggered: if (!poll.running) poll.running = true
     }
+    // While something is starting, check every 0.3 s (not every 4 s) so the
+    // taskbar shows it's open the moment it is.
     Timer {
-        id: pollSoon
-        interval: 1500
-        onTriggered: if (!poll.running) poll.running = true
+        id: fastPoll
+        interval: 300
+        repeat: true
+        onTriggered: {
+            if (!poll.running) poll.running = true;
+            var busy = apps.settle();
+            if (!busy && Date.now() - apps.launchStarted > 1500) stop();
+        }
     }
 }

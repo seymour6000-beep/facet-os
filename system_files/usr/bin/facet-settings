@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # facet-settings — state behind the Facet Settings app's switches.
 #   facet-settings get              JSON: {"wallpaper": "on|off", "mouse": "flat|adaptive",
-#                                          "search": "on|off", "motion": "full|reduced"}
-#   facet-settings set KEY VALUE    wallpaper on|off · mouse flat|adaptive · search on|off · motion full|reduced
+#                                          "search": "on|off", "motion": "full|reduced", "warm": "on|off"}
+#   facet-settings set KEY VALUE    wallpaper on|off · mouse flat|adaptive · search on|off · motion full|reduced · warm on|off
 set -u
 source /usr/libexec/facet/common.sh
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -13,12 +13,13 @@ search_state() {
     [ "$v" = false ] && echo off || echo on
 }
 motion_state() { [ -f "$FACET_STATE/reduce-motion" ] && echo reduced || echo full; }
+warm_state() { [ -f "$FACET_STATE/no-warm" ] && echo off || echo on; }
 
 case "${1:-}" in
     get)
-        printf '{"wallpaper": "%s", "mouse": "%s", "search": "%s", "motion": "%s"}\n' \
+        printf '{"wallpaper": "%s", "mouse": "%s", "search": "%s", "motion": "%s", "warm": "%s"}\n' \
             "$(facet-wallpaper status 2>/dev/null || echo on)" "$(facet-mouse status 2>/dev/null || echo flat)" \
-            "$(search_state)" "$(motion_state)" ;;
+            "$(search_state)" "$(motion_state)" "$(warm_state)" ;;
     set)
         key="${2:-}"; val="${3:-}"
         case "$key:$val" in
@@ -36,6 +37,8 @@ case "${1:-}" in
             motion:full)
                 rm -f "$FACET_STATE/reduce-motion"
                 kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --delete ;;
+            warm:on)  rm -f "$FACET_STATE/no-warm" ;;
+            warm:off) touch "$FACET_STATE/no-warm" ;;
             *) echo "unknown setting: $key $val" >&2; exit 2 ;;
         esac ;;
     *) echo "usage: facet-settings get | set KEY VALUE" >&2; exit 2 ;;

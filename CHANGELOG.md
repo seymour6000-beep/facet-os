@@ -3,6 +3,11 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.2.3 — December 14, 2026
+- **You see it react the instant you click.** A taskbar app's icon now grows slightly and glows while the app is starting, and the dot appears as soon as it's open (Facet checks every 0.3 seconds while something is starting, instead of every 4).
+- **Quicker first Chrome start.** About 20 seconds after you sign in, Facet quietly reads Chrome's files into memory at the lowest priority, so the first time you open it doesn't wait for the disk. On/off in Settings > Appearance > "Faster first start".
+- Opening Chrome from the taskbar skips one small extra check.
+
 ## 1.2.2 — December 14, 2026
 - **Faster start-up, fewer screens.** Power on and you go straight to your PIN: the boot menu is hidden (hold Shift or press Esc while the PC starts if you ever need it), the scrolling start-up text is gone, and the separate sign-in screen is skipped — the PC signs you in by itself and locks straight away, so your PIN is still needed every time. After you enter it, the Facet splash plays and your desktop is ready.
 - Windows is still one click away: Power > Restart into Windows.
