@@ -113,7 +113,7 @@ Singleton {
 
     IpcHandler {
         target: "report"
-        function show(p: string): void { ui.reportAskPath = ""; ui.reportPath = p; ui.reportShown = true; }
+        function review(p: string): void { ui.reportAskPath = ""; ui.reportPath = p; ui.reportShown = true; }
         function ask(p: string, title: string): void { ui.reportAskTitle = title; ui.reportAskPath = p; }
         function open(): void { ui.reportShown = true; }
         function close(): void { ui.reportShown = false; ui.reportAskPath = ""; }

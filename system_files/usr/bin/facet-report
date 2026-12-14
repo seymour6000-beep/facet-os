@@ -179,7 +179,7 @@ case "${1:-}" in
     manual)
         f="$(write_report "manual" "Problem report" "(describe what went wrong)" \
              "$(journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell" | tail -n 60)")"
-        qs -c facet ipc call report show "$f" >/dev/null 2>&1 || printf '%s\n' "$f" ;;
+        qs -c facet ipc call report review "$f" >/dev/null 2>&1 || printf '%s\n' "$f" ;;
     url)  url "${2:-Problem report}" ;;
     send)
         u="$(FACET_REPORT_BODY="${3:-}" url "${2:-Problem report}")"

@@ -23,8 +23,8 @@ for t in $(grep -rhoE 'target: "[a-z]+"' /etc/xdg/quickshell/facet | cut -d\" -f
     sleep 1
 done
 # Calls with arguments, and the update pop-up's restart path.
-echo "== report show" >> /tmp/ipc.log
-qs -c facet ipc call report show /usr/share/facet/CHANGELOG.md >> /tmp/ipc.log 2>&1; sleep 2
+echo "== report review" >> /tmp/ipc.log
+qs -c facet ipc call report review /usr/share/facet/CHANGELOG.md >> /tmp/ipc.log 2>&1; sleep 2
 qs -c facet ipc call report close >> /tmp/ipc.log 2>&1
 qs -c facet ipc call report ask /usr/share/facet/CHANGELOG.md "Smoke test problem" >> /tmp/ipc.log 2>&1; sleep 2
 qs -c facet ipc call report close >> /tmp/ipc.log 2>&1
@@ -33,6 +33,18 @@ qs -c facet ipc call power toggle >> /tmp/ipc.log 2>&1; sleep 2
 qs -c facet ipc call power close >> /tmp/ipc.log 2>&1
 sleep 2
 kill -0 $pid 2>/dev/null && echo ALIVE > /tmp/alive
+
+# Plasma with the animated Facet Aurora wallpaper (switched on by the real helper).
+if command -v plasmashell >/dev/null; then
+    plasmashell --no-respawn > /tmp/plasma.log 2>&1 &
+    ppid=$!
+    sleep 20
+    facet-wallpaper on >> /tmp/plasma.log 2>&1 && echo "WALLPAPER-ON-OK" >> /tmp/plasma.log
+    sleep 12
+    facet-wallpaper status >> /tmp/plasma.log 2>&1
+    kill -0 $ppid 2>/dev/null && echo PLASMA-ALIVE >> /tmp/plasma.log
+    kill $ppid 2>/dev/null
+fi
 kill $pid 2>/dev/null; sleep 1
 EOF
 chmod +x /tmp/session.sh
@@ -51,6 +63,17 @@ if grep -E "(ERROR|WARN)" "$LOG" | grep -E "quickshell/facet/|facet/[A-Za-z]+\.q
     | grep -vE "${FACET_SMOKE_ALLOW:-^$}"; then
     echo "SMOKE FAIL: QML problems above"; fail=1
 fi
-grep -q "No such target\|not found" /tmp/ipc.log 2>/dev/null && { echo "SMOKE FAIL: an IPC target is missing"; grep -B1 "No such target\|not found" /tmp/ipc.log; fail=1; }
+if grep -qE "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log 2>/dev/null; then
+    echo "SMOKE FAIL: an IPC call didn't work"; grep -B1 -E "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log; fail=1
+fi
+if [ -f /tmp/plasma.log ]; then
+    echo "== plasma (wallpaper lines)"; grep -iE "aurora|wallpaper|WALLPAPER|PLASMA-ALIVE|^on$|^off$" /tmp/plasma.log | head -40
+    grep -q "WALLPAPER-ON-OK" /tmp/plasma.log || { echo "SMOKE FAIL: couldn't switch on the animated wallpaper"; fail=1; }
+    grep -qx "on" /tmp/plasma.log || { echo "SMOKE FAIL: Plasma didn't keep the animated wallpaper"; fail=1; }
+    grep -q "PLASMA-ALIVE" /tmp/plasma.log || { echo "SMOKE FAIL: Plasma crashed with the animated wallpaper"; fail=1; }
+    if grep -E "org\.facet\.aurora" /tmp/plasma.log | grep -iE "error|warn|not a type|not installed|cannot|unable|undefined"; then
+        echo "SMOKE FAIL: the animated wallpaper has QML problems"; fail=1
+    fi
+fi
 [ $fail = 0 ] && echo "SMOKE OK: Facet shell loaded, all panels opened without QML errors"
 exit $fail
