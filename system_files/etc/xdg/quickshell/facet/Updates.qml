@@ -34,7 +34,7 @@ Singleton {
         if (actProc.running) return;
         working = true;
         message = action === "check" ? "Checking…"
-                : action === "download" || action === "everything" ? "Downloading… this can take a few minutes."
+                : action === "download" || action === "everything" ? "Downloading… This can take a few minutes."
                 : action === "apps" ? "Updating apps…" : "One moment…";
         messageIsError = false;
         actProc.command = ["facet-update", action];
@@ -82,7 +82,7 @@ Singleton {
         id: actProc
         stdout: StdioCollector {
             onStreamFinished: {
-                var r = Logic.parse(this.text, { ok: false, message: "Something went wrong. Try again." });
+                var r = Logic.parse(this.text, { ok: false, message: "Something went wrong. Please try again." });
                 upd.working = false;
                 upd.message = r.message || "";
                 upd.messageIsError = r.ok !== true;

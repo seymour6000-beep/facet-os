@@ -79,7 +79,7 @@ PanelWindow {
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: Updates.ready ? "Restart to finish installing it." : "Download it now, or later."
+                        text: Updates.ready ? "Restart your PC to install it." : "Download it now, or press Later for a reminder."
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 13

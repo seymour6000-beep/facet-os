@@ -129,10 +129,10 @@ PanelWindow {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: Updates.working || Updates.message !== "" ? Updates.message
-                            : Updates.busy ? "An update is downloading in the background…"
-                            : Updates.ready ? "Restart to finish installing it. Your apps and files stay as they are."
-                            : Updates.canDownload ? "Download it now — it's used after your next restart."
-                            : Updates.autoOn ? "Updates download automatically every day." : "Automatic updates are off."
+                            : Updates.busy ? "Downloading the update in the background…"
+                            : Updates.ready ? "Restart your PC to install it. Your apps and files won't change."
+                            : Updates.canDownload ? "Download it now. It installs the next time you restart your PC."
+                            : Updates.autoOn ? "You're up to date. Facet checks for updates once a day." : "Automatic updates are off. Press Check for updates to look for one."
                         color: Updates.messageIsError ? Theme.bad : Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 14
@@ -144,7 +144,7 @@ PanelWindow {
                             visible: Updates.ready
                             primary: true
                             implicitHeight: 42
-                            text: "Restart to finish"
+                            text: "Restart and install"
                             onClicked: Ui.restartForUpdate()
                         }
                         FButton {
@@ -165,7 +165,7 @@ PanelWindow {
                         FButton {
                             implicitHeight: 42
                             enabled2: !Updates.working && !Updates.busy
-                            text: "Update apps"
+                            text: "Update my apps"
                             onClicked: Updates.act("apps")
                         }
                     }
@@ -187,7 +187,7 @@ PanelWindow {
                         font.weight: Font.DemiBold
                     }
                     Text {
-                        text: "Downloads quietly once a day. You'll see a pop-up when it's ready."
+                        text: "Facet checks once a day and downloads new versions for you. A pop-up tells you when one is ready to install."
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 13
@@ -238,7 +238,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Text {
                     Layout.fillWidth: true
-                    text: win.confirmRollback ? "Click again: your next restart uses the previous version (asks for your password)."
+                    text: win.confirmRollback ? "Click again to confirm. Your PC goes back to the previous version when you next restart (you'll need your password)."
                                               : "Problem with this version? Go back to the previous one"
                     color: win.confirmRollback ? Theme.warn : Theme.accent
                     font.family: Theme.font
