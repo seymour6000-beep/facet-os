@@ -134,6 +134,18 @@ class ShellPitfalls(unittest.TestCase):
                         self.assertNotRegex(later, r"\$\{?" + name + r"\b", f"{path}:{n}")
 
 
+class TrialBuilds(unittest.TestCase):
+    def test_pull_requests_build_but_never_publish(self):
+        wf = yaml.safe_load(read(".github", "workflows", "build.yml"))
+        on = wf.get(True) or wf.get("on")
+        self.assertIn("pull_request", on)
+        for st in wf["jobs"]["build"]["steps"]:
+            name = st.get("name", "")
+            if name in ("Push to GitHub Container Registry", "Install cosign", "Sign image"):
+                self.assertIn("pull_request", st.get("if", ""), name)   # publishing steps skip trials
+        self.assertIn("github.event_name", wf["concurrency"]["group"])
+
+
 class Version(unittest.TestCase):
     def test_version_and_changelog(self):
         v = read("VERSION").strip()

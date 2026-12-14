@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
     paths-ignore: ["**.md", "docs/**"]
+  # Trial build for proposed fixes: builds the full image but never publishes it.
+  pull_request:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
   schedule:
     - cron: "20 9 * * *"   # daily, so Bazzite/security updates flow into Facet OS
   workflow_dispatch:
@@ -20,7 +24,8 @@ permissions:
 #                  stick (the same approach Bazzite uses for its own installer)
 
 concurrency:
-  group: build-image
+  # Trial builds (pull requests) get their own queue so they never cancel a real build.
+  group: build-image-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -93,11 +98,11 @@ jobs:
 
       # Optional: only runs if you created the SIGNING_SECRET secret (see README).
       - name: Install cosign
-        if: env.HAS_KEY == 'true'
+        if: env.HAS_KEY == 'true' && github.event_name != 'pull_request'
         uses: sigstore/cosign-installer@v3
 
       - name: Sign image
-        if: env.HAS_KEY == 'true'
+        if: env.HAS_KEY == 'true' && github.event_name != 'pull_request'
         env:
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
           COSIGN_PASSWORD: ""
