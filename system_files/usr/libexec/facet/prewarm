@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Facet quick start (1.2.3): run once per sign-in, in the background, so apps
+# open straight away instead of after a couple of seconds.
+#   1. Reads Google Chrome's files (and the Flatpak runtime it runs on) into
+#      memory at idle priority, so starting it needs no disk reads.
+#   2. Starts Chrome without a window ("--no-startup-window"), so clicking it
+#      only has to open a window, not load the whole browser.
+# Off with: facet-settings set warm off  (Settings > Appearance > Open apps instantly).
+set -u
+source /usr/libexec/facet/common.sh
+ROOT="${FACET_ROOT:-}"
+APP=com.google.Chrome
+FLATDIR="$ROOT/var/lib/flatpak"
+
+[ -f "$FACET_STATE/no-warm" ] && exit 0
+[ -f "$ROOT/etc/facet-live" ] && exit 0
+
+# Let the desktop finish starting first.
+sleep "${FACET_WARM_DELAY:-20}"
+
+idle() { ionice -c3 nice -n19 "$@" 2>/dev/null || nice -n19 "$@"; }
+
+warm_dir() {   # read every file under $1 (skipping huge ones) into the page cache
+    [ -d "$1" ] || return 0
+    idle find "$1" -type f -size -200M -print0 2>/dev/null | idle xargs -0 -r cat > /dev/null 2>&1 || true
+}
+
+appdir="$FLATDIR/app/$APP/current/active"
+if [ -d "$appdir" ]; then
+    warm_dir "$appdir/files"
+    # The runtime Chrome runs on, from its metadata: runtime=org.x.Platform/x86_64/24.08
+    rt="$(sed -n 's/^runtime=//p' "$appdir/metadata" 2>/dev/null | head -n1)"
+    case "$rt" in
+        */*/*) warm_dir "$FLATDIR/runtime/$rt/active/files" ;;
+    esac
+    facet_log "quick start: Chrome files loaded"
+
+    # Keep Chrome loaded without a window (only if it isn't already running).
+    if ! pgrep -u "$(id -u)" -x chrome >/dev/null 2>&1; then
+        setsid flatpak run "$APP" --no-startup-window >/dev/null 2>&1 < /dev/null &
+        facet_log "quick start: Chrome ready in the background"
+    fi
+fi
+exit 0
