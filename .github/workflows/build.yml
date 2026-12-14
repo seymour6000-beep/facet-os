@@ -3,11 +3,11 @@ name: Build Facet OS image
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "docs/**"]
+    paths-ignore: ["**.md", "docs/**", ".github/workflows/inspect.yml"]
   # Trial build for proposed fixes: builds the full image but never publishes it.
   pull_request:
     branches: [main]
-    paths-ignore: ["**.md", "docs/**"]
+    paths-ignore: ["**.md", "docs/**", ".github/workflows/inspect.yml"]
   schedule:
     - cron: "20 9 * * *"   # daily, so Bazzite/security updates flow into Facet OS
   workflow_dispatch:
