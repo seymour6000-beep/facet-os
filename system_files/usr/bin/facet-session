@@ -50,6 +50,9 @@ if [ "$LIVE" = 0 ] && [ -f "$auto_conf" ] && grep -qx "User=$(id -un)" "$auto_co
     for _ in $(seq 1 18000); do screen_locked || break; sleep 0.2; done                      # you unlock
 fi
 
+# Quick start (1.2.3): load Chrome in the background so it opens instantly.
+[ "$LIVE" = 1 ] || { setsid /usr/libexec/facet/prewarm >/dev/null 2>&1 < /dev/null 9>&- & }
+
 fails=0
 splash=1
 welcome=0
