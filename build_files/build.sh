@@ -128,6 +128,7 @@ python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-s
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login /usr/bin/facet-setup-done \
          /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/libexec/facet/*; do
+    [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac
     bash -n "$s"
 done

@@ -18,6 +18,11 @@ Singleton {
     property bool updatesOpen: false
     // Power menu opened by "Restart now" on the update pop-up starts the restart countdown.
     property string powerPreset: ""
+    // Bug reports: the review window and the small "Report it?" card.
+    property bool reportShown: false
+    property string reportPath: ""
+    property string reportAskPath: ""
+    property string reportAskTitle: ""
     // Control deck page: "main", "internet", "display", "security" or "more".
     property string deckView: "main"
     property bool splashDone: Quickshell.env("FACET_SPLASH") === "0"
@@ -104,6 +109,14 @@ Singleton {
         function toggle(): void { ui.togglePower(); }
         function open(): void { ui.closeAll(); ui.powerOpen = true; }
         function close(): void { ui.powerOpen = false; }
+    }
+
+    IpcHandler {
+        target: "report"
+        function show(p: string): void { ui.reportAskPath = ""; ui.reportPath = p; ui.reportShown = true; }
+        function ask(p: string, title: string): void { ui.reportAskTitle = title; ui.reportAskPath = p; }
+        function open(): void { ui.reportShown = true; }
+        function close(): void { ui.reportShown = false; ui.reportAskPath = ""; }
     }
 
     IpcHandler {

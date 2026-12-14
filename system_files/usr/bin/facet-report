@@ -89,12 +89,12 @@ fresh() {
 ask() {
     local f="$1" title="$2"
     if [ -n "${FACET_REPORT_NO_NOTIFY:-}" ]; then echo "ASK $f"; return; fi
-    (
-        a="$(notify-send -a "Facet OS" -i dialog-warning -u normal --wait \
-              -A report="Review and report" -A dismiss="Not now" \
-              "Facet hit a problem — report it?" "$title" 2>/dev/null)"
-        [ "$a" = report ] && qs -c facet ipc call report show "$f" >/dev/null 2>&1
-    ) >/dev/null 2>&1 &
+    # The Facet shell shows a small "Report it?" card; if the shell itself is
+    # down, a plain notification points to the control deck instead.
+    if ! qs -c facet ipc call report ask "$f" "$title" >/dev/null 2>&1; then
+        notify-send -a "Facet OS" -i dialog-warning "Facet hit a problem" \
+            "$title. To report it: control deck → More → Report a problem." >/dev/null 2>&1 || true
+    fi
 }
 
 detect() {

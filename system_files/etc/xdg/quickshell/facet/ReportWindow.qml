@@ -7,14 +7,11 @@ import Quickshell.Wayland
 // Review a bug report before sending it. Personal details are already removed;
 // you can edit anything. "Send" opens a pre-filled GitHub page in Chrome where
 // you press Submit — nothing is uploaded without you.
-//   qs -c facet ipc call report show /path/to/report.md
+//   qs -c facet ipc call report show /path/to/report.md  (see Ui.qml)
 PanelWindow {
     id: win
 
-    property bool shown: false
-    property string path: ""
-
-    visible: shown
+    visible: Ui.reportShown
     anchors {
         top: true
         bottom: true
@@ -38,23 +35,16 @@ PanelWindow {
         }
     }
 
+    // Each report has its own file name, so a new report always loads fresh.
     FileView {
-        id: file
-        path: win.path
+        path: Ui.reportPath
         onLoaded: win.load(text())
-    }
-
-    IpcHandler {
-        target: "report"
-        function show(p: string): void { win.path = p; file.reload(); win.shown = true; }
-        function open(): void { win.shown = true; }
-        function close(): void { win.shown = false; }
     }
 
     // Invisible catcher (no darkening).
     MouseArea {
         anchors.fill: parent
-        onClicked: win.shown = false
+        onClicked: Ui.reportShown = false
     }
 
     Glass {
@@ -94,7 +84,7 @@ PanelWindow {
                     icons: ["window-close-symbolic", "window-close"]
                     iconSize: 18
                     tint: Theme.text
-                    onClicked: win.shown = false
+                    onClicked: Ui.reportShown = false
                 }
             }
 
@@ -161,7 +151,7 @@ PanelWindow {
                 FButton {
                     implicitHeight: 44
                     text: "Don't send"
-                    onClicked: win.shown = false
+                    onClicked: Ui.reportShown = false
                 }
                 FButton {
                     implicitHeight: 44
@@ -169,7 +159,7 @@ PanelWindow {
                     text: "Send report"
                     onClicked: {
                         Ui.run(["facet-report", "send", title.text, body.text]);
-                        win.shown = false;
+                        Ui.reportShown = false;
                     }
                 }
             }

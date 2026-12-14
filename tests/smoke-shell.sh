@@ -26,6 +26,8 @@ done
 echo "== report show" >> /tmp/ipc.log
 qs -c facet ipc call report show /usr/share/facet/CHANGELOG.md >> /tmp/ipc.log 2>&1; sleep 2
 qs -c facet ipc call report close >> /tmp/ipc.log 2>&1
+qs -c facet ipc call report ask /usr/share/facet/CHANGELOG.md "Smoke test problem" >> /tmp/ipc.log 2>&1; sleep 2
+qs -c facet ipc call report close >> /tmp/ipc.log 2>&1
 qs -c facet ipc call deck open >> /tmp/ipc.log 2>&1; sleep 1
 qs -c facet ipc call power toggle >> /tmp/ipc.log 2>&1; sleep 2
 qs -c facet ipc call power close >> /tmp/ipc.log 2>&1
