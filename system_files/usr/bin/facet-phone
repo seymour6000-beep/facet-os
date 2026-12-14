@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# facet-phone — phone link (KDE Connect), Facet OS 1.4.0.
+#   status          JSON: {"home": true|false, "network": "...", "phones": [{"id","name","paired","reachable"}]}
+#   home on|off     mark the network you're on now as home (phone link works there) or not
+#   pair            open KDE Connect to pair a phone (accept on both devices)
+# Phone link is only reachable on networks you mark as home, never on public Wi-Fi.
+set -u
+ZONE=facet-home
+
+active_con() {   # UUID and name of the main active connection (not loopback/bridges)
+    nmcli -t -f UUID,TYPE,NAME connection show --active 2>/dev/null \
+        | awk -F: '$2 ~ /ethernet|wireless|wifi/ { print $1 ":" $3; exit }'
+}
+json_str() { python3 -I -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1"; }
+
+case "${1:-}" in
+    status)
+        c="$(active_con)"; uuid="${c%%:*}"; name="${c#*:}"; home=false
+        if [ -n "$uuid" ] && [ "$(nmcli -g connection.zone connection show "$uuid" 2>/dev/null)" = "$ZONE" ]; then home=true; fi
+        phones="["; first=1
+        while IFS= read -r line; do
+            [ -n "$line" ] || continue
+            id="${line%% *}"; nm="${line#* }"
+            paired=true; reach=false      # --list-devices lists the phones paired with this PC
+            kdeconnect-cli --list-available --id-only 2>/dev/null | grep -qx "$id" && reach=true
+            [ $first = 1 ] || phones+=","; first=0
+            phones+="{\"id\":$(json_str "$id"),\"name\":$(json_str "$nm"),\"paired\":$paired,\"reachable\":$reach}"
+        done < <(kdeconnect-cli --list-devices --id-name-only 2>/dev/null)
+        phones+="]"
+        printf '{"home":%s,"network":%s,"phones":%s}\n' "$home" "$(json_str "${name:-}")" "$phones" ;;
+    home)
+        c="$(active_con)"; uuid="${c%%:*}"
+        [ -n "$uuid" ] || { echo "facet-phone: not connected to a network" >&2; exit 1; }
+        case "${2:-}" in
+            on)  nmcli connection modify "$uuid" connection.zone "$ZONE" ;;
+            off) nmcli connection modify "$uuid" connection.zone "" ;;
+            *)   echo "usage: facet-phone home on|off" >&2; exit 2 ;;
+        esac
+        # apply now without dropping the connection
+        nmcli device reapply "$(nmcli -g GENERAL.DEVICES connection show "$uuid" | head -1)" >/dev/null 2>&1 || true ;;
+    pair)
+        command -v kdeconnect-app >/dev/null && exec kdeconnect-app
+        exec systemsettings kcm_kdeconnect ;;
+    *)
+        sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac
