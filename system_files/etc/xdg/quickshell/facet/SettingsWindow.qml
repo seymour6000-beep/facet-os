@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Facet Settings (1.2.0): one calm window for the things you change. A column
+// Facet Settings (1.2.0, redesigned 1.2.1): one calm window for the things you change. A column
 // of pages on the left, the page on the right. KDE's full System Settings is
 // one click away under "Advanced".
 PanelWindow {
@@ -26,17 +26,25 @@ PanelWindow {
     property var cfg: ({ wallpaper: "on", mouse: "flat", search: "on", motion: "full" })
 
     readonly property var pages: [
-        { id: "display",    label: "Display",        facet: "display" },
-        { id: "sound",      label: "Sound",          facet: "sound" },
-        { id: "internet",   label: "Internet",       facet: "internet" },
-        { id: "appearance", label: "Appearance",     facet: "background" },
-        { id: "gaming",     label: "Gaming",         facet: "controller" },
-        { id: "files",      label: "Files & search", facet: "files" },
-        { id: "security",   label: "Security",       facet: "shield-ok" },
-        { id: "account",    label: "Account & PIN",  facet: "lock" },
-        { id: "updates",    label: "Updates",        facet: "update" },
-        { id: "about",      label: "About",          facet: "settings" }
+        { id: "display",    label: "Display",        facet: "display",    blurb: "Screen, resolution and night light" },
+        { id: "sound",      label: "Sound",          facet: "sound",      blurb: "Volume and where sound plays" },
+        { id: "internet",   label: "Internet",       facet: "internet",   blurb: "Cable, Wi-Fi and connection details" },
+        { id: "appearance", label: "Appearance",     facet: "background", blurb: "Background, motion and taskbar" },
+        { id: "gaming",     label: "Gaming",         facet: "controller", blurb: "Mouse, game boost and controllers" },
+        { id: "files",      label: "Files & search", facet: "files",      blurb: "Fast file search" },
+        { id: "security",   label: "Security",       facet: "shield-ok",  blurb: "Firewall and protection" },
+        { id: "account",    label: "Account & PIN",  facet: "lock",       blurb: "Your name and the PIN for this PC" },
+        { id: "updates",    label: "Updates",        facet: "update",     blurb: "Facet OS version and automatic updates" },
+        { id: "about",      label: "About",          facet: "settings",   blurb: "This PC, bug reports and the tour" }
     ]
+    readonly property var current: {
+        for (var i = 0; i < pages.length; i++)
+            if (pages[i].id === Ui.settingsPage) return pages[i];
+        return pages[0];
+    }
+    // Width of the page list. Fixed so the page always gets the rest (1.2.1 fix:
+    // in 1.2.0 the list stretched over the whole window and the page was blank).
+    readonly property int navWidth: 236
 
     onVisibleChanged: {
         if (visible) {
@@ -46,6 +54,31 @@ PanelWindow {
             Security.refresh();
             Updates.refresh();
             keys.forceActiveFocus();
+            layoutCheck.restart();
+        }
+    }
+
+    Connections {
+        target: Ui
+        function onSettingsPageChanged() {
+            flick.contentY = 0;
+            pageIn.restart();
+            layoutCheck.restart();
+        }
+    }
+
+    // Self-check: logs FACET-LAYOUT-FAIL if the page area ever gets squeezed
+    // (the automatic desktop test fails the update on that line).
+    Timer {
+        id: layoutCheck
+        interval: 600
+        onTriggered: {
+            if (!win.visible) return;
+            var ok = nav.width <= win.navWidth + 1 && flick.width >= 400 && page.implicitHeight > 80;
+            var msg = " settings page=" + Ui.settingsPage + " nav=" + Math.round(nav.width)
+                      + " body=" + Math.round(flick.width) + " content=" + Math.round(page.implicitHeight);
+            if (ok) console.info("FACET-LAYOUT-OK" + msg);
+            else console.warn("FACET-LAYOUT-FAIL" + msg);
         }
     }
 
@@ -84,8 +117,8 @@ PanelWindow {
         id: card
         strong: true
         revealed: win.visible
-        width: Math.min(win.width - 40, 1120)
-        height: Math.min(win.height - Theme.barHeight - 60, 780)
+        width: Math.min(win.width - 40, 1180)
+        height: Math.min(win.height - Theme.barHeight - 60, 800)
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: -Math.round(Theme.barHeight / 2)
@@ -93,278 +126,377 @@ PanelWindow {
 
         MouseArea { anchors.fill: parent }
 
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: 18
-            spacing: 18
+        // Soft glow behind the page, in the colour of Facet's crystal.
+        Rectangle {
+            x: win.navWidth + 40
+            y: -height * 0.45
+            width: card.width * 0.7
+            height: card.height * 0.9
+            radius: width / 2
+            opacity: 0.16
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: Theme.accent }
+                GradientStop { position: 1.0; color: Theme.accent2 }
+            }
+        }
 
-            // Pages
-            ColumnLayout {
-                Layout.preferredWidth: 250
-                Layout.fillHeight: true
-                spacing: 4
+        // Page list: its own darker glass strip down the left.
+        Rectangle {
+            id: navStrip
+            x: 10; y: 10
+            width: win.navWidth + 16
+            height: card.height - 20
+            radius: 22
+            color: Qt.rgba(0, 0, 0, 0.22)
+            border.width: 1
+            border.color: Theme.edge
+        }
 
-                RowLayout {
-                    Layout.bottomMargin: 10
-                    Layout.leftMargin: 8
-                    spacing: 10
-                    FacetLogo { implicitWidth: 28; implicitHeight: 28 }
+        ColumnLayout {
+            id: nav
+            x: navStrip.x + 8
+            y: navStrip.y + 14
+            width: win.navWidth
+            height: navStrip.height - 22
+            spacing: 3
+
+            RowLayout {
+                Layout.bottomMargin: 14
+                Layout.leftMargin: 10
+                spacing: 10
+                FacetLogo { implicitWidth: 30; implicitHeight: 30 }
+                ColumnLayout {
+                    spacing: 0
                     Text {
                         text: "Settings"
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 22
+                        font.pixelSize: 21
                         font.weight: Font.DemiBold
                     }
-                }
-
-                Repeater {
-                    model: win.pages
-                    delegate: Rectangle {
-                        id: pg
-                        required property var modelData
-                        readonly property bool cur: Ui.settingsPage === modelData.id
-                        Layout.fillWidth: true
-                        implicitHeight: 46
-                        radius: 14
-                        color: cur ? Qt.rgba(0.36, 0.55, 1, 0.22) : (pm.containsMouse ? Theme.hover : "transparent")
-                        border.width: cur ? 1 : 0
-                        border.color: Qt.rgba(0.36, 0.55, 1, 0.45)
-                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 14
-                            spacing: 12
-                            Icon { facet: pg.modelData.facet; size: 20; tint: pg.cur ? Theme.text : Theme.dim }
-                            Text {
-                                Layout.fillWidth: true
-                                text: pg.modelData.label
-                                color: pg.cur ? Theme.text : Theme.dim
-                                font.family: Theme.font
-                                font.pixelSize: 15
-                                font.weight: pg.cur ? Font.DemiBold : Font.Normal
-                            }
-                        }
-                        MouseArea {
-                            id: pm
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Ui.settingsPage = pg.modelData.id
-                        }
+                    Text {
+                        text: "Facet OS " + Ui.version
+                        color: Theme.faint
+                        font.family: Theme.font
+                        font.pixelSize: 12
                     }
                 }
+            }
 
-                Item { Layout.fillHeight: true }
-
-                DeckRow {
+            Repeater {
+                model: win.pages
+                delegate: Item {
+                    id: pg
+                    required property var modelData
+                    readonly property bool cur: Ui.settingsPage === modelData.id
                     Layout.fillWidth: true
-                    facet: "more"
-                    label: "Advanced"
-                    value: "KDE settings"
-                    onClicked: { Ui.settingsOpen = false; Ui.run(["facet-open", "advanced-settings"]); }
-                }
-            }
+                    implicitHeight: 44
 
-            Rectangle {
-                Layout.fillHeight: true
-                implicitWidth: 1
-                color: Theme.edge
-            }
-
-            // Page
-            Flickable {
-                id: flick
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                contentHeight: page.implicitHeight + 20
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-
-                ColumnLayout {
-                    id: page
-                    width: flick.width - 12
-                    spacing: 16
-
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 13
+                        color: pg.cur ? Qt.rgba(0.36, 0.55, 1, 0.16) : (pm.containsMouse ? Theme.hover : "transparent")
+                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                    }
+                    // Lit edge on the current page.
+                    Rectangle {
+                        x: 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 3
+                        height: pg.cur ? 22 : 0
+                        radius: 2
+                        color: Theme.accent
+                        Behavior on height { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutBack } }
+                    }
                     RowLayout {
-                        Layout.fillWidth: true
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 12
+                        // Crystal tile behind the icon.
+                        Rectangle {
+                            implicitWidth: 30
+                            implicitHeight: 30
+                            radius: 9
+                            color: pg.cur ? "transparent" : Theme.field
+                            gradient: pg.cur ? curGrad : null
+                            Gradient {
+                                id: curGrad
+                                GradientStop { position: 0.0; color: Theme.accent }
+                                GradientStop { position: 1.0; color: Theme.accent2 }
+                            }
+                            Icon {
+                                anchors.centerIn: parent
+                                facet: pg.modelData.facet
+                                size: 17
+                                tint: pg.cur ? "#ffffff" : Theme.dim
+                            }
+                        }
                         Text {
                             Layout.fillWidth: true
-                            text: {
-                                for (var i = 0; i < win.pages.length; i++)
-                                    if (win.pages[i].id === Ui.settingsPage) return win.pages[i].label;
-                                return "";
+                            text: pg.modelData.label
+                            color: pg.cur ? Theme.text : Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 15
+                            font.weight: pg.cur ? Font.DemiBold : Font.Normal
+                            elide: Text.ElideRight
+                        }
+                    }
+                    MouseArea {
+                        id: pm
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Ui.settingsPage = pg.modelData.id
+                    }
+                }
+            }
+
+            Item { Layout.fillHeight: true }
+
+            DeckRow {
+                Layout.fillWidth: true
+                facet: "more"
+                label: "Advanced"
+                value: "KDE"
+                onClicked: { Ui.settingsOpen = false; Ui.run(["facet-open", "advanced-settings"]); }
+            }
+        }
+
+        // Page
+        Flickable {
+            id: flick
+            x: navStrip.x + navStrip.width + 28
+            y: 26
+            width: card.width - x - 22
+            height: card.height - y - 18
+            contentHeight: page.implicitHeight + 24
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+
+            ColumnLayout {
+                id: page
+                width: flick.width - 14
+                spacing: 16
+
+                // Pages slide up a little and fade in when you switch.
+                ParallelAnimation {
+                    id: pageIn
+                    NumberAnimation { target: page; property: "opacity"; from: 0; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: page; property: "y"; from: 14; to: 0; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
+                }
+
+                // Header: big crystal tile, page name and what's on it.
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: 6
+                    spacing: 16
+                    Rectangle {
+                        implicitWidth: 54
+                        implicitHeight: 54
+                        radius: 16
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Theme.accent }
+                            GradientStop { position: 1.0; color: Theme.accent2 }
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: 1
+                            radius: 15
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.28) }
+                                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.0) }
                             }
+                        }
+                        Icon { anchors.centerIn: parent; facet: win.current.facet; size: 26; tint: "#ffffff" }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text {
+                            Layout.fillWidth: true
+                            text: win.current.label
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 24
+                            font.pixelSize: 26
                             font.weight: Font.DemiBold
+                            elide: Text.ElideRight
                         }
-                        IconButton {
-                            implicitWidth: 38
-                            implicitHeight: 38
-                            facet: "close"
-                            iconSize: 18
-                            tint: Theme.text
-                            onClicked: Ui.settingsOpen = false
-                        }
-                    }
-
-                    DisplaySection { Layout.fillWidth: true; visible: Ui.settingsPage === "display" }
-
-                    // Sound
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        visible: Ui.settingsPage === "sound"
-                        spacing: 12
-                        RowLayout {
+                        Text {
                             Layout.fillWidth: true
-                            spacing: 12
-                            IconButton {
-                                implicitWidth: 40; implicitHeight: 40
-                                facet: Audio.muted ? "vol-muted" : "vol-2"
-                                iconSize: 20; tint: Audio.muted ? Theme.bad : Theme.text
-                                onClicked: Audio.toggleMute()
-                            }
-                            FSlider { Layout.fillWidth: true; value: Audio.volume; onMoved: v => Audio.setVolume(v) }
-                            Text { text: Math.round(Audio.volume * 100) + "%"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
-                        }
-                        SettingRow { title: "Output"; detail: Audio.deviceName }
-                        FButton { text: "More sound settings"; onClicked: { Ui.settingsOpen = false; Ui.run(["facet-open", "sound-settings"]); } }
-                    }
-
-                    NetworkSection { Layout.fillWidth: true; visible: Ui.settingsPage === "internet" }
-
-                    // Appearance
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        visible: Ui.settingsPage === "appearance"
-                        spacing: 10
-                        SettingRow {
-                            title: "Animated background"
-                            detail: "The aurora slowly drifts. Stops during games."
-                            switchable: true
-                            checked: win.cfg.wallpaper === "on"
-                            onToggled: on => win.set("wallpaper", on ? "on" : "off")
-                        }
-                        SettingRow {
-                            title: "Reduce motion"
-                            detail: "Fewer animations in menus and windows."
-                            switchable: true
-                            checked: win.cfg.motion === "reduced"
-                            onToggled: on => win.set("motion", on ? "reduced" : "full")
-                        }
-                        SettingRow {
-                            title: "Auto-hide taskbar"
-                            detail: "Slides away so windows and games get the whole screen. Touch the bottom edge to bring it back."
-                            switchable: true
-                            checked: Ui.taskbarAutoHide
-                            onToggled: on => Ui.setTaskbarAutoHide(on)
-                        }
-                        SettingRow {
-                            title: "Classic Plasma desktop"
-                            detail: "Turns Facet off for this account (run facet-session --facet to come back)."
-                            action: "Switch"
-                            onActivated: { Ui.settingsOpen = false; Ui.run(["facet-session", "--classic"]); }
+                            text: win.current.blurb
+                            color: Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 14
+                            elide: Text.ElideRight
                         }
                     }
+                    IconButton {
+                        Layout.alignment: Qt.AlignTop
+                        implicitWidth: 38
+                        implicitHeight: 38
+                        facet: "close"
+                        iconSize: 18
+                        tint: Theme.text
+                        onClicked: Ui.settingsOpen = false
+                    }
+                }
 
-                    // Gaming
-                    ColumnLayout {
+                DisplaySection { Layout.fillWidth: true; visible: Ui.settingsPage === "display" }
+
+                // Sound
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.settingsPage === "sound"
+                    spacing: 12
+                    RowLayout {
                         Layout.fillWidth: true
-                        visible: Ui.settingsPage === "gaming"
-                        spacing: 10
-                        SettingRow {
-                            title: "Mouse acceleration"
-                            detail: "Off: the pointer moves exactly as far as your mouse (best for aiming)."
-                            switchable: true
-                            checked: win.cfg.mouse === "adaptive"
-                            onToggled: on => win.set("mouse", on ? "adaptive" : "flat")
+                        spacing: 12
+                        IconButton {
+                            implicitWidth: 40; implicitHeight: 40
+                            facet: Audio.muted ? "vol-muted" : "vol-2"
+                            iconSize: 20; tint: Audio.muted ? Theme.bad : Theme.text
+                            onClicked: Audio.toggleMute()
                         }
-                        SettingRow {
-                            title: "Game boost (HDR, DLSS, full performance)"
-                            detail: "In Steam: game > Properties > Launch Options:  facet-game %command%"
-                        }
-                        SettingRow {
-                            title: "Controllers"
-                            action: "Open"
-                            onActivated: { Ui.settingsOpen = false; Ui.run(["facet-open", "controllers"]); }
+                        FSlider { Layout.fillWidth: true; value: Audio.volume; onMoved: v => Audio.setVolume(v) }
+                        Text { text: Math.round(Audio.volume * 100) + "%"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
+                    }
+                    SettingRow { title: "Output"; detail: Audio.deviceName }
+                    FButton { text: "More sound settings"; onClicked: { Ui.settingsOpen = false; Ui.run(["facet-open", "sound-settings"]); } }
+                }
+
+                NetworkSection { Layout.fillWidth: true; visible: Ui.settingsPage === "internet" }
+
+                // Appearance
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.settingsPage === "appearance"
+                    spacing: 10
+                    SettingRow {
+                        title: "Animated background"
+                        detail: "The aurora slowly drifts. Stops during games."
+                        switchable: true
+                        checked: win.cfg.wallpaper === "on"
+                        onToggled: on => win.set("wallpaper", on ? "on" : "off")
+                    }
+                    SettingRow {
+                        title: "Reduce motion"
+                        detail: "Fewer animations in menus and windows."
+                        switchable: true
+                        checked: win.cfg.motion === "reduced"
+                        onToggled: on => win.set("motion", on ? "reduced" : "full")
+                    }
+                    SettingRow {
+                        title: "Auto-hide taskbar"
+                        detail: "Slides away so windows and games get the whole screen. Touch the bottom edge to bring it back."
+                        switchable: true
+                        checked: Ui.taskbarAutoHide
+                        onToggled: on => Ui.setTaskbarAutoHide(on)
+                    }
+                    SettingRow {
+                        title: "Classic Plasma desktop"
+                        detail: "Turns Facet off for this account (run facet-session --facet to come back)."
+                        action: "Switch"
+                        onActivated: { Ui.settingsOpen = false; Ui.run(["facet-session", "--classic"]); }
+                    }
+                }
+
+                // Gaming
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.settingsPage === "gaming"
+                    spacing: 10
+                    SettingRow {
+                        title: "Mouse acceleration"
+                        detail: "Off: the pointer moves exactly as far as your mouse (best for aiming)."
+                        switchable: true
+                        checked: win.cfg.mouse === "adaptive"
+                        onToggled: on => win.set("mouse", on ? "adaptive" : "flat")
+                    }
+                    SettingRow {
+                        title: "Game boost (HDR, DLSS, full performance)"
+                        detail: "In Steam: game > Properties > Launch Options:  facet-game %command%"
+                    }
+                    SettingRow {
+                        title: "Controllers"
+                        action: "Open"
+                        onActivated: { Ui.settingsOpen = false; Ui.run(["facet-open", "controllers"]); }
+                    }
+                }
+
+                // Files & search
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.settingsPage === "files"
+                    spacing: 10
+                    SettingRow {
+                        title: "Fast file search"
+                        detail: "Keeps a list of file names (not what's inside them) so searching in Files is instant. Game and cache folders are skipped."
+                        switchable: true
+                        checked: win.cfg.search === "on"
+                        onToggled: on => win.set("search", on ? "on" : "off")
+                    }
+                }
+
+                SecuritySection { Layout.fillWidth: true; visible: Ui.settingsPage === "security" }
+
+                // Account
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.settingsPage === "account"
+                    spacing: 10
+                    SettingRow {
+                        title: "Name and 4-digit PIN"
+                        detail: "Change how Facet greets you and the PIN that unlocks this PC."
+                        action: "Change"
+                        onActivated: { Ui.settingsOpen = false; Ui.setupOpen = true; }
+                    }
+                }
+
+                // Updates
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.settingsPage === "updates"
+                    spacing: 10
+                    SettingRow {
+                        title: "Facet OS " + Ui.version
+                        detail: Updates.ready ? "Facet OS " + Updates.stagedVersion + " is ready — restart to finish." : "Check for updates, see what's new, or go back a version."
+                        action: "Open Facet Updates"
+                        onActivated: Ui.openUpdates()
+                    }
+                    SettingRow {
+                        title: "Install updates automatically"
+                        detail: "Downloads quietly once a day. A pop-up tells you when it's ready."
+                        switchable: true
+                        checked: Updates.autoOn
+                        onToggled: on => Updates.act(on ? "auto-on" : "auto-off")
+                    }
+                }
+
+                // About
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.settingsPage === "about"
+                    spacing: 10
+                    RowLayout {
+                        spacing: 16
+                        FacetLogo { implicitWidth: 64; implicitHeight: 64 }
+                        ColumnLayout {
+                            spacing: 2
+                            Text { text: "Facet OS " + Ui.version; color: Theme.text; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold }
+                            Text { text: "Built on Bazzite · KDE Plasma · Linux"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
                         }
                     }
-
-                    // Files & search
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        visible: Ui.settingsPage === "files"
-                        spacing: 10
-                        SettingRow {
-                            title: "Fast file search"
-                            detail: "Keeps a list of file names (not what's inside them) so searching in Files is instant. Game and cache folders are skipped."
-                            switchable: true
-                            checked: win.cfg.search === "on"
-                            onToggled: on => win.set("search", on ? "on" : "off")
-                        }
+                    SettingRow {
+                        title: "Report a problem"
+                        action: "Report"
+                        onActivated: { Ui.settingsOpen = false; Ui.run(["facet-report", "manual"]); }
                     }
-
-                    SecuritySection { Layout.fillWidth: true; visible: Ui.settingsPage === "security" }
-
-                    // Account
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        visible: Ui.settingsPage === "account"
-                        spacing: 10
-                        SettingRow {
-                            title: "Name and 4-digit PIN"
-                            detail: "Change how Facet greets you and the PIN that unlocks this PC."
-                            action: "Change"
-                            onActivated: { Ui.settingsOpen = false; Ui.setupOpen = true; }
-                        }
-                    }
-
-                    // Updates
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        visible: Ui.settingsPage === "updates"
-                        spacing: 10
-                        SettingRow {
-                            title: "Facet OS " + Ui.version
-                            detail: Updates.ready ? "Facet OS " + Updates.stagedVersion + " is ready — restart to finish." : "Check for updates, see what's new, or go back a version."
-                            action: "Open Facet Updates"
-                            onActivated: Ui.openUpdates()
-                        }
-                        SettingRow {
-                            title: "Install updates automatically"
-                            detail: "Downloads quietly once a day. A pop-up tells you when it's ready."
-                            switchable: true
-                            checked: Updates.autoOn
-                            onToggled: on => Updates.act(on ? "auto-on" : "auto-off")
-                        }
-                    }
-
-                    // About
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        visible: Ui.settingsPage === "about"
-                        spacing: 10
-                        RowLayout {
-                            spacing: 16
-                            FacetLogo { implicitWidth: 64; implicitHeight: 64 }
-                            ColumnLayout {
-                                spacing: 2
-                                Text { text: "Facet OS " + Ui.version; color: Theme.text; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold }
-                                Text { text: "Built on Bazzite · KDE Plasma · Linux"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
-                            }
-                        }
-                        SettingRow {
-                            title: "Report a problem"
-                            action: "Report"
-                            onActivated: { Ui.settingsOpen = false; Ui.run(["facet-report", "manual"]); }
-                        }
-                        SettingRow {
-                            title: "Welcome tour"
-                            action: "Show"
-                            onActivated: { Ui.settingsOpen = false; Ui.welcomeOpen = true; }
-                        }
+                    SettingRow {
+                        title: "Welcome tour"
+                        action: "Show"
+                        onActivated: { Ui.settingsOpen = false; Ui.welcomeOpen = true; }
                     }
                 }
             }

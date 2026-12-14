@@ -28,6 +28,12 @@ qs -c facet ipc call report review /usr/share/facet/CHANGELOG.md >> /tmp/ipc.log
 qs -c facet ipc call report close >> /tmp/ipc.log 2>&1
 qs -c facet ipc call report ask /usr/share/facet/CHANGELOG.md "Smoke test problem" >> /tmp/ipc.log 2>&1; sleep 2
 qs -c facet ipc call report close >> /tmp/ipc.log 2>&1
+# Every Settings page, checked for a squeezed/blank page (1.2.1).
+echo "== settings pages" >> /tmp/ipc.log
+for pg in display sound internet appearance gaming files security account updates about; do
+    qs -c facet ipc call settings page "$pg" >> /tmp/ipc.log 2>&1; sleep 2
+done
+qs -c facet ipc call settings close >> /tmp/ipc.log 2>&1; sleep 1
 echo "== taskbar autohide" >> /tmp/ipc.log
 qs -c facet ipc call taskbar autohide on >> /tmp/ipc.log 2>&1; sleep 2
 qs -c facet ipc call launcher open >> /tmp/ipc.log 2>&1; sleep 1
@@ -78,6 +84,14 @@ if grep -E "(ERROR|WARN)" "$LOG" | grep -E "quickshell/facet/|facet/[A-Za-z]+\.q
     | grep -vE "${FACET_SMOKE_ALLOW:-^$}"; then
     echo "SMOKE FAIL: QML problems above"; fail=1
 fi
+# Settings window self-check (1.2.1): every page must get real room.
+echo "== settings layout"; grep -E "FACET-LAYOUT-(OK|FAIL)" "$LOG" | sed 's/.*FACET-/FACET-/' | sort -u
+if grep -q "FACET-LAYOUT-FAIL" "$LOG"; then
+    echo "SMOKE FAIL: a Settings page was squeezed or blank"; fail=1
+fi
+for pg in display sound internet appearance gaming files security account updates about; do
+    grep -q "FACET-LAYOUT-OK settings page=$pg " "$LOG" || { echo "SMOKE FAIL: Settings page '$pg' didn't pass its layout check"; fail=1; }
+done
 if grep -qE "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log 2>/dev/null; then
     echo "SMOKE FAIL: an IPC call didn't work"; grep -B1 -E "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log; fail=1
 fi

@@ -3,6 +3,10 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.2.1 — December 14, 2026
+- **Settings fixed and redesigned.** In 1.2.0 the page list stretched across the whole window, so every page (Internet, Display and the rest) showed up blank. The list now has its own darker glass strip on the left with crystal icon tiles and a lit edge on the page you're on. Each page opens with a big crystal icon, its name and a one-line summary, and slides in gently when you switch (unless Reduce motion is on). "Advanced" (KDE's settings) is a small line at the bottom of the list.
+- The automatic desktop test now opens every Settings page and stops an update if any page comes out squeezed or blank.
+
 ## 1.2.0 — December 14, 2026
 - **Facet Settings app.** One calm window for Display, Sound, Internet, Appearance, Gaming, Files & search, Security, Account & PIN, Updates and About. KDE's full settings are under "Advanced". Open it from the gear in the control deck or search "Settings".
 - **Facet's own icons.** New crystal-style icons for Wi-Fi, the network cable, volume, power, security and everything in the control deck and power menu. App icons in the tray are drawn in Facet's colour so they match.
