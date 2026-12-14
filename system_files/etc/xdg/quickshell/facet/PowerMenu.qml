@@ -23,12 +23,12 @@ PanelWindow {
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     readonly property var actions: [
-        { id: "shutdown", label: "Shut down",  icons: ["system-shutdown-symbolic", "system-shutdown"], wait: true,  doing: "Shutting down" },
-        { id: "restart",  label: "Restart",    icons: ["system-reboot-symbolic", "system-reboot"],     wait: true,  doing: "Restarting" },
-        { id: "sleep",    label: "Sleep",      icons: ["system-suspend-symbolic", "system-suspend"],   wait: false, doing: "" },
-        { id: "lock",     label: "Lock",       icons: ["system-lock-screen-symbolic", "system-lock-screen"], wait: false, doing: "" },
-        { id: "logout",   label: "Sign out",   icons: ["system-log-out-symbolic", "system-log-out"],   wait: true,  doing: "Signing out" },
-        { id: "windows",  label: "Restart into Windows", icons: ["computer-symbolic", "computer"],     wait: true,  doing: "Restarting into Windows" }
+        { id: "shutdown", label: "Shut down",  icons: ["system-shutdown-symbolic", "system-shutdown"], facet: "power", wait: true,  doing: "Shutting down" },
+        { id: "restart",  label: "Restart",    icons: ["system-reboot-symbolic", "system-reboot"], facet: "restart",     wait: true,  doing: "Restarting" },
+        { id: "sleep",    label: "Sleep",      icons: ["system-suspend-symbolic", "system-suspend"], facet: "sleep",   wait: false, doing: "" },
+        { id: "lock",     label: "Lock",       icons: ["system-lock-screen-symbolic", "system-lock-screen"], facet: "lock", wait: false, doing: "" },
+        { id: "logout",   label: "Sign out",   icons: ["system-log-out-symbolic", "system-log-out"], facet: "logout",   wait: true,  doing: "Signing out" },
+        { id: "windows",  label: "Restart into Windows", icons: ["computer-symbolic", "computer"], facet: "windows",     wait: true,  doing: "Restarting into Windows" }
     ]
 
     property int selected: 0
@@ -113,14 +113,13 @@ PanelWindow {
     Glass {
         id: card
         strong: true
+        revealed: pm.visible
         width: Math.min(pm.width - 40, 640)
         height: body.implicitHeight + 48
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: -Math.round(Theme.barHeight / 2)
         radius: 28
-        scale: pm.visible ? 1 : 0.96
-        Behavior on scale { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent }   // keep clicks inside
 
@@ -183,6 +182,7 @@ PanelWindow {
                             Icon {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 names: big.modelData.icons
+                                facet: big.modelData.facet
                                 size: 34
                                 tint: Theme.text
                             }

@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "FacetSignIn",
+    "Name": "Facet Sign-in",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "Facet OS"
+      }
+    ]
+  }
+}

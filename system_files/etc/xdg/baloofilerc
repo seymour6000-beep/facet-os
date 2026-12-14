@@ -1,0 +1,11 @@
+# Facet OS 1.2.0: fast file search in Files (Dolphin). Indexes file NAMES only
+# (not what's inside files), skips game libraries and caches, runs at low priority.
+[Basic Settings]
+Indexing-Enabled=true
+
+[General]
+only basic indexing=true
+index hidden folders=false
+folders[$e]=$HOME/
+exclude folders[$e]=$HOME/.local/share/Steam/,$HOME/.steam/,$HOME/.var/app/,$HOME/.cache/,$HOME/.local/share/Trash/,$HOME/Games/,$HOME/.local/share/lutris/,$HOME/.local/share/bottles/,$HOME/.wine/,$HOME/.local/share/flatpak/
+exclude filters=*~,*.part,*.tmp,*.o,*.pyc,node_modules,.git,__pycache__,shadercache,compatdata,steamapps,*.vpk,*.pak,*.bundle,*.cache

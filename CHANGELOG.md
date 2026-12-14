@@ -3,6 +3,15 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.2.0 — December 14, 2026
+- **Facet Settings app.** One calm window for Display, Sound, Internet, Appearance, Gaming, Files & search, Security, Account & PIN, Updates and About. KDE's full settings are under "Advanced". Open it from the gear in the control deck or search "Settings".
+- **Facet's own icons.** New crystal-style icons for Wi-Fi, the network cable, volume, power, security and everything in the control deck and power menu. App icons in the tray are drawn in Facet's colour so they match.
+- **Facet's own animations.** Menus spring open with a band of light sweeping across the glass, the start menu's apps light up along a diagonal, the control deck unfolds from the corner you clicked, and windows scale gently in and out (no Windows-style squash). "Reduce motion" in Settings turns it down.
+- **The Windows key opens the start menu** (press it again to close). Overview is on Windows+W and the taskbar button.
+- **Fast file search** in Files: Facet keeps a list of file names (not what's inside them), skipping games and caches, so searches are instant. On/off in Settings > Files & search.
+- **New sign-in and lock-screen background**: Facet's own darker aurora with a crystal pattern. Unused stock wallpapers were removed.
+- The auto-hide taskbar switch from 1.1.2 is also in Settings > Appearance.
+
 ## 1.1.2 — December 14, 2026
 - **Auto-hide taskbar** (off unless you turn it on): control deck → More → Auto-hide taskbar. The taskbar slides out of sight so windows and games get the whole screen; touch the bottom edge with the mouse to bring it back. It also shows whenever the start menu, control deck or power menu is open.
 

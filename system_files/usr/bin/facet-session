@@ -50,7 +50,8 @@ touch "$FACET_STATE/welcome-v1"
 while :; do
     started=$(date +%s)
     ah=0; [ -f "$FACET_STATE/taskbar-autohide" ] && ah=1
-    FACET_LIVE=$LIVE FACET_SPLASH=$splash FACET_WELCOME=$welcome FACET_SETUP=$setup FACET_AUTOHIDE=$ah "$QS" -c facet 9>&- &
+    rm_=0; [ -f "$FACET_STATE/reduce-motion" ] && rm_=1
+    FACET_LIVE=$LIVE FACET_SPLASH=$splash FACET_WELCOME=$welcome FACET_SETUP=$setup FACET_AUTOHIDE=$ah FACET_REDUCE_MOTION=$rm_ "$QS" -c facet 9>&- &
     pid=$!
     splash=0
     welcome=0

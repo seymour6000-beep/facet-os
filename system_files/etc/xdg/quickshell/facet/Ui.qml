@@ -19,6 +19,8 @@ Singleton {
     // Auto-hide taskbar (1.1.2, off unless you turn it on).
     property bool taskbarAutoHide: Quickshell.env("FACET_AUTOHIDE") === "1"
     property bool taskbarPeek: false
+    property bool settingsOpen: false
+    property string settingsPage: "display"
     // Power menu opened by "Restart now" on the update pop-up starts the restart countdown.
     property string powerPreset: ""
     // Bug reports: the review window and the small "Report it?" card.
@@ -65,6 +67,11 @@ Singleton {
         updatesOpen = false;
         powerPreset = "restart";
         powerOpen = true;
+    }
+    function openSettings(page) {
+        closeAll();
+        if (page) settingsPage = page;
+        settingsOpen = true;
     }
     function openUpdates() {
         launcherOpen = false;
@@ -131,6 +138,13 @@ Singleton {
         function open(): void { ui.taskbarPeek = true; }
         function close(): void { ui.taskbarPeek = false; }
         function autohide(on: string): void { ui.setTaskbarAutoHide(on === "on" || on === "true" || on === "1"); }
+    }
+
+    IpcHandler {
+        target: "settings"
+        function open(): void { ui.openSettings(""); }
+        function page(name: string): void { ui.openSettings(name); }
+        function close(): void { ui.settingsOpen = false; }
     }
 
     IpcHandler {

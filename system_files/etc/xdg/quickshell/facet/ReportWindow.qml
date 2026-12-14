@@ -50,6 +50,7 @@ PanelWindow {
     Glass {
         id: card
         strong: true
+        revealed: win.visible
         width: Math.min(win.width - 40, 760)
         height: Math.min(win.height - 60, 720)
         anchors.centerIn: parent
@@ -68,6 +69,7 @@ PanelWindow {
                 Icon {
                     names: ["tools-report-bug-symbolic", "tools-report-bug", "dialog-warning"]
                     size: 26
+                    facet: "bug"
                     tint: Theme.text
                 }
                 Text {
@@ -82,6 +84,7 @@ PanelWindow {
                     implicitWidth: 38
                     implicitHeight: 38
                     icons: ["window-close-symbolic", "window-close"]
+                    facet: "close"
                     iconSize: 18
                     tint: Theme.text
                     onClicked: Ui.reportShown = false

@@ -129,6 +129,27 @@ check "Ctrl+Alt+Del moved from KDE's log-out screen to the Facet power menu" 'gr
 : > "$LOG"; /usr/libexec/facet/firstlogin
 check "only once" '! grep -q "facet-power.desktop" "$LOG"'
 
+echo "firstlogin Windows key opens the start menu (1.2.0)"
+rm -f "$ST/keys-v2"; : > "$LOG"; /usr/libexec/facet/firstlogin
+check "launcher shortcut not registered yet: tries again next sign-in" '[ ! -f "$ST/keys-v2" ]'
+mk busctl 'case "$*" in *"status org.kde.plasmashell"*) exit 0;; *evaluateScript*) echo "s \"\"";; *allComponents*) echo "ao 3 \"/component/kwin\" \"/component/services_facet_launcher_desktop\" \"/component/ksmserver\"";; esac'
+: > "$LOG"; /usr/libexec/facet/firstlogin
+check "Windows key alone opens the Facet start menu" 'grep -q "kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta org.kde.kglobalaccel,/component/services_facet_launcher_desktop,org.kde.kglobalaccel.Component,invokeShortcut,_launch" "$LOG" && [ -f "$ST/keys-v2" ]'
+mk busctl 'case "$*" in *"status org.kde.plasmashell"*) exit 0;; *evaluateScript*) echo "s \"\"";; esac'
+
+echo "facet-settings (1.2.0)"
+mk kreadconfig6 'echo "${KREAD_VALUE:-}"'
+mk balooctl6
+out="$(facet-settings get)"
+check "reads every switch as JSON" 'python3 -c "import json,sys; d=json.loads(sys.argv[1]); assert set(d)=={\"wallpaper\",\"mouse\",\"search\",\"motion\"}" "$out"'
+check "search on by default" 'echo "$out" | grep -q "\"search\": \"on\""'
+: > "$LOG"; facet-settings set search off
+check "fast file search off" 'grep -q "Indexing-Enabled --type bool false" "$LOG" && grep -q "balooctl6 disable" "$LOG"'
+: > "$LOG"; facet-settings set motion reduced
+check "reduce motion: KDE animations off too" '[ -f "$ST/reduce-motion" ] && grep -q "AnimationDurationFactor 0" "$LOG"'
+facet-settings set motion full; check "motion back" '[ ! -f "$ST/reduce-motion" ]'
+facet-settings set "rm -rf" x >/dev/null 2>&1; check "unknown settings refused" '[ $? = 2 ]'
+
 echo "facet-chrome"
 : > "$LOG"; touch "$T/chrome-installed"
 facet-chrome https://example.com

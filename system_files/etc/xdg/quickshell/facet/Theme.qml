@@ -28,5 +28,12 @@ Singleton {
     readonly property int gap: 10
     readonly property int railWidth: 60
     readonly property int barHeight: 52
-    readonly property int anim: 160
+    readonly property int anim: reduceMotion ? 0 : 160
+
+    // Facet's motion (1.2.0): one set of timings for everything. Opening is a
+    // touch slower than closing; "Reduce motion" in Settings turns it all off.
+    property bool reduceMotion: Quickshell.env("FACET_REDUCE_MOTION") === "1"
+    readonly property int motionFast: reduceMotion ? 0 : 120
+    readonly property int motionNormal: reduceMotion ? 0 : 220
+    readonly property int motionSlow: reduceMotion ? 0 : 460
 }

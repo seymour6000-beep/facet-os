@@ -36,7 +36,11 @@ case "${1:-}" in
         flat io.github.kolunmi.Bazaar && exec flatpak run io.github.kolunmi.Bazaar
         have plasma-discover && exec plasma-discover ;;
     settings)
+        # The Facet Settings app (1.2.0); KDE's System Settings is "advanced-settings".
+        [ $# -le 1 ] && exec qs -c facet ipc call settings open
         exec systemsettings "${@:2}" ;;
+    advanced-settings)
+        exec systemsettings ;;
     network-settings)
         exec systemsettings kcm_networkmanagement ;;
     display-settings)
@@ -65,7 +69,7 @@ case "${1:-}" in
         exec busctl --user call org.kde.kglobalaccel /component/kwin \
             org.kde.kglobalaccel.Component invokeShortcut s Overview ;;
     *)
-        echo "usage: facet-open browser|steam|files|terminal|store|settings|network-settings|display-settings|install|bluetooth|sound-settings|nightlight|controllers|screenshot|update|updates|power|overview|--running" >&2
+        echo "usage: facet-open browser|steam|files|terminal|store|settings|advanced-settings|network-settings|display-settings|install|bluetooth|sound-settings|nightlight|controllers|screenshot|update|updates|power|overview|--running" >&2
         exit 2 ;;
 esac
 echo "facet-open: nothing found to open for '$1'" >&2

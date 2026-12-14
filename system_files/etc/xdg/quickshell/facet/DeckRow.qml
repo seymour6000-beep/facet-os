@@ -5,6 +5,7 @@ import QtQuick.Layouts
 Rectangle {
     id: row
     property var icons: []
+    property string facet: ""
     property color iconTint: Theme.text
     property string label: ""
     property string value: ""
@@ -23,6 +24,7 @@ Rectangle {
         spacing: 12
         Icon {
             names: row.icons
+            facet: row.facet
             size: 20
             tint: row.iconTint
         }

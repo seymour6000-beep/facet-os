@@ -66,6 +66,32 @@ if command -v firewall-offline-cmd >/dev/null; then
     firewall-offline-cmd --check-config
 fi
 
+# 1.2.0: Facet's own backgrounds only. Remove stock wallpapers that nothing in the
+# system refers to (look-and-feel defaults, lock screen, login screen, Bazzite
+# scripts); anything still referenced is kept so no screen ends up blank.
+set +x
+wp_dirs=""
+for d in /usr/share/plasma /etc/xdg /etc/skel /usr/share/kde-settings /usr/share/ublue-os /usr/libexec /usr/share/sddm /usr/lib/plasmalogin; do
+    [ -d "$d" ] && wp_dirs="$wp_dirs $d"
+done
+removed=0
+for w in /usr/share/wallpapers/*; do
+    n="$(basename "$w")"
+    case "$n" in FacetAurora|FacetSignIn|Default) continue ;; esac
+    stem="${n%.*}"
+    rc=0
+    # shellcheck disable=SC2086
+    grep -rIqsF -e "$n" -e "wallpapers/$stem" $wp_dirs 2>/dev/null || rc=$?
+    if [ "$rc" -ne 1 ]; then          # found (0) or unsure (2): keep it
+        echo "facet: keeping wallpaper $n"
+        continue
+    fi
+    rm -rf -- "$w"; removed=$((removed + 1))
+done
+echo "facet: removed $removed unused stock wallpapers"
+set -x
+test -d /usr/share/wallpapers/FacetAurora && test -d /usr/share/wallpapers/FacetSignIn
+
 # 1.0.3: don't pop up the "Bazzite Portal" welcome app for new accounts (Facet has
 # its own welcome). The app itself stays available in the launcher.
 rm -f /etc/skel/.config/autostart/bazzite-portal.desktop
@@ -127,7 +153,7 @@ test -x /usr/bin/facet-net
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login /usr/bin/facet-setup-done \
-         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/libexec/facet/*; do
+         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/libexec/facet/*; do
     [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac
     bash -n "$s"

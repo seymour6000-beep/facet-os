@@ -4,3 +4,11 @@
 Autolock=false
 LockOnResume=true
 LockGrace=5
+
+# 1.2.0: Facet's own lock-screen background.
+[Greeter]
+WallpaperPlugin=org.kde.image
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/FacetSignIn/
+PreviewImage=file:///usr/share/wallpapers/FacetSignIn/contents/screenshot.png

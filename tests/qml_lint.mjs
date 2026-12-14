@@ -18,7 +18,7 @@ const err = (f, m) => errors.push(`${f}: ${m}`);
 const known = new Set(`Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
 Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
 ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region
-PwObjectTracker QtObject Connections Flow SequentialAnimation FileView TextEdit HoverHandler`.split(/\s+/));
+PwObjectTracker QtObject Connections Flow SequentialAnimation FileView TextEdit HoverHandler ParallelAnimation PropertyAction PauseAnimation`.split(/\s+/));
 const enums = new Set(`Qt Font Text TextInput Image GridView Flickable Easing Gradient WlrLayershell WlrLayer WlrKeyboardFocus ExclusionMode
 SystemClock UPowerDeviceState Math JSON Quickshell Pipewire UPower SystemTray DesktopEntries Logic Layout TextEdit`.split(/\s+/));
 
@@ -124,12 +124,12 @@ for (const [name, fi] of Object.entries(info)) {
 
 // shell.qml must instantiate the windows
 const shell = info.shell.s;
-for (const w of ["Taskbar", "Launcher", "ControlDeck", "PowerMenu", "UpdatesWindow", "UpdatePopup", "Welcome", "Splash"])
+for (const w of ["Taskbar", "Launcher", "ControlDeck", "PowerMenu", "UpdatesWindow", "UpdatePopup", "SettingsWindow", "Welcome", "Splash"])
     if (!new RegExp(`\\b${w}\\s*\\{`).test(shell)) err("shell.qml", `${w} not created`);
 if (!/^\/\/@ pragma UseQApplication/m.test(info.shell.src)) err("shell.qml", "missing UseQApplication pragma (tray menus)");
 
 // 1.1.0: menus must not darken the screen. No full-window tinted Rectangle in these.
-for (const w of ["Launcher", "ControlDeck", "PowerMenu", "UpdatesWindow"]) {
+for (const w of ["Launcher", "ControlDeck", "PowerMenu", "UpdatesWindow", "SettingsWindow"]) {
     const src = info[w].src;
     for (const m of src.matchAll(/Rectangle\s*\{[^{}]*anchors\.fill:\s*parent[^{}]*\n\s*color:\s*Qt\.rgba\(([^)]*)\)/g)) {
         const a = parseFloat(m[1].split(",")[3]);

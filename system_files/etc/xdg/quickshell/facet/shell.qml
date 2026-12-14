@@ -24,6 +24,7 @@ ShellRoot {
     ControlDeck {}
     PowerMenu {}
     UpdatesWindow {}
+    SettingsWindow {}
     UpdatePopup {}
     ReportWindow {}
     ReportPrompt {}

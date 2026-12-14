@@ -71,6 +71,9 @@ fail=0
 [ -f /tmp/alive ] || { echo "SMOKE FAIL: the Facet shell did not stay running"; fail=1; }
 grep -q "Configuration Loaded" "$LOG" 2>/dev/null || { echo "SMOKE FAIL: configuration did not load"; fail=1; }
 # Any QML error/warning coming from Facet's own files fails the test.
+if grep -E "facet/icons/" "$LOG" | grep -iE "cannot|error|fail"; then
+    echo "SMOKE FAIL: a Facet icon didn't load"; fail=1
+fi
 if grep -E "(ERROR|WARN)" "$LOG" | grep -E "quickshell/facet/|facet/[A-Za-z]+\.qml|ReferenceError|TypeError|is not a type|Cannot assign|Unable to assign|is not defined|Type .* unavailable|Failed to load" \
     | grep -vE "${FACET_SMOKE_ALLOW:-^$}"; then
     echo "SMOKE FAIL: QML problems above"; fail=1

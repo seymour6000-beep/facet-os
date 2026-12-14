@@ -6,6 +6,7 @@ Rectangle {
 
     property string icon: ""
     property var icons: []
+    property string facet: ""
     property int iconSize: 20
     property color tint: "transparent"
     property bool active: false
@@ -25,9 +26,10 @@ Rectangle {
 
     Icon {
         anchors.centerIn: parent
-        visible: btn.icon !== "" || btn.icons.length > 0
+        visible: btn.icon !== "" || btn.icons.length > 0 || btn.facet !== ""
         name: btn.icon
         names: btn.icons
+        facet: btn.facet
         size: btn.iconSize
         tint: btn.tint
         letter: btn.letter

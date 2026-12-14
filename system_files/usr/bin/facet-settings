@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# facet-settings — state behind the Facet Settings app's switches.
+#   facet-settings get              JSON: {"wallpaper": "on|off", "mouse": "flat|adaptive",
+#                                          "search": "on|off", "motion": "full|reduced"}
+#   facet-settings set KEY VALUE    wallpaper on|off · mouse flat|adaptive · search on|off · motion full|reduced
+set -u
+source /usr/libexec/facet/common.sh
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+search_state() {
+    local v
+    v="$(kreadconfig6 --file baloofilerc --group "Basic Settings" --key Indexing-Enabled 2>/dev/null)"
+    [ "$v" = false ] && echo off || echo on
+}
+motion_state() { [ -f "$FACET_STATE/reduce-motion" ] && echo reduced || echo full; }
+
+case "${1:-}" in
+    get)
+        printf '{"wallpaper": "%s", "mouse": "%s", "search": "%s", "motion": "%s"}\n' \
+            "$(facet-wallpaper status 2>/dev/null || echo on)" "$(facet-mouse status 2>/dev/null || echo flat)" \
+            "$(search_state)" "$(motion_state)" ;;
+    set)
+        key="${2:-}"; val="${3:-}"
+        case "$key:$val" in
+            wallpaper:on|wallpaper:off) exec facet-wallpaper "$val" ;;
+            mouse:flat|mouse:adaptive)  exec facet-mouse "$val" ;;
+            search:on)
+                kwriteconfig6 --file baloofilerc --group "Basic Settings" --key Indexing-Enabled --type bool true
+                balooctl6 enable >/dev/null 2>&1 || true ;;
+            search:off)
+                kwriteconfig6 --file baloofilerc --group "Basic Settings" --key Indexing-Enabled --type bool false
+                balooctl6 disable >/dev/null 2>&1 || true ;;
+            motion:reduced)
+                touch "$FACET_STATE/reduce-motion"
+                kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 0 ;;
+            motion:full)
+                rm -f "$FACET_STATE/reduce-motion"
+                kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --delete ;;
+            *) echo "unknown setting: $key $val" >&2; exit 2 ;;
+        esac ;;
+    *) echo "usage: facet-settings get | set KEY VALUE" >&2; exit 2 ;;
+esac

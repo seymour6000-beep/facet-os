@@ -27,6 +27,8 @@ PanelWindow {
     Glass {
         id: card
         strong: true
+        revealed: pop.visible
+        revealOrigin: Item.BottomRight
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: Theme.gap
@@ -34,8 +36,6 @@ PanelWindow {
         width: pop.implicitWidth - Theme.gap * 2
         height: body.implicitHeight + 36
         radius: 22
-        opacity: pop.visible ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.anim } }
 
         ColumnLayout {
             id: body
@@ -60,6 +60,7 @@ PanelWindow {
                     Icon {
                         anchors.centerIn: parent
                         names: ["system-software-update-symbolic", "system-software-update"]
+                        facet: "update"
                         size: 22
                         tint: "white"
                     }
