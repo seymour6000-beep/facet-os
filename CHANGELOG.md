@@ -4,7 +4,7 @@ Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PAT
 Your PC shows its version in the control deck (under your name).
 
 ## 1.2.4 — December 14, 2026
-- **Clearer wording in Facet Updates and the update pop-up.** For example, "Download it now — it's used after your next restart" now says "Download it now. It installs the next time you restart your PC.", "Restart to finish" is now "Restart and install", and "Update apps" is now "Update my apps". The error messages (no internet, couldn't check) now say plainly what to do.
+- **Clearer wording in Facet Updates and the update pop-up.** For example, "Download it now — it's used after your next restart" now says "Download it now. It installs the next time you restart your PC.", "Restart to finish" is now "Restart and install", and "Update apps" is now "Update my apps". The error messages (can't reach the update server, couldn't check) now say plainly what to do.
 
 ## 1.2.3 — December 14, 2026
 - **You see it react the instant you click.** A taskbar app's icon now grows slightly and glows while the app is starting, and the dot appears as soon as it's open (Facet checks every 0.3 seconds while something is starting, instead of every 4).

@@ -2,7 +2,7 @@
 Type=Application
 Name=Facet Updates
 GenericName=System updates
-Comment=See what's new, check for updates and restart to finish
+Comment=See what's new, check for updates and install them
 Exec=qs -c facet ipc call updates open
 Icon=system-software-update
 Categories=Settings;System;
