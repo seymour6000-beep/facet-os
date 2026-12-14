@@ -83,6 +83,8 @@ PanelWindow {
     Glass {
         id: card
         strong: true
+        revealed: deck.visible
+        revealOrigin: Item.BottomRight
         width: Math.min(420, deck.width - Theme.gap * 2)
         height: Math.min(deck.height - Theme.barHeight - Theme.gap * 4, flick.contentHeight + 36)
         anchors.bottom: parent.bottom
@@ -152,6 +154,7 @@ PanelWindow {
                         implicitWidth: 38
                         implicitHeight: 38
                         icons: ["configure-symbolic", "preferences-system-symbolic", "preferences-system"]
+                        facet: "settings"
                         iconSize: 19
                         tint: Theme.text
                         onClicked: { Ui.run(["facet-open", "settings"]); Ui.deckOpen = false; }
@@ -168,6 +171,7 @@ PanelWindow {
                     DeckTile {
                         Layout.fillWidth: true
                         label: "Internet"
+                        facet: Net.wired ? "net-wired" : "wifi-3"
                         sub: Net.wired ? "Wired" : (Net.activeSsid !== "" ? Net.activeSsid : (Net.online ? "Connected" : "Offline"))
                         icons: [Net.icon, "network-wired", "network-wireless"]
                         lit: Net.online
@@ -176,24 +180,28 @@ PanelWindow {
                     DeckTile {
                         Layout.fillWidth: true
                         label: "Bluetooth"
+                        facet: "bluetooth"
                         icons: ["preferences-system-bluetooth-symbolic", "preferences-system-bluetooth", "bluetooth"]
                         onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "bluetooth"]); }
                     }
                     DeckTile {
                         Layout.fillWidth: true
                         label: "Night light"
+                        facet: "night"
                         icons: ["redshift-status-on", "weather-clear-night-symbolic", "weather-clear-night"]
                         onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "nightlight"]); }
                     }
                     DeckTile {
                         Layout.fillWidth: true
                         label: "Screenshot"
+                        facet: "screenshot"
                         icons: ["camera-photo-symbolic", "spectacle", "applets-screenshooter"]
                         onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "screenshot"]); }
                     }
                     DeckTile {
                         Layout.fillWidth: true
                         label: "Background"
+                        facet: "background"
                         sub: deck.animatedBg ? "Animated" : "Still"
                         icons: ["preferences-desktop-wallpaper-symbolic", "preferences-desktop-wallpaper"]
                         lit: deck.animatedBg
@@ -205,6 +213,7 @@ PanelWindow {
                     DeckTile {
                         Layout.fillWidth: true
                         label: "Updates"
+                        facet: "update"
                         sub: Updates.ready ? Updates.stagedVersion + " ready" : ""
                         icons: ["system-software-update-symbolic", "system-software-update"]
                         lit: Updates.ready
@@ -249,6 +258,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         icons: ["video-display-symbolic", "video-display"]
                         label: "Display"
+                        facet: "display"
                         value: deck.mainOutput && deck.mainOutput.current
                                ? deck.mainOutput.current.w + "×" + deck.mainOutput.current.h + " · " + Math.round(deck.mainOutput.current.hz) + " Hz"
                                : ""
@@ -259,6 +269,7 @@ PanelWindow {
                         icons: Security.protectedOk ? ["security-high-symbolic", "security-high"] : ["security-medium-symbolic", "security-medium"]
                         iconTint: Security.protectedOk ? Theme.good : Theme.warn
                         label: "Security"
+                        facet: Security.protectedOk ? "shield-ok" : "shield-warn"
                         value: Security.status === null ? "Checking…" : (Security.protectedOk ? "Protected ✓" : "Needs a look")
                         valueColor: Security.protectedOk ? Theme.good : Theme.warn
                         onClicked: Ui.deckView = "security"
@@ -267,6 +278,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         icons: ["view-more-horizontal-symbolic", "view-more-symbolic", "application-menu"]
                         label: "More"
+                        facet: "more"
                         value: ""
                         onClicked: Ui.deckView = "more"
                     }
@@ -295,6 +307,7 @@ PanelWindow {
                         implicitWidth: 36
                         implicitHeight: 36
                         icons: ["go-previous-symbolic", "go-previous"]
+                        facet: "back"
                         iconSize: 18
                         tint: Theme.text
                         onClicked: Ui.deckView = "main"
@@ -342,18 +355,21 @@ PanelWindow {
                         Layout.fillWidth: true
                         icons: ["preferences-system-symbolic", "preferences-system"]
                         label: "All settings"
+                        facet: "settings"
                         onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "settings"]); }
                     }
                     DeckRow {
                         Layout.fillWidth: true
                         icons: ["folder-symbolic", "system-file-manager", "folder"]
                         label: "Files"
+                        facet: "files"
                         onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "files"]); }
                     }
                     DeckRow {
                         Layout.fillWidth: true
                         icons: ["audio-card-symbolic", "audio-card"]
                         label: "Sound settings"
+                        facet: "sound"
                         value: Audio.deviceName
                         onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "sound-settings"]); }
                     }
@@ -361,12 +377,14 @@ PanelWindow {
                         Layout.fillWidth: true
                         icons: ["input-gaming-symbolic", "input-gaming"]
                         label: "Controllers"
+                        facet: "controller"
                         onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "controllers"]); }
                     }
                     DeckRow {
                         Layout.fillWidth: true
                         icons: ["system-software-install-symbolic", "system-software-install"]
                         label: "Get apps"
+                        facet: "store"
                         onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "store"]); }
                     }
                     DeckRow {
@@ -381,6 +399,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         icons: ["tools-report-bug-symbolic", "tools-report-bug", "dialog-warning"]
                         label: "Report a problem"
+                        facet: "bug"
                         onClicked: { Ui.deckOpen = false; Ui.run(["facet-report", "manual"]); }
                     }
                     DeckRow {

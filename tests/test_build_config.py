@@ -99,7 +99,7 @@ class Build(unittest.TestCase):
                     texts.append(fh.read())
         for t in texts:
             for ref in re.findall(r"(/usr/(?:bin|libexec/facet|share/facet|share/plymouth)/[\w./-]+[\w])", t):
-                if "*" in ref or ref.endswith("image-ref") or ref.endswith("facet/version") or ref.endswith("facet/CHANGELOG.md") or ref.endswith("__pycache__") or ref.endswith("/facet") or ref.endswith("/themes"):
+                if "*" in ref or ref.endswith("image-ref") or ref.endswith("facet/version") or ref.endswith("facet/CHANGELOG.md") or ref.endswith("__pycache__") or ref.endswith("/icons") or ref.endswith("/facet") or ref.endswith("/themes"):
                     continue
                 if ref.startswith("/usr/bin/") and not os.path.basename(ref).startswith("facet"):
                     continue
@@ -252,6 +252,36 @@ class AnimatedWallpaper(unittest.TestCase):
 
     def test_broken_wallpaper_falls_back(self):
         self.assertIn("facet-wallpaper off", read("system_files", "usr", "bin", "facet-report"))
+
+
+class FacetIcons(unittest.TestCase):
+    def test_every_facet_icon_used_exists(self):
+        icons = os.path.join(SF, "usr/share/facet/icons")
+        qdir = os.path.join(SF, "etc/xdg/quickshell/facet")
+        used = set()
+        for f in os.listdir(qdir):
+            if f.endswith(".qml"):
+                used |= set(re.findall(r'"([a-z]+(?:-[a-z0-9]+)*)"', " ".join(re.findall(r"facet:[^\n]*", open(os.path.join(qdir, f)).read()))))
+        used |= {"wifi-0", "wifi-1", "wifi-2", "wifi-3", "wifi-off", "vol-0", "vol-1", "vol-2", "vol-muted"}
+        for name in used:
+            self.assertTrue(os.path.exists(os.path.join(icons, name + ".svg")), name)
+        import xml.etree.ElementTree as ET
+        for f in os.listdir(icons):
+            root = ET.parse(os.path.join(icons, f)).getroot()          # valid SVG
+            self.assertEqual(root.get("viewBox"), "0 0 24 24")
+
+
+class FileSearch(unittest.TestCase):
+    def test_filename_only_index_skips_games(self):
+        cp = configparser.ConfigParser(interpolation=None, strict=True); cp.optionxform = str
+        cp.read(os.path.join(SF, "etc/xdg/baloofilerc"))
+        self.assertEqual(cp["Basic Settings"]["Indexing-Enabled"], "true")
+        self.assertEqual(cp["General"]["only basic indexing"], "true")     # names only
+        ex = cp["General"]["exclude folders[$e]"]
+        for d in ("Steam", ".cache", ".var/app"):
+            self.assertIn(d, ex)
+        fl = read("system_files", "usr", "libexec", "facet", "firstlogin")
+        self.assertIn("search-v1", fl)
 
 
 class Security(unittest.TestCase):

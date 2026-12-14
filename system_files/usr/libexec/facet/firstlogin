@@ -76,6 +76,49 @@ if [ ! -f "$FACET_STATE/keys-power-v1" ] && command -v kwriteconfig6 >/dev/null;
     touch "$FACET_STATE/keys-power-v1"
 fi
 
+# 2e. 1.2.0: the Windows key on its own opens the Facet start menu (press again
+#     to close). Overview stays on Windows+W and the taskbar button. Asks KDE's
+#     shortcut service for the launcher's real name; retried at each sign-in
+#     until found.
+if [ ! -f "$FACET_STATE/keys-v2" ] && command -v kwriteconfig6 >/dev/null; then
+    comp="$(busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel allComponents 2>/dev/null \
+            | grep -oE '/component/[A-Za-z0-9_]*facet[_-]?launcher[A-Za-z0-9_]*' | head -1)"
+    if [ -n "$comp" ]; then
+        kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta \
+            "org.kde.kglobalaccel,$comp,org.kde.kglobalaccel.Component,invokeShortcut,_launch"
+        busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
+        touch "$FACET_STATE/keys-v2"
+    fi
+fi
+
+# 2f. 1.2.0: fast file search — index file names (not contents) in your home
+#     folder, skipping games and caches (once; switch in Facet Settings > Files).
+if [ ! -f "$FACET_STATE/search-v1" ] && command -v kwriteconfig6 >/dev/null; then
+    kwriteconfig6 --file baloofilerc --group "Basic Settings" --key Indexing-Enabled --type bool true
+    kwriteconfig6 --file baloofilerc --group General --key "only basic indexing" --type bool true
+    command -v balooctl6 >/dev/null && balooctl6 enable >/dev/null 2>&1
+    touch "$FACET_STATE/search-v1"
+fi
+
+# 2g. 1.2.0: Facet's lock-screen background for existing accounts too (once).
+if [ ! -f "$FACET_STATE/lockbg-v1" ] && command -v kwriteconfig6 >/dev/null; then
+    kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.image
+    kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General \
+        --key Image "file:///usr/share/wallpapers/FacetSignIn/"
+    touch "$FACET_STATE/lockbg-v1"
+fi
+
+# 2h. 1.2.0: window animations that match Facet (once): windows scale in and
+#     out gently; no Windows-style "squash into the taskbar" when minimising.
+if [ ! -f "$FACET_STATE/motion-v1" ] && command -v kwriteconfig6 >/dev/null; then
+    kwriteconfig6 --file kwinrc --group Plugins --key scaleEnabled --type bool true
+    kwriteconfig6 --file kwinrc --group Plugins --key squashEnabled --type bool false
+    kwriteconfig6 --file kwinrc --group Plugins --key magiclampEnabled --type bool false
+    kwriteconfig6 --file kwinrc --group Plugins --key fadingpopupsEnabled --type bool true
+    busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
+    touch "$FACET_STATE/motion-v1"
+fi
+
 # 3. Chrome as the default browser, as soon as it is installed.
 if [ ! -f "$FACET_STATE/browser-v1" ] && flatpak info com.google.Chrome >/dev/null 2>&1; then
     if xdg-settings set default-web-browser com.google.Chrome.desktop 2>/dev/null; then

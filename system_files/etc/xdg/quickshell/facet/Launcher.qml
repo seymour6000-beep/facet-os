@@ -65,14 +65,13 @@ PanelWindow {
     Glass {
         id: card
         strong: true
+        revealed: win.visible
         width: Math.max(320, Math.min(parent.width - 48, Math.max(820, parent.width * 0.42), 1100))
         height: Math.max(300, Math.min(parent.height - Theme.barHeight - 80, 640))
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: -Math.round(Theme.barHeight / 2)
         radius: 24
-        scale: win.visible ? 1 : 0.96
-        Behavior on scale { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
 
         // Swallow clicks so they don't reach the backdrop.
         MouseArea { anchors.fill: parent }
@@ -109,6 +108,7 @@ PanelWindow {
                     anchors.leftMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     names: ["search-symbolic", "edit-find-symbolic", "edit-find"]
+                    facet: "search"
                     size: 18
                     tint: Theme.dim
                 }
@@ -191,6 +191,30 @@ PanelWindow {
                     required property int index
                     width: grid.cellWidth
                     height: grid.cellHeight
+
+                    // Facet cascade (1.2.0): tiles light up along a diagonal, like
+                    // light catching the facets of a crystal. Only when the menu
+                    // opens, not while you type.
+                    readonly property int diag: Math.floor(index / win.columns) + index % win.columns
+                    function cascade() {
+                        if (win.query !== "" || Theme.reduceMotion || diag > 14) { opacity = 1; scale = 1; return; }
+                        appear.restart();
+                    }
+                    Component.onCompleted: cascade()
+                    Connections {
+                        target: win
+                        function onVisibleChanged() { if (win.visible) cell.cascade(); }
+                    }
+                    SequentialAnimation {
+                        id: appear
+                        PropertyAction { target: cell; property: "opacity"; value: 0 }
+                        PropertyAction { target: cell; property: "scale"; value: 0.9 }
+                        PauseAnimation { duration: cell.diag * 22 }
+                        ParallelAnimation {
+                            NumberAnimation { target: cell; property: "opacity"; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: cell; property: "scale"; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutBack; easing.overshoot: 1.6 }
+                        }
+                    }
 
                     Rectangle {
                         anchors.fill: parent

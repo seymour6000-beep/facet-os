@@ -30,7 +30,7 @@ PanelWindow {
         { art: "bar",   title: "The taskbar",
           body: "Everything lives in the bar along the bottom. On the left: the Facet button and your favourite apps (a dot means the app is running). On the right: tray icons, Wi-Fi and sound, the clock and the power button." },
         { art: "search", title: "Find anything",
-          body: "Click the hexagon or press Meta+Space and start typing. Enter opens the top app. If nothing matches, Enter searches the web in Chrome." },
+          body: "Press the Windows key (or click the hexagon) and start typing. Enter opens the top app. If nothing matches, Enter searches the web in Chrome." },
         { art: "wifi",  title: "Get online",
           body: "Click the status icons at the bottom right, then Internet. Pick your Wi-Fi network, type the password, and you're connected. Ethernet just works." },
         { art: "games", title: "Play your Steam games",

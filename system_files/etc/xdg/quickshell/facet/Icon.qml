@@ -8,6 +8,9 @@ Item {
 
     property string name: ""
     property var names: []
+    // Facet's own icon (1.2.0): a file in /usr/share/facet/icons, e.g. "power".
+    // Falls back to the theme icons in name/names if it's missing.
+    property string facet: ""
     property int size: 20
     property color tint: "transparent"
     property string letter: ""
@@ -17,6 +20,7 @@ Item {
 
     readonly property bool tinted: tint.a > 0
     readonly property string resolved: {
+        if (facet !== "") return "file:///usr/share/facet/icons/" + facet + ".svg";
         var list = [];
         if (name) list.push(name);
         if (names) list = list.concat(names);
@@ -36,6 +40,7 @@ Item {
         anchors.fill: parent
         source: root.resolved
         sourceSize: Qt.size(root.size * 2, root.size * 2)
+        onStatusChanged: if (status === Image.Error && root.facet !== "") root.facet = ""
         fillMode: Image.PreserveAspectFit
         smooth: true
         asynchronous: true

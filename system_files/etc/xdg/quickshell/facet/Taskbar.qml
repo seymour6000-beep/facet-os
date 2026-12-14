@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.SystemTray
+import QtQuick.Effects
 
 // Floating glass taskbar along the bottom: Facet button, pinned apps and
 // overview on the left; tray, status (opens the control deck), clock and the
@@ -47,6 +48,12 @@ PanelWindow {
     // Narrow screens (portrait monitors, small laptops at high scale) drop text labels.
     readonly property bool roomy: width > 1100
     readonly property int btn: Theme.barHeight - 10
+    // Facet's own status icons (1.2.0)
+    readonly property string netIcon: Net.wired ? "net-wired"
+        : Net.activeSsid === "" ? "wifi-off"
+        : "wifi-" + Math.max(0, Math.min(3, Math.round(Net.activeSignal / 33)))
+    readonly property string volIcon: !Audio.ready || Audio.muted || Audio.volume <= 0.001 ? "vol-muted"
+        : Audio.volume < 0.34 ? "vol-0" : Audio.volume < 0.67 ? "vol-1" : "vol-2"
 
     SystemClock {
         id: clock
@@ -112,6 +119,7 @@ PanelWindow {
                 implicitWidth: bar.btn
                 implicitHeight: bar.btn
                 icons: ["view-grid-symbolic", "view-app-grid-symbolic", "window-duplicate"]
+                facet: "overview"
                 iconSize: 18
                 tint: Theme.text
                 onClicked: Ui.run(["facet-open", "overview"])
@@ -148,12 +156,22 @@ PanelWindow {
                         }
                     }
                     Image {
+                        id: trayImg
                         anchors.centerIn: parent
                         width: 18
                         height: 18
                         sourceSize: Qt.size(36, 36)
                         source: modelData.icon
                         smooth: true
+                        visible: false
+                    }
+                    // App tray icons drawn in Facet's colour so they match (1.2.0).
+                    MultiEffect {
+                        anchors.fill: trayImg
+                        source: trayImg
+                        colorization: 1.0
+                        colorizationColor: Theme.text
+                        brightness: 1.0
                     }
                 }
             }
@@ -183,7 +201,8 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         name: Net.icon
                         names: ["network-wireless", "network-wired"]
-                        size: 17
+                        facet: bar.netIcon
+                        size: 18
                         tint: Net.online || Net.wired || Net.activeSsid !== "" ? Theme.text : Theme.warn
                     }
                     Row {
@@ -193,7 +212,8 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             name: Audio.icon
                             names: ["audio-volume-high"]
-                            size: 17
+                            facet: bar.volIcon
+                            size: 18
                             tint: Theme.text
                         }
                         Text {
@@ -229,7 +249,8 @@ PanelWindow {
                         visible: Security.status !== null && !Security.protectedOk
                         anchors.verticalCenter: parent.verticalCenter
                         names: ["security-medium-symbolic", "security-medium"]
-                        size: 17
+                        facet: "shield-warn"
+                        size: 18
                         tint: Theme.warn
                     }
                 }
@@ -269,6 +290,7 @@ PanelWindow {
                 implicitHeight: bar.btn
                 active: Ui.powerOpen
                 icons: ["system-shutdown-symbolic", "system-shutdown"]
+                facet: "power"
                 iconSize: 19
                 tint: Theme.text
                 onClicked: Ui.togglePower()

@@ -7,6 +7,7 @@ Rectangle {
     property string label: ""
     property string sub: ""
     property var icons: []
+    property string facet: ""
     property bool lit: false
     property bool badge: false
     signal clicked()
@@ -30,6 +31,7 @@ Rectangle {
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
             names: tile.icons
+            facet: tile.facet
             size: 22
             tint: Theme.text
         }

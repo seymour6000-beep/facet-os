@@ -55,12 +55,11 @@ PanelWindow {
     Glass {
         id: card
         strong: true
+        revealed: win.visible
         width: Math.min(win.width - 40, 720)
         height: Math.min(win.height - 60, 700)
         anchors.centerIn: parent
         radius: 26
-        scale: win.visible ? 1 : 0.96
-        Behavior on scale { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent }   // keep clicks inside
 
@@ -76,6 +75,7 @@ PanelWindow {
                 Icon {
                     names: ["system-software-update-symbolic", "system-software-update"]
                     size: 26
+                    facet: "update"
                     tint: Theme.text
                 }
                 Text {
@@ -90,6 +90,7 @@ PanelWindow {
                     implicitWidth: 38
                     implicitHeight: 38
                     icons: ["window-close-symbolic", "window-close"]
+                    facet: "close"
                     iconSize: 18
                     tint: Theme.text
                     onClicked: Ui.updatesOpen = false

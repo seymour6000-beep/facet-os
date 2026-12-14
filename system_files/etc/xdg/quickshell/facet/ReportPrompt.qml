@@ -23,6 +23,8 @@ PanelWindow {
     Glass {
         id: card
         strong: true
+        revealed: ask.visible
+        revealOrigin: Item.TopRight
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.rightMargin: Theme.gap
