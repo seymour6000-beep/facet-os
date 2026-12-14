@@ -34,6 +34,13 @@ qs -c facet ipc call power close >> /tmp/ipc.log 2>&1
 sleep 2
 kill -0 $pid 2>/dev/null && echo ALIVE > /tmp/alive
 
+# KWin's input-device interface used by facet-mouse (1.1.1).
+busctl --user introspect org.kde.KWin /org/kde/KWin/InputDeviceManager > /tmp/kwin-input.txt 2>&1
+for d in $(busctl --user get-property org.kde.KWin /org/kde/KWin/InputDeviceManager org.kde.KWin.InputDeviceManager devicesSysNames 2>/dev/null | grep -oE '"[^"]+"' | tr -d '"'); do
+    busctl --user introspect org.kde.KWin "/org/kde/KWin/InputDevice/$d" >> /tmp/kwin-input.txt 2>&1
+done
+facet-mouse apply >> /tmp/kwin-input.txt 2>&1
+
 # Plasma with the animated Facet Aurora wallpaper (switched on by the real helper).
 if command -v plasmashell >/dev/null; then
     plasmashell --no-respawn > /tmp/plasma.log 2>&1 &
@@ -65,6 +72,11 @@ if grep -E "(ERROR|WARN)" "$LOG" | grep -E "quickshell/facet/|facet/[A-Za-z]+\.q
 fi
 if grep -qE "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log 2>/dev/null; then
     echo "SMOKE FAIL: an IPC call didn't work"; grep -B1 -E "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log; fail=1
+fi
+echo "== kwin input"; grep -E "devicesSysNames|pointerAccelerationProfile|supportsPointerAccelerationProfileFlat|mouse acceleration" /tmp/kwin-input.txt | head
+grep -q "devicesSysNames" /tmp/kwin-input.txt || { echo "SMOKE FAIL: KWin input-device list not found (facet-mouse)"; fail=1; }
+if grep -q "/org/kde/KWin/InputDevice/" /tmp/kwin-input.txt 2>/dev/null || grep -q "\.pointer " /tmp/kwin-input.txt; then
+    grep -q "pointerAccelerationProfileFlat" /tmp/kwin-input.txt || { echo "SMOKE FAIL: KWin has no pointerAccelerationProfileFlat (facet-mouse)"; fail=1; }
 fi
 if [ -f /tmp/plasma.log ]; then
     echo "== plasma (wallpaper lines)"; grep -iE "aurora|wallpaper|WALLPAPER|PLASMA-ALIVE|^on$|^off$" /tmp/plasma.log | head -40

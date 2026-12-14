@@ -21,6 +21,12 @@ if [ ! -f "$FACET_STATE/look-v2" ] && [ -d "${FACET_ROOT:-}/usr/share/plasma/wal
     touch "$FACET_STATE/look-v2"
 fi
 
+# 1a2. Mouse acceleration (1.1.1): off ("flat") unless you choose otherwise.
+#      Every sign-in, so newly plugged-in mice get it too.
+if facet_wait_plasma 30; then
+    facet-mouse apply >/dev/null 2>&1 || true
+fi
+
 # 1b. Displays (once): native resolution, fastest refresh rate, and a scale that
 #     matches each screen's pixel density (no "zoomed-in" look on any monitor).
 if [ ! -f "$FACET_STATE/display-v1" ] && facet_wait_plasma 30; then
@@ -58,6 +64,16 @@ fi
 if [ ! -f "$FACET_STATE/portal-v1" ]; then
     rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/bazzite-portal.desktop"
     touch "$FACET_STATE/portal-v1"
+fi
+
+# 2d. 1.1.1: Ctrl+Alt+Del opens Facet's power menu instead of KDE's log-out screen
+#     (once; takes effect from the next sign-in).
+if [ ! -f "$FACET_STATE/keys-power-v1" ] && command -v kwriteconfig6 >/dev/null; then
+    kwriteconfig6 --file kglobalshortcutsrc --group ksmserver --key "Log Out" \
+        "none,Ctrl+Alt+Del,Show Logout Screen"
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group facet-power.desktop \
+        --key _launch "Ctrl+Alt+Del"
+    touch "$FACET_STATE/keys-power-v1"
 fi
 
 # 3. Chrome as the default browser, as soon as it is installed.

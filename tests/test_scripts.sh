@@ -89,6 +89,40 @@ check "Background tile off: still Facet Aurora picture" 'grep -q "evaluateScript
 : > "$LOG"; facet-wallpaper on
 check "Background tile on: animated again" 'grep -q "evaluateScript.*org.facet.aurora" "$LOG" && [ ! -f "$ST/wallpaper-still" ]'
 
+echo "facet-mouse (1.1.1: no pointer acceleration)"
+cat > "$FAKE/busctl" <<'EOB'
+#!/usr/bin/env bash
+echo "busctl $*" >> "$FACET_TEST_LOG"
+case "$*" in
+  *"status org.kde.plasmashell"*) exit 0 ;;
+  *evaluateScript*) echo 's ""' ;;
+  *"InputDeviceManager devicesSysNames"*) echo 'as 3 "event3" "event7" "event9"' ;;
+  *"get-property"*event3*" pointer") echo "b true" ;;
+  *"get-property"*event3*" touchpad") echo "b false" ;;
+  *"get-property"*event3*supportsPointerAccelerationProfileFlat) echo "b true" ;;
+  *"get-property"*event7*" pointer") echo "b false" ;;
+  *"get-property"*event9*" pointer") echo "b true" ;;
+  *"get-property"*event9*" touchpad") echo "b true" ;;
+  *"get-property"*) echo "b false" ;;
+esac
+EOB
+chmod +x "$FAKE/busctl"; export FACET_TEST_LOG="$LOG"
+rm -f "$ST/mouse-accel"; : > "$LOG"; facet-mouse apply
+check "default: mouse set to flat (no acceleration)" 'grep -q "set-property org.kde.KWin /org/kde/KWin/InputDevice/event3 org.kde.KWin.InputDevice pointerAccelerationProfileFlat b true" "$LOG" && grep -q "event3 org.kde.KWin.InputDevice pointerAccelerationProfileAdaptive b false" "$LOG"'
+check "keyboards and touchpads left alone" '! grep -q "set-property.*event7" "$LOG" && ! grep -q "set-property.*event9" "$LOG"'
+: > "$LOG"; facet-mouse adaptive
+check "switch back to acceleration (remembered)" 'grep -q "event3 org.kde.KWin.InputDevice pointerAccelerationProfileAdaptive b true" "$LOG" && [ "$(facet-mouse status)" = adaptive ]'
+: > "$LOG"; facet-mouse apply
+check "choice kept at next sign-in" 'grep -q "pointerAccelerationProfileFlat b false" "$LOG"'
+rm -f "$ST/mouse-accel"
+mk busctl 'case "$*" in *"status org.kde.plasmashell"*) exit 0;; *evaluateScript*) echo "s \"\"";; esac'
+
+echo "firstlogin Ctrl+Alt+Del (1.1.1)"
+rm -f "$ST/keys-power-v1"; : > "$LOG"; /usr/libexec/facet/firstlogin
+check "Ctrl+Alt+Del moved from KDE's log-out screen to the Facet power menu" 'grep -q "kwriteconfig6 --file kglobalshortcutsrc --group ksmserver --key Log Out none,Ctrl+Alt+Del,Show Logout Screen" "$LOG" && grep -q "group facet-power.desktop --key _launch Ctrl+Alt+Del" "$LOG"'
+: > "$LOG"; /usr/libexec/facet/firstlogin
+check "only once" '! grep -q "facet-power.desktop" "$LOG"'
+
 echo "facet-chrome"
 : > "$LOG"; touch "$T/chrome-installed"
 facet-chrome https://example.com
@@ -121,6 +155,17 @@ check "HDR off when screen HDR is off" 'grep -q "ENV HDR=0 PHDR=0 WL=0" "$LOG"'
 check "HDR on for DirectX 9-12 when screen HDR is on" 'grep -q "ENV HDR=1 PHDR=1 WL=1" "$LOG"'
 : > "$LOG"; HDR_ON=0 FACET_HDR=0 FACET_HUD=1 facet-game /games/run.exe
 check "per-game override + FPS overlay" 'grep -q "ENV HDR=0" "$LOG" && grep -q "^mangohud gamemoderun /games/run.exe" "$LOG"'
+echo "facet-game DLSS (1.1.1)"
+mk gamemoderun 'echo "NV ${PROTON_ENABLE_NVAPI:-0} ${DXVK_ENABLE_NVAPI:-0} ${PROTON_DLSS_UPGRADE:-0}" >> "'"$LOG"'"'
+mkdir -p "$T/root/proc/driver/nvidia"; echo "NVRM version: 620.85.02" > "$T/root/proc/driver/nvidia/version"
+: > "$LOG"; FACET_ROOT="$T/root" facet-game /games/run.exe
+check "Nvidia card: DLSS layer on" 'grep -q "NV 1 1 0" "$LOG"'
+: > "$LOG"; FACET_ROOT="$T/root" FACET_NVAPI=0 facet-game /games/run.exe
+check "FACET_NVAPI=0 turns it off for one game" 'grep -q "NV 0 0 0" "$LOG"'
+: > "$LOG"; FACET_ROOT="$T/root" FACET_DLSS_UPGRADE=1 facet-game /games/run.exe
+check "FACET_DLSS_UPGRADE=1 asks for the newest DLSS" 'grep -q "NV 1 1 1" "$LOG"'
+: > "$LOG"; FACET_ROOT="$T/none" facet-game /games/run.exe
+check "no Nvidia card: nothing set" 'grep -q "NV 0 0 0" "$LOG"'
 facet-game >/dev/null; check "no game given: shows help" '[ $? = 2 ]'
 rm -f "$FAKE/facet-display"
 

@@ -62,8 +62,14 @@ Everything a Windows game needs is already built in:
 
 **`facet-game` launch option.** In Steam, right-click a game → *Properties* → *Launch Options*
 and enter `facet-game %command%`. It turns on HDR for DirectX 9–12 games when your screen's
-HDR is on, and asks the PC for full performance while the game runs. Add an FPS counter with
-`FACET_HUD=1 facet-game %command%`.
+HDR is on, makes sure **Nvidia DLSS** (and Reflex) are available, and asks the PC for full
+performance while the game runs. Add an FPS counter with `FACET_HUD=1 facet-game %command%`.
+`FACET_NVAPI=0` turns the DLSS layer off for one game; `FACET_DLSS_UPGRADE=1` asks GE-Proton
+for the newest DLSS version.
+
+**Mouse acceleration is off** (flat), so the pointer moves exactly as far as your mouse —
+what most players want for aiming. It's applied to every mouse at each sign-in. Turn
+acceleration back on with `facet-mouse adaptive` (and off again with `facet-mouse flat`).
 
 **Honest note: no Linux system can run every game.** A few online games use kernel
 anti-cheat that refuses Linux, for example Valorant, Fortnite, Call of Duty, Apex Legends,

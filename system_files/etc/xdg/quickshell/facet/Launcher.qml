@@ -82,6 +82,18 @@ PanelWindow {
             anchors.margins: 18
             spacing: 14
 
+            // Facet OS version, small and quiet (1.1.1)
+            Text {
+                Layout.bottomMargin: -8
+                Layout.leftMargin: 4
+                visible: Ui.version !== ""
+                text: "Facet OS " + Ui.version
+                color: Theme.faint
+                font.family: Theme.font
+                font.pixelSize: 11
+                font.letterSpacing: 0.4
+            }
+
             // Search field
             Rectangle {
                 Layout.fillWidth: true
