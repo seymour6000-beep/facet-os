@@ -1,0 +1,87 @@
+name: Verify Facet OS ISO
+
+# Downloads an ISO built by "Build Facet OS installer ISO", checks its checksum,
+# opens it and reads EVERY file inside (incl. the installer's copy of Facet OS),
+# so any damaged data inside the ISO shows up as a read error here.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run ID of the ISO build to verify"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - name: Download ISO
+        uses: actions/download-artifact@v4
+        with:
+          name: Facet-OS-ISO
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: iso
+
+      - name: Checksum
+        run: |
+          cd iso && ls -l && cat *-CHECKSUM && sha256sum -c *-CHECKSUM
+
+      - name: Mount ISO and list contents
+        run: |
+          sudo apt-get install -y squashfs-tools erofs-utils >/dev/null 2>&1 || true
+          sudo mkdir -p /mnt/iso /mnt/sq /mnt/root
+          sudo mount -o loop,ro iso/*.iso /mnt/iso
+          find /mnt/iso -maxdepth 3 -exec ls -ld {} + | head -50
+          SQ=$(find /mnt/iso -iname 'squashfs.img' -o -iname '*.erofs' -o -iname 'rootfs.img' | head -1)
+          echo "image file: $SQ"; file "$SQ"
+          sudo mount -o loop,ro "$SQ" /mnt/sq
+          ls -la /mnt/sq
+          if [ -f /mnt/sq/LiveOS/rootfs.img ]; then sudo mount -o loop,ro /mnt/sq/LiveOS/rootfs.img /mnt/root; else sudo mount --bind /mnt/sq /mnt/root; fi
+          ls /mnt/root
+          echo "ROOT=/mnt/root" >> "$GITHUB_ENV"
+
+      - name: Read every file in the installer's copy of Facet OS
+        run: |
+          S=$ROOT/var/lib/containers/storage
+          sudo ls -la $S $S/overlay | head -20
+          sudo du -sh $S || true
+          errs=0
+          while IFS= read -r -d '' f; do
+            sudo cat "$f" > /dev/null 2>/tmp/err || { errs=$((errs+1)); echo "READ ERROR: $f: $(cat /tmp/err)"; }
+          done < <(sudo find "$S" -type f -print0)
+          echo "files with read errors: $errs"
+          sudo find $S/overlay -maxdepth 2 -name lower-layers | head; sudo find $S/overlay -path '*0d3120a35e7e3e3e94b7ca320212437922b4b6a9764722ec1c73163f087b0fd3*' -maxdepth 2 -exec ls -la {} \; 2>&1 | head
+          [ "$errs" -eq 0 ]
+
+      - name: Read every other file in the live system
+        run: |
+          errs=0
+          while IFS= read -r -d '' f; do
+            sudo cat "$f" > /dev/null 2>/tmp/err || { errs=$((errs+1)); echo "READ ERROR: $f: $(cat /tmp/err)"; }
+          done < <(sudo find "$ROOT" -xdev -type f -not -path "$ROOT/var/lib/containers/*" -print0)
+          echo "files with read errors: $errs"
+          sudo dmesg | grep -iE "squashfs|erofs|i/o error|decompress" | tail -20 || true
+          [ "$errs" -eq 0 ]
+
+      - name: Copy the full Facet OS image out of the ISO (what the installer does)
+        run: |
+          sudo skopeo copy "containers-storage:[overlay@$ROOT/var/lib/containers/storage+/tmp/runroot:overlay.mount_program=]ghcr.io/seymour6000-beep/facet-os:stable" oci:/mnt/copy:facet 2>&1 | tail -15 \
+            || sudo podman --root $ROOT/var/lib/containers/storage --runroot /tmp/runroot --storage-opt overlay.mount_program= images 2>&1 | tail
+          sudo du -sh /mnt/copy || true
+          sudo dmesg | grep -iE "squashfs|erofs|i/o error|decompress" | tail -20 || true
