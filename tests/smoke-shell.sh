@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Real smoke test of the Facet shell, run INSIDE the built image by CI:
+# starts KWin on a virtual 3440x1440 screen, runs the Facet shell, opens every
+# panel through IPC and fails if Quickshell reports any QML error from Facet's files.
+# Usage (CI): podman run --rm -v ./tests:/t:ro IMAGE bash /t/smoke-shell.sh
+set -u
+export XDG_RUNTIME_DIR=/tmp/xdg; mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+export QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 KWIN_COMPOSE=Q QT_QUICK_BACKEND=software
+export FACET_SPLASH=0 FACET_WELCOME=0 FACET_SETUP=0 FACET_LIVE=0 USER=greg HOME=/tmp/home
+mkdir -p "$HOME"
+LOG=/tmp/qs.log
+
+cat > /tmp/session.sh <<'EOF'
+#!/usr/bin/env bash
+qs -c facet > /tmp/qs.log 2>&1 &
+pid=$!
+sleep 12
+for t in $(grep -rhoE 'target: "[a-z]+"' /etc/xdg/quickshell/facet | cut -d\" -f2 | sort -u); do
+    echo "== open $t" >> /tmp/ipc.log
+    qs -c facet ipc call "$t" open >> /tmp/ipc.log 2>&1
+    sleep 3
+    qs -c facet ipc call "$t" close >> /tmp/ipc.log 2>&1
+    sleep 1
+done
+# Calls with arguments, and the update pop-up's restart path.
+echo "== report review" >> /tmp/ipc.log
+qs -c facet ipc call report review /usr/share/facet/CHANGELOG.md >> /tmp/ipc.log 2>&1; sleep 2
+qs -c facet ipc call report close >> /tmp/ipc.log 2>&1
+qs -c facet ipc call report ask /usr/share/facet/CHANGELOG.md "Smoke test problem" >> /tmp/ipc.log 2>&1; sleep 2
+qs -c facet ipc call report close >> /tmp/ipc.log 2>&1
+qs -c facet ipc call deck open >> /tmp/ipc.log 2>&1; sleep 1
+qs -c facet ipc call power toggle >> /tmp/ipc.log 2>&1; sleep 2
+qs -c facet ipc call power close >> /tmp/ipc.log 2>&1
+sleep 2
+kill -0 $pid 2>/dev/null && echo ALIVE > /tmp/alive
+
+# Plasma with the animated Facet Aurora wallpaper (switched on by the real helper).
+if command -v plasmashell >/dev/null; then
+    plasmashell --no-respawn > /tmp/plasma.log 2>&1 &
+    ppid=$!
+    sleep 20
+    facet-wallpaper on >> /tmp/plasma.log 2>&1 && echo "WALLPAPER-ON-OK" >> /tmp/plasma.log
+    sleep 12
+    facet-wallpaper status >> /tmp/plasma.log 2>&1
+    kill -0 $ppid 2>/dev/null && echo PLASMA-ALIVE >> /tmp/plasma.log
+    kill $ppid 2>/dev/null
+fi
+kill $pid 2>/dev/null; sleep 1
+EOF
+chmod +x /tmp/session.sh
+
+timeout 150 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+    --exit-with-session /tmp/session.sh > /tmp/kwin.log 2>&1
+echo "== kwin (tail)"; tail -5 /tmp/kwin.log
+echo "== ipc"; cat /tmp/ipc.log 2>/dev/null
+echo "== quickshell log"; cat "$LOG" 2>/dev/null
+
+fail=0
+[ -f /tmp/alive ] || { echo "SMOKE FAIL: the Facet shell did not stay running"; fail=1; }
+grep -q "Configuration Loaded" "$LOG" 2>/dev/null || { echo "SMOKE FAIL: configuration did not load"; fail=1; }
+# Any QML error/warning coming from Facet's own files fails the test.
+if grep -E "(ERROR|WARN)" "$LOG" | grep -E "quickshell/facet/|facet/[A-Za-z]+\.qml|ReferenceError|TypeError|is not a type|Cannot assign|Unable to assign|is not defined|Type .* unavailable|Failed to load" \
+    | grep -vE "${FACET_SMOKE_ALLOW:-^$}"; then
+    echo "SMOKE FAIL: QML problems above"; fail=1
+fi
+if grep -qE "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log 2>/dev/null; then
+    echo "SMOKE FAIL: an IPC call didn't work"; grep -B1 -E "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log; fail=1
+fi
+if [ -f /tmp/plasma.log ]; then
+    echo "== plasma (wallpaper lines)"; grep -iE "aurora|wallpaper|WALLPAPER|PLASMA-ALIVE|^on$|^off$" /tmp/plasma.log | head -40
+    grep -q "WALLPAPER-ON-OK" /tmp/plasma.log || { echo "SMOKE FAIL: couldn't switch on the animated wallpaper"; fail=1; }
+    grep -qx "on" /tmp/plasma.log || { echo "SMOKE FAIL: Plasma didn't keep the animated wallpaper"; fail=1; }
+    grep -q "PLASMA-ALIVE" /tmp/plasma.log || { echo "SMOKE FAIL: Plasma crashed with the animated wallpaper"; fail=1; }
+    if grep -E "org\.facet\.aurora" /tmp/plasma.log | grep -iE "error|warn|not a type|not installed|cannot|unable|undefined"; then
+        echo "SMOKE FAIL: the animated wallpaper has QML problems"; fail=1
+    fi
+fi
+[ $fail = 0 ] && echo "SMOKE OK: Facet shell loaded, all panels opened without QML errors"
+exit $fail

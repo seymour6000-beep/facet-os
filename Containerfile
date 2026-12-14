@@ -13,16 +13,19 @@ COPY build_files /build_files
 COPY system_files /system_files
 COPY keys /keys
 COPY VERSION /VERSION
+COPY CHANGELOG.md /CHANGELOG.md
 
 FROM ${BASE_IMAGE}
 
 ARG IMAGE_REF=ghcr.io/example/facet-os:stable
 ARG SOURCE_URL=https://github.com/example/facet-os
 ARG ENABLE_PLYMOUTH=0
+ARG FACET_VERSION=0.0.0
 
 LABEL org.opencontainers.image.title="Facet OS" \
       org.opencontainers.image.description="Bazzite with the Facet glass desktop shell" \
       org.opencontainers.image.source="${SOURCE_URL}" \
+      org.opencontainers.image.version="${FACET_VERSION}" \
       containers.bootc=1
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \

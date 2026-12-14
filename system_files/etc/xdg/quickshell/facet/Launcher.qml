@@ -55,24 +55,21 @@ PanelWindow {
         grid.positionViewAtIndex(selected, GridView.Contain);
     }
 
-    // Dim backdrop; clicking it closes the launcher.
-    Rectangle {
+    // Invisible catcher (no darkening, 1.1.0): clicking outside closes the launcher.
+    MouseArea {
+        id: backdrop
         anchors.fill: parent
-        color: Qt.rgba(0.01, 0.02, 0.05, 0.55)
-        opacity: win.visible ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.anim } }
-        MouseArea {
-            anchors.fill: parent
-            onClicked: Ui.launcherOpen = false
-        }
+        onClicked: Ui.launcherOpen = false
     }
 
     Glass {
         id: card
         strong: true
         width: Math.max(320, Math.min(parent.width - 48, Math.max(820, parent.width * 0.42), 1100))
-        height: Math.max(300, Math.min(parent.height - 80, 640))
-        anchors.centerIn: parent
+        height: Math.max(300, Math.min(parent.height - Theme.barHeight - 80, 640))
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: -Math.round(Theme.barHeight / 2)
         radius: 24
         scale: win.visible ? 1 : 0.96
         Behavior on scale { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }

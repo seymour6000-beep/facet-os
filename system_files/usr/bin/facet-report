@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+# facet-report — Facet's bug reporter.
+#
+#   facet-report detect            look for problems (run every 15 min by facet-report.timer);
+#                                  for each new one: write a report and ask "Report it?"
+#   facet-report manual            "Report a problem" button: write a report and open it
+#   facet-report url TITLE         print the pre-filled GitHub "new issue" link
+#                                  (body from $FACET_REPORT_BODY or stdin)
+#   facet-report send TITLE BODY   open that link in Chrome — you check it and press Submit
+#
+# Reports are public GitHub issues, so personal details (network names, IP/MAC
+# addresses, user and PC names, e-mails, serials, passwords, tokens) are removed
+# before anything is shown or sent. Nothing is uploaded by itself and no
+# password or token is stored on this PC: you press Submit on GitHub yourself.
+set -u
+
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+REPORTS="$STATE/reports"
+SEEN="$STATE/reports-seen"
+SHARE="${FACET_ROOT:-}/usr/share/facet"
+REPO="https://github.com/seymour6000-beep/facet-os"
+REDACT="${FACET_REDACT:-/usr/libexec/facet/redact.py}"
+MAX_URL=7400
+mkdir -p "$REPORTS"
+
+host_name() { printf '%s' "${FACET_REPORT_HOST:-$(hostname 2>/dev/null)}"; }
+networks() { nmcli -t -f NAME connection show 2>/dev/null; }
+
+clean() {
+    local args=(--user "${USER:-}" --host "$(host_name)") n
+    while IFS= read -r n; do [ -n "$n" ] && args+=(--network "$n"); done < <(networks)
+    python3 "$REDACT" "${args[@]}"
+}
+
+system_info() {
+    echo "## About this PC"
+    echo "- Facet OS: $(cat "$SHARE/version" 2>/dev/null || echo unknown)"
+    local img
+    img="$(rpm-ostree status --json --booted 2>/dev/null | python3 -c 'import json,sys
+try:
+    d=json.load(sys.stdin)["deployments"][0]; print(d.get("container-image-reference-digest") or d.get("checksum",""))
+except Exception: pass' 2>/dev/null)"
+    [ -n "$img" ] && echo "- Image: \`$img\`"
+    echo "- Graphics: $(lspci 2>/dev/null | grep -iE 'vga|3d controller' | sed 's/^[^:]*: //' | head -2 | paste -sd ';' -)"
+    [ -r /proc/driver/nvidia/version ] && echo "- Nvidia driver: $(grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' /proc/driver/nvidia/version | head -1)"
+    echo "- Screens: $(facet-display list 2>/dev/null | python3 -c 'import json,sys
+try:
+    o=json.load(sys.stdin)["outputs"]
+    print(", ".join("%s %sx%s@%dHz scale %s" % (x["name"], x["current"]["w"], x["current"]["h"], round(x["current"]["hz"]), x.get("scale")) for x in o if x.get("enabled") and x.get("current")))
+except Exception: print("unknown")' 2>/dev/null)"
+    echo "- Plasma: $(plasmashell --version 2>/dev/null | awk '{print $2}')"
+}
+
+# Write a report. $1 key, $2 title, $3 what happened, $4 log text. Prints the file.
+write_report() {
+    local key="$1" title="$2" what="$3" logs="$4" f
+    f="$REPORTS/$(date +%Y%m%d-%H%M%S)-${key//[^A-Za-z0-9_-]/_}.md"
+    {
+        echo "$title"
+        echo "---"
+        echo "## What happened"
+        echo "$what"
+        echo
+        echo "## What I was doing"
+        echo "(optional — add a sentence here)"
+        echo
+        system_info
+        echo
+        echo "## Recent log lines"
+        echo '```'
+        printf '%s\n' "$logs" | tail -n 60
+        echo '```'
+        echo
+        echo "_Sent from Facet OS. Personal details were removed automatically._"
+    } | clean > "$f"
+    printf '%s\n' "$f"
+}
+
+# Once per problem per day.
+fresh() {
+    local key="$1" now last
+    now="${FACET_NOW:-$(date +%s)}"
+    last="$(grep -m1 "^$key " "$SEEN" 2>/dev/null | awk '{print $2}')"
+    [ -n "$last" ] && [ $((now - last)) -lt 86400 ] && return 1
+    { grep -v "^$key " "$SEEN" 2>/dev/null; echo "$key $now"; } > "$SEEN.tmp" && mv "$SEEN.tmp" "$SEEN"
+    return 0
+}
+
+ask() {
+    local f="$1" title="$2"
+    if [ -n "${FACET_REPORT_NO_NOTIFY:-}" ]; then echo "ASK $f"; return; fi
+    # The Facet shell shows a small "Report it?" card; if the shell itself is
+    # down, a plain notification points to the control deck instead.
+    if ! qs -c facet ipc call report ask "$f" "$title" >/dev/null 2>&1; then
+        notify-send -a "Facet OS" -i dialog-warning "Facet hit a problem" \
+            "$title. To report it: control deck → More → Report a problem." >/dev/null 2>&1 || true
+    fi
+}
+
+detect() {
+    local since="${FACET_REPORT_SINCE:--20min}" logs key line found=0
+
+    # 1. The Facet shell crashed (facet-session restarts it and logs this).
+    logs="$(journalctl --user --since "$since" -o cat 2>/dev/null)"
+    if grep -q "\[facet\] shell exited with code" <<<"$logs"; then
+        key="shell-crash"
+        if fresh "$key"; then
+            ask "$(write_report "$key" "The Facet desktop crashed" \
+                "The Facet shell (taskbar, menus) stopped unexpectedly and was restarted." \
+                "$(grep -E "facet|quickshell|qs\b|qml" <<<"$logs")")" "The Facet desktop crashed"
+            found=1
+        fi
+    fi
+
+    # 2. QML errors from Facet's own files.
+    line="$(grep -E "quickshell/facet/[A-Za-z]+\.qml.*(Error|error|Cannot|Unable|undefined|null)" <<<"$logs" | head -1)"
+    if [ -n "$line" ]; then
+        key="qml-$(grep -oE '[A-Za-z]+\.qml:[0-9]+' <<<"$line" | head -1)"
+        if fresh "$key"; then
+            ask "$(write_report "$key" "Facet desktop error in ${key#qml-}" \
+                "Facet's desktop reported an error (it may have kept working)." \
+                "$(grep -E "quickshell/facet/" <<<"$logs")")" "Facet desktop error"
+            found=1
+        fi
+    fi
+
+    # 2b. The animated background failed to load: switch to the still picture
+    #     straight away, then offer a report.
+    if grep -qE "org\.facet\.aurora.*([Ee]rror|failed|not installed)" <<<"$logs"; then
+        facet-wallpaper off >/dev/null 2>&1 || true
+        key="wallpaper"
+        if fresh "$key"; then
+            ask "$(write_report "$key" "Animated background didn't load" \
+                "The animated background failed to load, so Facet switched to the still picture." \
+                "$(grep -E "org\.facet\.aurora|plasmashell" <<<"$logs")")" "Animated background didn't load"
+        fi
+    fi
+
+    # 3. Facet's background jobs or the automatic update failed.
+    local unit
+    for unit in $( { systemctl --user --failed --plain --no-legend 2>/dev/null; systemctl --failed --plain --no-legend 2>/dev/null; } \
+                   | awk '{print $1}' | grep -E '^(facet-|uupd|bootc|rpm-ostreed-automatic)' ); do
+        key="unit-$unit"
+        if fresh "$key"; then
+            local ul
+            ul="$(journalctl --user -u "$unit" -n 40 -o cat 2>/dev/null; journalctl -u "$unit" -n 40 -o cat 2>/dev/null)"
+            ask "$(write_report "$key" "$unit failed" "The background job $unit didn't finish." "$ul")" "$unit failed"
+            found=1
+        fi
+    done
+    return 0
+}
+
+url() {
+    local title="$1" body enc
+    if [ -n "${FACET_REPORT_BODY:-}" ]; then body="$FACET_REPORT_BODY"; else body="$(cat)"; fi
+    title="$(printf '%s' "$title" | clean)"
+    body="$(printf '%s' "$body" | clean)"
+    python3 - "$REPO" "$title" "$body" "$MAX_URL" <<'EOF'
+import sys, urllib.parse
+repo, title, body, limit = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+def make(b):
+    return repo + "/issues/new?" + urllib.parse.urlencode({"title": title, "labels": "auto-report", "body": b})
+u = make(body)
+if len(u) > limit:
+    note = "\n…(log trimmed to fit)\n```\n"
+    lo, hi = 0, len(body)
+    while lo < hi:                       # longest start of the body that fits
+        mid = (lo + hi + 1) // 2
+        if len(make(body[:mid] + note)) <= limit: lo = mid
+        else: hi = mid - 1
+    u = make(body[:lo] + note)
+print(u)
+EOF
+}
+
+case "${1:-}" in
+    detect) detect ;;
+    manual)
+        f="$(write_report "manual" "Problem report" "(describe what went wrong)" \
+             "$(journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell" | tail -n 60)")"
+        qs -c facet ipc call report review "$f" >/dev/null 2>&1 || printf '%s\n' "$f" ;;
+    url)  url "${2:-Problem report}" ;;
+    send)
+        u="$(FACET_REPORT_BODY="${3:-}" url "${2:-Problem report}")"
+        exec facet-chrome "$u" ;;
+    *) echo "usage: facet-report detect|manual|url TITLE|send TITLE BODY" >&2; exit 2 ;;
+esac

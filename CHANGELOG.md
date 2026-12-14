@@ -3,6 +3,17 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.1.0 — December 14, 2026
+- **Taskbar at the bottom.** One glass bar along the bottom of the screen: the Facet button and your apps on the left, tray, Wi-Fi/sound, clock and a power button on the right. The side rail and top bar are gone.
+- **No more darkening** when the start menu, control deck or power menu opens.
+- **Tidier control deck.** Six big tiles (Internet, Bluetooth, Night light, Screenshot, Background, Updates), the volume slider, and one line each for Display and Security — details open when you tap them. The Wi-Fi list stays hidden while you're on the Ethernet cable.
+- **New power menu** with big buttons: Shut down, Restart, Sleep, Lock, Sign out and Restart into Windows. Shut down and restart give you 5 seconds to cancel.
+- **Facet Updates app:** see your version and what's new, check for and download updates, restart to finish, update your apps, turn automatic updates on or off, or go back to the previous version.
+- **"Update ready" pop-up:** a small card tells you when a new version has downloaded (never during a game). "Later" reminds you again in a few hours.
+- **Bug reports:** when Facet spots a problem it asks "Report it?". You see the report first, with personal details removed, and submit it yourself.
+- **Animated background:** the aurora slowly drifts and glows, and stops while a game or maximised window is open. The Background tile turns it off.
+- Your name shows with a capital letter in the control deck.
+
 ## 1.0.3 — December 14, 2026
 - No more name/PIN setup screen when you first sign in. The lock screen still asks for your password/PIN.
 - The "Bazzite Portal" window no longer pops up every time you sign in (it's still in the app launcher if you want it).

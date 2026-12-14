@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Facet OS</vendor>
+  <!-- Check for / download updates: no password for the person sitting at the PC
+       (same as the automatic daily update). Fixed actions only, see the helper. -->
+  <action id="org.facet.os.update">
+    <description>Check for and download Facet OS updates</description>
+    <message>Facet Updates wants to check for and download updates.</message>
+    <icon_name>system-software-update</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/facet/update</annotate>
+  </action>
+  <!-- Going back a version or turning automatic updates on/off asks for the password. -->
+  <action id="org.facet.os.update-admin">
+    <description>Change how Facet OS updates</description>
+    <message>Enter your password to change Facet OS update settings.</message>
+    <icon_name>system-software-update</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/facet/update-admin</annotate>
+  </action>
+</policyconfig>

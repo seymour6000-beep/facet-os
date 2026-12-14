@@ -27,24 +27,22 @@ PanelWindow {
     readonly property var pages: [
         { art: "logo",  title: "Welcome to the future of operating systems",
           body: "This is Facet OS — a fast, gaming-ready system built on Bazzite and Linux, wearing Facet's glass design. Here is a one-minute tour." },
-        { art: "rail",  title: "The rail",
-          body: "Your favourite apps live on the left: Chrome, Steam, Files, Terminal, Software and Settings. A dot means the app is running." },
-        { art: "bar",   title: "The top bar",
-          body: "Overview shows every open window. The clock sits in the middle. On the right are app icons from the tray, plus Wi-Fi, sound and power." },
+        { art: "bar",   title: "The taskbar",
+          body: "Everything lives in the bar along the bottom. On the left: the Facet button and your favourite apps (a dot means the app is running). On the right: tray icons, Wi-Fi and sound, the clock and the power button." },
         { art: "search", title: "Find anything",
           body: "Click the hexagon or press Meta+Space and start typing. Enter opens the top app. If nothing matches, Enter searches the web in Chrome." },
         { art: "wifi",  title: "Get online",
-          body: "Click the status icons at the top right. Pick your Wi-Fi network, type the password, and you're connected. Ethernet just works." },
+          body: "Click the status icons at the bottom right, then Internet. Pick your Wi-Fi network, type the password, and you're connected. Ethernet just works." },
         { art: "games", title: "Play your Steam games",
           body: "Open Steam and sign in. Windows games run through Proton, which turns DirectX 9, 10, 11 and 12 into Vulkan. Epic and GOG games go through Heroic. For online games, check areweanticheatyet.com first." },
         { art: "hdr",   title: "HDR and smooth motion",
-          body: "On an HDR monitor, turn on HDR in the control deck's Display section. Then add  facet-game %command%  to a game's Steam launch options. The ★ size and fastest refresh rate are already picked for every screen." },
+          body: "On an HDR monitor, turn on HDR in the control deck (Display). Then add  facet-game %command%  to a game's Steam launch options. The ★ size and fastest refresh rate are already picked for every screen." },
         { art: "security", title: "Protected from day one",
           body: "A firewall blocks incoming connections, downloads are scanned for viruses every week, and the system's core files can't be changed by apps. The Security card in the control deck shows everything at a glance." },
         { art: "windows", title: "Windows is still there",
-          body: "In the control deck, the Windows button restarts the PC into Windows once. You can also pick a system from your PC's boot menu." },
+          body: "Click the power button at the bottom right and choose Restart into Windows. You can also pick a system from your PC's boot menu." },
         { art: "done",  title: "You're all set",
-          body: "Updates install on their own in the background. You can open this tour again from the launcher: search for \"Facet Welcome\"." }
+          body: "Updates download on their own, and a pop-up tells you when one is ready. You can open this tour again from the launcher: search for \"Facet Welcome\"." }
     ]
     readonly property var cur: pages[page]
 
@@ -114,64 +112,46 @@ PanelWindow {
                     anchors.fill: parent
                     anchors.margins: 16
 
-                    // mini top bar
+                    // mini taskbar along the bottom
                     Rectangle {
                         id: miniBar
-                        x: 0; y: 0
+                        x: 0
+                        y: parent.height - 28
                         width: parent.width
-                        height: 26
-                        radius: 8
+                        height: 28
+                        radius: 9
                         color: Qt.rgba(1, 1, 1, tour.cur.art === "bar" ? 0.16 : 0.07)
-                        border.width: tour.cur.art === "bar" || tour.cur.art === "wifi" ? 1 : 0
+                        border.width: tour.cur.art === "bar" || tour.cur.art === "wifi" || tour.cur.art === "games" || tour.cur.art === "windows" ? 1 : 0
                         border.color: Theme.accent
-                        FacetLogo { x: 6; y: 5; width: 16; height: 16 }
-                        Text {
-                            anchors.centerIn: parent
-                            text: "9:41 AM   Sat, Dec 12"
-                            color: Theme.text
-                            font.family: Theme.font
-                            font.pixelSize: 11
+                        FacetLogo { x: 6; y: 6; width: 16; height: 16 }
+                        Row {
+                            x: 30
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 6
+                            Repeater {
+                                model: ["#4285f4", "#1b2838", "#f2b134", "#34d399", "#8b5cf6", "#94a3b8"]
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    required property int index
+                                    width: 18; height: 18; radius: 5
+                                    color: modelData
+                                    border.width: (tour.cur.art === "games" && index === 1) ? 2 : 0
+                                    border.color: "white"
+                                }
+                            }
                         }
                         Rectangle {
                             anchors.right: parent.right
                             anchors.rightMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 70; height: 18; radius: 6
-                            color: tour.cur.art === "wifi" ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
+                            width: 118; height: 20; radius: 6
+                            color: tour.cur.art === "wifi" || tour.cur.art === "windows" ? Theme.accent : Qt.rgba(1, 1, 1, 0.1)
                             Text {
                                 anchors.centerIn: parent
-                                text: "Wi-Fi  70%  ⏻"
+                                text: "Wi-Fi  70%   9:41 AM   ⏻"
                                 color: "white"
                                 font.family: Theme.font
                                 font.pixelSize: 9
-                            }
-                        }
-                    }
-
-                    // mini rail
-                    Rectangle {
-                        x: 0
-                        y: 36
-                        width: 34
-                        height: parent.height - 36
-                        radius: 9
-                        color: Qt.rgba(1, 1, 1, tour.cur.art === "rail" ? 0.16 : 0.07)
-                        border.width: tour.cur.art === "rail" || tour.cur.art === "games" ? 1 : 0
-                        border.color: Theme.accent
-                        Column {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            y: 8
-                            spacing: 7
-                            Repeater {
-                                model: ["#5b8cff", "#4285f4", "#1b2838", "#f2b134", "#34d399", "#8b5cf6", "#94a3b8"]
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    required property int index
-                                    width: 20; height: 20; radius: 6
-                                    color: modelData
-                                    border.width: (tour.cur.art === "games" && index === 2) ? 2 : 0
-                                    border.color: "white"
-                                }
                             }
                         }
                     }
@@ -180,8 +160,8 @@ PanelWindow {
                     Rectangle {
                         visible: tour.cur.art === "search"
                         anchors.centerIn: parent
-                        anchors.horizontalCenterOffset: 20
-                        anchors.verticalCenterOffset: 14
+                        anchors.horizontalCenterOffset: 0
+                        anchors.verticalCenterOffset: -14
                         width: 300; height: 140; radius: 12
                         color: Qt.rgba(0.05, 0.07, 0.12, 0.95)
                         border.width: 1; border.color: Theme.edge
@@ -209,8 +189,8 @@ PanelWindow {
                     Rectangle {
                         visible: tour.cur.art === "wifi" || tour.cur.art === "windows" || tour.cur.art === "hdr" || tour.cur.art === "security"
                         anchors.right: parent.right
-                        y: 34
-                        width: 210; height: parent.height - 34; radius: 12
+                        y: 0
+                        width: 210; height: parent.height - 36; radius: 12
                         color: Qt.rgba(0.05, 0.07, 0.12, 0.95)
                         border.width: 1; border.color: Theme.edge
                         Column {
@@ -218,7 +198,7 @@ PanelWindow {
                             width: parent.width - 24
                             Text { text: tour.cur.art === "wifi" ? "Internet · Connected" : (tour.cur.art === "hdr" ? "Display · 144 Hz" : (tour.cur.art === "security" ? "Security · Protected" : "Power")); color: Theme.good; font.pixelSize: 11; font.family: Theme.font }
                             Repeater {
-                                model: tour.cur.art === "wifi" ? ["Home-WiFi", "Neighbour-5G", "Cafe Guest"] : (tour.cur.art === "hdr" ? ["HDR  ●", "100% ★", "144 Hz"] : (tour.cur.art === "security" ? ["✓ Firewall on", "✓ No threats found", "✓ Updates automatic"] : ["Restart", "Windows", "Shut down"]))
+                                model: tour.cur.art === "wifi" ? ["Home-WiFi", "Neighbour-5G", "Cafe Guest"] : (tour.cur.art === "hdr" ? ["HDR  ●", "100% ★", "144 Hz"] : (tour.cur.art === "security" ? ["✓ Firewall on", "✓ No threats found", "✓ Updates automatic"] : ["Shut down", "Restart into Windows", "Restart"]))
                                 delegate: Rectangle {
                                     required property var modelData
                                     required property int index

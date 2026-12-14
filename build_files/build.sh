@@ -15,6 +15,8 @@ printf '%s\n' "$IMAGE_REF" > /usr/share/facet/image-ref
 FACET_VERSION="$(tr -d '[:space:]' < "$CTX/VERSION")"
 [[ "$FACET_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 printf '%s\n' "$FACET_VERSION" > /usr/share/facet/version
+# Release notes for the Facet Updates app ("What's new").
+install -m 0644 "$CTX/CHANGELOG.md" /usr/share/facet/CHANGELOG.md
 
 # ---------------------------------------------------------------- Quickshell
 # Quickshell isn't in the Fedora repos for current releases, so it comes from
@@ -50,7 +52,7 @@ if [ -e /usr/lib/systemd/system/clamav-freshclam.service ]; then
     systemctl enable clamav-freshclam.service
 fi
 # Weekly scan of Downloads for every user.
-systemctl --global enable facet-scan.timer
+systemctl --global enable facet-scan.timer facet-report.timer
 
 # Firewall: Facet zone blocks all incoming connections except Steam Remote Play,
 # local game transfers, KDE Connect and network discovery.
@@ -122,9 +124,12 @@ fi
 # ---------------------------------------------------------------- sanity checks
 test -f /etc/xdg/quickshell/facet/shell.qml
 test -x /usr/bin/facet-net
-python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security
+python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
-         /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login /usr/bin/facet-setup-done /usr/libexec/facet/*; do
+         /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login /usr/bin/facet-setup-done \
+         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/libexec/facet/*; do
+    [ -f "$s" ] || continue
+    case "$s" in *.py) continue ;; esac
     bash -n "$s"
 done
-rm -rf /usr/bin/__pycache__
+rm -rf /usr/bin/__pycache__ /usr/libexec/facet/__pycache__

@@ -2,7 +2,7 @@
 
 **Welcome to the future of operating systems.** Facet OS is [Bazzite](https://bazzite.gg)
 (a gaming-ready Fedora Linux with Nvidia drivers, Steam and Proton built in) wearing the
-Facet glass desktop: a floating app rail, a glass top bar, a search launcher, a control
+Facet glass desktop: a floating glass taskbar along the bottom, a search launcher, a control
 deck with Wi-Fi, sound and power, a boot-up splash and a first-login tour.
 
 This folder is everything needed to build it. GitHub's free build servers turn it into
@@ -15,11 +15,14 @@ Windows.
 
 | Part | What it does |
 |---|---|
-| **Rail** (left) | Facet button (launcher), Google Chrome, Steam, Files, Terminal, Software, Settings, Overview. A dot = app is running. |
-| **Top bar** | Overview, clock, tray icons (Steam, Discord…), and the status button (Wi-Fi, volume, battery, power). Scroll on it to change volume. |
+| **Taskbar** (bottom) | Left: Facet button (launcher), Google Chrome, Steam, Files, Terminal, Software, Settings, Overview — a dot means the app is running. Right: tray icons (Steam, Discord…), the status button (Wi-Fi, volume, battery — scroll on it to change volume), the clock and the **power button**. |
+| **Power menu** | Big buttons: Shut down, Restart, Sleep, Lock, Sign out, **Restart into Windows**. Shut down and restart count down 5 seconds with a Cancel button, so a misclick is harmless. Arrow keys + Enter work. |
+| **Facet Updates** | Your version and what's new, Check / Download / Restart to finish, update apps, automatic updates on or off, and going back to the previous version. A small "Facet OS X is ready" card pops up when an update has downloaded (never during a game). |
+| **Bug reports** | If Facet spots a problem (the desktop crashing, a background job failing), it asks "Report it?". You see the report first — network names, addresses, your name and passwords are removed — and it opens as a pre-filled GitHub issue that you submit. Fixes ship as small updates. |
+| **Animated background** | The Facet aurora slowly drifts and glows; it stops while a game or any maximised window is open. Switch it off with the **Background** tile in the control deck. |
 | **Launcher** | Click the hexagon or press **Meta+Space**. Type to search apps; **Enter** opens the top match, or searches Google in Chrome when nothing matches. Typing a web address opens it. |
-| **Control deck** | Greeting, **Quick actions** (Bluetooth, Screenshot, Updates, Controllers, Night light, Sound, Files, Apps), **Internet** (Wi-Fi list, password, hidden networks, hotel/café sign-in pages, Ethernet status), sound slider, **Display** (size, refresh rate, HDR for each monitor), Lock / Sleep / Sign out / Restart / **Windows** / Shut down. |
-| **Every screen size** | Native resolution, the fastest refresh rate, and a scale picked from each screen's real pixel density, so nothing looks zoomed in: 1080p, 1440p, 4K, 21:9 and 32:9 ultrawides, laptops, TVs and portrait screens. New monitors get the same treatment when plugged in. The rail, bar, launcher and panels reshape to fit, and the wallpaper has a version for every screen shape. |
+| **Control deck** | Short and calm: greeting, six tiles (**Internet**, Bluetooth, Night light, Screenshot, **Background**, **Updates**), the volume slider, and one line each for **Display** and **Security** that open their details (Wi-Fi list and passwords, hidden networks, hotel/café sign-in pages; size, refresh rate and HDR per monitor; firewall, scans, game hosting). **More** has Files, sound and controller settings, apps, **Report a problem** and the classic Plasma desktop. |
+| **Every screen size** | Native resolution, the fastest refresh rate, and a scale picked from each screen's real pixel density, so nothing looks zoomed in: 1080p, 1440p, 4K, 21:9 and 32:9 ultrawides, laptops, TVs and portrait screens. New monitors get the same treatment when plugged in. The taskbar, launcher and panels reshape to fit, and the wallpaper has a version for every screen shape. |
 | **Restart into Windows** | One click (plus your password) restarts once straight into Windows. |
 | **Welcome tour** | Opens on your first login. Open it again any time: search "Facet Welcome". |
 | **Splash** | Facet logo animation while the desktop starts. (An optional boot-time splash is described below.) |
@@ -93,7 +96,7 @@ Protection that's on from the first boot, with nothing to set up:
 
 The control deck's **Security** card shows all of this with ✓ marks, runs scans, and has
 a **Game hosting** switch that opens ports while you host a game server (asks for your
-password; turn it off afterwards). A warning shield appears in the top bar if anything
+password; turn it off afterwards). A warning shield appears in the taskbar if anything
 needs attention.
 
 **What you still control:** no computer is hack-proof. The biggest risks are phishing
@@ -107,7 +110,7 @@ Installed automatically on first boot: **Google Chrome** (default browser), **Di
 **VLC** (plays any video or music file), **LibreOffice** (opens and saves Word, Excel and
 PowerPoint files), **OBS Studio** (recording and streaming) and **Bottles**. Bazzite adds a
 file manager, screenshots (**Print Screen**), clipboard history, Bluetooth, printers and the
-**Software** store (rail) for thousands more apps. Updates for the system, apps and firmware
+**Software** store (taskbar) for thousands more apps. Updates for the system, apps and firmware
 run on their own; control deck → **Updates** runs them right now.
 
 ---
@@ -195,11 +198,11 @@ and Welcome tour. If that command complains about the image signature, use this 
 ## Step 6 — First boot
 
 1. Sign in. The Facet splash plays and the **Welcome tour** opens.
-2. **Get online:** click the status icons at the **top right** → pick your Wi-Fi → type the
+2. **Get online:** click the status icons at the **bottom right** → **Internet** → pick your Wi-Fi → type the
    password → **Connect**. (Ethernet connects by itself.)
 3. Within a few minutes **Google Chrome** installs in the background (you can also click Chrome
-   on the rail, which installs it in a window you can watch). Chrome becomes your default browser.
-4. Open **Steam** from the rail and sign in. For online games, check
+   on the taskbar, which installs it in a window you can watch). Chrome becomes your default browser.
+4. Open **Steam** from the taskbar and sign in. For online games, check
    areweanticheatyet.com and protondb.com — some anti-cheat games only run on Windows.
 
 **Switching between Windows and Facet OS:**

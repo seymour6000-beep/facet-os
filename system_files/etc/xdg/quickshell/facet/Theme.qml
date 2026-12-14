@@ -27,6 +27,6 @@ Singleton {
     readonly property int smallRadius: 12
     readonly property int gap: 10
     readonly property int railWidth: 60
-    readonly property int barHeight: 40
+    readonly property int barHeight: 52
     readonly property int anim: 160
 }

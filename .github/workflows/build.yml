@@ -81,11 +81,21 @@ jobs:
             --build-arg BASE_IMAGE="${BASE_IMAGE}" \
             --build-arg IMAGE_REF="${{ steps.meta.outputs.image }}:stable" \
             --build-arg SOURCE_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --build-arg FACET_VERSION="${{ steps.meta.outputs.version }}" \
             --build-arg ENABLE_PLYMOUTH="${{ vars.FACET_PLYMOUTH || '0' }}" \
             -t "${{ steps.meta.outputs.image }}:stable" \
             -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.date }}" \
             -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}" \
             -f Containerfile .
+
+      # Real test of the desktop: runs the Facet shell from the image just built
+      # on a virtual 3440x1440 screen and opens every panel. Any QML error stops
+      # the update before it can reach a PC.
+      - name: Smoke-test the Facet shell
+        if: matrix.name == 'facet-os'
+        run: |
+          sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" --entrypoint bash \
+            "${{ steps.meta.outputs.image }}:stable" /t/smoke-shell.sh
 
       - name: Push to GitHub Container Registry
         if: github.event_name != 'pull_request'

@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
-echo "== shell syntax";   for f in system_files/usr/bin/facet-{chrome,open,power,session,plasma-panel,reboot-windows,game,scan,lock-at-login,setup-done} system_files/usr/libexec/facet/* build_files/build.sh; do bash -n "$f"; done; echo ok
+echo "== shell syntax";   for f in system_files/usr/bin/facet-{chrome,open,power,session,plasma-panel,reboot-windows,game,scan,lock-at-login,setup-done,update,report,wallpaper} system_files/usr/libexec/facet/* build_files/build.sh; do [ -f "$f" ] || continue; case "$f" in *.py) python3 -m py_compile "$f";; *) bash -n "$f";; esac; done; find system_files -name __pycache__ -exec rm -rf {} +; echo ok
 echo "== facet-net";      python3 -W ignore tests/test_facet_net.py 2>&1 | tail -1
 echo "== facet-display";  python3 -W ignore tests/test_facet_display.py 2>&1 | tail -1
 echo "== fuzz";           python3 -W ignore tests/test_fuzz.py 2>&1 | tail -1
@@ -14,3 +14,5 @@ echo "== soak";           bash tests/test_soak.sh | tail -1
 echo "== security";       bash tests/test_security.sh | tail -1
 echo "== pin";            bash tests/test_pin.sh | tail -1
 echo "== scripts";        bash tests/test_scripts.sh | tail -1
+echo "== updates";        bash tests/test_update.sh | tail -1
+echo "== bug reports";    python3 -W ignore tests/test_report.py 2>&1 | tail -1
