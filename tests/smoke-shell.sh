@@ -80,7 +80,8 @@ kwin_libs="$(ls /usr/lib64/libkwin.so* /usr/bin/kwin_wayland 2>/dev/null)"
 for want in "/org/kde/KWin/InputDevice" "org.kde.KWin.InputDeviceManager" "devicesSysNames" \
             "org.kde.KWin.InputDevice" "pointerAccelerationProfileFlat" "pointerAccelerationProfileAdaptive" \
             "supportsPointerAccelerationProfileFlat"; do
-    if ! cat $kwin_libs | grep -aqF "$want"; then
+    # Qt keeps some strings as UTF-16, so look for both spellings.
+    if ! python3 -c 'import sys; w=sys.argv[1]; d=b"".join(open(f,"rb").read() for f in sys.argv[2:]); sys.exit(0 if (w.encode() in d or w.encode("utf-16-le") in d) else 1)' "$want" $kwin_libs; then
         echo "SMOKE FAIL: KWin doesn't provide '$want' (needed by facet-mouse)"; fail=1
     fi
 done
