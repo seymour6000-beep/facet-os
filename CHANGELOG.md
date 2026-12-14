@@ -3,6 +3,11 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.2.2 — December 14, 2026
+- **Faster start-up, fewer screens.** Power on and you go straight to your PIN: the boot menu is hidden (hold Shift or press Esc while the PC starts if you ever need it), the scrolling start-up text is gone, and the separate sign-in screen is skipped — the PC signs you in by itself and locks straight away, so your PIN is still needed every time. After you enter it, the Facet splash plays and your desktop is ready.
+- Windows is still one click away: Power > Restart into Windows.
+- Turning automatic sign-in off (Settings > Account & PIN) brings the normal sign-in screen back.
+
 ## 1.2.1 — December 14, 2026
 - **Settings fixed and redesigned.** In 1.2.0 the page list stretched across the whole window, so every page (Internet, Display and the rest) showed up blank. The list now has its own darker glass strip on the left with crystal icon tiles and a lit edge on the page you're on. Each page opens with a big crystal icon, its name and a one-line summary, and slides in gently when you switch (unless Reduce motion is on). "Advanced" (KDE's settings) is a small line at the bottom of the list.
 - The automatic desktop test now opens every Settings page and stops an update if any page comes out squeezed or blank.

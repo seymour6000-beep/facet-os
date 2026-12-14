@@ -253,7 +253,8 @@ is_nvidia_image() {
         input-remapper.service \
         switcheroo-control.service \
         check-sb-key.service \
-        facet-firstboot.service; do
+        facet-firstboot.service \
+        facet-boot.service; do
         if systemctl list-unit-files "$s" >/dev/null 2>&1; then
             systemctl disable "$s"
         fi

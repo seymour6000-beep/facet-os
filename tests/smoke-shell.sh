@@ -69,6 +69,18 @@ chmod +x /tmp/session.sh
 
 timeout 150 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
     --exit-with-session /tmp/session.sh > /tmp/kwin.log 2>&1
+# 1.2.1 boot setup, for real inside the image (scratch root, a throwaway admin account).
+useradd -m -G wheel facetsmoke >/dev/null 2>&1
+bh="$(getent passwd facetsmoke | cut -d: -f6)"
+mkdir -p /tmp/bsroot/boot/grub2 "/tmp/bsroot$bh/.config"; chown -R facetsmoke "/tmp/bsroot$bh"
+FACET_ROOT=/tmp/bsroot FACET_GRUBDIR=/tmp/bsroot/boot/grub2 /usr/libexec/facet/boot-setup > /tmp/bootsetup.log 2>&1
+echo "== boot setup"; cat /tmp/bootsetup.log; cat /tmp/bsroot/etc/plasmalogin.conf.d/zz-facet-autologin.conf 2>/dev/null
+grep -qx "User=facetsmoke" /tmp/bsroot/etc/plasmalogin.conf.d/zz-facet-autologin.conf 2>/dev/null \
+    || BOOTFAIL="automatic sign-in wasn't set up"
+grep -q "LockOnStart=true" "/tmp/bsroot$bh/.config/kscreenlockerrc" 2>/dev/null || BOOTFAIL="PIN lock at start wasn't set"
+grep -q "timeout_style=hidden" /tmp/bsroot/boot/grub2/custom.cfg 2>/dev/null || BOOTFAIL="boot menu wasn't hidden"
+userdel -r facetsmoke >/dev/null 2>&1
+
 echo "== kwin (tail)"; tail -5 /tmp/kwin.log
 echo "== ipc"; cat /tmp/ipc.log 2>/dev/null
 echo "== quickshell log"; cat "$LOG" 2>/dev/null
@@ -116,5 +128,6 @@ if [ -f /tmp/plasma.log ]; then
         echo "SMOKE FAIL: the animated wallpaper has QML problems"; fail=1
     fi
 fi
+[ -n "${BOOTFAIL:-}" ] && { echo "SMOKE FAIL: boot setup: $BOOTFAIL"; fail=1; }
 [ $fail = 0 ] && echo "SMOKE OK: Facet shell loaded, all panels opened without QML errors"
 exit $fail

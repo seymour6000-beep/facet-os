@@ -31,11 +31,20 @@ IFS= read -r pin || true
 usermod -c "$name" "$user" || fail "Couldn't save your name."
 printf '%s:%s\n' "$user" "$pin" | chpasswd || fail "Couldn't set the PIN."
 
-mkdir -p "$CONF_DIR"
+mkdir -p "$CONF_DIR" "$ROOT/var/lib/facet"
+home="$(getent passwd "$user" | cut -d: -f6)"
+lock_on_start() {   # 1.2.1: the lock at start goes with automatic sign-in
+    runuser -u "$user" -- env HOME="$home" XDG_CONFIG_HOME="$ROOT$home/.config" \
+        kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnStart "$1"
+}
 if [ "$auto" = on ]; then
+    lock_on_start true || fail "Couldn't turn on the PIN lock at start."
     printf '[Autologin]\nUser=%s\nSession=plasma\n' "$user" > "$CONF.tmp" && mv "$CONF.tmp" "$CONF"
     chmod 644 "$CONF"
+    rm -f "$ROOT/var/lib/facet/autologin-off"
 else
     rm -f "$CONF"
+    touch "$ROOT/var/lib/facet/autologin-off"
+    lock_on_start false || true
 fi
 echo "{\"ok\": true, \"message\": \"All set.\"}"

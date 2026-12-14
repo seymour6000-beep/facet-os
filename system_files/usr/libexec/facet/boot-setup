@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Facet boot setup (1.2.1): runs as root early at every boot (facet-boot.service),
+# does each step once. Makes power-on go straight to Facet's PIN lock screen:
+#   1. hides the GRUB boot menu (hold Shift or press Esc while starting to see it)
+#   2. signs the PC's one account in automatically ...
+#   3. ... and locks it straight away, so the PIN is still needed
+set -u
+ROOT="${FACET_ROOT:-}"                        # tests point this at a scratch folder
+STATE="$ROOT/var/lib/facet"
+GRUBDIR="${FACET_GRUBDIR:-$ROOT/boot/grub2}"
+AUTO_DIR="$ROOT/etc/plasmalogin.conf.d"
+AUTO="$AUTO_DIR/zz-facet-autologin.conf"
+mkdir -p "$STATE"
+log() { echo "facet-boot: $*"; }
+
+# 1. Hidden boot menu. Bazzite's GRUB reads $prefix/custom.cfg after its own
+#    settings, so this survives updates. Windows stays one click away
+#    (Power > Restart into Windows) and in the PC's boot menu key.
+if [ ! -f "$STATE/grub-hidden-v1" ] && [ -d "$GRUBDIR" ]; then
+    ro=0
+    if [ -z "$ROOT" ] && grep -q " /boot [^ ]* ro[, ]" /proc/mounts; then
+        mount -o remount,rw /boot && ro=1
+    fi
+    if [ ! -f "$GRUBDIR/custom.cfg" ] || grep -q "Facet OS" "$GRUBDIR/custom.cfg"; then
+        cat > "$GRUBDIR/custom.cfg.tmp" <<'CFG'
+# Facet OS 1.2.1: no boot menu on screen. Hold Shift or press Esc while the PC
+# starts to see it. Delete this file to always show the menu again.
+if [ -z "${menu_show_once_timeout}" ]; then
+  set timeout_style=hidden
+  set timeout=1
+fi
+CFG
+        mv "$GRUBDIR/custom.cfg.tmp" "$GRUBDIR/custom.cfg" && log "boot menu hidden"
+    else
+        log "custom.cfg is yours; boot menu left alone"
+    fi
+    [ "$ro" = 1 ] && mount -o remount,ro /boot
+    touch "$STATE/grub-hidden-v1"
+fi
+
+# 2 + 3. Automatic sign-in for the PC's one administrator account, with the PIN
+#    lock at start. Only when there is exactly one such account and nobody chose
+#    otherwise (Account & PIN in Facet Settings turns it off for good).
+if [ ! -f "$STATE/autologin-v1" ]; then
+    if [ -f "$AUTO" ]; then
+        log "automatic sign-in already set up"
+    elif [ -f "$STATE/autologin-off" ]; then
+        log "automatic sign-in turned off by you"
+    else
+        wheel="$(getent group wheel | cut -d: -f4 | tr ',' ' ')"
+        users=()
+        for u in $wheel; do
+            ent="$(getent passwd "$u")" || continue
+            uid="$(echo "$ent" | cut -d: -f3)"; sh="$(echo "$ent" | cut -d: -f7)"
+            [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] || continue
+            case "$sh" in */nologin|*/false) continue ;; esac
+            users+=("$u")
+        done
+        if [ "${#users[@]}" -eq 1 ]; then
+            u="${users[0]}"
+            # The lock must be in place before sign-in is automatic.
+            home="$(getent passwd "$u" | cut -d: -f6)"
+            if [ -n "$home" ] && [ -d "$ROOT$home" ] && \
+               runuser -u "$u" -- env HOME="$home" XDG_CONFIG_HOME="$ROOT$home/.config" \
+                   kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnStart true; then
+                mkdir -p "$AUTO_DIR"
+                printf '[Autologin]\nUser=%s\nSession=plasma\n' "$u" > "$AUTO.tmp" && mv "$AUTO.tmp" "$AUTO"
+                chmod 644 "$AUTO"
+                log "automatic sign-in for $u, PIN lock at start"
+            else
+                log "couldn't set the lock at start for $u; automatic sign-in left off"
+            fi
+        else
+            log "${#users[@]} administrator accounts; automatic sign-in left off"
+        fi
+    fi
+    touch "$STATE/autologin-v1"
+fi
+exit 0

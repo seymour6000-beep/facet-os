@@ -37,6 +37,19 @@ flock -n 9 || { facet_log "already running"; exit 0; }
 
 [ "$LIVE" = 1 ] || /usr/libexec/facet/firstlogin || true
 
+# 1.2.1: with automatic sign-in the PIN lock comes first. Start Facet (and its
+# splash) right after you unlock, so the splash is what you see, not hidden
+# behind the lock.
+screen_locked() {
+    busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive 2>/dev/null \
+        | grep -q "^b true"
+}
+auto_conf="${FACET_ROOT:-}/etc/plasmalogin.conf.d/zz-facet-autologin.conf"
+if [ "$LIVE" = 0 ] && [ -f "$auto_conf" ] && grep -qx "User=$(id -un)" "$auto_conf"; then
+    for _ in $(seq 1 "${FACET_LOCK_WAIT:-30}"); do screen_locked && break; sleep 0.2; done   # lock appears
+    for _ in $(seq 1 18000); do screen_locked || break; sleep 0.2; done                      # you unlock
+fi
+
 fails=0
 splash=1
 welcome=0
