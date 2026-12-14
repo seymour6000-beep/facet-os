@@ -28,6 +28,7 @@ ShellRoot {
     UpdatePopup {}
     ReportWindow {}
     ReportPrompt {}
+    AntiCheatPrompt {}
     Welcome {}
     Splash {}
 }

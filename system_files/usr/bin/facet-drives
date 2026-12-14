@@ -1,0 +1,159 @@
+#!/usr/bin/python3 -I
+"""facet-drives — show your other internal drives in Files (Facet OS 1.4.0).
+
+  facet-drives plan     print what would be mounted and how (JSON), change nothing
+  facet-drives mount    mount them now (run at every sign-in)
+
+Rules:
+  - only internal drives (USB sticks are left to the normal pop-up)
+  - never the drive Facet runs from, never EFI / Microsoft reserved / Windows
+    recovery / swap / encrypted partitions, nothing under 1 GB
+  - NTFS: the Windows drive (C:) is always read-only, and so is any NTFS drive
+    Windows left hibernated (Fast Startup) — writing to those can corrupt them
+  - never formats, never repairs, never runs fsck
+"""
+import json
+import os
+import subprocess
+import sys
+
+FS_OK = {"ntfs", "ntfs3", "ext4", "btrfs", "xfs", "exfat", "f2fs"}
+SKIP_PARTTYPES = {
+    "c12a7328-f81f-11d2-ba4b-00a0c93ec93b",  # EFI system
+    "e3c9e316-0b5c-4db8-817d-f92df00215ae",  # Microsoft reserved
+    "de94bba4-06d1-4d40-a16a-bfd50179d6ac",  # Windows recovery
+    "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f",  # Linux swap
+    "21686148-6449-6e6f-744e-656564454649",  # BIOS boot
+    "0x27", "0xef", "0x82",                  # MBR: recovery, EFI, swap
+}
+SYSTEM_MOUNTS = {"/", "/sysroot", "/boot", "/boot/efi", "/var", "/usr", "/etc", "/var/home"}
+MIN_SIZE = 1 << 30
+
+
+def lsblk():
+    out = subprocess.run(
+        ["lsblk", "-J", "-l", "-b", "-o",
+         "NAME,PATH,PKNAME,TYPE,FSTYPE,LABEL,UUID,PARTTYPE,RM,HOTPLUG,SIZE,MOUNTPOINTS"],
+        capture_output=True, text=True, check=True).stdout
+    return json.loads(out).get("blockdevices", [])
+
+
+def plan(devs):
+    by_name = {d["name"]: d for d in devs}
+
+    def disk_of(d):
+        seen = 0
+        while d.get("pkname") and d["pkname"] in by_name and seen < 10:
+            d = by_name[d["pkname"]]
+            seen += 1
+        return d["name"]
+
+    system_disks = set()
+    for d in devs:
+        if set(filter(None, d.get("mountpoints") or [])) & SYSTEM_MOUNTS:
+            system_disks.add(disk_of(d))
+
+    out = []
+    for d in devs:
+        fs = (d.get("fstype") or "").lower()
+        why = None
+        if d.get("type") != "part":
+            continue
+        if disk_of(d) in system_disks:
+            why = "Facet's own drive"
+        elif d.get("rm") in (True, "1", 1) or d.get("hotplug") in (True, "1", 1):
+            why = "removable"
+        elif (d.get("parttype") or "").lower() in SKIP_PARTTYPES:
+            why = "system partition"
+        elif fs not in FS_OK:
+            why = "not a data filesystem" if fs else "empty"
+        elif int(d.get("size") or 0) < MIN_SIZE:
+            why = "too small"
+        elif any(d.get("mountpoints") or []):
+            why = "already mounted"
+        out.append({"path": d["path"], "label": d.get("label") or "", "fstype": fs,
+                    "ntfs": fs in ("ntfs", "ntfs3"), "mount": why is None, "skip": why})
+    return out
+
+
+def udisks(*args):
+    return subprocess.run(["udisksctl", *args, "--no-user-interaction"], capture_output=True, text=True)
+
+
+def mountpoint_of(path):
+    for d in lsblk():
+        if d.get("path") == path:
+            mps = [m for m in (d.get("mountpoints") or []) if m]
+            return mps[0] if mps else None
+    return None
+
+
+def hibernated(mp):
+    """Windows Fast Startup / hibernation leaves "hibr" at the start of hiberfil.sys."""
+    for name in ("hiberfil.sys", "Hiberfil.sys", "HIBERFIL.SYS"):
+        try:
+            with open(os.path.join(mp, name), "rb") as f:
+                return f.read(4).lower() in (b"hibr", b"wake")
+        except OSError:
+            continue
+    return False
+
+
+def is_windows_drive(mp):
+    return os.path.isdir(os.path.join(mp, "Windows", "System32"))
+
+
+def mount_all():
+    tip = False
+    results = []
+    for p in plan(lsblk()):
+        if not p["mount"]:
+            continue
+        dev = p["path"]
+        if not p["ntfs"]:
+            r = udisks("mount", "-b", dev)
+            results.append((dev, "rw" if r.returncode == 0 else "failed: " + r.stderr.strip()))
+            continue
+        # NTFS: look first, read-only.
+        r = udisks("mount", "-b", dev, "-o", "ro")
+        if r.returncode != 0:
+            results.append((dev, "failed: " + r.stderr.strip()))
+            continue
+        mp = mountpoint_of(dev)
+        if not mp:
+            results.append((dev, "failed: no mount point"))
+            continue
+        if is_windows_drive(mp):
+            results.append((dev, "ro (Windows drive)"))
+            continue
+        if hibernated(mp):
+            tip = True
+            results.append((dev, "ro (Windows Fast Startup)"))
+            continue
+        if udisks("unmount", "-b", dev).returncode == 0 and udisks("mount", "-b", dev).returncode == 0:
+            results.append((dev, "rw"))
+        else:
+            udisks("mount", "-b", dev, "-o", "ro")
+            results.append((dev, "ro (couldn't switch to read-write)"))
+    for dev, how in results:
+        print(f"facet-drives: {dev}: {how}")
+    if tip:
+        subprocess.run(["notify-send", "-a", "Facet", "-i", "drive-harddisk",
+                        "Some Windows drives are read-only",
+                        "Windows left them locked (Fast Startup). In Windows: Control Panel > Power Options > "
+                        "Choose what the power buttons do > untick \"Turn on fast startup\"."], check=False)
+    return 0
+
+
+def main(argv):
+    if argv[1:] == ["plan"]:
+        print(json.dumps(plan(lsblk()), indent=1))
+        return 0
+    if argv[1:] == ["mount"]:
+        return mount_all()
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

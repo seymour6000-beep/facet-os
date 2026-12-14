@@ -1,0 +1,13 @@
+[Unit]
+Description=Facet clips: keeps the last moments of your screen ready to save (Alt+F10)
+After=graphical-session.target pipewire.service
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/facet-clips run
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+
+[Install]
+WantedBy=graphical-session.target

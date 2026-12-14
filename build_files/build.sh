@@ -52,7 +52,7 @@ if [ -e /usr/lib/systemd/system/clamav-freshclam.service ]; then
     systemctl enable clamav-freshclam.service
 fi
 # Weekly scan of Downloads for every user.
-systemctl --global enable facet-scan.timer facet-report.timer
+systemctl --global enable facet-scan.timer facet-report.timer facet-anticheat.service
 
 # Firewall: Facet zone blocks all incoming connections except Steam Remote Play,
 # local game transfers, KDE Connect and network discovery.
@@ -160,6 +160,10 @@ for target in sys.argv[2:]:
         cfg.write(f, space_around_delimiters=False)
     print("facet: default apps set in", target)
 PY
+
+# ---------------------------------------------------------------- Needs Windows check (1.4.0)
+aw=-; [ -s "$CTX/build_files/awacy-games.json" ] && aw="$CTX/build_files/awacy-games.json"
+python3 -I "$CTX/build_files/make-anticheat-list.py" "$aw" /usr/share/facet/anticheat-builtin.json /usr/share/facet/anticheat.json
 
 # ---------------------------------------------------------------- sanity checks
 test -f /etc/xdg/quickshell/facet/shell.qml

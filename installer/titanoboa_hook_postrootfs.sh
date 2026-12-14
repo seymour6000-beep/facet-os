@@ -264,6 +264,7 @@ is_nvidia_image() {
         podman-auto-update.timer \
         facet-scan.timer \
         facet-report.timer \
+        facet-anticheat.service \
         bazzite-user-setup.service \
         ublue-user-setup.service; do
         if systemctl --global list-unit-files "$s" >/dev/null 2>&1; then
