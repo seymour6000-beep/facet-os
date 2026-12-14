@@ -74,10 +74,16 @@ if grep -qE "No such target|not found|not expected|Run with --help|[Ee]rror" /tm
     echo "SMOKE FAIL: an IPC call didn't work"; grep -B1 -E "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log; fail=1
 fi
 echo "== kwin input"; grep -E "devicesSysNames|pointerAccelerationProfile|supportsPointerAccelerationProfileFlat|mouse acceleration" /tmp/kwin-input.txt | head
-grep -q "devicesSysNames" /tmp/kwin-input.txt || { echo "SMOKE FAIL: KWin input-device list not found (facet-mouse)"; head -30 /tmp/kwin-input.txt; busctl --user tree org.kde.KWin 2>&1 | grep -i input | head; fail=1; }
-if grep -q "/org/kde/KWin/InputDevice/" /tmp/kwin-input.txt 2>/dev/null || grep -q "\.pointer " /tmp/kwin-input.txt; then
-    grep -q "pointerAccelerationProfileFlat" /tmp/kwin-input.txt || { echo "SMOKE FAIL: KWin has no pointerAccelerationProfileFlat (facet-mouse)"; fail=1; }
-fi
+# The virtual test screen has no real mice (no libinput), so KWin doesn't publish
+# its input devices there. Check KWin itself provides exactly what facet-mouse uses.
+kwin_libs="$(ls /usr/lib64/libkwin.so* /usr/bin/kwin_wayland 2>/dev/null)"
+for want in "/org/kde/KWin/InputDevice" "org.kde.KWin.InputDeviceManager" "devicesSysNames" \
+            "org.kde.KWin.InputDevice" "pointerAccelerationProfileFlat" "pointerAccelerationProfileAdaptive" \
+            "supportsPointerAccelerationProfileFlat"; do
+    if ! cat $kwin_libs | grep -aqF "$want"; then
+        echo "SMOKE FAIL: KWin doesn't provide '$want' (needed by facet-mouse)"; fail=1
+    fi
+done
 if [ -f /tmp/plasma.log ]; then
     echo "== plasma (wallpaper lines)"; grep -iE "aurora|wallpaper|WALLPAPER|PLASMA-ALIVE|^on$|^off$" /tmp/plasma.log | head -40
     grep -q "WALLPAPER-ON-OK" /tmp/plasma.log || { echo "SMOKE FAIL: couldn't switch on the animated wallpaper"; fail=1; }
