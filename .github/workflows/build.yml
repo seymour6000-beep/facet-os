@@ -87,6 +87,15 @@ jobs:
             -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}" \
             -f Containerfile .
 
+      # Real test of the desktop: runs the Facet shell from the image just built
+      # on a virtual 3440x1440 screen and opens every panel. Any QML error stops
+      # the update before it can reach a PC.
+      - name: Smoke-test the Facet shell
+        if: matrix.name == 'facet-os'
+        run: |
+          sudo podman run --rm -v "$PWD/tests:/t:ro,z" --entrypoint bash \
+            "${{ steps.meta.outputs.image }}:stable" /t/smoke-shell.sh
+
       - name: Push to GitHub Container Registry
         if: github.event_name != 'pull_request'
         run: |

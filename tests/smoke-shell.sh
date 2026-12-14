@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Real smoke test of the Facet shell, run INSIDE the built image by CI:
+# starts KWin on a virtual 3440x1440 screen, runs the Facet shell, opens every
+# panel through IPC and fails if Quickshell reports any QML error from Facet's files.
+# Usage (CI): podman run --rm -v ./tests:/t:ro IMAGE bash /t/smoke-shell.sh
+set -u
+export XDG_RUNTIME_DIR=/tmp/xdg; mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+export QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 KWIN_COMPOSE=Q QT_QUICK_BACKEND=software
+export FACET_SPLASH=0 FACET_WELCOME=0 FACET_SETUP=0 FACET_LIVE=0 USER=greg HOME=/tmp/home
+mkdir -p "$HOME"
+LOG=/tmp/qs.log
+
+cat > /tmp/session.sh <<'EOF'
+#!/usr/bin/env bash
+qs -c facet > /tmp/qs.log 2>&1 &
+pid=$!
+sleep 12
+for t in $(grep -rhoE 'target: "[a-z]+"' /etc/xdg/quickshell/facet | cut -d\" -f2 | sort -u); do
+    echo "== open $t" >> /tmp/ipc.log
+    qs -c facet ipc call "$t" open >> /tmp/ipc.log 2>&1
+    sleep 3
+    qs -c facet ipc call "$t" close >> /tmp/ipc.log 2>&1
+    sleep 1
+done
+sleep 2
+kill -0 $pid 2>/dev/null && echo ALIVE > /tmp/alive
+kill $pid 2>/dev/null; sleep 1
+EOF
+chmod +x /tmp/session.sh
+
+timeout 150 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+    --exit-with-session /tmp/session.sh > /tmp/kwin.log 2>&1
+echo "== kwin (tail)"; tail -5 /tmp/kwin.log
+echo "== ipc"; cat /tmp/ipc.log 2>/dev/null
+echo "== quickshell log"; cat "$LOG" 2>/dev/null
+
+fail=0
+[ -f /tmp/alive ] || { echo "SMOKE FAIL: the Facet shell did not stay running"; fail=1; }
+grep -q "Configuration Loaded" "$LOG" 2>/dev/null || { echo "SMOKE FAIL: configuration did not load"; fail=1; }
+# Any QML error/warning coming from Facet's own files fails the test.
+if grep -E "(ERROR|WARN)" "$LOG" | grep -E "quickshell/facet/|facet/[A-Za-z]+\.qml|ReferenceError|TypeError|is not a type|Cannot assign|Unable to assign|is not defined|Type .* unavailable|Failed to load" \
+    | grep -vE "${FACET_SMOKE_ALLOW:-^$}"; then
+    echo "SMOKE FAIL: QML problems above"; fail=1
+fi
+grep -q "No such target\|not found" /tmp/ipc.log 2>/dev/null && { echo "SMOKE FAIL: an IPC target is missing"; grep -B1 "No such target\|not found" /tmp/ipc.log; fail=1; }
+[ $fail = 0 ] && echo "SMOKE OK: Facet shell loaded, all panels opened without QML errors"
+exit $fail
