@@ -1,0 +1,79 @@
+#!/usr/bin/python3 -I
+"""facet-media — small helper for Facet Photos and Facet Player (1.3.0).
+
+  facet-media recent              print the recent files (JSON list, newest first)
+  facet-media recent-add PATH     remember PATH as just played
+  facet-media wallpaper PATH      use the picture at PATH as the desktop background
+"""
+import json
+import os
+import subprocess
+import sys
+
+KEEP = 20
+
+
+def state_dir():
+    base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
+    d = os.path.join(base, "facet")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def recent_file():
+    return os.path.join(state_dir(), "player-recent.json")
+
+
+def load_recent():
+    try:
+        with open(recent_file(), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return []
+    if not isinstance(data, list):
+        return []
+    return [p for p in data if isinstance(p, str) and os.path.isfile(p)][:KEEP]
+
+
+def add_recent(path):
+    path = os.path.abspath(path)
+    if not os.path.isfile(path):
+        return 1
+    items = [path] + [p for p in load_recent() if p != path]
+    tmp = recent_file() + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(items[:KEEP], f)
+    os.replace(tmp, recent_file())
+    return 0
+
+
+def wallpaper(path):
+    path = os.path.abspath(path)
+    if not os.path.isfile(path):
+        print("facet-media: no such picture", file=sys.stderr)
+        return 1
+    # A picture replaces the animated Facet background; facet-wallpaper on brings it back.
+    try:
+        r = subprocess.run(["plasma-apply-wallpaperimage", "--", path], check=False)
+    except FileNotFoundError:
+        print("facet-media: plasma-apply-wallpaperimage is missing", file=sys.stderr)
+        return 1
+    if r.returncode == 0:
+        open(os.path.join(state_dir(), "wallpaper-still"), "a").close()
+    return r.returncode
+
+
+def main(argv):
+    if len(argv) == 2 and argv[1] == "recent":
+        print(json.dumps(load_recent()))
+        return 0
+    if len(argv) == 3 and argv[1] == "recent-add":
+        return add_recent(argv[2])
+    if len(argv) == 3 and argv[1] == "wallpaper":
+        return wallpaper(argv[2])
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

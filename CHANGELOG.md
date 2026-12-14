@@ -3,6 +3,11 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.3.0 — December 14, 2026
+- **Facet Photos.** Your Pictures, Screenshots, Clips, Downloads and Desktop in a grid that fills the whole width of your screen (great on the ultrawide). Click a picture to view it: arrow keys or the side arrows for next/previous, scroll or double-click to zoom, drag to look around, turn it, slideshow (Space), full screen (F), set it as your desktop background, show it in Files, or move it to Trash (Delete). Search "Photos" in the start menu.
+- **Facet Player** for videos and music (MP4, MKV, WebM, MOV, AVI, MP3, FLAC and more), with the graphics card doing the decoding. Play/pause (Space), 10-second jumps, a seek bar, volume (scroll on the picture), full screen (F or double-click) and subtitles that are inside the file (S). The controls fade away while you watch. It remembers what you played and has Videos, Music and Clips tabs, and you can drop a file onto the window to play it.
+- Pictures now open in Facet Photos and videos and music in Facet Player when you double-click them. Other apps are still under right-click > Open With.
+
 ## 1.2.5 — December 14, 2026
 - **Fixed: the Facet Updates window was cut off on the right** (the auto-update switch and the end of each "What's new" line). A longer sentence added in 1.2.4 didn't wrap onto a second line and pushed everything wider than the window. It wraps now, and so does the line on the update pop-up.
 - The automatic test now checks that long sentences in Facet's windows can wrap.
