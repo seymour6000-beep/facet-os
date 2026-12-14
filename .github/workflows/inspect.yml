@@ -16,8 +16,9 @@ jobs:
           img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
           sudo podman pull -q "$img" >/dev/null
           sudo podman run --rm --entrypoint bash "$img" -c '
-            echo "== plasmalogin.conf"; cat /etc/plasmalogin.conf; ls -la /usr/lib/plasmalogin/plasmalogin.conf.d; cat /usr/lib/plasmalogin/plasmalogin.conf.d/* 2>/dev/null
-            echo "== plasma-login-wallpaper"; file /usr/bin/plasma-login-wallpaper; head -80 /usr/bin/plasma-login-wallpaper 2>/dev/null | grep -v "^\s*$" | head -60; strings /usr/bin/plasma-login-wallpaper 2>/dev/null | grep -iE "wallpaper|greeter|config|\.conf|Image" | head -30
-            echo "== plasma-wallpaper.service"; cat /usr/lib/systemd/user/plasma-wallpaper.service
-            echo "== where convergence and Fedora are used"; grep -rlE "convergence\.jxl|wallpapers/Fedora" /etc /usr/share/plasma /usr/share/ublue-os /usr/share/kde-settings /usr/libexec /usr/bin 2>/dev/null | head
+            echo "== qtmultimedia"; ls -d /usr/lib64/qt6/qml/QtMultimedia 2>/dev/null; rpm -qa | grep -iE "qt6-qtmultimedia|ffmpeg|gstreamer1-plugin|libavcodec|vlc|mpv|haruna|gwenview" | sort
+            ls /usr/lib64/qt6/plugins/multimedia 2>/dev/null
+            echo "== kimageformats"; ls /usr/lib64/qt6/plugins/imageformats 2>/dev/null | tr "\n" " "
+            echo; echo "== flatpaks preinstalled"; ls /var/lib/flatpak/app 2>/dev/null
+            echo "== trash"; command -v gio kioclient6 trash-put 2>/dev/null
           '
