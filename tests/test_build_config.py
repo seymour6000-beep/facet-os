@@ -30,17 +30,29 @@ class Build(unittest.TestCase):
             self.assertIn("'facet-os*'", read("installer", f))
             self.assertNotIn("'bazzite*'", read("installer", f))
         post = read("installer", "titanoboa_hook_postrootfs.sh")
-        self.assertNotIn("$imageref == *-nvidia*", post.split("is_nvidia_image() {")[1].split("}")[1])
+        func_body, after_func = post.split("is_nvidia_image() {")[1].split("\n}\n", 1)
+        self.assertNotIn("$imageref == *-nvidia*", after_func)   # every Nvidia check goes through the function
         self.assertIn("/etc/facet-live-nvidia", read("installer", "build.sh"))
         # "rpm -qa | grep -q" silently fails under pipefail (grep exits early) — the
         # bug that skipped the live-USB Nvidia step in the first ISO.
         for f in ("build.sh", "titanoboa_hook_postrootfs.sh"):
             code = "\n".join(l for l in read("installer", f).splitlines() if not l.lstrip().startswith("#"))
             self.assertNotRegex(code, r"rpm -qa \| grep -q")
-        self.assertIn("VARIANT_ID", post.split("is_nvidia_image() {")[1].split("}")[0])
+        self.assertIn("VARIANT_ID", post.split("is_nvidia_image() {")[1].split("\n}\n", 1)[0])
+        self.assertIn("FACET_NVIDIA", post.split("is_nvidia_image() {")[1].split("\n}\n", 1)[0])
         self.assertIn("facet-firstboot.service", post)          # not run inside the live USB
         self.assertIn("/etc/facet-live", post)
         self.assertIn("app/com.google.Chrome/x86_64/stable", read("installer", "kde_flatpaks", "flatpaks"))
+        # Live try-it session runs on standard Bazzite (open graphics driver works from
+        # USB on every card); the Nvidia system is what gets installed.
+        bw = yaml.safe_load(read(".github", "workflows", "build.yml"))
+        names = {m["name"]: m["base"] for m in bw["jobs"]["build"]["strategy"]["matrix"]["include"]}
+        self.assertEqual(names["facet-os-live"], "ghcr.io/ublue-os/bazzite:stable")
+        self.assertIn("nvidia-open", names["facet-os"])
+        iso_run = read(".github", "workflows", "build-iso.yml")
+        self.assertIn('BASE_IMAGE="${{ steps.meta.outputs.live }}"', iso_run)
+        self.assertIn('INSTALL_IMAGE_PAYLOAD="${{ steps.meta.outputs.image }}"', iso_run)
+        self.assertIn("FACET_NVIDIA", read("installer", "Containerfile"))
         wf = yaml.safe_load(read(".github", "workflows", "build-iso.yml"))
         steps = wf["jobs"]["iso"]["steps"]
         self.assertTrue(any(str(st.get("uses", "")).startswith("ublue-os/titanoboa@") for st in steps))

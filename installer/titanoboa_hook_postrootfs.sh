@@ -195,7 +195,7 @@ qrencode -o "$SECUREBOOT_DOC_URL_QR" "$SECUREBOOT_DOC_URL"
 # Facet OS: the image name has no "-nvidia" in it, so detect the Nvidia
 # flavour from the installed driver packages instead.
 is_nvidia_image() {
-    [[ $imageref == *-nvidia* ]] || [[ -f /etc/facet-live-nvidia ]] ||
+    [[ ${FACET_NVIDIA:-} == true ]] || [[ $imageref == *-nvidia* ]] || [[ -f /etc/facet-live-nvidia ]] ||
         [[ ${VARIANT_ID:-} == *nvidia* ]] || rpm -q nvidia-driver >/dev/null 2>&1
 }
 

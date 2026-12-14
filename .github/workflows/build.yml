@@ -12,11 +12,12 @@ permissions:
   contents: read
   packages: write
 
-env:
-  IMAGE_NAME: facet-os
-  # Change this repository variable (Settings > Secrets and variables > Actions >
-  # Variables > FACET_BASE_IMAGE) to use a different Bazzite flavour.
-  BASE_IMAGE: ${{ vars.FACET_BASE_IMAGE || 'ghcr.io/ublue-os/bazzite-nvidia-open:stable' }}
+# Two images are built:
+#   facet-os       the system that gets installed (Nvidia by default; change the
+#                  repository variable FACET_BASE_IMAGE for another GPU flavour)
+#   facet-os-live  only for the installer USB's try-it session: built on standard
+#                  Bazzite, whose open graphics driver works on any card from a USB
+#                  stick (the same approach Bazzite uses for its own installer)
 
 concurrency:
   group: build-image
@@ -25,8 +26,18 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: facet-os
+            base: ${{ vars.FACET_BASE_IMAGE || 'ghcr.io/ublue-os/bazzite-nvidia-open:stable' }}
+          - name: facet-os-live
+            base: ghcr.io/ublue-os/bazzite:stable
     env:
       HAS_KEY: ${{ secrets.SIGNING_SECRET != '' }}
+      IMAGE_NAME: ${{ matrix.name }}
+      BASE_IMAGE: ${{ matrix.base }}
     steps:
       - name: Check out
         uses: actions/checkout@v4

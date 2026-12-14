@@ -9,9 +9,12 @@ FROM $BASE_IMAGE
 ARG BASE_IMAGE
 ARG INSTALL_IMAGE_PAYLOAD
 ARG FLATPAK_DIR_SHORTNAME
+# "true" when the system being installed is an Nvidia flavour (Facet OS default).
+ARG FACET_NVIDIA=true
 RUN --mount=type=bind,source=./.,target=/src \
     env \
     BASE_IMAGE="$BASE_IMAGE" \
     INSTALL_IMAGE_PAYLOAD="$INSTALL_IMAGE_PAYLOAD" \
     FLATPAK_DIR_SHORTNAME="$FLATPAK_DIR_SHORTNAME" \
+    FACET_NVIDIA="$FACET_NVIDIA" \
     /src/build.sh
