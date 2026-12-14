@@ -80,6 +80,7 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         text: Updates.ready ? "Restart your PC to install it." : "Download it now, or press Later for a reminder."
+                        wrapMode: Text.WordWrap
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 13

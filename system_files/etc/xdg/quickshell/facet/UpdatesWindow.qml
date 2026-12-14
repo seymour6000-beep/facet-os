@@ -180,13 +180,19 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 2
                     Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
                         text: "Install updates automatically"
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 15
                         font.weight: Font.DemiBold
                     }
+                    // 1.2.5 fix: this line must wrap. In 1.2.4 it was too long to fit,
+                    // which pushed the whole window wider than its glass (cut-off switch).
                     Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
                         text: "Facet checks once a day and downloads new versions for you. A pop-up tells you when one is ready to install."
                         color: Theme.dim
                         font.family: Theme.font
