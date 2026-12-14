@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# facet-clips — instant-replay clips, like ShadowPlay (Facet OS 1.4.0). Off until you turn it on.
+#   on [SECONDS]   keep the last SECONDS (15-120, default 30) ready to save; starts now and at sign-in
+#   off            stop keeping a replay
+#   length SECONDS change how much is kept
+#   save           save the last SECONDS to ~/Videos/Clips (hotkey Alt+F10)
+#   status         JSON: {"on":..., "seconds":..., "recorder":"rpm|flatpak|none"}
+#   run            (used by facet-clips.service) the recorder itself
+set -u
+source /usr/libexec/facet/common.sh
+
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/facet/clips.conf"
+CLIPS="${FACET_CLIPS_DIR:-$HOME/Videos/Clips}"
+FLATPAK_ID=com.dec05eba.gpu_screen_recorder
+
+seconds() {
+    local s=30
+    [ -f "$CONF" ] && s="$(sed -n 's/^seconds=\([0-9]\{1,3\}\)$/\1/p' "$CONF" | head -1)"
+    [ -n "$s" ] || s=30
+    [ "$s" -lt 15 ] && s=15; [ "$s" -gt 120 ] && s=120
+    echo "$s"
+}
+recorder() {
+    if command -v gpu-screen-recorder >/dev/null 2>&1; then echo rpm
+    elif flatpak info "$FLATPAK_ID" >/dev/null 2>&1; then echo flatpak
+    else echo none; fi
+}
+write_conf() { mkdir -p "$(dirname "$CONF")"; printf 'seconds=%s\n' "$1" > "$CONF"; }
+valid_secs() { [[ "$1" =~ ^[0-9]{1,3}$ ]] && [ "$1" -ge 15 ] && [ "$1" -le 120 ]; }
+
+case "${1:-}" in
+    on)
+        s="${2:-$(seconds)}"; valid_secs "$s" || { echo "facet-clips: length must be 15-120 seconds" >&2; exit 2; }
+        if [ "$(recorder)" = none ]; then
+            facet_notify "Getting the clip recorder" "One-time download, then clips are ready."
+            flatpak install -y --noninteractive flathub "$FLATPAK_ID" >/dev/null 2>&1 \
+                || { facet_notify "Couldn't get the clip recorder" "Check your internet connection and try again."; exit 1; }
+        fi
+        write_conf "$s"
+        systemctl --user enable --now facet-clips.service ;;
+    off)
+        systemctl --user disable --now facet-clips.service ;;
+    length)
+        valid_secs "${2:-}" || { echo "facet-clips: length must be 15-120 seconds" >&2; exit 2; }
+        write_conf "$2"
+        systemctl --user is-active --quiet facet-clips.service && systemctl --user restart facet-clips.service
+        exit 0 ;;
+    save)
+        if ! systemctl --user is-active --quiet facet-clips.service; then
+            facet_notify "Clips are off" "Turn them on in Settings > Gaming or the control deck."
+            exit 1
+        fi
+        systemctl --user kill --signal=SIGUSR1 facet-clips.service ;;
+    status)
+        on=false; systemctl --user is-enabled --quiet facet-clips.service 2>/dev/null && on=true
+        printf '{"on":%s,"seconds":%s,"recorder":"%s"}\n' "$on" "$(seconds)" "$(recorder)" ;;
+    run)
+        mkdir -p "$CLIPS"
+        args=(-w portal -restore-portal-session yes -f 60 -r "$(seconds)" -c mp4 -q very_high
+              -a default_output -o "$CLIPS" -sc /usr/libexec/facet/clip-saved)
+        case "$(recorder)" in
+            rpm) exec gpu-screen-recorder "${args[@]}" ;;
+            flatpak) exec flatpak run --command=gpu-screen-recorder "$FLATPAK_ID" "${args[@]}" ;;
+            *) facet_log "no recorder installed"; exit 1 ;;
+        esac ;;
+    *)
+        sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# facet-overlay — FPS overlay in games (MangoHud), Facet OS 1.4.0. Off until you turn it on.
+#   on | off   show or hide it in games you start from now on (Shift+F12 toggles it in-game)
+#   status     prints "on" or "off"
+set -u
+DIR="${XDG_CONFIG_HOME:-$HOME/.config}/MangoHud"
+CONF="$DIR/MangoHud.conf"
+MARK="# Facet OS FPS overlay"
+
+managed() { [ ! -f "$CONF" ] || head -1 "$CONF" | grep -qF "$MARK"; }
+write() {
+    mkdir -p "$DIR"
+    cat > "$CONF.tmp" <<CFG
+$MARK (Settings > Gaming). Delete this line to manage this file yourself.
+legacy_layout=false
+position=top-left
+offset_x=12
+offset_y=12
+round_corners=10
+background_alpha=0.55
+background_color=0D121F
+text_color=EEF2FF
+gpu_color=5B8CFF
+cpu_color=8B5CF6
+vram_color=9AA6C4
+frametime_color=34D399
+font_size=18
+fps
+frametime
+frame_timing=1
+gpu_stats
+gpu_temp
+cpu_stats
+cpu_temp
+vram
+toggle_hud=Shift_L+F12
+$1
+CFG
+    mv "$CONF.tmp" "$CONF"
+}
+
+case "${1:-}" in
+    on|off)
+        if ! managed; then
+            echo "facet-overlay: $CONF is your own MangoHud setup; leaving it alone" >&2; exit 3
+        fi
+        [ "$1" = on ] && write "" || write "no_display" ;;
+    status)
+        if [ -f "$CONF" ] && ! grep -qx "no_display" "$CONF"; then echo on; else echo off; fi ;;
+    *)
+        sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

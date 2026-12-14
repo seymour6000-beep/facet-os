@@ -1,0 +1,13 @@
+[Unit]
+Description=Facet: offer to restart into Windows for games whose anti-cheat needs it
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/facet-anticheat watch
+Restart=on-failure
+RestartSec=10
+Nice=10
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

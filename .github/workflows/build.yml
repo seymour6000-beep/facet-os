@@ -75,6 +75,14 @@ jobs:
           echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
           echo "version=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
 
+      - name: Fetch the anti-cheat list (Needs Windows check)
+        # Refreshed with every image build. Optional: the image falls back to
+        # Facet's built-in list if this download fails.
+        run: |
+          curl -fsSL --max-time 60 -o build_files/awacy-games.json \
+            https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/HEAD/games.json \
+            || echo "anti-cheat list download failed; using the built-in list"
+
       - name: Build image
         run: |
           sudo podman build --pull=newer \

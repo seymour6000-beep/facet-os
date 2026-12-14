@@ -28,6 +28,9 @@ Singleton {
     property string reportPath: ""
     property string reportAskPath: ""
     property string reportAskTitle: ""
+    // "Needs Windows" card (1.4.0)
+    property string anticheatKey: ""
+    property string anticheatName: ""
     // Control deck page: "main", "internet", "display", "security" or "more".
     property string deckView: "main"
     property bool splashDone: Quickshell.env("FACET_SPLASH") === "0"
@@ -131,6 +134,12 @@ Singleton {
         function ask(p: string, title: string): void { ui.reportAskTitle = title; ui.reportAskPath = p; }
         function open(): void { ui.reportShown = true; }
         function close(): void { ui.reportShown = false; ui.reportAskPath = ""; }
+    }
+    IpcHandler {
+        target: "anticheat"
+        function ask(key: string, name: string): void { ui.anticheatName = name; ui.anticheatKey = key; }
+        function open(): void { ui.anticheatName = "Test game"; ui.anticheatKey = "name:Test game"; }
+        function close(): void { ui.anticheatKey = ""; }
     }
 
     IpcHandler {

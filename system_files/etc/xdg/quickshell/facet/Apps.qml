@@ -28,6 +28,25 @@ Singleton {
 
     property var running: ({})
 
+    // "Needs Windows" (1.4.0): Steam ids of games whose anti-cheat blocks Linux.
+    property var windowsOnly: ({})
+    FileView {
+        path: "/usr/share/facet/anticheat.json"
+        onLoaded: {
+            var ids = {};
+            try {
+                var list = JSON.parse(text()).games || [];
+                for (var i = 0; i < list.length; i++) if (list[i].steam) ids[list[i].steam] = true;
+            } catch (e) {}
+            apps.windowsOnly = ids;
+        }
+    }
+    function needsWindows(item) {
+        if (!item || !item.exec) return false;
+        var m = item.exec.match(/rungameid\/(\d+)/);
+        return m !== null && apps.windowsOnly[m[1]] === true;
+    }
+
     // Desktop entries as plain objects for the launcher search.
     readonly property var list: {
         var out = [];
@@ -42,6 +61,7 @@ Singleton {
                 comment: e.comment || "",
                 keywords: e.keywords || [],
                 icon: e.icon || "",
+                exec: e.execString || "",
                 entry: e
             });
         }
