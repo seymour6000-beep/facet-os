@@ -8,6 +8,8 @@ import unittest
 import importlib.machinery
 import importlib.util
 
+sys.dont_write_bytecode = True  # never leave __pycache__ inside system_files
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SF = os.path.join(ROOT, "system_files")
 
