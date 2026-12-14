@@ -63,6 +63,28 @@ check "--classic restores panel and remembers" '[ -f "$ST/classic" ] && grep -q 
 timeout 10 facet-session; check "classic mode: Facet does not start" '[ ! -f "$T/qsruns" ]'
 rm -f "$ST/classic"
 
+echo "auto sign-in: splash after the PIN (1.2.2)"
+cp "$FAKE/busctl" "$T/busctl.bak"
+mkdir -p "$T/autoroot/etc/plasmalogin.conf.d"
+printf '[Autologin]\nUser=%s\n' "$(id -un)" > "$T/autoroot/etc/plasmalogin.conf.d/zz-facet-autologin.conf"
+cat > "$FAKE/busctl" <<BUSCTL
+#!/usr/bin/env bash
+case "\$*" in
+  *GetActive*) n=\$(cat "$T/lockcalls" 2>/dev/null || echo 0); echo \$((n+1)) > "$T/lockcalls"
+               if [ "\$n" -lt 4 ]; then echo "b true"; else echo "b false"; echo "unlocked-at-\$n" >> "$LOG"; fi ;;
+  *"status org.kde.plasmashell"*) exit 0 ;;
+  *evaluateScript*) echo 's ""' ;;
+esac
+BUSCTL
+chmod +x "$FAKE/busctl"
+rm -rf "$ST"; mkdir -p "$ST"; : > "$LOG"; rm -f "$T/qsruns" "$T/lockcalls"
+FACET_ROOT="$T/autoroot" QS_RC=0 timeout 30 facet-session
+check "waits for the PIN, then starts Facet with the splash" 'grep -E "unlocked-at|qs splash=1" "$LOG" | head -1 | grep -q unlocked-at && grep -q "qs splash=1" "$LOG"'
+rm -f "$T/lockcalls"; : > "$LOG"; rm -f "$T/qsruns"
+FACET_ROOT="$T/no-autologin" QS_RC=0 timeout 30 facet-session
+check "no auto sign-in: no waiting" '[ ! -f "$T/lockcalls" ] && grep -q "qs splash" "$LOG"'
+cp "$T/busctl.bak" "$FAKE/busctl"
+
 echo "live USB session"
 mkdir -p "$T/liveroot/etc"; echo live > "$T/liveroot/etc/facet-live"
 rm -rf "$ST"; mkdir -p "$ST"; : > "$LOG"; rm -f "$T/qsruns"

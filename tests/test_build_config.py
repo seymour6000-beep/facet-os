@@ -254,6 +254,23 @@ class AnimatedWallpaper(unittest.TestCase):
         self.assertIn("facet-wallpaper off", read("system_files", "usr", "bin", "facet-report"))
 
 
+class FastBoot(unittest.TestCase):
+    """1.2.2: power-on goes straight to the PIN lock."""
+
+    def test_enabled_and_ordered(self):
+        build = read("build_files", "build.sh")
+        self.assertIn("facet-boot.service", build)
+        unit = read("system_files", "usr", "lib", "systemd", "system", "facet-boot.service")
+        self.assertIn("Before=plasmalogin.service", unit)
+        self.assertIn("facet-boot.service", read("installer", "titanoboa_hook_postrootfs.sh"))
+
+    def test_lock_before_autologin(self):
+        bs = read("system_files", "usr", "libexec", "facet", "boot-setup")
+        self.assertLess(bs.index("LockOnStart true"), bs.index("[Autologin]"))
+        kargs = read("system_files", "usr", "lib", "bootc", "kargs.d", "20-facet-quiet.toml")
+        self.assertIn("\nkargs = [", kargs)
+
+
 class FacetIcons(unittest.TestCase):
     def test_every_facet_icon_used_exists(self):
         icons = os.path.join(SF, "usr/share/facet/icons")
