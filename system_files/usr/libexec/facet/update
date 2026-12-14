@@ -2,7 +2,7 @@
 # Facet OS updates that need root, started by `facet-update` through pkexec
 # (no password for the person at the PC). Only these fixed actions exist:
 #   check       is a newer Facet OS available?
-#   download    download it now (it's used after the next restart)
+#   download    download it now (it installs at the next restart)
 #   apps        update the apps (Flatpak)
 #   everything  download + apps
 # Prints one JSON line: {"ok": true|false, "message": "...", "available": true|false}
@@ -22,10 +22,10 @@ system_download() {
     local out
     if out="$(bootc upgrade 2>&1)"; then
         if grep -qiE "no changes|already" <<<"$out"; then say true "Facet OS is up to date."
-        else say true "Downloaded. Restart to finish." true; fi
+        else say true "Downloaded. Restart your PC to install it." true; fi
         return 0
     fi
-    if grep -qiE "network|resolve|connect|timed out|tls" <<<"$out"; then say false "No internet — try again."
+    if grep -qiE "network|resolve|connect|timed out|tls" <<<"$out"; then say false "Couldn’t reach the update server. Check your internet connection and try again."
     else say false "The download didn't work. Try again later."; fi
     return 1
 }
@@ -37,13 +37,13 @@ case "$1" in
             if grep -qiE "no changes|no update" <<<"$out"; then say true "Facet OS is up to date."
             else say true "An update is available." true; fi
         else
-            say false "Couldn't check — no internet? Try again."; exit 1
+            say false "Couldn't check for updates. Make sure you're online and try again."; exit 1
         fi ;;
     download)
         locked && { say false "Another update is already running. Try again in a few minutes."; exit 1; }
         system_download || exit 1 ;;
     apps)
-        if flatpak update --system -y --noninteractive >/dev/null 2>&1; then say true "Apps are up to date."
+        if flatpak update --system -y --noninteractive >/dev/null 2>&1; then say true "Your apps are up to date."
         else say false "Some apps couldn't update. Try again later."; exit 1; fi ;;
     everything)
         locked && { say false "Another update is already running. Try again in a few minutes."; exit 1; }

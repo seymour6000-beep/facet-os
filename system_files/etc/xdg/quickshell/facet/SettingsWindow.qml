@@ -468,7 +468,7 @@ PanelWindow {
                     spacing: 10
                     SettingRow {
                         title: "Facet OS " + Ui.version
-                        detail: Updates.ready ? "Facet OS " + Updates.stagedVersion + " is ready — restart to finish." : "Check for updates, see what's new, or go back a version."
+                        detail: Updates.ready ? "Facet OS " + Updates.stagedVersion + " is ready. Restart your PC to install it." : "Check for updates, see what's new, or go back a version."
                         action: "Open Facet Updates"
                         onActivated: Ui.openUpdates()
                     }
