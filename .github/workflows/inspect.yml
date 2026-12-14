@@ -16,12 +16,12 @@ jobs:
           img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
           sudo podman pull -q "$img" >/dev/null
           sudo podman run --rm --entrypoint bash "$img" -c '
-            echo "== kargs.d"; for f in /usr/lib/bootc/kargs.d/*; do echo "-- $f"; cat "$f"; done
-            echo "== plasmalogin files"; ls -la /etc/plasmalogin* /etc/plasma-login* /usr/lib/plasmalogin* /usr/share/plasmalogin* 2>&1 | head -30
-            rpm -ql plasma-login-manager 2>/dev/null | grep -vE "locale|\.mo$|icons" | head -60
-            echo "== plasmalogin strings"; for b in $(rpm -ql plasma-login-manager 2>/dev/null | grep -E "bin/|libexec/" ); do strings "$b" | grep -iE "autologin|conf\.d|\.conf|Relogin|Session=" | sort -u | head -30; done
-            echo "== grub"; ls /usr/lib/bootupd/grub2-static 2>/dev/null; grep -rn "menu_auto_hide\|timeout" /usr/lib/bootupd/grub2-static/*.cfg /usr/lib/bootupd/grub2-static/configs.d/* 2>/dev/null | head -20
-            echo "== ujust grub"; grep -rn -A12 "configure-grub" /usr/share/ublue-os/just/*.just 2>/dev/null | head -40
-            echo "== enabled services"; systemctl list-unit-files --state=enabled --no-legend 2>/dev/null | head -80
-            echo "== plymouth"; plymouth-set-default-theme 2>/dev/null; ls /usr/share/plymouth/themes
+            echo "== just hide"; sed -n 355,433p /usr/share/ublue-os/just/80-bazzite.just
+            echo "== boot-remount"; cat /usr/libexec/bazzite-boot-remount
+            echo "== grub configs.d"; ls /usr/lib/bootupd/grub2-static/configs.d; for f in /usr/lib/bootupd/grub2-static/configs.d/*; do echo "-- $f"; cat "$f"; done
+            echo "== grub pre"; sed -n 40,70p /usr/lib/bootupd/grub2-static/grub-static-pre.cfg
+            echo "== plasmalogin.conf"; cat /etc/plasmalogin.conf; cat /usr/lib/plasmalogin/defaults.conf; ls /usr/lib/plasmalogin/plasmalogin.conf.d; cat /usr/lib/plasmalogin/plasmalogin.conf.d/* 2>/dev/null
+            echo "== plm readme"; grep -n -i -B2 -A8 "autologin" /usr/share/doc/plasma-login-manager/README.md | head -60
+            echo "== media automount"; systemctl cat ublue-os-media-automount.service; f=$(systemctl show -p ExecStart --value ublue-os-media-automount.service | grep -oE "path=[^ ;]+" | cut -d= -f2); echo "$f"; cat "$f" 2>/dev/null | head -80
+            echo "== kscreenlocker"; strings /usr/lib64/libKScreenLocker.so* 2>/dev/null | grep -iE "LockOnStart|lockOnStart" | sort -u
           '
