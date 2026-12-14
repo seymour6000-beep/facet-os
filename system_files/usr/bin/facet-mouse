@@ -18,7 +18,7 @@ kwin_set() { busctl --user set-property org.kde.KWin "/org/kde/KWin/InputDevice/
 apply() {
     local mode="$1" devs d n=0 flat=true adaptive=false
     [ "$mode" = adaptive ] && { flat=false; adaptive=true; }
-    devs="$(busctl --user get-property org.kde.KWin /org/kde/KWin/InputDeviceManager \
+    devs="$(busctl --user get-property org.kde.KWin /org/kde/KWin/InputDevice \
             org.kde.KWin.InputDeviceManager devicesSysNames 2>/dev/null | grep -oE '"[^"]+"' | tr -d '"')"
     for d in $devs; do
         [ "$(kwin_get "$d" pointer)" = true ] || continue

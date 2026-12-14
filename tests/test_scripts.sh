@@ -96,7 +96,7 @@ echo "busctl $*" >> "$FACET_TEST_LOG"
 case "$*" in
   *"status org.kde.plasmashell"*) exit 0 ;;
   *evaluateScript*) echo 's ""' ;;
-  *"InputDeviceManager devicesSysNames"*) echo 'as 3 "event3" "event7" "event9"' ;;
+  *"/org/kde/KWin/InputDevice org.kde.KWin.InputDeviceManager devicesSysNames"*) echo 'as 3 "event3" "event7" "event9"' ;;
   *"get-property"*event3*" pointer") echo "b true" ;;
   *"get-property"*event3*" touchpad") echo "b false" ;;
   *"get-property"*event3*supportsPointerAccelerationProfileFlat) echo "b true" ;;
