@@ -105,10 +105,25 @@ def status():
     }
 
 
+def home_connections(zone):
+    """Active NetworkManager connections that are set to `zone` (1.4.0 phone link)."""
+    code, txt = out(["nmcli", "-t", "-f", "UUID", "connection", "show", "--active"])
+    uuids = []
+    for u in txt.splitlines() if code == 0 else []:
+        u = u.strip()
+        if re.fullmatch(r"[0-9a-fA-F-]{36}", u) and out(["nmcli", "-g", "connection.zone", "connection", "show", u])[1] == zone:
+            uuids.append(u)
+    return uuids
+
+
 def hosting(on):
     zone = "facet-hosting" if on else "facet"
     code, msg = out(["pkexec", "firewall-cmd", "--set-default-zone=" + zone], timeout=120)
     if code == 0:
+        # A network marked as home (phone link) has its own zone; hosting must reach it too.
+        for u in home_connections("facet-home" if on else "facet-hosting"):
+            out(["nmcli", "connection", "modify", u, "connection.zone", "facet-hosting" if on else "facet-home"])
+            out(["nmcli", "connection", "up", u], timeout=60)
         return {"ok": True, "message": "Game hosting is on — remember to turn it off." if on else "Game hosting is off."}
     return {"ok": False, "message": "Not changed (password cancelled or firewall unavailable)."}
 
