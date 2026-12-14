@@ -24,7 +24,7 @@ files=0
 warm_dir() {   # read every file under $1 into the page cache
     [ -d "$1" ] || return 0
     local n
-    n="$(idle find "$1" -type f -print0 2>/dev/null | idle xargs -0 -r sh -c 'cat "$@" > /dev/null 2>&1; echo $#' sh 2>/dev/null \
+    n="$(idle find -H "$1" -type f -print0 2>/dev/null | idle xargs -0 -r sh -c 'cat "$@" > /dev/null 2>&1; echo $#' sh 2>/dev/null \
          | awk '{s += $1} END {print s + 0}')"
     files=$((files + ${n:-0}))
 }

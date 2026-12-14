@@ -189,6 +189,8 @@ check "fast path: opens Chrome without asking flatpak first" 'grep -q "flatpak r
 
 echo "quick start (1.2.3)"
 head -c 300000 /dev/zero > "$QR/var/lib/flatpak/app/com.google.Chrome/current/active/files/big-chrome-binary"
+mkdir -p "$QR/var/lib/flatpak/runtime/org.freedesktop.Platform/x86_64/24.08/active/files/share"
+echo unused > "$QR/var/lib/flatpak/runtime/org.freedesktop.Platform/x86_64/24.08/active/files/share/not-needed"
 : > "$LOG"; out="$(FACET_ROOT="$QR" FACET_WARM_DELAY=0 bash "$SF/usr/libexec/facet/prewarm" 2>&1)"; rc=$?
 check "reads Chrome's files and its runtime's libraries" '[ $rc = 0 ] && echo "$out" | grep -q "read 3 Chrome files"'
 check "never starts Chrome itself" '! grep -q "flatpak run" "$LOG"'
