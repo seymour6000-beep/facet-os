@@ -110,7 +110,7 @@ fi
 chmod 0755 /usr/libexec/facet/account-setup
 
 # ---------------------------------------------------------------- services
-systemctl enable facet-firstboot.service
+systemctl enable facet-firstboot.service facet-boot.service
 
 # ---------------------------------------------------------------- image signing policy
 # If you added keys/cosign.pub (and the SIGNING_SECRET repo secret), updates are
