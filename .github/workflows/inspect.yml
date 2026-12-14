@@ -16,12 +16,7 @@ jobs:
           img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
           sudo podman pull -q "$img" >/dev/null
           sudo podman run --rm --entrypoint bash "$img" -c '
-            echo "== just hide"; sed -n 355,433p /usr/share/ublue-os/just/80-bazzite.just
-            echo "== boot-remount"; cat /usr/libexec/bazzite-boot-remount
-            echo "== grub configs.d"; ls /usr/lib/bootupd/grub2-static/configs.d; for f in /usr/lib/bootupd/grub2-static/configs.d/*; do echo "-- $f"; cat "$f"; done
-            echo "== grub pre"; sed -n 40,70p /usr/lib/bootupd/grub2-static/grub-static-pre.cfg
-            echo "== plasmalogin.conf"; cat /etc/plasmalogin.conf; cat /usr/lib/plasmalogin/defaults.conf; ls /usr/lib/plasmalogin/plasmalogin.conf.d; cat /usr/lib/plasmalogin/plasmalogin.conf.d/* 2>/dev/null
-            echo "== plm readme"; grep -n -i -B2 -A8 "autologin" /usr/share/doc/plasma-login-manager/README.md | head -60
-            echo "== media automount"; systemctl cat ublue-os-media-automount.service; f=$(systemctl show -p ExecStart --value ublue-os-media-automount.service | grep -oE "path=[^ ;]+" | cut -d= -f2); echo "$f"; cat "$f" 2>/dev/null | head -80
-            echo "== kscreenlocker"; strings /usr/lib64/libKScreenLocker.so* 2>/dev/null | grep -iE "LockOnStart|lockOnStart" | sort -u
+            echo "== sessions"; ls /usr/share/wayland-sessions /usr/share/xsessions 2>/dev/null
+            echo "== automount"; cat /usr/libexec/ublue-os-media-automount.py 2>/dev/null | head -150
+            echo "== mirror"; rpm -q scrcpy uxplay android-tools 2>&1; dnf5 -q repoquery scrcpy uxplay android-tools gpu-screen-recorder 2>/dev/null | head
           '
