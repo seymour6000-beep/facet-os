@@ -16,9 +16,13 @@ jobs:
           img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
           sudo podman pull -q "$img" >/dev/null
           sudo podman run --rm --entrypoint bash "$img" -c '
-            echo "== image wallpaper"; cat /usr/share/plasma/wallpapers/org.kde.image/metadata.json; head -60 /usr/share/plasma/wallpapers/org.kde.image/contents/ui/main.qml
-            echo "== color wallpaper"; cat /usr/share/plasma/wallpapers/org.kde.color/contents/ui/main.qml; ls -R /usr/share/plasma/wallpapers/org.kde.color
-            echo "== taskmanager"; grep -E "name: \"(TasksModel|AbstractTasksModel)\"|IsFullScreen|IsMaximized|filterByScreen|screenGeometry|filterMinimized|filterByVirtualDesktop" /usr/lib64/qt6/qml/org/kde/taskmanager/taskmanager.qmltypes | head -30
-            echo "== notify-send"; notify-send --help 2>&1 | grep -iE "action|wait" | head
-            echo "== qdbus"; command -v qdbus qdbus6 busctl
+            echo "== baloo"; cat /etc/xdg/baloofilerc 2>/dev/null; grep -rl "baloo" /etc/xdg /usr/share/ublue-os 2>/dev/null | head; ls /usr/bin | grep -i baloo
+            echo "== plasmalogin"; ls /etc/plasmalogin.conf.d /usr/lib/plasmalogin.conf.d /usr/share/plasmalogin* 2>/dev/null; cat /usr/lib/plasmalogin.conf.d/* /etc/plasmalogin.conf.d/* 2>/dev/null | head -60
+            echo "== plasmalogin greeter qml bg"; rpm -ql plasma-login-manager | grep -iE "background|wallpaper|\.conf|kcfg|kcfgc" | head -20
+            for f in $(rpm -ql plasma-login-manager | grep -iE "\.kcfg$"); do echo "=== $f"; cat "$f"; done
+            echo "== kscreenlocker"; cat /etc/xdg/kscreenlockerrc; grep -A3 -i "Wallpaper" /usr/share/config.kcfg/kscreenlockersettings.kcfg 2>/dev/null | head -20
+            echo "== default wallpapers"; ls /usr/share/wallpapers /usr/share/backgrounds 2>/dev/null; grep -rhoE "/usr/share/(wallpapers|backgrounds)/[A-Za-z0-9_./-]+" /etc/xdg /usr/share/plasma/look-and-feel /usr/share/plasma/shells /etc/skel /usr/share/ublue-os /usr/share/kde-settings 2>/dev/null | sort | uniq -c | sort -rn | head -30
+            echo "== look and feel default wallpaper"; grep -rh "Image=" /usr/share/plasma/look-and-feel/*/contents/defaults 2>/dev/null | sort -u | head; grep -rh "^Image\|wallpaper" /etc/xdg/plasma-org.kde.plasma.desktop-appletsrc /etc/xdg/plasmarc 2>/dev/null | head
+            echo "== kwin effects"; ls /usr/share/kwin/effects /usr/lib64/qt6/plugins/kwin/effects/plugins 2>/dev/null | head -80
+            echo "== kglobalaccel service component naming"; grep -rh "services" /usr/share/doc/kglobalacceld* 2>/dev/null | head -3; strings /usr/libexec/kglobalacceld 2>/dev/null | grep -iE "^services|_launch|/component/" | head -10
           '
