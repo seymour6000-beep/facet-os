@@ -77,6 +77,18 @@ echo "firstlogin browser default"
 check "Chrome set as default browser once installed" 'grep -q "xdg-settings set default-web-browser com.google.Chrome.desktop" "$LOG" && [ -f "$ST/browser-v1" ]'
 rm -f "$T/chrome-installed"
 
+echo "firstlogin animated background (1.1.0)"
+mkdir -p "$T/root/usr/share/plasma/wallpapers/org.facet.aurora"
+rm -f "$ST/look-v2"; : > "$LOG"
+FACET_ROOT="$T/root" /usr/libexec/facet/firstlogin
+check "switches every screen to the animated aurora once" 'grep -q "evaluateScript.*org.facet.aurora" "$LOG" && [ -f "$ST/look-v2" ]'
+: > "$LOG"; FACET_ROOT="$T/root" /usr/libexec/facet/firstlogin
+check "not again on the next sign-in (keeps your choice)" '! grep -q "org.facet.aurora" "$LOG"'
+: > "$LOG"; facet-wallpaper off
+check "Background tile off: still Facet Aurora picture" 'grep -q "evaluateScript.*org.kde.image.*FacetAurora" "$LOG" && [ -f "$ST/wallpaper-still" ]'
+: > "$LOG"; facet-wallpaper on
+check "Background tile on: animated again" 'grep -q "evaluateScript.*org.facet.aurora" "$LOG" && [ ! -f "$ST/wallpaper-still" ]'
+
 echo "facet-chrome"
 : > "$LOG"; touch "$T/chrome-installed"
 facet-chrome https://example.com

@@ -1,0 +1,263 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+
+// Facet Updates: your version and what's new, check / download / restart,
+// app updates, automatic updates on or off, and going back a version.
+PanelWindow {
+    id: win
+
+    visible: Ui.updatesOpen
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+    color: "transparent"
+    exclusionMode: ExclusionMode.Normal
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.namespace: "facet-updates"
+    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+    property bool confirmRollback: false
+
+    onVisibleChanged: {
+        confirmRollback = false;
+        if (visible) {
+            Updates.refresh();
+            Updates.checkServer();
+            if (Updates.notesVersion === "" || Updates.notes === "")
+                Updates.loadNotes(Updates.stagedVersion);
+            keys.forceActiveFocus();
+        }
+    }
+
+    Timer {
+        id: rollbackReset
+        interval: 5000
+        onTriggered: win.confirmRollback = false
+    }
+
+    // Invisible catcher (no darkening): click outside to close.
+    MouseArea {
+        anchors.fill: parent
+        onClicked: Ui.updatesOpen = false
+    }
+    Item {
+        id: keys
+        anchors.fill: parent
+        focus: true
+        Keys.onEscapePressed: Ui.updatesOpen = false
+    }
+
+    Glass {
+        id: card
+        strong: true
+        width: Math.min(win.width - 40, 720)
+        height: Math.min(win.height - 60, 700)
+        anchors.centerIn: parent
+        radius: 26
+        scale: win.visible ? 1 : 0.96
+        Behavior on scale { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+
+        MouseArea { anchors.fill: parent }   // keep clicks inside
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 24
+            spacing: 18
+
+            // Title
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                Icon {
+                    names: ["system-software-update-symbolic", "system-software-update"]
+                    size: 26
+                    tint: Theme.text
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: "Facet Updates"
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: 22
+                    font.weight: Font.DemiBold
+                }
+                IconButton {
+                    implicitWidth: 38
+                    implicitHeight: 38
+                    icons: ["window-close-symbolic", "window-close"]
+                    iconSize: 18
+                    tint: Theme.text
+                    onClicked: Ui.updatesOpen = false
+                }
+            }
+
+            // Status
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: statusCol.implicitHeight + 36
+                radius: 20
+                color: Updates.ready ? Qt.rgba(0.2, 0.83, 0.6, 0.12) : Theme.field
+                border.width: 1
+                border.color: Updates.ready ? Qt.rgba(0.2, 0.83, 0.6, 0.4) : Theme.edge
+
+                ColumnLayout {
+                    id: statusCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 18
+                    spacing: 12
+
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: Updates.ready ? "Facet OS " + Updates.stagedVersion + " is ready"
+                            : Updates.canDownload ? "Facet OS " + Updates.availableVersion + " is available"
+                            : "You're on Facet OS " + Ui.version
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 19
+                        font.weight: Font.DemiBold
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: Updates.working || Updates.message !== "" ? Updates.message
+                            : Updates.busy ? "An update is downloading in the background…"
+                            : Updates.ready ? "Restart to finish installing it. Your apps and files stay as they are."
+                            : Updates.canDownload ? "Download it now — it's used after your next restart."
+                            : Updates.autoOn ? "Updates download automatically every day." : "Automatic updates are off."
+                        color: Updates.messageIsError ? Theme.bad : Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 14
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        FButton {
+                            visible: Updates.ready
+                            primary: true
+                            implicitHeight: 42
+                            text: "Restart to finish"
+                            onClicked: Ui.restartForUpdate()
+                        }
+                        FButton {
+                            visible: !Updates.ready && Updates.canDownload
+                            primary: true
+                            implicitHeight: 42
+                            enabled2: !Updates.working && !Updates.busy
+                            text: "Download"
+                            onClicked: Updates.act("download")
+                        }
+                        FButton {
+                            visible: !Updates.ready
+                            implicitHeight: 42
+                            enabled2: !Updates.working && !Updates.busy
+                            text: "Check for updates"
+                            onClicked: { Updates.act("check"); Updates.checkServer(); }
+                        }
+                        FButton {
+                            implicitHeight: 42
+                            enabled2: !Updates.working && !Updates.busy
+                            text: "Update apps"
+                            onClicked: Updates.act("apps")
+                        }
+                    }
+                }
+            }
+
+            // Automatic updates
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        text: "Install updates automatically"
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                    }
+                    Text {
+                        text: "Downloads quietly once a day. You'll see a pop-up when it's ready."
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 13
+                    }
+                }
+                FSwitch {
+                    checked: Updates.autoOn
+                    enabled2: !Updates.working
+                    onToggled: checked => Updates.act(checked ? "auto-on" : "auto-off")
+                }
+            }
+
+            // What's new
+            Text {
+                text: "What's new" + (Updates.notesVersion !== "" ? " in " + Updates.notesVersion : "")
+                color: Theme.text
+                font.family: Theme.font
+                font.pixelSize: 15
+                font.weight: Font.DemiBold
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 16
+                color: Theme.field
+                Flickable {
+                    id: notesFlick
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    contentHeight: notesText.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    Text {
+                        id: notesText
+                        width: notesFlick.width
+                        wrapMode: Text.WordWrap
+                        textFormat: Text.MarkdownText
+                        text: Updates.notes !== "" ? Updates.notes : "Loading…"
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 14
+                    }
+                }
+            }
+
+            // Go back a version
+            RowLayout {
+                Layout.fillWidth: true
+                Text {
+                    Layout.fillWidth: true
+                    text: win.confirmRollback ? "Click again: your next restart uses the previous version (asks for your password)."
+                                              : "Problem with this version? Go back to the previous one"
+                    color: win.confirmRollback ? Theme.warn : Theme.accent
+                    font.family: Theme.font
+                    font.pixelSize: 13
+                    wrapMode: Text.WordWrap
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (!win.confirmRollback) {
+                                win.confirmRollback = true;
+                                rollbackReset.restart();
+                            } else {
+                                win.confirmRollback = false;
+                                Updates.act("rollback");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

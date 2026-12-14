@@ -5,26 +5,27 @@ import QtQuick
 import Quickshell
 
 ShellRoot {
-    // Bar and rail on every screen.
+    // Taskbar on every screen.
     Variants {
         model: Quickshell.screens
         delegate: Component {
             Scope {
                 id: perScreen
                 required property var modelData
-                TopBar {
-                    screen: perScreen.modelData
-                }
-                Rail {
+                Taskbar {
                     screen: perScreen.modelData
                 }
             }
         }
     }
 
-    // One launcher, deck and splash; the compositor shows them on the active screen.
+    // One of each; the compositor shows them on the active screen.
     Launcher {}
     ControlDeck {}
+    PowerMenu {}
+    UpdatesWindow {}
+    UpdatePopup {}
+    ReportWindow {}
     Setup {}
     Welcome {}
     Splash {}

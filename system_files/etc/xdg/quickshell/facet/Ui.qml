@@ -7,11 +7,19 @@ import Quickshell.Io
 // Which Facet panels are open, plus the command-line remote control:
 //   qs -c facet ipc call launcher toggle
 //   qs -c facet ipc call deck toggle
+//   qs -c facet ipc call power open
+//   qs -c facet ipc call updates open
 Singleton {
     id: ui
 
     property bool launcherOpen: false
     property bool deckOpen: false
+    property bool powerOpen: false
+    property bool updatesOpen: false
+    // Power menu opened by "Restart now" on the update pop-up starts the restart countdown.
+    property string powerPreset: ""
+    // Control deck page: "main", "internet", "display", "security" or "more".
+    property string deckView: "main"
     property bool splashDone: Quickshell.env("FACET_SPLASH") === "0"
     property bool welcomeOpen: Quickshell.env("FACET_WELCOME") === "1"
     property bool setupOpen: Quickshell.env("FACET_SETUP") === "1"
@@ -24,16 +32,42 @@ Singleton {
     }
 
     function toggleLauncher() {
-        deckOpen = false;
-        launcherOpen = !launcherOpen;
+        var open = !launcherOpen;
+        closeAll();
+        launcherOpen = open;
     }
     function toggleDeck() {
+        var open = !deckOpen;
+        closeAll();
+        deckView = "main";
+        deckOpen = open;
+    }
+    function openDeck(view) {
+        closeAll();
+        deckView = view || "main";
+        deckOpen = true;
+    }
+    function togglePower() {
+        var open = !powerOpen;
+        closeAll();
+        powerOpen = open;
+    }
+    function restartForUpdate() {
+        closeAll();
+        updatesOpen = false;
+        powerPreset = "restart";
+        powerOpen = true;
+    }
+    function openUpdates() {
         launcherOpen = false;
-        deckOpen = !deckOpen;
+        deckOpen = false;
+        powerOpen = false;
+        updatesOpen = true;
     }
     function closeAll() {
         launcherOpen = false;
         deckOpen = false;
+        powerOpen = false;
     }
     function run(cmd) {
         Quickshell.execDetached(cmd);
@@ -42,7 +76,7 @@ Singleton {
     IpcHandler {
         target: "launcher"
         function toggle(): void { ui.toggleLauncher(); }
-        function open(): void { ui.deckOpen = false; ui.launcherOpen = true; }
+        function open(): void { ui.closeAll(); ui.launcherOpen = true; }
         function close(): void { ui.launcherOpen = false; }
     }
 
@@ -61,7 +95,20 @@ Singleton {
     IpcHandler {
         target: "deck"
         function toggle(): void { ui.toggleDeck(); }
-        function open(): void { ui.launcherOpen = false; ui.deckOpen = true; }
+        function open(): void { ui.openDeck("main"); }
         function close(): void { ui.deckOpen = false; }
+    }
+
+    IpcHandler {
+        target: "power"
+        function toggle(): void { ui.togglePower(); }
+        function open(): void { ui.closeAll(); ui.powerOpen = true; }
+        function close(): void { ui.powerOpen = false; }
+    }
+
+    IpcHandler {
+        target: "updates"
+        function open(): void { ui.openUpdates(); }
+        function close(): void { ui.updatesOpen = false; }
     }
 }

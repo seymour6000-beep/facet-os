@@ -18,9 +18,9 @@ const err = (f, m) => errors.push(`${f}: ${m}`);
 const known = new Set(`Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
 Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
 ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region
-PwObjectTracker QtObject Connections Flow SequentialAnimation FileView`.split(/\s+/));
+PwObjectTracker QtObject Connections Flow SequentialAnimation FileView TextEdit`.split(/\s+/));
 const enums = new Set(`Qt Font Text TextInput Image GridView Flickable Easing Gradient WlrLayershell WlrLayer WlrKeyboardFocus ExclusionMode
-SystemClock UPowerDeviceState Math JSON Quickshell Pipewire UPower SystemTray DesktopEntries Logic Layout`.split(/\s+/));
+SystemClock UPowerDeviceState Math JSON Quickshell Pipewire UPower SystemTray DesktopEntries Logic Layout TextEdit`.split(/\s+/));
 
 const logicSrc = fs.readFileSync(path.join(dir, "lib/logic.js"), "utf8");
 const logicFns = new Set([...logicSrc.matchAll(/^function (\w+)/gm)].map(m => m[1]));
@@ -81,7 +81,7 @@ for (const [name, fi] of Object.entries(info)) {
         if (!known.has(t) && !comps.has(t)) err(f, `unknown type '${t}'`);
     }
     // singleton usage
-    for (const m of s.matchAll(/\b(Theme|Ui|Net|Audio|Battery|Apps)\.(\w+)/g)) {
+    for (const m of s.matchAll(/\b(Theme|Ui|Net|Audio|Battery|Apps|Updates|Display|Security)\.(\w+)/g)) {
         const target = info[m[1]];
         if (!target.singleton) err(f, `${m[1]} used as singleton but lacks pragma Singleton`);
         const members = new Set(target.props.concat([...target.s.matchAll(/function\s+(\w+)/g)].map(x => x[1])));
@@ -124,9 +124,19 @@ for (const [name, fi] of Object.entries(info)) {
 
 // shell.qml must instantiate the windows
 const shell = info.shell.s;
-for (const w of ["TopBar", "Rail", "Launcher", "ControlDeck", "Welcome", "Splash"])
+for (const w of ["Taskbar", "Launcher", "ControlDeck", "PowerMenu", "UpdatesWindow", "UpdatePopup", "Welcome", "Splash"])
     if (!new RegExp(`\\b${w}\\s*\\{`).test(shell)) err("shell.qml", `${w} not created`);
 if (!/^\/\/@ pragma UseQApplication/m.test(info.shell.src)) err("shell.qml", "missing UseQApplication pragma (tray menus)");
+
+// 1.1.0: menus must not darken the screen. No full-window tinted Rectangle in these.
+for (const w of ["Launcher", "ControlDeck", "PowerMenu", "UpdatesWindow"]) {
+    const src = info[w].src;
+    for (const m of src.matchAll(/Rectangle\s*\{[^{}]*anchors\.fill:\s*parent[^{}]*\n\s*color:\s*Qt\.rgba\(([^)]*)\)/g)) {
+        const a = parseFloat(m[1].split(",")[3]);
+        if (a > 0.0) err(w + ".qml", `full-screen tinted backdrop (alpha ${a}) — menus must not darken the screen`);
+    }
+    if (/Qt\.rgba\(0\.01, 0\.02, 0\.05/.test(src)) err(w + ".qml", "old dark scrim colour still present");
+}
 
 if (errors.length) { console.error(errors.join("\n")); console.error(`qml lint: ${errors.length} problem(s)`); process.exit(1); }
 console.log(`qml lint: ${files.length} files OK`);

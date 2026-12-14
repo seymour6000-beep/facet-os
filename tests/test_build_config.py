@@ -1,7 +1,7 @@
 """Checks for the build files: workflows parse, ISO config renders and is safe,
 Containerfile sources exist, desktop files are well-formed, every file the
 scripts reference is shipped."""
-import configparser, os, re, tomllib, unittest, yaml
+import json, configparser, os, re, tomllib, unittest, yaml
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SF = os.path.join(ROOT, "system_files")
@@ -99,7 +99,7 @@ class Build(unittest.TestCase):
                     texts.append(fh.read())
         for t in texts:
             for ref in re.findall(r"(/usr/(?:bin|libexec/facet|share/facet|share/plymouth)/[\w./-]+[\w])", t):
-                if "*" in ref or ref.endswith("image-ref") or ref.endswith("facet/version") or ref.endswith("/facet") or ref.endswith("/themes"):
+                if "*" in ref or ref.endswith("image-ref") or ref.endswith("facet/version") or ref.endswith("facet/CHANGELOG.md") or ref.endswith("__pycache__") or ref.endswith("/facet") or ref.endswith("/themes"):
                     continue
                 if ref.startswith("/usr/bin/") and not os.path.basename(ref).startswith("facet"):
                     continue
@@ -189,6 +189,69 @@ class Pin(unittest.TestCase):
         self.assertIn('d["type"] == "ethernet" and d["state"] == "connected"', net)
         privacy = read("system_files", "usr", "lib", "NetworkManager", "conf.d", "60-facet-privacy.conf")
         self.assertNotIn("ethernet.cloned-mac-address", privacy)   # wired keeps its real address
+
+
+class UpdatesApp(unittest.TestCase):
+    def test_update_policies(self):
+        import xml.etree.ElementTree as ET
+        root = ET.parse(os.path.join(SF, "usr/share/polkit-1/actions/org.facet.os.update.policy")).getroot()
+        acts = {a.get("id"): a for a in root.findall("action")}
+        expect = {"org.facet.os.update": ("yes", "/usr/libexec/facet/update"),
+                  "org.facet.os.update-admin": ("auth_admin_keep", "/usr/libexec/facet/update-admin")}
+        self.assertEqual(set(acts), set(expect))
+        for aid, (active, path) in expect.items():
+            a = acts[aid]
+            self.assertEqual(a.find("defaults/allow_active").text, active)
+            self.assertEqual(a.find("defaults/allow_any").text, "no")
+            self.assertEqual(a.find("defaults/allow_inactive").text, "no")
+            p = [x.text for x in a.findall("annotate") if x.get("key") == "org.freedesktop.policykit.exec.path"][0]
+            self.assertEqual(p, path)
+            self.assertTrue(os.path.exists(os.path.join(SF, p.lstrip("/"))))
+        # rollback / auto on-off must only be reachable through the password action
+        helper = read("system_files", "usr", "libexec", "facet", "update")
+        self.assertNotIn("rollback", helper)
+        self.assertNotIn("systemctl enable", helper)
+
+    def test_image_ships_version_label_and_notes(self):
+        cf = read("Containerfile")
+        self.assertIn('org.opencontainers.image.version="${FACET_VERSION}"', cf)
+        self.assertIn("COPY CHANGELOG.md /CHANGELOG.md", cf)
+        self.assertIn("/usr/share/facet/CHANGELOG.md", read("build_files", "build.sh"))
+        self.assertIn('--build-arg FACET_VERSION="${{ steps.meta.outputs.version }}"', read(".github", "workflows", "build.yml"))
+
+    def test_shell_smoke_test_gates_publishing(self):
+        y = yaml.safe_load(read(".github", "workflows", "build.yml"))
+        names = [st.get("name") for st in y["jobs"]["build"]["steps"]]
+        self.assertLess(names.index("Smoke-test the Facet shell"), names.index("Push to GitHub Container Registry"))
+
+
+class AnimatedWallpaper(unittest.TestCase):
+    def test_plugin_package(self):
+        base = os.path.join(SF, "usr/share/plasma/wallpapers/org.facet.aurora")
+        meta = json.load(open(os.path.join(base, "metadata.json")))
+        self.assertEqual(meta["KPackageStructure"], "Plasma/Wallpaper")
+        self.assertEqual(meta["KPlugin"]["Id"], "org.facet.aurora")
+        qml = read("system_files", "usr", "share", "plasma", "wallpapers", "org.facet.aurora", "contents", "ui", "main.qml")
+        self.assertRegex(qml, r"(?m)^WallpaperItem \{")
+        self.assertIn("import org.kde.plasma.plasmoid", qml)
+        # pauses during games (maximised / full-screen windows)
+        self.assertIn("IsFullScreen", qml)
+        self.assertIn("IsMaximized", qml)
+        self.assertGreaterEqual(qml.count("paused: !root.moving"), 4)
+        for img in re.findall(r'img: "(\w+)"', qml):
+            self.assertTrue(os.path.exists(os.path.join(base, "contents/images", img + ".png")), img)
+        # every Facet Aurora size it may pick really exists
+        for w, h in re.findall(r"\[(\d+), (\d+)\]", qml):
+            self.assertTrue(os.path.exists(os.path.join(SF, "usr/share/wallpapers/FacetAurora/contents/images/%sx%s.png" % (w, h))))
+        # balanced braces
+        depth = 0
+        for ch in re.sub(r'"[^"\n]*"', '""', qml):
+            depth += ch == "{"; depth -= ch == "}"
+            self.assertGreaterEqual(depth, 0)
+        self.assertEqual(depth, 0)
+
+    def test_broken_wallpaper_falls_back(self):
+        self.assertIn("facet-wallpaper off", read("system_files", "usr", "bin", "facet-report"))
 
 
 class Security(unittest.TestCase):

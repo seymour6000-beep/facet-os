@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Tests for facet-update (Facet Updates app + "update ready" pop-up) and its root helpers.
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SF="$ROOT/system_files"
+T="$(mktemp -d)"; FAKE="$T/bin"; mkdir -p "$FAKE"
+pass=0; fail=0
+ok()  { pass=$((pass+1)); echo "  ok   $1"; }
+bad() { fail=$((fail+1)); echo "  FAIL $1"; }
+check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+FU="$SF/usr/bin/facet-update"
+export FACET_ROOT="$T/root" XDG_STATE_HOME="$T/state" HOME="$T/home" PATH="$FAKE:$PATH"
+mkdir -p "$FACET_ROOT/usr/share/facet" "$HOME"
+echo "1.0.9" > "$FACET_ROOT/usr/share/facet/version"
+printf '#!/bin/sh\nexit 1\n' > "$FAKE/pgrep"; chmod +x "$FAKE/pgrep"          # no game running
+printf '#!/bin/sh\nexit 0\n' > "$FAKE/systemctl"; chmod +x "$FAKE/systemctl"  # uupd.timer enabled
+
+echo "version order"
+check "1.0.10 is newer than 1.0.9" '$FU newer 1.0.10 1.0.9'
+check "1.1.0 is newer than 1.0.10" '$FU newer 1.1.0 1.0.10'
+check "same version is not newer" '! $FU newer 1.1.0 1.1.0'
+check "older is not newer" '! $FU newer 1.0.3 1.1.0'
+check "empty is not newer" '! $FU newer "" 1.0.0'
+
+echo "status"
+dep() { # staged? version-label checksum
+    printf '{"deployments":[{"staged":%s,"booted":false,"osname":"default","checksum":"%s","serial":0,"version":"%s"},{"staged":false,"booted":true,"osname":"default","checksum":"b00","serial":0,"version":"1.0.9"}]}\n' "$1" "$3" "$2" > "$T/rpmostree.json"
+}
+export FACET_FAKE_RPMOSTREE="$T/rpmostree.json"
+dep false "" aaa
+out="$($FU status)"
+check "nothing downloaded: no pop-up" 'python3 -c "import json,sys; d=json.loads(sys.argv[1]); assert d[\"staged\"]==\"\" and d[\"popup\"] is False and d[\"booted\"]==\"1.0.9\" and d[\"auto\"] is True" "$out"'
+dep true "1.0.10" aaa
+out="$($FU status)"
+check "1.0.10 downloaded: pop-up wanted" 'python3 -c "import json,sys; d=json.loads(sys.argv[1]); assert d[\"staged\"]==\"1.0.10\" and d[\"popup\"] is True" "$out"'
+mkdir -p "$FACET_ROOT/sysroot/ostree/deploy/default/deploy/ccc.0/usr/share/facet"
+echo "1.1.0" > "$FACET_ROOT/sysroot/ostree/deploy/default/deploy/ccc.0/usr/share/facet/version"
+dep true "stable-45.20261214" ccc
+out="$($FU status)"
+check "version read from the staged system when the label is Bazzite's" 'python3 -c "import json,sys; d=json.loads(sys.argv[1]); assert d[\"staged\"]==\"1.1.0\"" "$out"'
+dep true "1.0.9" ddd
+out="$($FU status)"
+check "same version staged (a re-download): no pop-up" 'python3 -c "import json,sys; d=json.loads(sys.argv[1]); assert d[\"staged\"]==\"\" and d[\"popup\"] is False" "$out"'
+
+echo "pop-up timing"
+dep true "1.1.0" ccc
+export FACET_NOW=1000000
+$FU later 1.1.0
+check "Later: quiet for 4 hours" '$FU status | grep -q "\"popup\": false"'
+FACET_NOW=$((1000000 + 4*3600 + 1)) ; export FACET_NOW
+check "back after 4 hours" '$FU status | grep -q "\"popup\": true"'
+$FU later 1.1.0
+FACET_NOW=$((FACET_NOW + 5*3600)); export FACET_NOW
+check "second Later: waits until the next day" '$FU status | grep -q "\"popup\": false"'
+FACET_NOW=$((FACET_NOW + 20*3600)); export FACET_NOW
+check "next day: shown again" '$FU status | grep -q "\"popup\": true"'
+check "a newer version isn't snoozed by an old Later" 'dep true "1.1.1" eee; $FU status | grep -q "\"popup\": true"'
+printf '#!/bin/sh\nexit 0\n' > "$FAKE/pgrep"
+check "never while a game is running" '$FU status | grep -q "\"popup\": false"'
+printf '#!/bin/sh\nexit 1\n' > "$FAKE/pgrep"
+
+echo "release notes"
+cat > "$FACET_ROOT/usr/share/facet/CHANGELOG.md" <<'MD'
+# Changelog
+## 1.1.0 — December 14, 2026
+- Bottom taskbar
+## 1.0.10 — December 14, 2026
+- Small fix
+MD
+check "notes for one version only" '$FU notes 1.1.0 | grep -q "Bottom taskbar" && ! $FU notes 1.1.0 | grep -q "Small fix"'
+check "1.0.1 does not match 1.0.10" '! $FU notes 1.0.1 | grep -q "Small fix"'
+
+echo "root helpers accept only fixed actions"
+for h in update update-admin; do
+    H="$SF/usr/libexec/facet/$h"
+    check "$h: unknown action refused" '! $H "rm -rf /" >/dev/null 2>&1'
+    check "$h: extra arguments refused" '! $H check --apply >/dev/null 2>&1 && ! $H rollback now >/dev/null 2>&1'
+    check "$h: no arguments refused" '! $H >/dev/null 2>&1'
+done
+check "facet-update passes only allow-listed actions to pkexec" '! grep -nE "pkexec [^\"]*\\\$[@*]" "$FU"'
+printf '#!/bin/sh\necho "pkexec $*" > %s/pk\n' "$T" > "$FAKE/pkexec"; chmod +x "$FAKE/pkexec"
+$FU download; check "download goes through the no-password helper" 'grep -qx "pkexec /usr/libexec/facet/update download" "$T/pk"'
+$FU rollback; check "rollback goes through the password helper" 'grep -qx "pkexec /usr/libexec/facet/update-admin rollback" "$T/pk"'
+check "unknown facet-update action refused" '! $FU frobnicate >/dev/null 2>&1'
+
+rm -rf "$T"
+echo "update: $pass passed, $fail failed"
+[ $fail = 0 ]

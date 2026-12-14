@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Facet OS update settings that change how the PC boots, started by
+# `facet-update` through pkexec (asks for your password). Fixed actions only:
+#   rollback   next restart goes back to the previous Facet OS version
+#   auto-on    install updates automatically (daily, in the background)
+#   auto-off   only update when you press the button
+set -u
+export LC_ALL=C
+say() { printf '{"ok": %s, "message": "%s"}\n' "$1" "$2"; }
+[ $# -eq 1 ] || { say false "Bad request."; exit 2; }
+
+case "$1" in
+    rollback)
+        if bootc rollback >/dev/null 2>&1; then say true "Restart to go back to the previous version."
+        else say false "There's no previous version to go back to."; exit 1; fi ;;
+    auto-on)
+        systemctl enable --now uupd.timer >/dev/null 2>&1 && say true "Updates install automatically." || { say false "Couldn't change the setting."; exit 1; } ;;
+    auto-off)
+        systemctl disable --now uupd.timer >/dev/null 2>&1 && say true "Automatic updates are off." || { say false "Couldn't change the setting."; exit 1; } ;;
+    *)
+        say false "Bad request."; exit 2 ;;
+esac

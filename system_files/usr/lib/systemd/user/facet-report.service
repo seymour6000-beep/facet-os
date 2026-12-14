@@ -1,0 +1,8 @@
+[Unit]
+Description=Facet: look for problems to report
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/bin/facet-report detect

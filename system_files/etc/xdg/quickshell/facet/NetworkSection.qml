@@ -10,6 +10,7 @@ ColumnLayout {
 
     property string expanded: ""      // SSID whose row is open
     property bool otherOpen: false    // "Other network…" form open
+    property bool showList: true      // Wi-Fi list (the deck hides it while on a cable)
 
     function rowClicked(n) {
         otherOpen = false;
@@ -27,7 +28,6 @@ ColumnLayout {
         }
     }
 
-    Component.onCompleted: Net.scan(false)
 
     // Header
     RowLayout {
@@ -90,7 +90,7 @@ ColumnLayout {
 
     // Network list
     Repeater {
-        model: Net.hasWifi && Net.wifiEnabled ? Net.networks.slice(0, 10) : []
+        model: sec.showList && Net.hasWifi && Net.wifiEnabled ? Net.networks.slice(0, 10) : []
         delegate: Rectangle {
             id: row
             required property var modelData
@@ -192,7 +192,7 @@ ColumnLayout {
 
     // Hidden network
     Text {
-        visible: Net.hasWifi && Net.wifiEnabled
+        visible: sec.showList && Net.hasWifi && Net.wifiEnabled
         text: sec.otherOpen ? "Hide" : "Other network…"
         color: Theme.accent
         font.family: Theme.font

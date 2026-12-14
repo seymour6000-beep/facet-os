@@ -4,13 +4,14 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 
-// Floating glass bar across the top: launcher + overview on the left,
-// clock in the middle, tray and status on the right.
+// Floating glass taskbar along the bottom: Facet button, pinned apps and
+// overview on the left; tray, status (opens the control deck), clock and the
+// power button on the right.
 PanelWindow {
     id: bar
 
     anchors {
-        top: true
+        bottom: true
         left: true
         right: true
     }
@@ -18,12 +19,13 @@ PanelWindow {
     exclusiveZone: implicitHeight
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.namespace: "facet-bar"
+    WlrLayershell.namespace: "facet-taskbar"
 
     mask: Region { item: panel }
 
     // Narrow screens (portrait monitors, small laptops at high scale) drop text labels.
-    readonly property bool roomy: width > 1000
+    readonly property bool roomy: width > 1100
+    readonly property int btn: Theme.barHeight - 10
 
     SystemClock {
         id: clock
@@ -33,109 +35,88 @@ PanelWindow {
     Glass {
         id: panel
         anchors.fill: parent
-        anchors.topMargin: Theme.gap
+        anchors.bottomMargin: Theme.gap
         anchors.leftMargin: Theme.gap
         anchors.rightMargin: Theme.gap
-        radius: 14
+        radius: 16
 
-        // Left
+        // Left: Facet button, pinned apps, overview
         RowLayout {
+            id: left
             anchors.left: parent.left
             anchors.leftMargin: 6
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
 
             IconButton {
-                implicitWidth: 34
-                implicitHeight: 30
+                implicitWidth: bar.btn + 6
+                implicitHeight: bar.btn
                 active: Ui.launcherOpen
                 onClicked: Ui.toggleLauncher()
                 FacetLogo {
                     anchors.centerIn: parent
-                    width: 20
-                    height: 20
+                    width: 24
+                    height: 24
+                }
+            }
+
+            Rectangle {
+                implicitWidth: 1
+                implicitHeight: 22
+                color: Theme.edge
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+            }
+
+            Repeater {
+                model: Apps.pins
+                delegate: IconButton {
+                    required property var modelData
+                    implicitWidth: bar.btn
+                    implicitHeight: bar.btn
+                    icons: modelData.icons
+                    iconSize: 26
+                    letter: modelData.name.charAt(0)
+                    dot: Apps.running[modelData.id] === true
+                    onClicked: Apps.open(modelData.id)
                 }
             }
 
             IconButton {
-                implicitWidth: bar.roomy ? 92 : 34
-                implicitHeight: 30
+                implicitWidth: bar.btn
+                implicitHeight: bar.btn
+                icons: ["view-grid-symbolic", "view-app-grid-symbolic", "window-duplicate"]
+                iconSize: 18
+                tint: Theme.text
                 onClicked: Ui.run(["facet-open", "overview"])
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 6
-                    Icon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        names: ["view-grid-symbolic", "view-app-grid-symbolic", "window-duplicate"]
-                        size: 15
-                        tint: Theme.text
-                    }
-                    Text {
-                        visible: bar.roomy
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Overview"
-                        color: Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: 13
-                    }
-                }
             }
         }
 
-        // Centre: clock
-        MouseArea {
-            anchors.centerIn: parent
-            width: clockRow.implicitWidth + 24
-            height: parent.height
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: Ui.toggleDeck()
-            Row {
-                id: clockRow
-                anchors.centerIn: parent
-                spacing: 10
-                Text {
-                    text: Qt.formatDateTime(clock.date, "h:mm AP")
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: 14
-                    font.weight: Font.DemiBold
-                }
-                Text {
-                    visible: bar.width > 760
-                    text: Qt.formatDateTime(clock.date, "ddd, MMM d")
-                    color: Theme.dim
-                    font.family: Theme.font
-                    font.pixelSize: 13
-                }
-            }
-        }
-
-        // Right
+        // Right: tray, status, clock, power
         RowLayout {
             anchors.right: parent.right
             anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
+            spacing: 4
 
             Repeater {
                 model: SystemTray.items
                 delegate: IconButton {
                     required property var modelData
-                    implicitWidth: 30
-                    implicitHeight: 30
+                    implicitWidth: 32
+                    implicitHeight: 32
                     onClicked: {
                         if (modelData.onlyMenu && modelData.hasMenu) {
-                            var p = mapToItem(null, 0, height);
-                            modelData.display(bar, p.x, p.y + 4);
+                            var p = mapToItem(null, 0, 0);
+                            modelData.display(bar, p.x, p.y - 4);
                         } else {
                             modelData.activate();
                         }
                     }
                     onRightClicked: {
                         if (modelData.hasMenu) {
-                            var p = mapToItem(null, 0, height);
-                            modelData.display(bar, p.x, p.y + 4);
+                            var p = mapToItem(null, 0, 0);
+                            modelData.display(bar, p.x, p.y - 4);
                         } else {
                             modelData.secondaryActivate();
                         }
@@ -154,38 +135,39 @@ PanelWindow {
             Rectangle {
                 visible: SystemTray.items.values.length > 0
                 implicitWidth: 1
-                implicitHeight: 18
+                implicitHeight: 22
                 color: Theme.edge
                 Layout.leftMargin: 4
                 Layout.rightMargin: 4
             }
 
-            // Status cluster: one button opens the control deck.
+            // Status: one button opens the control deck. Scroll to change volume.
             IconButton {
-                implicitWidth: statusRow.implicitWidth + 18
-                implicitHeight: 30
+                implicitWidth: statusRow.implicitWidth + 22
+                implicitHeight: bar.btn
                 active: Ui.deckOpen
+                dot: Updates.ready
                 onClicked: Ui.toggleDeck()
                 onWheeled: delta => Audio.nudge(delta > 0 ? 0.05 : -0.05)
                 Row {
                     id: statusRow
                     anchors.centerIn: parent
-                    spacing: 10
+                    spacing: 12
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
                         name: Net.icon
                         names: ["network-wireless", "network-wired"]
-                        size: 16
+                        size: 17
                         tint: Net.online || Net.wired || Net.activeSsid !== "" ? Theme.text : Theme.warn
                     }
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 4
+                        spacing: 5
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
                             name: Audio.icon
                             names: ["audio-volume-high"]
-                            size: 16
+                            size: 17
                             tint: Theme.text
                         }
                         Text {
@@ -194,18 +176,18 @@ PanelWindow {
                             text: Audio.ready ? Math.round(Audio.volume * 100) + "%" : ""
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                         }
                     }
                     Row {
                         visible: Battery.present
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 4
+                        spacing: 5
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
                             name: Battery.icon
                             names: ["battery"]
-                            size: 16
+                            size: 17
                             tint: Battery.percent <= 15 && !Battery.charging ? Theme.bad : Theme.text
                         }
                         Text {
@@ -213,7 +195,7 @@ PanelWindow {
                             text: Battery.percent + "%"
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                         }
                     }
                     Icon {
@@ -221,16 +203,49 @@ PanelWindow {
                         visible: Security.status !== null && !Security.protectedOk
                         anchors.verticalCenter: parent.verticalCenter
                         names: ["security-medium-symbolic", "security-medium"]
-                        size: 16
+                        size: 17
                         tint: Theme.warn
                     }
-                    Icon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        names: ["system-shutdown-symbolic", "system-shutdown"]
-                        size: 15
-                        tint: Theme.text
+                }
+            }
+
+            // Clock (click: control deck)
+            IconButton {
+                implicitWidth: clockCol.implicitWidth + 22
+                implicitHeight: bar.btn
+                onClicked: Ui.toggleDeck()
+                Column {
+                    id: clockCol
+                    anchors.centerIn: parent
+                    spacing: 0
+                    Text {
+                        anchors.right: parent.right
+                        text: Qt.formatDateTime(clock.date, "h:mm AP")
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                    }
+                    Text {
+                        visible: bar.width > 760
+                        anchors.right: parent.right
+                        text: Qt.formatDateTime(clock.date, "ddd, MMM d")
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 11
                     }
                 }
+            }
+
+            // Power menu
+            IconButton {
+                implicitWidth: bar.btn
+                implicitHeight: bar.btn
+                active: Ui.powerOpen
+                icons: ["system-shutdown-symbolic", "system-shutdown"]
+                iconSize: 19
+                tint: Theme.text
+                onClicked: Ui.togglePower()
             }
         }
     }

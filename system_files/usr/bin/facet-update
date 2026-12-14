@@ -1,0 +1,178 @@
+#!/usr/bin/env bash
+# facet-update — Facet OS updates, for the Facet Updates app and the
+# "update ready" pop-up.
+#
+#   facet-update status            JSON: booted/staged version, pop-up wanted?, auto-update on?, busy?
+#   facet-update available         JSON: newest version on the update server (needs internet)
+#   facet-update notes [VERSION]   release notes (markdown) for VERSION (default: newest known)
+#   facet-update later VERSION     "Later" on the pop-up: remind again in 4 hours (then next day)
+#   facet-update newer A B         exit 0 if version A is newer than B
+#   facet-update gaming            exit 0 if a game is running (pop-ups wait)
+#   facet-update check|download|apps|everything     (through pkexec, no password)
+#   facet-update rollback|auto-on|auto-off          (through pkexec, asks for the password)
+set -u
+
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+ROOT="${FACET_ROOT:-}"
+SHARE="$ROOT/usr/share/facet"
+REPO_RAW="https://raw.githubusercontent.com/seymour6000-beep/facet-os/main/CHANGELOG.md"
+
+booted_version() { tr -d '[:space:]' < "$SHARE/version" 2>/dev/null; }
+
+# a newer than b? (1.0.10 > 1.0.9; equal is not newer)
+newer() {
+    [ -n "${1:-}" ] && [ -n "${2:-}" ] || return 1
+    [ "$1" = "$2" ] && return 1
+    [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" = "$1" ]
+}
+
+# Staged (downloaded, waits for a restart) deployment: version and folder.
+# rpm-ostree answers without root. Version comes from the image label, or from
+# /usr/share/facet/version inside the staged deployment.
+staged_info() {
+    if [ -n "${FACET_FAKE_RPMOSTREE:-}" ]; then cat "$FACET_FAKE_RPMOSTREE"; return; fi
+    rpm-ostree status --json 2>/dev/null
+}
+staged_version() {
+    staged_info | python3 -c '
+import json, sys, os
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+root = os.environ.get("FACET_ROOT", "")
+for dep in d.get("deployments", []):
+    if not dep.get("staged"):
+        continue
+    v = ""
+    path = "%s/sysroot/ostree/deploy/%s/deploy/%s.%s/usr/share/facet/version" % (
+        root, dep.get("osname", "default"), dep.get("checksum", ""), dep.get("serial", 0))
+    try:
+        v = open(path).read().strip()
+    except Exception:
+        v = str(dep.get("version") or "").strip()
+    import re
+    m = re.search(r"\d+\.\d+\.\d+", v)
+    print(m.group(0) if m else "")
+    break
+'
+}
+
+gaming() {
+    # Steam games run under "reaper SteamLaunch AppId=…"; gamescope sessions too.
+    pgrep -f "SteamLaunch AppId=|steam-launch-wrapper" >/dev/null 2>&1 && return 0
+    pgrep -x gamescope >/dev/null 2>&1 && return 0
+    pgrep -x gamescope-wl >/dev/null 2>&1 && return 0
+    return 1
+}
+
+auto_on() { systemctl is-enabled uupd.timer >/dev/null 2>&1; }
+busy() {
+    systemctl is-active --quiet uupd.service 2>/dev/null && return 0
+    pgrep -f "bootc (upgrade|switch)|rpm-ostree (upgrade|rebase)" >/dev/null 2>&1
+}
+
+# Pop-up rules: once per version; "Later" snoozes 4 hours the first time and
+# until the next day after that; never while a game runs.
+want_popup() {
+    local v="$1" now snooze f="$STATE/update-popup"
+    newer "$v" "$(booted_version)" || return 1
+    gaming && return 1
+    now="${FACET_NOW:-$(date +%s)}"
+    if [ -f "$f" ]; then
+        local fv fsnooze
+        read -r fv fsnooze _ < "$f" || true
+        if [ "$fv" = "$v" ] && [ -n "${fsnooze:-}" ] && [ "$now" -lt "$fsnooze" ]; then
+            return 1
+        fi
+    fi
+    return 0
+}
+
+later() {
+    local v="${1:?version}" now f="$STATE/update-popup" count=0
+    mkdir -p "$STATE"
+    now="${FACET_NOW:-$(date +%s)}"
+    if [ -f "$f" ]; then
+        local fv _s fc
+        read -r fv _s fc < "$f" || true
+        [ "$fv" = "$v" ] && count="${fc:-0}"
+    fi
+    count=$((count + 1))
+    if [ "$count" -le 1 ]; then snooze=$((now + 4 * 3600)); else snooze=$((now + 24 * 3600)); fi
+    printf '%s %s %s\n' "$v" "$snooze" "$count" > "$f"
+}
+
+json_str() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1"; }
+
+status() {
+    local b s popup=false a=false bz=false
+    b="$(booted_version)"
+    s="$(staged_version)"
+    newer "$s" "$b" || s=""
+    [ -n "$s" ] && want_popup "$s" && popup=true
+    auto_on && a=true
+    busy && bz=true
+    printf '{"booted": %s, "staged": %s, "popup": %s, "auto": %s, "busy": %s}\n' \
+        "$(json_str "$b")" "$(json_str "$s")" "$popup" "$a" "$bz"
+}
+
+available() {
+    local ref v=""
+    ref="$(cat "$SHARE/image-ref" 2>/dev/null)"
+    [ -n "$ref" ] || { echo '{"ok": false, "message": "No update source set."}'; return 1; }
+    if v="$(skopeo inspect --retry-times 2 "docker://$ref" 2>/dev/null \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin).get("Labels",{}).get("org.opencontainers.image.version",""))')" && [ -n "$v" ]; then
+        local popup=false nw=false
+        if newer "$v" "$(booted_version)" && [ -z "$(staged_version)" ]; then
+            nw=true
+            want_popup "$v" && popup=true
+        fi
+        printf '{"ok": true, "version": %s, "newer": %s, "popup": %s}\n' "$(json_str "$v")" "$nw" "$popup"
+    else
+        echo '{"ok": false, "message": "No internet — try again."}'
+        return 1
+    fi
+}
+
+# Release notes for one version from a CHANGELOG.md on stdin.
+section() {
+    python3 -c '
+import sys, re
+want = sys.argv[1]
+out, on = [], False
+for line in sys.stdin:
+    if line.startswith("## "):
+        if on: break
+        on = (want == "" or re.match(r"## " + re.escape(want) + r"\b", line) is not None)
+    if on: out.append(line)
+print("".join(out).strip())
+' "${1:-}"
+}
+
+notes() {
+    local v="${1:-}" text=""
+    [ -n "$v" ] || v="$(staged_version)"
+    [ -n "$v" ] || v="$(booted_version)"
+    text="$(section "$v" < "$SHARE/CHANGELOG.md" 2>/dev/null)"
+    if [ -z "$text" ]; then
+        text="$(curl -fsSL --max-time 15 "$REPO_RAW" 2>/dev/null | section "$v")"
+    fi
+    if [ -n "$text" ]; then printf '%s\n' "$text"; else echo "## $v"; echo "- Release notes aren't available offline."; fi
+}
+
+case "${1:-}" in
+    status)    status ;;
+    available) available ;;
+    notes)     notes "${2:-}" ;;
+    later)     later "${2:-}" ;;
+    newer)     newer "${2:-}" "${3:-}" ;;
+    gaming)    gaming ;;
+    check|download|apps|everything)
+        exec pkexec /usr/libexec/facet/update "$1" ;;
+    rollback|auto-on|auto-off)
+        exec pkexec /usr/libexec/facet/update-admin "$1" ;;
+    *)
+        echo "usage: facet-update status|available|notes [V]|later V|newer A B|gaming|check|download|apps|everything|rollback|auto-on|auto-off" >&2
+        exit 2 ;;
+esac

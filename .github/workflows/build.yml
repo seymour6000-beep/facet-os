@@ -81,6 +81,7 @@ jobs:
             --build-arg BASE_IMAGE="${BASE_IMAGE}" \
             --build-arg IMAGE_REF="${{ steps.meta.outputs.image }}:stable" \
             --build-arg SOURCE_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --build-arg FACET_VERSION="${{ steps.meta.outputs.version }}" \
             --build-arg ENABLE_PLYMOUTH="${{ vars.FACET_PLYMOUTH || '0' }}" \
             -t "${{ steps.meta.outputs.image }}:stable" \
             -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.date }}" \
@@ -93,7 +94,7 @@ jobs:
       - name: Smoke-test the Facet shell
         if: matrix.name == 'facet-os'
         run: |
-          sudo podman run --rm -v "$PWD/tests:/t:ro,z" --entrypoint bash \
+          sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" --entrypoint bash \
             "${{ steps.meta.outputs.image }}:stable" /t/smoke-shell.sh
 
       - name: Push to GitHub Container Registry

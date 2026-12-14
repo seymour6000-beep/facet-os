@@ -1,10 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import "lib/logic.js" as Logic
 
-// Control deck (top-right): greeting, internet, sound, power, Facet options.
+// Control deck (bottom-right, above the taskbar). The main page stays short:
+// greeting, six quick tiles, volume, and one line each for display and
+// security. Details open as their own page inside the deck.
 PanelWindow {
     id: deck
 
@@ -21,13 +24,18 @@ PanelWindow {
     WlrLayershell.namespace: "facet-deck"
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-    property string confirm: ""   // power action waiting for a second click
+    property bool showWifi: false
+    property bool animatedBg: true
+    property string confirm: ""   // "classic" waiting for a second click
 
     onVisibleChanged: {
         confirm = "";
+        showWifi = false;
         if (visible) {
+            if (!bgStatus.running) bgStatus.running = true;
             Net.refresh();
-            Net.scan(false);
+            Display.refresh();
+            Security.refresh();
         }
     }
 
@@ -36,15 +44,19 @@ PanelWindow {
         precision: SystemClock.Hours
     }
 
-    function power(action, needsConfirm) {
-        if (needsConfirm && confirm !== action) {
-            confirm = action;
-            confirmReset.restart();
-            return;
+    // First letter capitalised: "greg" -> "Greg".
+    readonly property string userName: {
+        var n = Quickshell.env("USER") || "friend";
+        return n.charAt(0).toUpperCase() + n.slice(1);
+    }
+    readonly property var mainOutput: Display.outputs.length > 0 ? Display.outputs[0] : null
+
+    Process {
+        id: bgStatus
+        command: ["facet-wallpaper", "status"]
+        stdout: StdioCollector {
+            onStreamFinished: deck.animatedBg = this.text.trim() === "on"
         }
-        confirm = "";
-        Ui.deckOpen = false;
-        Ui.run(["facet-power", action]);
     }
 
     Timer {
@@ -53,7 +65,7 @@ PanelWindow {
         onTriggered: deck.confirm = ""
     }
 
-    // Click outside to close.
+    // Invisible catcher (no darkening): click outside to close.
     MouseArea {
         anchors.fill: parent
         onClicked: Ui.deckOpen = false
@@ -62,43 +74,49 @@ PanelWindow {
     Item {
         anchors.fill: parent
         focus: true
-        Keys.onEscapePressed: Ui.deckOpen = false
+        Keys.onEscapePressed: {
+            if (Ui.deckView !== "main") Ui.deckView = "main";
+            else Ui.deckOpen = false;
+        }
     }
 
     Glass {
         id: card
         strong: true
-        width: Math.min(400, deck.width - Theme.gap * 2)
-        height: Math.min(deck.height - Theme.barHeight - Theme.gap * 4, flick.contentHeight + 32)
-        anchors.top: parent.top
+        width: Math.min(420, deck.width - Theme.gap * 2)
+        height: Math.min(deck.height - Theme.barHeight - Theme.gap * 4, flick.contentHeight + 36)
+        anchors.bottom: parent.bottom
         anchors.right: parent.right
-        anchors.topMargin: Theme.barHeight + Theme.gap * 2
+        anchors.bottomMargin: Theme.barHeight + Theme.gap * 2
         anchors.rightMargin: Theme.gap
-        radius: 22
+        radius: 24
+        Behavior on height { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent }   // keep clicks inside
 
         Flickable {
             id: flick
             anchors.fill: parent
-            anchors.margins: 16
-            contentHeight: body.implicitHeight
+            anchors.margins: 18
+            contentHeight: Ui.deckView === "main" ? mainPage.implicitHeight : detail.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
+            // ---------------- Main page ----------------
             ColumnLayout {
-                id: body
+                id: mainPage
+                visible: Ui.deckView === "main"
                 width: flick.width
-                spacing: 14
+                spacing: 16
 
                 // Greeting
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 12
                     Rectangle {
-                        implicitWidth: 42
-                        implicitHeight: 42
-                        radius: 21
+                        implicitWidth: 46
+                        implicitHeight: 46
+                        radius: 23
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
                             GradientStop { position: 0; color: Theme.accent }
@@ -106,247 +124,262 @@ PanelWindow {
                         }
                         Text {
                             anchors.centerIn: parent
-                            text: (Quickshell.env("USER") || "?").charAt(0).toUpperCase()
+                            text: deck.userName.charAt(0)
                             color: "white"
                             font.family: Theme.font
-                            font.pixelSize: 18
+                            font.pixelSize: 20
                             font.weight: Font.Bold
                         }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 0
+                        spacing: 1
                         Text {
-                            text: Logic.greeting(clock.date.getHours()) + ", " + (Quickshell.env("USER") || "friend")
+                            text: Logic.greeting(clock.date.getHours()) + ", " + deck.userName
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 15
+                            font.pixelSize: 17
                             font.weight: Font.DemiBold
                         }
                         Text {
                             text: "Facet OS " + Ui.version
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                         }
                     }
                     IconButton {
-                        implicitWidth: 34
-                        implicitHeight: 34
+                        implicitWidth: 38
+                        implicitHeight: 38
                         icons: ["configure-symbolic", "preferences-system-symbolic", "preferences-system"]
-                        iconSize: 18
+                        iconSize: 19
                         tint: Theme.text
                         onClicked: { Ui.run(["facet-open", "settings"]); Ui.deckOpen = false; }
                     }
                 }
 
-                // Quick actions
-                GridLayout {
-                    Layout.fillWidth: true
-                    columns: 4
-                    rowSpacing: 8
-                    columnSpacing: 8
-                    Repeater {
-                        model: [
-                            { id: "bluetooth",   label: "Bluetooth",   icons: ["preferences-system-bluetooth-symbolic", "preferences-system-bluetooth", "bluetooth"] },
-                            { id: "screenshot",  label: "Screenshot",  icons: ["camera-photo-symbolic", "spectacle", "applets-screenshooter"] },
-                            { id: "update",      label: "Updates",     icons: ["system-software-update-symbolic", "system-software-update"] },
-                            { id: "controllers", label: "Controllers", icons: ["input-gaming-symbolic", "input-gaming"] },
-                            { id: "nightlight",  label: "Night light", icons: ["redshift-status-on", "weather-clear-night-symbolic", "weather-clear-night"] },
-                            { id: "sound-settings", label: "Sound",    icons: ["audio-card-symbolic", "audio-card", "preferences-desktop-sound"] },
-                            { id: "files",       label: "Files",       icons: ["folder-symbolic", "system-file-manager", "folder"] },
-                            { id: "store",       label: "Apps",        icons: ["system-software-install-symbolic", "plasmadiscover", "system-software-install"] }
-                        ]
-                        delegate: Rectangle {
-                            id: qa
-                            required property var modelData
-                            Layout.fillWidth: true
-                            implicitHeight: 58
-                            radius: 14
-                            color: qaMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field
-                            border.width: 1
-                            border.color: Theme.edge
-                            Column {
-                                anchors.centerIn: parent
-                                spacing: 4
-                                Icon {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    names: qa.modelData.icons
-                                    size: 18
-                                    tint: Theme.text
-                                }
-                                Text {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    text: qa.modelData.label
-                                    color: Theme.text
-                                    font.family: Theme.font
-                                    font.pixelSize: 10
-                                }
-                            }
-                            MouseArea {
-                                id: qaMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", qa.modelData.id]); }
-                            }
-                        }
-                    }
-                }
-
-                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.edge }
-
-                NetworkSection {
-                    Layout.fillWidth: true
-                }
-
-                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.edge }
-
-                // Sound
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 10
-                        IconButton {
-                            implicitWidth: 32
-                            implicitHeight: 32
-                            icon: Audio.icon
-                            icons: ["audio-volume-high"]
-                            iconSize: 18
-                            tint: Audio.muted ? Theme.bad : Theme.text
-                            onClicked: Audio.toggleMute()
-                        }
-                        FSlider {
-                            Layout.fillWidth: true
-                            value: Audio.volume
-                            onMoved: v => Audio.setVolume(v)
-                        }
-                        Text {
-                            text: Math.round(Audio.volume * 100) + "%"
-                            color: Theme.dim
-                            font.family: Theme.font
-                            font.pixelSize: 12
-                            Layout.preferredWidth: 36
-                            horizontalAlignment: Text.AlignRight
-                        }
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: Audio.deviceName
-                        color: Theme.faint
-                        font.family: Theme.font
-                        font.pixelSize: 11
-                        elide: Text.ElideRight
-                    }
-                }
-
-                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.edge }
-
-                DisplaySection {
-                    Layout.fillWidth: true
-                }
-
-                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.edge }
-
-                SecuritySection {
-                    Layout.fillWidth: true
-                }
-
-                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.edge }
-
-                // Power
+                // Quick tiles (two rows of three)
                 GridLayout {
                     Layout.fillWidth: true
                     columns: 3
-                    rowSpacing: 8
-                    columnSpacing: 8
+                    rowSpacing: 10
+                    columnSpacing: 10
 
-                    Repeater {
-                        model: [
-                            { id: "lock",     label: "Lock",            icons: ["system-lock-screen-symbolic", "system-lock-screen"], confirm: false },
-                            { id: "sleep",    label: "Sleep",           icons: ["system-suspend-symbolic", "system-suspend"], confirm: false },
-                            { id: "logout",   label: "Sign out",        icons: ["system-log-out-symbolic", "system-log-out"], confirm: true },
-                            { id: "restart",  label: "Restart",         icons: ["system-reboot-symbolic", "system-reboot"], confirm: true },
-                            { id: "windows",  label: "Windows",         icons: ["computer-symbolic", "computer"], confirm: true },
-                            { id: "shutdown", label: "Shut down",       icons: ["system-shutdown-symbolic", "system-shutdown"], confirm: true }
-                        ]
-                        delegate: Rectangle {
-                            id: pbtn
-                            required property var modelData
-                            readonly property bool asking: deck.confirm === modelData.id
-                            Layout.fillWidth: true
-                            implicitHeight: 62
-                            radius: 14
-                            color: asking ? Qt.rgba(0.97, 0.44, 0.44, 0.28) : (pm.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field)
-                            border.width: 1
-                            border.color: asking ? Qt.rgba(0.97, 0.44, 0.44, 0.6) : Theme.edge
-
-                            Column {
-                                anchors.centerIn: parent
-                                spacing: 5
-                                Icon {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    names: pbtn.modelData.icons
-                                    size: 18
-                                    tint: Theme.text
-                                }
-                                Text {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    text: pbtn.asking ? "Click again" : pbtn.modelData.label
-                                    color: Theme.text
-                                    font.family: Theme.font
-                                    font.pixelSize: 11
-                                }
-                            }
-                            MouseArea {
-                                id: pm
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: deck.power(pbtn.modelData.id, pbtn.modelData.confirm)
-                            }
+                    DeckTile {
+                        Layout.fillWidth: true
+                        label: "Internet"
+                        sub: Net.wired ? "Wired" : (Net.activeSsid !== "" ? Net.activeSsid : (Net.online ? "Connected" : "Offline"))
+                        icons: [Net.icon, "network-wired", "network-wireless"]
+                        lit: Net.online
+                        onClicked: { Ui.deckView = "internet"; if (!Net.wired) Net.scan(false); }
+                    }
+                    DeckTile {
+                        Layout.fillWidth: true
+                        label: "Bluetooth"
+                        icons: ["preferences-system-bluetooth-symbolic", "preferences-system-bluetooth", "bluetooth"]
+                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "bluetooth"]); }
+                    }
+                    DeckTile {
+                        Layout.fillWidth: true
+                        label: "Night light"
+                        icons: ["redshift-status-on", "weather-clear-night-symbolic", "weather-clear-night"]
+                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "nightlight"]); }
+                    }
+                    DeckTile {
+                        Layout.fillWidth: true
+                        label: "Screenshot"
+                        icons: ["camera-photo-symbolic", "spectacle", "applets-screenshooter"]
+                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "screenshot"]); }
+                    }
+                    DeckTile {
+                        Layout.fillWidth: true
+                        label: "Background"
+                        sub: deck.animatedBg ? "Animated" : "Still"
+                        icons: ["preferences-desktop-wallpaper-symbolic", "preferences-desktop-wallpaper"]
+                        lit: deck.animatedBg
+                        onClicked: {
+                            deck.animatedBg = !deck.animatedBg;
+                            Ui.run(["facet-wallpaper", deck.animatedBg ? "on" : "off"]);
                         }
                     }
-                }
-                Text {
-                    Layout.fillWidth: true
-                    visible: deck.confirm === "windows"
-                    wrapMode: Text.WordWrap
-                    text: "Restarts once into Windows. You'll be asked for your password."
-                    color: Theme.dim
-                    font.family: Theme.font
-                    font.pixelSize: 11
+                    DeckTile {
+                        Layout.fillWidth: true
+                        label: "Updates"
+                        sub: Updates.ready ? Updates.stagedVersion + " ready" : ""
+                        icons: ["system-software-update-symbolic", "system-software-update"]
+                        lit: Updates.ready
+                        badge: Updates.ready
+                        onClicked: Ui.openUpdates()
+                    }
                 }
 
-                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.edge }
-
-                // Facet options
+                // Volume
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        Text {
-                            text: "Classic Plasma desktop"
-                            color: Theme.text
-                            font.family: Theme.font
-                            font.pixelSize: 13
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                            text: "Turns Facet off for this account. Run facet-session --facet to come back."
-                            color: Theme.faint
-                            font.family: Theme.font
-                            font.pixelSize: 11
-                        }
+                    IconButton {
+                        implicitWidth: 36
+                        implicitHeight: 36
+                        icon: Audio.icon
+                        icons: ["audio-volume-high"]
+                        iconSize: 19
+                        tint: Audio.muted ? Theme.bad : Theme.text
+                        onClicked: Audio.toggleMute()
                     }
-                    FButton {
-                        text: deck.confirm === "classic" ? "Sure?" : "Switch"
-                        danger: deck.confirm === "classic"
+                    FSlider {
+                        Layout.fillWidth: true
+                        value: Audio.volume
+                        onMoved: v => Audio.setVolume(v)
+                    }
+                    Text {
+                        text: Math.round(Audio.volume * 100) + "%"
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 13
+                        Layout.preferredWidth: 40
+                        horizontalAlignment: Text.AlignRight
+                    }
+                }
+
+                // One-line summaries that open their detail page
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    DeckRow {
+                        Layout.fillWidth: true
+                        icons: ["video-display-symbolic", "video-display"]
+                        label: "Display"
+                        value: deck.mainOutput && deck.mainOutput.current
+                               ? deck.mainOutput.current.w + "×" + deck.mainOutput.current.h + " · " + Math.round(deck.mainOutput.current.hz) + " Hz"
+                               : ""
+                        onClicked: Ui.deckView = "display"
+                    }
+                    DeckRow {
+                        Layout.fillWidth: true
+                        icons: Security.protectedOk ? ["security-high-symbolic", "security-high"] : ["security-medium-symbolic", "security-medium"]
+                        iconTint: Security.protectedOk ? Theme.good : Theme.warn
+                        label: "Security"
+                        value: Security.status === null ? "Checking…" : (Security.protectedOk ? "Protected ✓" : "Needs a look")
+                        valueColor: Security.protectedOk ? Theme.good : Theme.warn
+                        onClicked: Ui.deckView = "security"
+                    }
+                    DeckRow {
+                        Layout.fillWidth: true
+                        icons: ["view-more-horizontal-symbolic", "view-more-symbolic", "application-menu"]
+                        label: "More"
+                        value: ""
+                        onClicked: Ui.deckView = "more"
+                    }
+                }
+
+                // Power
+                FButton {
+                    Layout.fillWidth: true
+                    implicitHeight: 44
+                    text: "Power  ›"
+                    onClicked: Ui.togglePower()
+                }
+            }
+
+            // ---------------- Detail pages ----------------
+            ColumnLayout {
+                id: detail
+                visible: Ui.deckView !== "main"
+                width: flick.width
+                spacing: 14
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    IconButton {
+                        implicitWidth: 36
+                        implicitHeight: 36
+                        icons: ["go-previous-symbolic", "go-previous"]
+                        iconSize: 18
+                        tint: Theme.text
+                        onClicked: Ui.deckView = "main"
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: Ui.deckView === "internet" ? "Internet"
+                            : Ui.deckView === "display" ? "Display"
+                            : Ui.deckView === "security" ? "Security" : "More"
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 17
+                        font.weight: Font.DemiBold
+                    }
+                }
+
+                NetworkSection {
+                    Layout.fillWidth: true
+                    visible: Ui.deckView === "internet"
+                    showList: !Net.wired || deck.showWifi
+                }
+                FButton {
+                    Layout.fillWidth: true
+                    visible: Ui.deckView === "internet" && Net.wired && Net.hasWifi && !deck.showWifi
+                    text: "Show Wi-Fi networks"
+                    onClicked: { deck.showWifi = true; Net.scan(false); }
+                }
+
+                DisplaySection {
+                    Layout.fillWidth: true
+                    visible: Ui.deckView === "display"
+                }
+
+                SecuritySection {
+                    Layout.fillWidth: true
+                    visible: Ui.deckView === "security"
+                }
+
+                // More: rarely used options
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.deckView === "more"
+                    spacing: 6
+                    DeckRow {
+                        Layout.fillWidth: true
+                        icons: ["preferences-system-symbolic", "preferences-system"]
+                        label: "All settings"
+                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "settings"]); }
+                    }
+                    DeckRow {
+                        Layout.fillWidth: true
+                        icons: ["folder-symbolic", "system-file-manager", "folder"]
+                        label: "Files"
+                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "files"]); }
+                    }
+                    DeckRow {
+                        Layout.fillWidth: true
+                        icons: ["audio-card-symbolic", "audio-card"]
+                        label: "Sound settings"
+                        value: Audio.deviceName
+                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "sound-settings"]); }
+                    }
+                    DeckRow {
+                        Layout.fillWidth: true
+                        icons: ["input-gaming-symbolic", "input-gaming"]
+                        label: "Controllers"
+                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "controllers"]); }
+                    }
+                    DeckRow {
+                        Layout.fillWidth: true
+                        icons: ["system-software-install-symbolic", "system-software-install"]
+                        label: "Get apps"
+                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "store"]); }
+                    }
+                    DeckRow {
+                        Layout.fillWidth: true
+                        icons: ["tools-report-bug-symbolic", "tools-report-bug", "dialog-warning"]
+                        label: "Report a problem"
+                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-report", "manual"]); }
+                    }
+                    DeckRow {
+                        Layout.fillWidth: true
+                        icons: ["preferences-desktop-symbolic", "preferences-desktop"]
+                        label: deck.confirm === "classic" ? "Click again to switch" : "Classic Plasma desktop"
+                        value: deck.confirm === "classic" ? "" : "Turns Facet off"
                         onClicked: {
                             if (deck.confirm !== "classic") {
                                 deck.confirm = "classic";

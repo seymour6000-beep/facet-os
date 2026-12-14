@@ -22,6 +22,13 @@ for t in $(grep -rhoE 'target: "[a-z]+"' /etc/xdg/quickshell/facet | cut -d\" -f
     qs -c facet ipc call "$t" close >> /tmp/ipc.log 2>&1
     sleep 1
 done
+# Calls with arguments, and the update pop-up's restart path.
+echo "== report show" >> /tmp/ipc.log
+qs -c facet ipc call report show /usr/share/facet/CHANGELOG.md >> /tmp/ipc.log 2>&1; sleep 2
+qs -c facet ipc call report close >> /tmp/ipc.log 2>&1
+qs -c facet ipc call deck open >> /tmp/ipc.log 2>&1; sleep 1
+qs -c facet ipc call power toggle >> /tmp/ipc.log 2>&1; sleep 2
+qs -c facet ipc call power close >> /tmp/ipc.log 2>&1
 sleep 2
 kill -0 $pid 2>/dev/null && echo ALIVE > /tmp/alive
 kill $pid 2>/dev/null; sleep 1
