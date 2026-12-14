@@ -16,9 +16,12 @@ jobs:
           img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
           sudo podman pull -q "$img" >/dev/null
           sudo podman run --rm --entrypoint bash "$img" -c '
-            echo "== qtmultimedia"; ls -d /usr/lib64/qt6/qml/QtMultimedia 2>/dev/null; rpm -qa | grep -iE "qt6-qtmultimedia|ffmpeg|gstreamer1-plugin|libavcodec|vlc|mpv|haruna|gwenview" | sort
-            ls /usr/lib64/qt6/plugins/multimedia 2>/dev/null
-            echo "== kimageformats"; ls /usr/lib64/qt6/plugins/imageformats 2>/dev/null | tr "\n" " "
-            echo; echo "== flatpaks preinstalled"; ls /var/lib/flatpak/app 2>/dev/null
-            echo "== trash"; command -v gio kioclient6 trash-put 2>/dev/null
+            echo "== pkgs"; rpm -qa | grep -iE "gpu-screen-recorder|mangohud|kdeconnect|kde-connect|udisks2|ntfs|steam|gamescope|obs" | sort
+            echo "== bins"; for b in gpu-screen-recorder gsr-kms-server mangohud kdeconnect-cli kdeconnectd udisksctl ntfs-3g ntfsfix firewall-cmd; do printf "%s: " $b; command -v $b || echo missing; done
+            echo "== flatpaks list"; ls /usr/share/ublue-os/bazzite/flatpak 2>/dev/null; cat /usr/share/ublue-os/bazzite/flatpak/install 2>/dev/null | head -40
+            echo "== firewalld zones"; ls /usr/lib/firewalld/zones /etc/firewalld/zones 2>/dev/null; grep -l kdeconnect /usr/lib/firewalld/services/* 2>/dev/null
+            echo "== mangohud conf"; ls /usr/share/doc/mangohud* /etc/MangoHud* 2>/dev/null | head
+            echo "== udisks conf"; ls /etc/udisks2 2>/dev/null; cat /etc/udisks2/mount_options.conf 2>/dev/null | head -20
+            echo "== steam compat"; ls /usr/share/steam/compatibilitytools.d 2>/dev/null
+            echo "== kglobal shortcuts files"; ls /usr/share/kglobalaccel 2>/dev/null | head
           '
