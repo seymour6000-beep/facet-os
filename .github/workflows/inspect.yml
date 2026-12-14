@@ -16,14 +16,9 @@ jobs:
           img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
           sudo podman pull -q "$img" >/dev/null
           sudo podman run --rm --entrypoint bash "$img" -c '
-            echo "== update units"; ls /usr/lib/systemd/system /usr/lib/systemd/user /etc/systemd/system 2>/dev/null | grep -iE "upd|bootc|ostree" | sort -u
-            for u in uupd.timer uupd.service; do echo "=== $u"; cat /usr/lib/systemd/system/$u 2>/dev/null; done
-            echo "== uupd"; command -v uupd; uupd --help 2>&1 | head -30; ls /etc/uupd* /usr/share/uupd* 2>/dev/null; cat /etc/uupd/config.json 2>/dev/null
-            echo "== preset"; grep -rh "uupd\|bootc\|rpm-ostreed-auto" /usr/lib/systemd/system-preset/ 2>/dev/null
-            echo "== labels"; cat /usr/share/ublue-os/image-info.json 2>/dev/null
-            echo "== quickshell types"; ls /usr/lib64/qt6/qml/Quickshell* -d 2>/dev/null; ls /usr/lib64/qt6/qml/Quickshell 2>/dev/null; grep -ho "name: \"[A-Za-z]*Window\"" -r /usr/lib64/qt6/qml/Quickshell 2>/dev/null | sort -u | head; grep -l "FloatingWindow" -r /usr/lib64/qt6/qml/Quickshell 2>/dev/null | head -3
-            echo "== toplevel"; grep -ho "name: \"Toplevel[A-Za-z]*\"" -r /usr/lib64/qt6/qml/Quickshell 2>/dev/null | sort -u
-            echo "== kwin wayland"; command -v kwin_wayland; kwin_wayland --help 2>&1 | grep -iE "virtual|exit-with|width|lockscreen" | head
-            echo "== taskmanager qml"; ls /usr/lib64/qt6/qml/org/kde/taskmanager 2>/dev/null | head; ls /usr/share/plasma/wallpapers/
-            echo "== gamemode"; command -v gamemoded; command -v skopeo
+            echo "== image wallpaper"; cat /usr/share/plasma/wallpapers/org.kde.image/metadata.json; head -60 /usr/share/plasma/wallpapers/org.kde.image/contents/ui/main.qml
+            echo "== color wallpaper"; cat /usr/share/plasma/wallpapers/org.kde.color/contents/ui/main.qml; ls -R /usr/share/plasma/wallpapers/org.kde.color
+            echo "== taskmanager"; grep -E "name: \"(TasksModel|AbstractTasksModel)\"|IsFullScreen|IsMaximized|filterByScreen|screenGeometry|filterMinimized|filterByVirtualDesktop" /usr/lib64/qt6/qml/org/kde/taskmanager/taskmanager.qmltypes | head -30
+            echo "== notify-send"; notify-send --help 2>&1 | grep -iE "action|wait" | head
+            echo "== qdbus"; command -v qdbus qdbus6 busctl
           '
