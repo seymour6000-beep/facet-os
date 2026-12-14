@@ -16,12 +16,12 @@ jobs:
           img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
           sudo podman pull -q "$img" >/dev/null
           sudo podman run --rm --entrypoint bash "$img" -c '
-            echo "== pkgs"; rpm -qa | grep -iE "gpu-screen-recorder|mangohud|kdeconnect|kde-connect|udisks2|ntfs|steam|gamescope|obs" | sort
-            echo "== bins"; for b in gpu-screen-recorder gsr-kms-server mangohud kdeconnect-cli kdeconnectd udisksctl ntfs-3g ntfsfix firewall-cmd; do printf "%s: " $b; command -v $b || echo missing; done
-            echo "== flatpaks list"; ls /usr/share/ublue-os/bazzite/flatpak 2>/dev/null; cat /usr/share/ublue-os/bazzite/flatpak/install 2>/dev/null | head -40
-            echo "== firewalld zones"; ls /usr/lib/firewalld/zones /etc/firewalld/zones 2>/dev/null; grep -l kdeconnect /usr/lib/firewalld/services/* 2>/dev/null
-            echo "== mangohud conf"; ls /usr/share/doc/mangohud* /etc/MangoHud* 2>/dev/null | head
-            echo "== udisks conf"; ls /etc/udisks2 2>/dev/null; cat /etc/udisks2/mount_options.conf 2>/dev/null | head -20
-            echo "== steam compat"; ls /usr/share/steam/compatibilitytools.d 2>/dev/null
-            echo "== kglobal shortcuts files"; ls /usr/share/kglobalaccel 2>/dev/null | head
+            echo "== kargs.d"; for f in /usr/lib/bootc/kargs.d/*; do echo "-- $f"; cat "$f"; done
+            echo "== plasmalogin files"; ls -la /etc/plasmalogin* /etc/plasma-login* /usr/lib/plasmalogin* /usr/share/plasmalogin* 2>&1 | head -30
+            rpm -ql plasma-login-manager 2>/dev/null | grep -vE "locale|\.mo$|icons" | head -60
+            echo "== plasmalogin strings"; for b in $(rpm -ql plasma-login-manager 2>/dev/null | grep -E "bin/|libexec/" ); do strings "$b" | grep -iE "autologin|conf\.d|\.conf|Relogin|Session=" | sort -u | head -30; done
+            echo "== grub"; ls /usr/lib/bootupd/grub2-static 2>/dev/null; grep -rn "menu_auto_hide\|timeout" /usr/lib/bootupd/grub2-static/*.cfg /usr/lib/bootupd/grub2-static/configs.d/* 2>/dev/null | head -20
+            echo "== ujust grub"; grep -rn -A12 "configure-grub" /usr/share/ublue-os/just/*.just 2>/dev/null | head -40
+            echo "== enabled services"; systemctl list-unit-files --state=enabled --no-legend 2>/dev/null | head -80
+            echo "== plymouth"; plymouth-set-default-theme 2>/dev/null; ls /usr/share/plymouth/themes
           '
