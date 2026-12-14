@@ -45,23 +45,6 @@ qs -c facet ipc call power close >> /tmp/ipc.log 2>&1
 sleep 2
 kill -0 $pid 2>/dev/null && echo ALIVE > /tmp/alive
 
-# Real screenshots for previews (saved to /shots when CI mounts it).
-shot() { [ -d /shots ] && command -v spectacle >/dev/null && spectacle -b -n -f -o "/shots/$1.png" >> /tmp/shots.log 2>&1; }
-qs -c facet ipc call launcher open >/dev/null 2>&1; sleep 2; shot "start-menu"; qs -c facet ipc call launcher close >/dev/null 2>&1
-qs -c facet ipc call settings page gaming >/dev/null 2>&1; sleep 2; shot "settings-gaming"; qs -c facet ipc call settings close >/dev/null 2>&1
-
-# 1.3.1: Files (Dolphin) with the Facet look.
-mkdir -p "$HOME/Documents" "$HOME/Downloads" "$HOME/Music" "$HOME/Videos/Clips" "$HOME/Desktop"
-facet-files-look apply > /tmp/fileslook.log 2>&1 && echo FILES-LOOK-OK >> /tmp/fileslook.log
-grep -q "Theme=Facet" "$HOME/.config/kdeglobals" 2>/dev/null && echo ICONS-OK >> /tmp/fileslook.log
-grep -q "MenuBar=Disabled" "$HOME/.config/dolphinrc" 2>/dev/null && echo DOLPHIN-OK >> /tmp/fileslook.log
-dolphin --new-window "$HOME" >> /tmp/fileslook.log 2>&1 &
-dp=$!
-sleep 10
-kill -0 $dp 2>/dev/null && echo DOLPHIN-ALIVE >> /tmp/fileslook.log
-shot "files"
-kill $dp 2>/dev/null
-
 # Facet Photos and Facet Player (1.3.0) on real files.
 mkdir -p "$HOME/Pictures" "$HOME/Videos"
 for f in $(ls /usr/share/wallpapers/FacetAurora/contents/images/*.png | head -3); do cp "$f" "$HOME/Pictures/"; done
@@ -96,6 +79,25 @@ if command -v plasmashell >/dev/null; then
     kill -0 $ppid 2>/dev/null && echo PLASMA-ALIVE >> /tmp/plasma.log
     kill $ppid 2>/dev/null
 fi
+# Real screenshots for previews (saved to /shots when CI mounts it).
+shot() { [ -d /shots ] && command -v spectacle >/dev/null && timeout 20 spectacle -b -n -f -o "/shots/$1.png" >> /tmp/shots.log 2>&1; echo "shot $1 rc=$?" >> /tmp/shots.log; }
+
+# 1.3.1: Files (Dolphin) with the Facet look.
+mkdir -p "$HOME/Documents" "$HOME/Downloads" "$HOME/Music" "$HOME/Videos/Clips" "$HOME/Desktop"
+timeout 30 facet-files-look apply > /tmp/fileslook.log 2>&1 && echo FILES-LOOK-OK >> /tmp/fileslook.log
+grep -q "Theme=Facet" "$HOME/.config/kdeglobals" 2>/dev/null && echo ICONS-OK >> /tmp/fileslook.log
+grep -q "MenuBar=Disabled" "$HOME/.config/dolphinrc" 2>/dev/null && echo DOLPHIN-OK >> /tmp/fileslook.log
+dolphin --new-window "$HOME" >> /tmp/fileslook.log 2>&1 &
+dp=$!
+sleep 10
+kill -0 $dp 2>/dev/null && echo DOLPHIN-ALIVE >> /tmp/fileslook.log
+shot "files"
+kill $dp 2>/dev/null
+
+# Screenshots last (best effort; never blocks the test).
+qs -c facet ipc call launcher open >/dev/null 2>&1; sleep 2; shot "start-menu"; qs -c facet ipc call launcher close >/dev/null 2>&1
+qs -c facet ipc call settings page gaming >/dev/null 2>&1; sleep 2; shot "settings-gaming"; qs -c facet ipc call settings close >/dev/null 2>&1
+
 kill $pid 2>/dev/null; sleep 1
 EOF
 chmod +x /tmp/session.sh
