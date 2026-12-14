@@ -10,6 +10,8 @@ Your PC shows its version in the control deck (under your name).
 - **The Windows key opens the start menu** (press it again to close). Overview is on Windows+W and the taskbar button.
 - **Fast file search** in Files: Facet keeps a list of file names (not what's inside them), skipping games and caches, so searches are instant. On/off in Settings > Files & search.
 - **New sign-in and lock-screen background**: Facet's own darker aurora with a crystal pattern. Unused stock wallpapers were removed.
+- The auto-hide taskbar switch from 1.1.2 is also in Settings > Appearance.
+
 ## 1.1.2 — December 14, 2026
 - **Auto-hide taskbar** (off unless you turn it on): control deck → More → Auto-hide taskbar. The taskbar slides out of sight so windows and games get the whole screen; touch the bottom edge with the mouse to bring it back. It also shows whenever the start menu, control deck or power menu is open.
 

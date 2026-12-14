@@ -255,6 +255,13 @@ PanelWindow {
                             onToggled: on => win.set("motion", on ? "reduced" : "full")
                         }
                         SettingRow {
+                            title: "Auto-hide taskbar"
+                            detail: "Slides away so windows and games get the whole screen. Touch the bottom edge to bring it back."
+                            switchable: true
+                            checked: Ui.taskbarAutoHide
+                            onToggled: on => Ui.setTaskbarAutoHide(on)
+                        }
+                        SettingRow {
                             title: "Classic Plasma desktop"
                             detail: "Turns Facet off for this account (run facet-session --facet to come back)."
                             action: "Switch"
