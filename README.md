@@ -27,7 +27,7 @@ Windows.
 | **Updates** | The image rebuilds every day on GitHub with the latest Bazzite and security fixes; your PC picks them up in the background. |
 | **Safety net** | If the Facet shell ever crashes 3 times in a row, Plasma's normal taskbar comes back by itself. |
 | **Name + PIN** | First-boot setup asks your name and a 4-digit PIN. The lock screen opens the moment you type the 4th digit, and automatic sign-in at power-on goes straight to it. |
-| **Security** | Firewall, virus scanner with weekly scans, hardened network and kernel settings, auto-lock, and a Security card in the control deck. See [Security](#security). |
+| **Security** | Firewall, virus scanner with weekly scans, hardened network and kernel settings, PIN lock, and a Security card in the control deck. See [Security](#security). |
 | **Classic mode** | Control deck → *Classic Plasma desktop* turns Facet off for your account. Search "Facet Shell" in the app menu to turn it back on. |
 
 Under the hood: Facet is a [Quickshell](https://quickshell.org) shell running on Bazzite's
@@ -89,7 +89,7 @@ Protection that's on from the first boot, with nothing to set up:
 | **Automatic updates** | Security fixes for the system, apps and firmware install in the background. |
 | **Network privacy** | Encrypted DNS when your network supports it, and a different Wi-Fi hardware address per network so public hotspots can't track the PC between places. |
 | **Hardening** | Ignores spoofed network traffic, hides kernel internals from apps, stops apps from reading other apps' memory, no remote login (SSH) unless you enable it. |
-| **Auto-lock** | The screen locks after 10 minutes idle and whenever the PC wakes from sleep. |
+| **Screen & lock** | The screen never turns off and the PC never sleeps by itself; the PIN is asked at sign-in and whenever the PC wakes from sleep. |
 
 The control deck's **Security** card shows all of this with ✓ marks, runs scans, and has
 a **Game hosting** switch that opens ports while you host a game server (asks for your

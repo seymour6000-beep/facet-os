@@ -33,6 +33,19 @@ if [ ! -f "$FACET_STATE/keys-v1" ] && command -v kwriteconfig6 >/dev/null; then
     touch "$FACET_STATE/keys-v1"
 fi
 
+# 2b. Power (once, 1.0.1): screen never dims/turns off, PC never sleeps by itself,
+#     no idle lock. Written per user too, in case an older user file overrides /etc/xdg.
+if [ ! -f "$FACET_STATE/power-v1" ] && command -v kwriteconfig6 >/dev/null; then
+    for prof in AC Battery LowBattery; do
+        kwriteconfig6 --file powerdevilrc --group "$prof" --group Display --key DimDisplayWhenIdle --type bool false
+        kwriteconfig6 --file powerdevilrc --group "$prof" --group Display --key TurnOffDisplayWhenIdle --type bool false
+        kwriteconfig6 --file powerdevilrc --group "$prof" --group SuspendAndShutdown --key AutoSuspendAction 0
+    done
+    kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock --type bool false
+    systemctl --user try-restart plasma-powerdevil.service >/dev/null 2>&1 || true
+    touch "$FACET_STATE/power-v1"
+fi
+
 # 3. Chrome as the default browser, as soon as it is installed.
 if [ ! -f "$FACET_STATE/browser-v1" ] && flatpak info com.google.Chrome >/dev/null 2>&1; then
     if xdg-settings set default-web-browser com.google.Chrome.desktop 2>/dev/null; then

@@ -1,0 +1,25 @@
+# Facet OS 1.0.1: the screen never dims or turns off, and the PC never sleeps on its own.
+# (Greg's choice: "never for everything".) Change it in Advanced settings > Power Management.
+[AC][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+LockBeforeTurnOffDisplay=false
+
+[AC][SuspendAndShutdown]
+AutoSuspendAction=0
+
+[Battery][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+LockBeforeTurnOffDisplay=false
+
+[Battery][SuspendAndShutdown]
+AutoSuspendAction=0
+
+[LowBattery][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+LockBeforeTurnOffDisplay=false
+
+[LowBattery][SuspendAndShutdown]
+AutoSuspendAction=0

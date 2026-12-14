@@ -229,6 +229,17 @@ class Security(unittest.TestCase):
         cp = configparser.ConfigParser(interpolation=None); cp.optionxform = str
         cp.read(os.path.join(SF, "etc/xdg/kscreenlockerrc"))
         self.assertEqual(cp["Daemon"]["LockOnResume"], "true")
+        self.assertEqual(cp["Daemon"]["Autolock"], "false")      # 1.0.1: no idle lock
+        # 1.0.1: screen never dims/turns off, never auto-sleeps, in every power state.
+        cp = configparser.ConfigParser(interpolation=None, strict=True); cp.optionxform = str
+        cp.read(os.path.join(SF, "etc/xdg/powerdevilrc"))
+        for prof in ("AC", "Battery", "LowBattery"):
+            self.assertEqual(cp[prof + "][Display"]["TurnOffDisplayWhenIdle"], "false")
+            self.assertEqual(cp[prof + "][Display"]["DimDisplayWhenIdle"], "false")
+            self.assertEqual(cp[prof + "][SuspendAndShutdown"]["AutoSuspendAction"], "0")
+        fl = read("system_files", "usr", "libexec", "facet", "firstlogin")
+        self.assertIn("power-v1", fl)
+        self.assertIn("TurnOffDisplayWhenIdle --type bool false", fl)
         self.assertIn("facet-scan.timer", read("build_files", "build.sh"))
 
 
