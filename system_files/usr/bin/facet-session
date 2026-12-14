@@ -41,8 +41,10 @@ fails=0
 splash=1
 welcome=0
 [ -f "$FACET_STATE/welcome-v1" ] || welcome=1
+# 1.0.3 (Greg's choice): no name/PIN setup screen at first sign-in. The lock
+# screen still asks for your password/PIN; the setup screen can still be
+# opened on purpose (Account & PIN) with `qs -c facet ipc call setup open`.
 setup=0
-[ -f "$FACET_STATE/setup-v1" ] || setup=1   # name + PIN, until finished
 if [ "$LIVE" = 1 ]; then welcome=0; setup=0; fi
 touch "$FACET_STATE/welcome-v1"
 while :; do

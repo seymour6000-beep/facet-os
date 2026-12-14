@@ -254,6 +254,8 @@ class Security(unittest.TestCase):
             self.assertEqual(cp[prof + "][SuspendAndShutdown"]["AutoSuspendAction"], "0")
         fl = read("system_files", "usr", "libexec", "facet", "firstlogin")
         self.assertIn("power-v1", fl)
+        self.assertIn("autostart/bazzite-portal.desktop", fl)              # 1.0.3
+        self.assertIn("rm -f /etc/skel/.config/autostart/bazzite-portal.desktop", read("build_files", "build.sh"))
         self.assertIn("TurnOffDisplayWhenIdle --type bool false", fl)
         self.assertIn("facet-scan.timer", read("build_files", "build.sh"))
 

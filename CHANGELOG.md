@@ -3,6 +3,10 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.0.3 — December 14, 2026
+- No more name/PIN setup screen when you first sign in. The lock screen still asks for your password/PIN.
+- The "Bazzite Portal" window no longer pops up every time you sign in (it's still in the app launcher if you want it).
+
 ## 1.0.2 — December 14, 2026
 - Clock no longer jumps after switching between Windows and Facet (when Windows is on the PC, the hardware clock is kept in local time, like Windows does).
 - New network installer USB: it downloads Facet OS over your internet while installing, so it barely reads the USB stick (fixes "input/output error" during install on sticks with a worn spot).

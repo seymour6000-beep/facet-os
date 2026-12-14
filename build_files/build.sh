@@ -64,6 +64,10 @@ if command -v firewall-offline-cmd >/dev/null; then
     firewall-offline-cmd --check-config
 fi
 
+# 1.0.3: don't pop up the "Bazzite Portal" welcome app for new accounts (Facet has
+# its own welcome). The app itself stays available in the launcher.
+rm -f /etc/skel/.config/autostart/bazzite-portal.desktop
+
 # No remote logins unless you turn them on yourself (sudo systemctl enable --now sshd).
 systemctl disable sshd.service 2>/dev/null || true
 

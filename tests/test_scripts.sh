@@ -68,6 +68,7 @@ mkdir -p "$T/liveroot/etc"; echo live > "$T/liveroot/etc/facet-live"
 rm -rf "$ST"; mkdir -p "$ST"; : > "$LOG"; rm -f "$T/qsruns"
 FACET_ROOT="$T/liveroot" QS_RC=0 timeout 30 facet-session
 check "live USB: no PIN setup or tour, Install button on" 'grep -q "qs splash=1 welcome=0 setup=0 live=1" "$LOG"'
+check "normal sign-in never forces the setup screen (1.0.3)" '! grep -q "setup=1" "$LOG"'
 check "live USB: first-login tweaks skipped" '! grep -q plasma-apply-colorscheme "$LOG"'
 
 echo "firstlogin browser default"

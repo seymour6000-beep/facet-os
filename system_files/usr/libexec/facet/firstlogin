@@ -46,6 +46,13 @@ if [ ! -f "$FACET_STATE/power-v1" ] && command -v kwriteconfig6 >/dev/null; then
     touch "$FACET_STATE/power-v1"
 fi
 
+# 2c. 1.0.3: stop the "Bazzite Portal" window opening at every sign-in (once;
+#     if you turn it back on in the app, it stays on).
+if [ ! -f "$FACET_STATE/portal-v1" ]; then
+    rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/bazzite-portal.desktop"
+    touch "$FACET_STATE/portal-v1"
+fi
+
 # 3. Chrome as the default browser, as soon as it is installed.
 if [ ! -f "$FACET_STATE/browser-v1" ] && flatpak info com.google.Chrome >/dev/null 2>&1; then
     if xdg-settings set default-web-browser com.google.Chrome.desktop 2>/dev/null; then
