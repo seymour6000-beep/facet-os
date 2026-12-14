@@ -388,8 +388,8 @@ PanelWindow {
                         onToggled: on => win.set("motion", on ? "reduced" : "full")
                     }
                     SettingRow {
-                        title: "Open apps instantly"
-                        detail: "Keeps Chrome loaded in the background after you sign in, so it opens straight away. Uses a little memory."
+                        title: "Faster first start"
+                        detail: "After you sign in, Facet quietly reads Chrome's files into memory so the first time you open it is quicker."
                         switchable: true
                         checked: win.cfg.warm !== "off"
                         onToggled: on => win.set("warm", on ? "on" : "off")
