@@ -9,8 +9,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../system_files/etc/xdg/quickshell/facet");
-const files = fs.readdirSync(dir).filter(f => f.endsWith(".qml"));
+// Usage: node qml_lint.mjs [facet|facet-media]   (facet-media = Facet Photos/Player, 1.3.0)
+const target = process.argv[2] || "facet";
+const qsRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../system_files/etc/xdg/quickshell");
+const dir = path.join(qsRoot, "facet");
+const ownDir = path.join(qsRoot, target);
+// facet-media gets these copied from the shell at build time
+const shared = ["Theme", "Glass", "Icon", "IconButton", "FSlider"];
+const where = {};
+for (const f of fs.readdirSync(ownDir).filter(f => f.endsWith(".qml"))) where[f] = path.join(ownDir, f);
+if (target !== "facet") for (const n of shared) if (!where[n + ".qml"]) where[n + ".qml"] = path.join(dir, n + ".qml");
+const files = Object.keys(where);
 const comps = new Set(files.map(f => f.replace(".qml", "")));
 const errors = [];
 const err = (f, m) => errors.push(`${f}: ${m}`);
@@ -18,9 +27,11 @@ const err = (f, m) => errors.push(`${f}: ${m}`);
 const known = new Set(`Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
 Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
 ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region
-PwObjectTracker QtObject Connections Flow SequentialAnimation FileView TextEdit HoverHandler ParallelAnimation PropertyAction PauseAnimation`.split(/\s+/));
+PwObjectTracker QtObject Connections Flow SequentialAnimation FileView TextEdit HoverHandler ParallelAnimation PropertyAction PauseAnimation
+FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader`.split(/\s+/));
 const enums = new Set(`Qt Font Text TextInput Image GridView Flickable Easing Gradient WlrLayershell WlrLayer WlrKeyboardFocus ExclusionMode
-SystemClock UPowerDeviceState Math JSON Quickshell Pipewire UPower SystemTray DesktopEntries Logic Layout TextEdit`.split(/\s+/));
+SystemClock UPowerDeviceState Math JSON Quickshell Pipewire UPower SystemTray DesktopEntries Logic Layout TextEdit
+MediaPlayer VideoOutput FolderListModel`.split(/\s+/));
 
 const logicSrc = fs.readFileSync(path.join(dir, "lib/logic.js"), "utf8");
 const logicFns = new Set([...logicSrc.matchAll(/^function (\w+)/gm)].map(m => m[1]));
@@ -45,7 +56,7 @@ function strip(src) {
 
 const info = {};
 for (const f of files) {
-    const src = fs.readFileSync(path.join(dir, f), "utf8");
+    const src = fs.readFileSync(where[f], "utf8");
     const s = strip(src);
     // balance
     const stack = [], pairs = { "}": "{", ")": "(", "]": "[" };
@@ -114,7 +125,7 @@ for (const [name, fi] of Object.entries(info)) {
     const ids = new Set([...s.matchAll(/\bid:\s*(\w+)/g)].map(m => m[1]));
     for (const m of s.matchAll(/(?<![\w.])([a-z]\w*)\.(\w+)/g)) {
         const id = m[1];
-        if (ids.has(id) || ["parent", "modelData", "event", "mouse", "wheel", "this", "console", "ctx", "e", "it", "item", "n", "r", "s", "p", "list", "out", "vals", "cmd", "net", "text", "status", "sink", "dev", "font", "anchors", "border", "easing", "data", "delta", "v", "checked", "x", "q", "o"].includes(id)) continue;
+        if (ids.has(id) || ["parent", "modelData", "event", "mouse", "wheel", "this", "console", "ctx", "e", "it", "item", "n", "r", "s", "p", "list", "out", "vals", "cmd", "net", "text", "status", "sink", "dev", "font", "anchors", "border", "easing", "data", "delta", "v", "checked", "x", "q", "o", "drop", "sourceSize"].includes(id)) continue;
         if (/^(qsTr)$/.test(id)) continue;
         // property names of this file's root (e.g. `cur.art`) are fine
         if (info[name].props.includes(id)) continue;
@@ -122,6 +133,7 @@ for (const [name, fi] of Object.entries(info)) {
     }
 }
 
+if (target === "facet") {
 // shell.qml must instantiate the windows
 const shell = info.shell.s;
 for (const w of ["Taskbar", "Launcher", "ControlDeck", "PowerMenu", "UpdatesWindow", "UpdatePopup", "SettingsWindow", "Welcome", "Splash"])
@@ -137,6 +149,9 @@ for (const w of ["Launcher", "ControlDeck", "PowerMenu", "UpdatesWindow", "Setti
     }
     if (/Qt\.rgba\(0\.01, 0\.02, 0\.05/.test(src)) err(w + ".qml", "old dark scrim colour still present");
 }
+} else {
+    if (!/\bPhotos\s*\{/.test(info.shell.s) || !/\bPlayer\s*\{/.test(info.shell.s)) err("shell.qml", "Photos/Player not created");
+}
 
 if (errors.length) { console.error(errors.join("\n")); console.error(`qml lint: ${errors.length} problem(s)`); process.exit(1); }
-console.log(`qml lint: ${files.length} files OK`);
+console.log(`qml lint (${target}): ${files.length} files OK`);

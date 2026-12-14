@@ -274,11 +274,12 @@ class FastBoot(unittest.TestCase):
 class FacetIcons(unittest.TestCase):
     def test_every_facet_icon_used_exists(self):
         icons = os.path.join(SF, "usr/share/facet/icons")
-        qdir = os.path.join(SF, "etc/xdg/quickshell/facet")
         used = set()
-        for f in os.listdir(qdir):
-            if f.endswith(".qml"):
-                used |= set(re.findall(r'"([a-z]+(?:-[a-z0-9]+)*)"', " ".join(re.findall(r"facet:[^\n]*", open(os.path.join(qdir, f)).read()))))
+        for app in ("facet", "facet-media"):
+            qdir = os.path.join(SF, "etc/xdg/quickshell", app)
+            for f in os.listdir(qdir):
+                if f.endswith(".qml"):
+                    used |= set(re.findall(r'"([a-z]+(?:-[a-z0-9]+)*)"', " ".join(re.findall(r"facet:[^\n]*", open(os.path.join(qdir, f)).read()))))
         used |= {"wifi-0", "wifi-1", "wifi-2", "wifi-3", "wifi-off", "vol-0", "vol-1", "vol-2", "vol-muted"}
         for name in used:
             self.assertTrue(os.path.exists(os.path.join(icons, name + ".svg")), name)
@@ -286,6 +287,40 @@ class FacetIcons(unittest.TestCase):
         for f in os.listdir(icons):
             root = ET.parse(os.path.join(icons, f)).getroot()          # valid SVG
             self.assertEqual(root.get("viewBox"), "0 0 24 24")
+
+
+class MediaApps(unittest.TestCase):
+    """1.3.0: Facet Photos + Facet Player."""
+
+    def test_desktop_entries_and_defaults(self):
+        mime = {}
+        for app in ("facet-photos", "facet-player"):
+            txt = read("system_files", "usr", "share", "applications", app + ".desktop")
+            self.assertIn("Exec=" + app + " %f", txt)
+            mime[app] = set(filter(None, re.search(r"^MimeType=(.*)$", txt, re.M).group(1).split(";")))
+            path = os.path.join(SF, "usr/bin", app)
+            self.assertTrue(os.access(path, os.X_OK), app)
+            self.assertIn("qs -c facet-media", open(path).read())
+        self.assertIn("image/jpeg", mime["facet-photos"])
+        self.assertIn("video/x-matroska", mime["facet-player"])
+        self.assertIn("audio/mpeg", mime["facet-player"])
+        defaults = read("system_files", "usr", "share", "facet", "mimeapps-facet.list")
+        for app, types in mime.items():
+            for t in types:
+                self.assertIn(f"{t}={app}.desktop", defaults)
+        # merged into the image's lists at build time, never replacing them
+        build = read("build_files", "build.sh")
+        self.assertIn("/etc/xdg/kde-mimeapps.list", build)
+        self.assertFalse(os.path.exists(os.path.join(SF, "etc/xdg/mimeapps.list")))
+
+    def test_shared_components_copied(self):
+        build = read("build_files", "build.sh")
+        qdir = os.path.join(SF, "etc/xdg/quickshell/facet-media")
+        used = set()
+        for f in os.listdir(qdir):
+            used |= set(re.findall(r"\b(Theme|Glass|Icon|IconButton|FSlider)\b", open(os.path.join(qdir, f)).read()))
+        for comp in used:
+            self.assertIn(comp, re.search(r"for f in ([^;]+); do\n    cp /etc/xdg/quickshell/facet/", build).group(1))
 
 
 class FileSearch(unittest.TestCase):
