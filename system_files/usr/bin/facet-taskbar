@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# facet-taskbar autohide on|off|status — remember the auto-hide choice (1.1.2).
+# Off unless you turn it on. The Facet shell reads it at sign-in; switching in
+# the control deck (More > Auto-hide taskbar) takes effect straight away.
+set -u
+source /usr/libexec/facet/common.sh
+F="$FACET_STATE/taskbar-autohide"
+case "${1:-}:${2:-}" in
+    autohide:on)     touch "$F" ;;
+    autohide:off)    rm -f "$F" ;;
+    autohide:status) [ -f "$F" ] && echo on || echo off ;;
+    *) echo "usage: facet-taskbar autohide on|off|status" >&2; exit 2 ;;
+esac

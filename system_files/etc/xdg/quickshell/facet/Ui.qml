@@ -16,6 +16,9 @@ Singleton {
     property bool deckOpen: false
     property bool powerOpen: false
     property bool updatesOpen: false
+    // Auto-hide taskbar (1.1.2, off unless you turn it on).
+    property bool taskbarAutoHide: Quickshell.env("FACET_AUTOHIDE") === "1"
+    property bool taskbarPeek: false
     // Power menu opened by "Restart now" on the update pop-up starts the restart countdown.
     property string powerPreset: ""
     // Bug reports: the review window and the small "Report it?" card.
@@ -74,6 +77,10 @@ Singleton {
         deckOpen = false;
         powerOpen = false;
     }
+    function setTaskbarAutoHide(on) {
+        taskbarAutoHide = on;
+        Quickshell.execDetached(["facet-taskbar", "autohide", on ? "on" : "off"]);
+    }
     function run(cmd) {
         Quickshell.execDetached(cmd);
     }
@@ -117,6 +124,13 @@ Singleton {
         function ask(p: string, title: string): void { ui.reportAskTitle = title; ui.reportAskPath = p; }
         function open(): void { ui.reportShown = true; }
         function close(): void { ui.reportShown = false; ui.reportAskPath = ""; }
+    }
+
+    IpcHandler {
+        target: "taskbar"
+        function open(): void { ui.taskbarPeek = true; }
+        function close(): void { ui.taskbarPeek = false; }
+        function autohide(on: string): void { ui.setTaskbarAutoHide(on === "on" || on === "true" || on === "1"); }
     }
 
     IpcHandler {

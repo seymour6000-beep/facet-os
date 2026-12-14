@@ -371,6 +371,14 @@ PanelWindow {
                     }
                     DeckRow {
                         Layout.fillWidth: true
+                        icons: ["go-bottom-symbolic", "go-bottom", "view-split-top-bottom"]
+                        label: "Auto-hide taskbar"
+                        value: Ui.taskbarAutoHide ? "On" : "Off"
+                        valueColor: Ui.taskbarAutoHide ? Theme.good : Theme.dim
+                        onClicked: Ui.setTaskbarAutoHide(!Ui.taskbarAutoHide)
+                    }
+                    DeckRow {
+                        Layout.fillWidth: true
                         icons: ["tools-report-bug-symbolic", "tools-report-bug", "dialog-warning"]
                         label: "Report a problem"
                         onClicked: { Ui.deckOpen = false; Ui.run(["facet-report", "manual"]); }

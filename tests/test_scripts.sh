@@ -39,7 +39,7 @@ ST="$XDG_STATE_HOME/facet"
 echo "facet-session"
 cat > "$FAKE/qs" <<EOF
 #!/usr/bin/env bash
-echo "qs splash=\$FACET_SPLASH welcome=\$FACET_WELCOME setup=\$FACET_SETUP live=\$FACET_LIVE" >> "$LOG"
+echo "qs splash=\$FACET_SPLASH welcome=\$FACET_WELCOME setup=\$FACET_SETUP live=\$FACET_LIVE autohide=\${FACET_AUTOHIDE:-unset}" >> "$LOG"
 n=\$(cat "$T/qsruns" 2>/dev/null || echo 0); echo \$((n+1)) > "$T/qsruns"
 exit \${QS_RC:-1}
 EOF
@@ -69,6 +69,12 @@ rm -rf "$ST"; mkdir -p "$ST"; : > "$LOG"; rm -f "$T/qsruns"
 FACET_ROOT="$T/liveroot" QS_RC=0 timeout 30 facet-session
 check "live USB: no PIN setup or tour, Install button on" 'grep -q "qs splash=1 welcome=0 setup=0 live=1" "$LOG"'
 check "normal sign-in never forces the setup screen (1.0.3)" '! grep -q "setup=1" "$LOG"'
+check "auto-hide taskbar off by default (1.1.2)" '! grep -q "autohide=1" "$LOG"'
+echo "facet-taskbar (1.1.2)"
+check "status off by default" '[ "$(facet-taskbar autohide status)" = off ]'
+facet-taskbar autohide on;  check "turned on and remembered" '[ "$(facet-taskbar autohide status)" = on ] && [ -f "$ST/taskbar-autohide" ]'
+facet-taskbar autohide off; check "turned off again" '[ "$(facet-taskbar autohide status)" = off ]'
+facet-taskbar autohide maybe >/dev/null 2>&1; check "bad value refused" '[ $? = 2 ]'
 check "live USB: first-login tweaks skipped" '! grep -q plasma-apply-colorscheme "$LOG"'
 
 echo "firstlogin browser default"

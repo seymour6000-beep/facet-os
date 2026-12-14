@@ -16,12 +16,33 @@ PanelWindow {
         right: true
     }
     implicitHeight: Theme.barHeight + Theme.gap
-    exclusiveZone: implicitHeight
+    // Auto-hide (1.1.2): no reserved space, so windows and games use the full height.
+    exclusiveZone: Ui.taskbarAutoHide ? 0 : implicitHeight
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "facet-taskbar"
 
-    mask: Region { item: panel }
+    // When hidden, only a thin strip along the bottom edge reacts (to bring it back);
+    // everything else passes clicks straight through to the window underneath.
+    mask: Region { item: bar.shown ? panel : edge }
+
+    readonly property bool hovering: panelHover.hovered || edgeHover.hovered
+    readonly property bool shown: !Ui.taskbarAutoHide || hovering || hideDelay.running || Ui.taskbarPeek
+                                  || Ui.launcherOpen || Ui.deckOpen || Ui.powerOpen || Ui.updatesOpen || Updates.popup
+    onHoveringChanged: if (!hovering) hideDelay.restart()
+    Timer {
+        id: hideDelay
+        interval: 600
+    }
+
+    Item {
+        id: edge
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: 3
+        HoverHandler { id: edgeHover }
+    }
 
     // Narrow screens (portrait monitors, small laptops at high scale) drop text labels.
     readonly property bool roomy: width > 1100
@@ -34,11 +55,16 @@ PanelWindow {
 
     Glass {
         id: panel
-        anchors.fill: parent
-        anchors.bottomMargin: Theme.gap
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: Theme.barHeight
+        y: bar.shown ? 0 : bar.implicitHeight + 2
+        Behavior on y { NumberAnimation { duration: Theme.anim + 60; easing.type: Easing.OutCubic } }
         anchors.leftMargin: Theme.gap
         anchors.rightMargin: Theme.gap
         radius: 16
+
+        HoverHandler { id: panelHover }
 
         // Left: Facet button, pinned apps, overview
         RowLayout {
