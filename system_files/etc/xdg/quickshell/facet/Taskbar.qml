@@ -185,6 +185,47 @@ PanelWindow {
                 Layout.rightMargin: 4
             }
 
+            // Phone link (1.4.0): a chip per paired phone; click to put the phone on the desktop.
+            Repeater {
+                model: Phone.list
+                delegate: Rectangle {
+                    required property var modelData
+                    readonly property bool on: Phone.isShown(modelData.id)
+                    implicitWidth: chipRow.implicitWidth + 20
+                    implicitHeight: 34
+                    radius: Theme.smallRadius
+                    color: on ? Qt.rgba(0.36, 0.55, 1, 0.22) : (chipMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.05))
+                    border.width: on ? 1 : 0
+                    border.color: Qt.rgba(0.36, 0.55, 1, 0.5)
+                    Behavior on color { ColorAnimation { duration: Theme.anim } }
+                    RowLayout {
+                        id: chipRow
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Icon { facet: "phone"; size: 16 }
+                        Text {
+                            text: modelData.battery >= 0 ? modelData.battery + "%" : modelData.name
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 12
+                        }
+                        Rectangle {
+                            implicitWidth: 6
+                            implicitHeight: 6
+                            radius: 3
+                            color: modelData.reachable ? Theme.good : Theme.faint
+                        }
+                    }
+                    MouseArea {
+                        id: chipMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Phone.toggle(modelData.id)
+                    }
+                }
+            }
+
             // Status: one button opens the control deck. Scroll to change volume.
             IconButton {
                 implicitWidth: statusRow.implicitWidth + 22

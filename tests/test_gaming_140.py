@@ -221,3 +221,56 @@ class ClipsAndOverlay(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PhoneLink(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.bin = os.path.join(self.tmp, "bin")
+        os.makedirs(self.bin)
+        self.log = os.path.join(self.tmp, "log")
+
+        def fake(name, body):
+            p = os.path.join(self.bin, name)
+            with open(p, "w") as f:
+                f.write("#!/usr/bin/env bash\necho \"%s $*\" >> %s\n%s\n" % (name, self.log, body))
+            os.chmod(p, 0o755)
+        fake("kdeconnect-cli", '''case "$*" in
+  *"--list-devices --id-name-only"*) echo "abc123_PIX Pixel 9"; echo "ios_77 Greg's iPhone";;
+  *"--list-available --id-only"*) echo "abc123_PIX";;
+  *"--list-devices --id-only"*) echo "abc123_PIX"; echo "ios_77"; echo "bad id; rm";;
+  *"--list-notifications"*) echo "- Messages: Mom: Dinner at 6?";;
+esac''')
+        fake("busctl", '''case "$*" in *charge*) echo '{"type":"i","data":82}';; *isCharging*) echo '{"type":"b","data":true}';; *) exit 1;; esac''')
+        fake("nmcli", '''case "$*" in *"--active"*) echo "1111-2222:802-3-ethernet:Wired connection 1";; *connection.zone*) echo facet-home;; esac''')
+        self.env = dict(os.environ, PATH=self.bin + ":" + os.environ["PATH"], XDG_CONFIG_HOME=os.path.join(self.tmp, "cfg"))
+        self.tool = os.path.join(SF, "usr/bin/facet-phone")
+
+    def run_tool(self, *a):
+        return subprocess.run([sys.executable, "-I", self.tool, *a], capture_output=True, text=True, env=self.env)
+
+    def test_status(self):
+        r = self.run_tool("status")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        d = json.loads(r.stdout)
+        self.assertTrue(d["home"])
+        self.assertEqual(d["network"], "Wired connection 1")
+        pix = [p for p in d["phones"] if p["id"] == "abc123_PIX"][0]
+        self.assertEqual((pix["battery"], pix["charging"], pix["reachable"]), (82, True, True))
+        self.assertEqual(pix["notifications"][0]["app"], "Messages")
+        ios = [p for p in d["phones"] if p["id"] == "ios_77"][0]
+        self.assertFalse(ios["reachable"])
+
+    def test_phone_buttons_are_a_fixed_list(self):
+        self.assertEqual(self.run_tool("commands").returncode, 0)
+        cfg = open(os.path.join(self.tmp, "cfg/kdeconnect/abc123_PIX/kdeconnect_runcommand/config")).read()
+        for cmd in ("facet-clips save", "loginctl lock-session", "facet-reboot-windows"):
+            self.assertIn(cmd, cfg)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "cfg/kdeconnect/bad id; rm")))
+        self.assertEqual(cfg.count('\\"command\\"'), 3)
+
+    def test_rejects_bad_ids_and_actions(self):
+        self.assertEqual(self.run_tool("ring", "x; rm -rf /").returncode, 2)
+        self.assertEqual(self.run_tool("send", "abc123_PIX", "/nonexistent").returncode, 2)
+        self.assertEqual(self.run_tool("format", "abc123_PIX").returncode, 2)
+        self.assertEqual(self.run_tool("ring", "abc123_PIX").returncode, 0)

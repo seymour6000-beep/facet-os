@@ -170,7 +170,7 @@ echo "facet-settings (1.2.0)"
 mk kreadconfig6 'echo "${KREAD_VALUE:-}"'
 mk balooctl6
 out="$(facet-settings get)"
-check "reads every switch as JSON" 'python3 -c "import json,sys; d=json.loads(sys.argv[1]); assert set(d)=={\"wallpaper\",\"mouse\",\"search\",\"motion\"}" "$out"'
+check "reads every switch as JSON" 'python3 -c "import json,sys; d=json.loads(sys.argv[1]); assert set(d)=={\"wallpaper\",\"mouse\",\"search\",\"motion\",\"clips\",\"cliplen\",\"overlay\",\"needswindows\"}" "$out"'
 check "search on by default" 'echo "$out" | grep -q "\"search\": \"on\""'
 : > "$LOG"; facet-settings set search off
 check "fast file search off" 'grep -q "Indexing-Enabled --type bool false" "$LOG" && grep -q "balooctl6 disable" "$LOG"'

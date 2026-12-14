@@ -141,6 +141,12 @@ Singleton {
         function open(): void { ui.anticheatName = "Test game"; ui.anticheatKey = "name:Test game"; }
         function close(): void { ui.anticheatKey = ""; }
     }
+    IpcHandler {
+        target: "phone"
+        function open(): void { Phone.list = [{ id: "smoke", name: "Test phone", type: "phone", reachable: true, battery: 82, charging: true, notifications: [{ app: "Messages", text: "Dinner at 6?" }] }]; Phone.toggle("smoke"); }
+        function close(): void { Phone.shown = ({}); }
+        function toggle(): void { Phone.refresh(); }
+    }
 
     IpcHandler {
         target: "taskbar"
