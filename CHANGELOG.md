@@ -3,6 +3,9 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.1.2 — December 14, 2026
+- **Auto-hide taskbar** (off unless you turn it on): control deck → More → Auto-hide taskbar. The taskbar slides out of sight so windows and games get the whole screen; touch the bottom edge with the mouse to bring it back. It also shows whenever the start menu, control deck or power menu is open.
+
 ## 1.1.1 — December 14, 2026
 - **Mouse acceleration off.** Every mouse now moves the pointer exactly as far as you move it (best for aiming in games). New mice get it too. Touchpads keep their acceleration.
 - **Version in the start menu:** a small "Facet OS 1.1.1" above the search bar.

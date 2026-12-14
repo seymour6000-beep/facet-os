@@ -28,6 +28,11 @@ qs -c facet ipc call report review /usr/share/facet/CHANGELOG.md >> /tmp/ipc.log
 qs -c facet ipc call report close >> /tmp/ipc.log 2>&1
 qs -c facet ipc call report ask /usr/share/facet/CHANGELOG.md "Smoke test problem" >> /tmp/ipc.log 2>&1; sleep 2
 qs -c facet ipc call report close >> /tmp/ipc.log 2>&1
+echo "== taskbar autohide" >> /tmp/ipc.log
+qs -c facet ipc call taskbar autohide on >> /tmp/ipc.log 2>&1; sleep 2
+qs -c facet ipc call launcher open >> /tmp/ipc.log 2>&1; sleep 1
+qs -c facet ipc call launcher close >> /tmp/ipc.log 2>&1; sleep 1
+qs -c facet ipc call taskbar autohide off >> /tmp/ipc.log 2>&1; sleep 1
 qs -c facet ipc call deck open >> /tmp/ipc.log 2>&1; sleep 1
 qs -c facet ipc call power toggle >> /tmp/ipc.log 2>&1; sleep 2
 qs -c facet ipc call power close >> /tmp/ipc.log 2>&1

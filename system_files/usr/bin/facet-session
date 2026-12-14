@@ -49,7 +49,8 @@ if [ "$LIVE" = 1 ]; then welcome=0; setup=0; fi
 touch "$FACET_STATE/welcome-v1"
 while :; do
     started=$(date +%s)
-    FACET_LIVE=$LIVE FACET_SPLASH=$splash FACET_WELCOME=$welcome FACET_SETUP=$setup "$QS" -c facet 9>&- &
+    ah=0; [ -f "$FACET_STATE/taskbar-autohide" ] && ah=1
+    FACET_LIVE=$LIVE FACET_SPLASH=$splash FACET_WELCOME=$welcome FACET_SETUP=$setup FACET_AUTOHIDE=$ah "$QS" -c facet 9>&- &
     pid=$!
     splash=0
     welcome=0
