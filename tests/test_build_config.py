@@ -84,7 +84,7 @@ class Build(unittest.TestCase):
                     texts.append(fh.read())
         for t in texts:
             for ref in re.findall(r"(/usr/(?:bin|libexec/facet|share/facet|share/plymouth)/[\w./-]+[\w])", t):
-                if "*" in ref or ref.endswith("image-ref") or ref.endswith("/facet") or ref.endswith("/themes"):
+                if "*" in ref or ref.endswith("image-ref") or ref.endswith("facet/version") or ref.endswith("/facet") or ref.endswith("/themes"):
                     continue
                 if ref.startswith("/usr/bin/") and not os.path.basename(ref).startswith("facet"):
                     continue
@@ -132,6 +132,17 @@ class ShellPitfalls(unittest.TestCase):
                     for i, name in enumerate(names):
                         later = m.group(1).split(name + "=", 1)[1]
                         self.assertNotRegex(later, r"\$\{?" + name + r"\b", f"{path}:{n}")
+
+
+class Version(unittest.TestCase):
+    def test_version_and_changelog(self):
+        v = read("VERSION").strip()
+        self.assertRegex(v, r"^\d+\.\d+\.\d+$")
+        self.assertIn("## " + v + " ", read("CHANGELOG.md"))        # every version has notes
+        self.assertIn("COPY VERSION /VERSION", read("Containerfile"))
+        self.assertIn("/usr/share/facet/version", read("build_files", "build.sh"))
+        self.assertIn('/usr/share/facet/version', read("system_files", "etc", "xdg", "quickshell", "facet", "Ui.qml"))
+        self.assertIn("steps.meta.outputs.version", read(".github", "workflows", "build.yml"))
 
 
 class Pin(unittest.TestCase):

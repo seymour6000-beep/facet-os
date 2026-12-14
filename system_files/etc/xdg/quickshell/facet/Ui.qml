@@ -15,6 +15,13 @@ Singleton {
     property bool splashDone: Quickshell.env("FACET_SPLASH") === "0"
     property bool welcomeOpen: Quickshell.env("FACET_WELCOME") === "1"
     property bool setupOpen: Quickshell.env("FACET_SETUP") === "1"
+    property string version: ""
+
+    // Facet OS version (written into the image at build time).
+    FileView {
+        path: "/usr/share/facet/version"
+        onLoaded: ui.version = text().trim()
+    }
 
     function toggleLauncher() {
         deckOpen = false;

@@ -68,6 +68,7 @@ jobs:
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           echo "image=ghcr.io/${owner}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
           echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+          echo "version=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
 
       - name: Build image
         run: |
@@ -78,6 +79,7 @@ jobs:
             --build-arg ENABLE_PLYMOUTH="${{ vars.FACET_PLYMOUTH || '0' }}" \
             -t "${{ steps.meta.outputs.image }}:stable" \
             -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.date }}" \
+            -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}" \
             -f Containerfile .
 
       - name: Push to GitHub Container Registry
@@ -86,6 +88,7 @@ jobs:
           echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
           sudo podman push --digestfile /tmp/digest "${{ steps.meta.outputs.image }}:stable"
           sudo podman push "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.date }}"
+          sudo podman push "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}"
           echo "DIGEST=$(cat /tmp/digest)" >> "$GITHUB_ENV"
 
       # Optional: only runs if you created the SIGNING_SECRET secret (see README).

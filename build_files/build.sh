@@ -12,6 +12,9 @@ cp -a "$CTX"/system_files/. /
 chmod 0755 /usr/bin/facet-* /usr/libexec/facet/*
 mkdir -p /usr/share/facet
 printf '%s\n' "$IMAGE_REF" > /usr/share/facet/image-ref
+FACET_VERSION="$(tr -d '[:space:]' < "$CTX/VERSION")"
+[[ "$FACET_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+printf '%s\n' "$FACET_VERSION" > /usr/share/facet/version
 
 # ---------------------------------------------------------------- Quickshell
 # Quickshell isn't in the Fedora repos for current releases, so it comes from
@@ -99,7 +102,7 @@ mv /tmp/policy.json "$POLICY"
 
 # ---------------------------------------------------------------- branding
 # Only the display name changes; ID/VARIANT stay Bazzite's so its tools keep working.
-sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="Facet OS (Bazzite)"/' /usr/lib/os-release
+sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Facet OS ${FACET_VERSION} (Bazzite)\"/" /usr/lib/os-release
 
 # ---------------------------------------------------------------- boot splash (opt-in)
 # Rebuilding the initramfs is the one risky step, so it is off unless the

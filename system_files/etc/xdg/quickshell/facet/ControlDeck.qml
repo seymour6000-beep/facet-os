@@ -124,7 +124,7 @@ PanelWindow {
                             font.weight: Font.DemiBold
                         }
                         Text {
-                            text: "Facet OS"
+                            text: "Facet OS " + Ui.version
                             color: Theme.dim
                             font.family: Theme.font
                             font.pixelSize: 12
