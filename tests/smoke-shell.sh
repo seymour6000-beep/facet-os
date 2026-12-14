@@ -153,6 +153,15 @@ fi
 /usr/libexec/facet/accounts.py list | python3 -c 'import json,sys; json.load(sys.stdin)' || { echo "SMOKE FAIL: accounts list"; fail=1; }
 echo "== files look (1.3.4)"; cat /tmp/fileslook.log 2>/dev/null | grep -vE "^\s*$" | tail -15; cat /tmp/shots.log 2>/dev/null | tail -5; ls -la /shots 2>/dev/null
 for w in FILES-LOOK-OK ICONS-OK DOLPHIN-OK DOLPHIN-ALIVE; do grep -q "$w" /tmp/fileslook.log || { echo "SMOKE FAIL: Files look: $w missing"; fail=1; }; done
+echo "== 1.4.0 helpers"
+python3 -c 'import json; g=json.load(open("/usr/share/facet/anticheat.json")); print("anticheat games:", len(g["games"]), g["source"])' || { echo "SMOKE FAIL: anti-cheat list missing"; fail=1; }
+facet-anticheat match reaper SteamLaunch AppId=578080 -- x || { echo "SMOKE FAIL: Needs Windows check doesn't know PUBG"; fail=1; }
+facet-drives plan > /tmp/drives.json 2>&1 && python3 -c 'import json; json.load(open("/tmp/drives.json"))' \
+    || { echo "SMOKE FAIL: facet-drives can't read the drives"; cat /tmp/drives.json; fail=1; }
+HOME=/tmp/ovl facet-overlay on && grep -q "toggle_hud" /tmp/ovl/.config/MangoHud/MangoHud.conf || { echo "SMOKE FAIL: FPS overlay config"; fail=1; }
+command -v kdeconnect-cli >/dev/null || { echo "SMOKE FAIL: KDE Connect missing"; fail=1; }
+firewall-offline-cmd --zone=facet-home --list-ports 2>/dev/null | grep -q 1714-1764 || { echo "SMOKE FAIL: facet-home zone"; fail=1; }
+firewall-offline-cmd --zone=facet --list-ports 2>/dev/null | grep -q 1714 && { echo "SMOKE FAIL: phone link open on every network"; fail=1; }
 echo "== kwin input"; grep -E "devicesSysNames|pointerAccelerationProfile|supportsPointerAccelerationProfileFlat|mouse acceleration" /tmp/kwin-input.txt | head
 # The virtual test screen has no real mice (no libinput), so KWin doesn't publish
 # its input devices there. Check KWin itself provides exactly what facet-mouse uses.

@@ -3,6 +3,14 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.4.0 — December 15, 2026
+- **Your phones on the desktop.** Pair your Android and your iPhone once (Settings > Phone link — install the free "KDE Connect" app on each phone). Each phone gets a chip on the taskbar with its battery; click it and your phone appears on the desktop as a phone you can drag around: send it a file, make it ring, share the clipboard, open its texts and files (Android), and see its latest notifications (Android). In the KDE Connect app on your phone you also get Facet buttons: Save clip, Lock PC and Restart into Windows.
+- **Phone link only on your home network.** Turn on "Phone link on this network" in Settings > Phone link while you're at home. On any other network (like public Wi-Fi) phones can't reach the PC.
+- **Clips, like ShadowPlay.** Turn on "Save clips" in Settings > Gaming, then press **Alt+F10** to save the last 30 seconds (15 to 120, your choice) to Videos > Clips. It uses the graphics card, so games don't slow down. The first time, it asks once which screen to record.
+- **FPS overlay.** Settings > Gaming > FPS overlay shows frame rate, frame time, GPU and CPU load and temperature, and video memory in the top-left corner of games you start. **Shift+F12** hides or shows it in a game.
+- **"Needs Windows" check.** When a game whose anti-cheat only works on Windows starts (for example PUBG, Rainbow Six Siege, GTA Online, Apex Legends, Destiny 2), Facet offers to restart into Windows. Those games also get a small Windows badge in the start menu. The list updates with every Facet update.
+- **Your other drives in Files.** Your other internal drives now show up in Files automatically. The Windows drive (C:) is read-only so Facet can never damage it, and so is any Windows drive left locked by Windows' Fast Startup (you'll get a tip on how to turn that off). Nothing is ever formatted or repaired.
+
 ## 1.3.4 — December 15, 2026
 - **Files redesigned in Facet's look.** New crystal folder icons (Pictures, Downloads, Videos, Music, Documents, Desktop, Home, Trash and your drives each have their own), Facet's deep-navy glass colours with the blue-to-violet highlight, no old-style menu bar (everything is in the ☰ menu), bigger folders and picture/video previews, and a clean places list on the left. Other KDE apps pick up the same Facet colours.
 - Prefer the old look? Run "facet-files-look undo" in a terminal.

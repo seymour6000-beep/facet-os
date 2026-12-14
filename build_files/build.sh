@@ -173,12 +173,12 @@ python3 -I "$CTX/build_files/make-anticheat-list.py" "$aw" /usr/share/facet/anti
 # ---------------------------------------------------------------- sanity checks
 test -f /etc/xdg/quickshell/facet/shell.qml
 test -f /etc/xdg/quickshell/facet-media/Theme.qml
-python3 -m py_compile /usr/bin/facet-media /usr/bin/facet-anticheat /usr/bin/facet-drives
+python3 -m py_compile /usr/bin/facet-media /usr/bin/facet-anticheat /usr/bin/facet-drives /usr/bin/facet-phone
 test -x /usr/bin/facet-net
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login \
-         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-clips /usr/bin/facet-overlay /usr/bin/facet-phone /usr/libexec/facet/*; do
+         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-clips /usr/bin/facet-overlay /usr/libexec/facet/*; do
     [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac
     bash -n "$s"

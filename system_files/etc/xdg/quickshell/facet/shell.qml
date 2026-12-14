@@ -29,6 +29,14 @@ ShellRoot {
     ReportWindow {}
     ReportPrompt {}
     AntiCheatPrompt {}
+
+    // Phone link (1.4.0): each paired phone can sit on the desktop as a phone.
+    Variants {
+        model: Phone.list
+        delegate: Component {
+            PhoneWindow {}
+        }
+    }
     Welcome {}
     Splash {}
 }
