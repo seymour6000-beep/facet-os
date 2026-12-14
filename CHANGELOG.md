@@ -3,6 +3,10 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.3.4 — December 15, 2026
+- **Files redesigned in Facet's look.** New crystal folder icons (Pictures, Downloads, Videos, Music, Documents, Desktop, Home, Trash and your drives each have their own), Facet's deep-navy glass colours with the blue-to-violet highlight, no old-style menu bar (everything is in the ☰ menu), bigger folders and picture/video previews, and a clean places list on the left. Other KDE apps pick up the same Facet colours.
+- Prefer the old look? Run "facet-files-look undo" in a terminal.
+
 ## 1.3.3 — December 14, 2026
 - **Download progress in Facet Updates.** When you press Download, a bar shows how far along it is, with the percentage and how many MB are done. While it's still getting ready, or when the automatic update is downloading in the background, the bar moves to show it's working.
 - **Remove an extra, empty account.** Settings > Account now lists the other accounts on this PC with a Remove button. Facet only removes one after you confirm and type your password, and only if it holds nothing of its own (no files in Desktop, Documents, Downloads, Music, Pictures, Videos or anywhere else). It never removes the account you're using, one that's signed in, or a system account, and it keeps a backup of the removed account's folder.
