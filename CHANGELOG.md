@@ -3,6 +3,11 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.0.2 — December 14, 2026
+- Clock no longer jumps after switching between Windows and Facet (when Windows is on the PC, the hardware clock is kept in local time, like Windows does).
+- New network installer USB: it downloads Facet OS over your internet while installing, so it barely reads the USB stick (fixes "input/output error" during install on sticks with a worn spot).
+- Everyday apps (photo viewer, PDF reader, calculator, video player and tools) are downloaded on first start; each app installs on its own so one problem can't block the rest.
+
 ## 1.0.1 — December 13, 2026
 Priority update.
 - The screen never dims or turns off by itself, and the PC never goes to sleep on its own.

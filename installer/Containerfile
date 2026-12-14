@@ -11,10 +11,14 @@ ARG INSTALL_IMAGE_PAYLOAD
 ARG FLATPAK_DIR_SHORTNAME
 # "true" when the system being installed is an Nvidia flavour (Facet OS default).
 ARG FACET_NVIDIA=true
+# "true": the installer downloads Facet OS over the internet instead of carrying
+# it on the USB stick (smaller ISO, almost nothing read from the stick).
+ARG FACET_NET_INSTALL=false
 RUN --mount=type=bind,source=./.,target=/src \
     env \
     BASE_IMAGE="$BASE_IMAGE" \
     INSTALL_IMAGE_PAYLOAD="$INSTALL_IMAGE_PAYLOAD" \
     FLATPAK_DIR_SHORTNAME="$FLATPAK_DIR_SHORTNAME" \
     FACET_NVIDIA="$FACET_NVIDIA" \
+    FACET_NET_INSTALL="$FACET_NET_INSTALL" \
     /src/build.sh

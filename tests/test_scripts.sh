@@ -120,7 +120,8 @@ echo '{"status":{"booted":{"image":{"image":{"image":"ghcr.io/me/facet-os:stable
 check "offline: fails so the service retries" '[ $rc = 1 ] && [ ! -f $STATE_DIR/firstboot-done ]'
 check "switches local install to the online image" 'grep -q "bootc switch ghcr.io/me/facet-os:stable" "$LOG" && [ -f $STATE_DIR/tracking ]'
 : > "$LOG"; /usr/libexec/facet/firstboot; rc=$?
-check "installs Heroic, Lutris, ProtonUp-Qt" 'grep -q "install --system -y --noninteractive flathub com.heroicgameslauncher.hgl net.lutris.Lutris net.davidotek.pupgui2 com.usebottles.bottles com.discordapp.Discord org.videolan.VLC org.libreoffice.LibreOffice com.obsproject.Studio" "$LOG"'
+check "installs Heroic, Lutris, ProtonUp-Qt (one by one)" 'grep -q "install --system -y --noninteractive flathub com.heroicgameslauncher.hgl$" "$LOG" && grep -q "flathub net.lutris.Lutris$" "$LOG" && grep -q "flathub net.davidotek.pupgui2$" "$LOG"'
+check "installs everyday tools too (photos, PDF, calculator, firmware)" 'grep -q "flathub org.kde.gwenview$" "$LOG" && grep -q "flathub org.kde.okular$" "$LOG" && grep -q "flathub org.kde.kcalc$" "$LOG" && grep -q "flathub org.gnome.Firmware$" "$LOG"'
 check "online: installs Chrome and finishes" '[ $rc = 0 ] && [ -f $STATE_DIR/firstboot-done ] && grep -q "install --system -y --noninteractive flathub com.google.Chrome" "$LOG"'
 check "does not switch twice" '! grep -q "bootc switch" "$LOG"'
 check "fetched the real online image once (and not again)" '[ -f $STATE_DIR/upgraded ] && ! grep -q "bootc upgrade" "$LOG"'
@@ -128,6 +129,24 @@ rm -rf "$STATE_DIR"; rm -f "$T/chrome-installed"
 echo '{"status":{"booted":{"image":{"image":{"image":"ghcr.io/me/facet-os:stable","transport":"registry"}}}}}' > "$T/bootc.json"
 : > "$LOG"; /usr/libexec/facet/firstboot
 check "already following the online image: no switch" '! grep -q "bootc switch" "$LOG" && [ -f $STATE_DIR/tracking ]'
+echo "firstboot: Windows clock fix"
+mk timedatectl
+had_adj=0; [ -f /etc/adjtime ] && { had_adj=1; cp /etc/adjtime "$T/adjtime.bak"; }
+rm -rf "$STATE_DIR"; echo "Boot0000* Windows Boot Manager HD(1,GPT,...)" > "$T/efi"
+: > "$LOG"; /usr/libexec/facet/firstboot >/dev/null 2>&1
+check "Windows on the PC: hardware clock set to local time" 'grep -q "timedatectl set-local-rtc 1 --adjust-system-clock" "$LOG"'
+: > "$LOG"; /usr/libexec/facet/firstboot >/dev/null 2>&1
+check "clock change happens only once" '! grep -q timedatectl "$LOG"'
+rm -rf "$STATE_DIR"; echo "Boot0001* Fedora HD(1,GPT,...)" > "$T/efi"
+: > "$LOG"; /usr/libexec/facet/firstboot >/dev/null 2>&1
+check "no Windows: clock left in UTC" '! grep -q timedatectl "$LOG"'
+rm -rf "$STATE_DIR"; echo "Boot0000* Windows Boot Manager" > "$T/efi"
+printf '#!/usr/bin/env bash\nexit 1\n' > "$FAKE/timedatectl"
+/usr/libexec/facet/firstboot >/dev/null 2>&1
+check "timedated unavailable: writes LOCAL to /etc/adjtime" 'grep -qx LOCAL /etc/adjtime'
+rm -f /etc/adjtime; [ $had_adj = 1 ] && cp "$T/adjtime.bak" /etc/adjtime
+rm -f "$FAKE/timedatectl" "$T/efi"
+
 rm -rf "$STATE_DIR"; [ $HAD_REF = 0 ] && rm -f /usr/share/facet/image-ref
 
 [ "${LINKED:-0}" = 1 ] && rm -f /usr/libexec/facet

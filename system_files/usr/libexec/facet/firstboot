@@ -7,9 +7,26 @@ STATE=/var/lib/facet
 mkdir -p "$STATE"
 ok=1
 
+# 0. Dual boot with Windows: Windows keeps the hardware clock in local time and
+#    Linux in UTC, so the clock jumps by hours after switching. When Windows is
+#    on this PC, keep the hardware clock in local time like Windows does (once).
+if [ ! -f "$STATE/rtc-local" ]; then
+    if efibootmgr 2>/dev/null | grep -qi "Windows Boot Manager" ||
+        [ -d /boot/efi/EFI/Microsoft ] || [ -d /boot/efi/EFI/microsoft ]; then
+        if timedatectl set-local-rtc 1 --adjust-system-clock 2>/dev/null; then
+            echo "facet-firstboot: Windows found, hardware clock now in local time"
+        else
+            # timedated not reachable yet: write the setting directly.
+            printf '0.0 0 0.0\n0\nLOCAL\n' > /etc/adjtime
+        fi
+    fi
+    touch "$STATE/rtc-local"
+fi
+
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || true
+
 # 1. Google Chrome (Flatpak from Flathub)
 if ! flatpak info --system com.google.Chrome >/dev/null 2>&1; then
-    flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
     if ! flatpak install --system -y --noninteractive flathub com.google.Chrome; then
         echo "facet-firstboot: Chrome install failed (offline?), will retry" >&2
         ok=0
@@ -21,15 +38,23 @@ fi
 #     ProtonUp-Qt (extra Proton versions such as Proton-GE), Bottles (any Windows
 #     program, not just games). Everyday essentials: Discord, VLC (any video/music
 #     format), LibreOffice (Word/Excel/PowerPoint files), OBS Studio (recording/streaming).
-EXTRAS="com.heroicgameslauncher.hgl net.lutris.Lutris net.davidotek.pupgui2 com.usebottles.bottles com.discordapp.Discord org.videolan.VLC org.libreoffice.LibreOffice com.obsproject.Studio"
+#     Plus the everyday tools (photo viewer, PDF reader, calculator, video player,
+#     app permissions, Proton tools, firmware updates). The network installer
+#     doesn't carry them on the USB stick, so they come from Flathub here.
+#     Installed one by one so one unavailable app can't block the rest.
+EXTRAS="com.heroicgameslauncher.hgl net.lutris.Lutris net.davidotek.pupgui2 com.usebottles.bottles com.discordapp.Discord org.videolan.VLC org.libreoffice.LibreOffice com.obsproject.Studio org.kde.gwenview org.kde.okular org.kde.kcalc org.kde.haruna com.github.tchx84.Flatseal com.github.Matoking.protontricks io.github.flattool.Warehouse com.vysp3r.ProtonPlus org.gnome.Firmware"
 tries="$(cat "$STATE/extras-tries" 2>/dev/null || echo 0)"
 if [ ! -f "$STATE/extras-done" ]; then
     missing=""
     for app in $EXTRAS; do
         flatpak info --system "$app" >/dev/null 2>&1 || missing="$missing $app"
     done
-    # shellcheck disable=SC2086
-    if [ -z "$missing" ] || flatpak install --system -y --noninteractive flathub $missing; then
+    failed=""
+    for app in $missing; do
+        flatpak install --system -y --noninteractive flathub "$app" || failed="$failed $app"
+    done
+    missing="$failed"
+    if [ -z "$missing" ]; then
         touch "$STATE/extras-done"
     else
         tries=$((tries + 1)); echo "$tries" > "$STATE/extras-tries"
@@ -42,7 +67,7 @@ if [ ! -f "$STATE/extras-done" ]; then
     fi
 fi
 
-# 2. Update source: the installer copies the image from the USB stick; point
+# 2. Update source: if the installer copied the image from the USB stick, point
 #    the system at the online image so normal updates work.
 ref="$(cat /usr/share/facet/image-ref 2>/dev/null || true)"
 if [ -n "$ref" ] && [ ! -f "$STATE/tracking" ]; then

@@ -28,6 +28,20 @@ imageref="$(podman images --format '{{ index .Names 0 }}\n' 'facet-os*' | head -
 imageref="${imageref##*://}"
 imageref="${imageref%%:*}"
 imagetag="$(podman images --format '{{ .Tag }}\n' "$imageref" | head -1)"
+if [[ ${FACET_NET_INSTALL:-false} == true ]]; then
+    # Network installer: nothing stored locally; install straight from the registry.
+    imageref="${INSTALL_IMAGE_PAYLOAD:?}"
+    imageref="${imageref##*://}"
+    imagetag="${imageref##*:}"
+    imageref="${imageref%:*}"
+    bootc_source="docker://$imageref:$imagetag"
+    # Accept the (public) Facet OS image like the installed system does.
+    jq --arg r "$imageref" '.transports.docker[$r] = [{"type": "insecureAcceptAnything"}]' \
+        /etc/containers/policy.json > /tmp/policy.json && mv /tmp/policy.json /etc/containers/policy.json
+else
+    bootc_source="containers-storage:$imageref:$imagetag"
+fi
+[[ -n $imageref && -n $imagetag ]]
 sbkey='https://github.com/ublue-os/akmods/raw/main/certs/public_key.der'
 SECUREBOOT_KEY="/usr/share/ublue-os/sb_pubkey.der"
 SECUREBOOT_DOC_URL="https://docs.bazzite.gg/sb"
@@ -51,6 +65,19 @@ cat <<EOF >>/usr/share/anaconda/interactive-defaults.ks
 # Create log directory
 %pre
 mkdir -p /tmp/anacoda_custom_logs
+%end
+
+# Facet network installer: make sure the internet works before touching any disk
+%pre --erroronfail --log=/tmp/anacoda_custom_logs/facet_network.log
+if [[ "${FACET_NET_INSTALL:-false}" == true ]]; then
+    while ! curl -fsS --max-time 15 -o /dev/null https://ghcr.io/v2/ 2>/dev/null &&
+          ! curl -sS --max-time 15 -o /dev/null -w '%{http_code}' https://ghcr.io/v2/ 2>/dev/null | grep -q 401; do
+        run0 --user=liveuser yad --on-top --timeout=0 \
+            --text="<span size='x-large'>No internet connection</span>\n\nFacet OS downloads itself (about 5 GB) while it installs.\nPlug in your Ethernet cable or connect to Wi-Fi, then press Try again." \
+            --button="Try again":0 --button="Cancel installation":10
+        [[ \$? -eq 10 ]] && { pkill liveinst; exit 1; }
+    done
+fi
 %end
 
 # Check if there is a bitlocker partition and ask the user to disable it
@@ -117,7 +144,7 @@ run0 --user=liveuser yad \
     < /tmp/anaconda.log
 %end
 
-bootc --source-imgref=containers-storage:$imageref:$imagetag --target-imgref=$imageref:$imagetag
+bootc --source-imgref=$bootc_source --target-imgref=$imageref:$imagetag
 
 # https://discussion.fedoraproject.org/t/root-mount-options-are-ignored-in-fedora-atomic-desktops-42-and-later/148562
 # using bootc kargs.d might be a pain later because they are added to every
@@ -130,7 +157,7 @@ bootloader --append "rootflags=compress=zstd:1"
 %include /usr/share/anaconda/post-scripts/set-user-home.ks
 
 %include /usr/share/anaconda/post-scripts/disable-fedora-flatpak.ks
-%include /usr/share/anaconda/post-scripts/install-flatpaks.ks
+$( [[ ${FACET_NET_INSTALL:-false} == true ]] || echo "%include /usr/share/anaconda/post-scripts/install-flatpaks.ks" )
 %include /usr/share/anaconda/post-scripts/restore-selinux-labels.ks
 %include /usr/share/anaconda/post-scripts/secureboot-enroll-key.ks
 %include /usr/share/anaconda/post-scripts/secureboot-docs.ks

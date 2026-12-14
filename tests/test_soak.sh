@@ -48,7 +48,7 @@ chmod +x "$FAKE/bootc" "$FAKE/flatpak"
 rm -rf /var/lib/facet; tries=0
 while [ ! -f /var/lib/facet/firstboot-done ] && [ $tries -lt 30 ]; do /usr/libexec/facet/firstboot >/dev/null 2>&1; tries=$((tries+1)); done
 check "eventually finishes ($tries tries)" '[ -f /var/lib/facet/firstboot-done ]'
-check "Chrome and all extras installed" '[ "$(ls $T/inst-* | wc -l)" = 9 ]'
+check "Chrome and all extras installed" '[ "$(ls $T/inst-* | wc -l)" = 18 ]'
 check "switched to online image" '[ -f /var/lib/facet/tracking ]'
 rm -rf /var/lib/facet; [ $had = 0 ] && rm -f /usr/share/facet/image-ref
 [ "${LINKED:-0}" = 1 ] && rm -f /usr/libexec/facet

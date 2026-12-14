@@ -5,6 +5,11 @@ name: Build Facet OS installer ISO
 # Run workflow. Takes about 1-2 hours. Download from the run's Artifacts.
 on:
   workflow_dispatch:
+    inputs:
+      net_install:
+        description: "Network installer: download Facet OS while installing (small ISO, barely reads the USB stick)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -52,7 +57,8 @@ jobs:
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           echo "image=ghcr.io/${owner}/facet-os:stable" >> "$GITHUB_OUTPUT"
           echo "live=ghcr.io/${owner}/facet-os-live:stable" >> "$GITHUB_OUTPUT"
-          echo "iso=Facet-OS-$(date -u +%Y%m%d)-live-amd64.iso" >> "$GITHUB_OUTPUT"
+          kind=live; [ "${{ inputs.net_install }}" = "true" ] && kind=net
+          echo "iso=Facet-OS-$(date -u +%Y%m%d)-${kind}-amd64.iso" >> "$GITHUB_OUTPUT"
 
       - name: Build the installer image
         run: |
@@ -62,6 +68,7 @@ jobs:
             --build-arg BASE_IMAGE="${{ steps.meta.outputs.live }}" \
             --build-arg INSTALL_IMAGE_PAYLOAD="${{ steps.meta.outputs.image }}" \
             --build-arg FLATPAK_DIR_SHORTNAME=kde_flatpaks \
+            --build-arg FACET_NET_INSTALL="${{ inputs.net_install }}" \
             --build-arg FACET_NVIDIA="${{ vars.FACET_BASE_IMAGE == '' || contains(vars.FACET_BASE_IMAGE, 'nvidia') }}" \
             -t localhost/payload:latest installer/
 

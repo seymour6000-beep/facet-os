@@ -56,6 +56,21 @@ class Build(unittest.TestCase):
         wf = yaml.safe_load(read(".github", "workflows", "build-iso.yml"))
         steps = wf["jobs"]["iso"]["steps"]
         self.assertTrue(any(str(st.get("uses", "")).startswith("ublue-os/titanoboa@") for st in steps))
+        # Network installer (1.0.2): Facet OS is downloaded at install time instead of
+        # being read from the USB stick; apps come from Flathub on first boot.
+        self.assertIn('FACET_NET_INSTALL="${{ inputs.net_install }}"', iso_run)
+        self.assertIs(wf[True]["workflow_dispatch"]["inputs"]["net_install"]["default"], True)
+        self.assertIn("FACET_NET_INSTALL", read("installer", "Containerfile"))
+        ib = read("installer", "build.sh")
+        self.assertIn("export FACET_NET_INSTALL", ib)
+        self.assertIn('bootc_source="docker://$imageref:$imagetag"', post)
+        self.assertIn("bootc --source-imgref=$bootc_source --target-imgref=$imageref:$imagetag", post)
+        self.assertIn("No internet connection", post)
+        fb = read("system_files", "usr", "libexec", "facet", "firstboot")
+        for line in read("installer", "kde_flatpaks", "flatpaks").split():
+            kind, app = line.split("/")[:2]
+            if kind == "app" and app not in ("io.github.DenysMb.Kontainer",):
+                self.assertIn(app, fb, app + " must come from Flathub on first boot")
 
     def test_containerfile_sources(self):
         cf = read("Containerfile")

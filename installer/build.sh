@@ -25,12 +25,23 @@ mkdir -p "$(realpath /root)"
 # so we need to remount it as rw
 mount -o remount,rw /proc/sys
 
+FACET_NET_INSTALL=${FACET_NET_INSTALL:-false}
+export FACET_NET_INSTALL
+
 # Install flatpaks
 curl --retry 3 -Lo /etc/flatpak/remotes.d/flathub.flatpakrepo https://dl.flathub.org/repo/flathub.flatpakrepo
-xargs -r flatpak install -y --noninteractive <"/src/$FLATPAK_DIR_SHORTNAME/flatpaks"
+if [[ $FACET_NET_INSTALL == true ]]; then
+    # Network installer: apps come from Flathub on the installed PC's first boot
+    # (facet-firstboot), so the USB stick doesn't carry them.
+    echo "Facet network installer: no Flatpaks and no OS copy on the stick"
+else
+    xargs -r flatpak install -y --noninteractive <"/src/$FLATPAK_DIR_SHORTNAME/flatpaks"
+fi
 
 # Pull the container image to be installed
-if mountpoint -q /usr/lib/containers/storage; then
+if [[ $FACET_NET_INSTALL == true ]]; then
+    : # downloaded by the installer at install time
+elif mountpoint -q /usr/lib/containers/storage; then
     # We load our image from the host container storage if possible
     podman save --format oci-archive "$INSTALL_IMAGE_PAYLOAD" | podman load --storage-opt additionalimagestore=''
 else
