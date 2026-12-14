@@ -3,6 +3,10 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.3.1 — December 15, 2026
+- **Files redesigned in Facet's look.** New crystal folder icons (Pictures, Downloads, Videos, Music, Documents, Desktop, Home, Trash and your drives each have their own), Facet's deep-navy glass colours with the blue-to-violet highlight, no old-style menu bar (everything is in the ☰ menu), bigger folders and picture/video previews, and a clean places list on the left. Other KDE apps pick up the same Facet colours.
+- Prefer the old look? Run "facet-files-look undo" in a terminal.
+
 ## 1.3.0 — December 14, 2026
 - **Facet Photos.** Your Pictures, Screenshots, Clips, Downloads and Desktop in a grid that fills the whole width of your screen (great on the ultrawide). Click a picture to view it: arrow keys or the side arrows for next/previous, scroll or double-click to zoom, drag to look around, turn it, slideshow (Space), full screen (F), set it as your desktop background, show it in Files, or move it to Trash (Delete). Search "Photos" in the start menu.
 - **Facet Player** for videos and music (MP4, MKV, WebM, MOV, AVI, MP3, FLAC and more), using your graphics card to decode when it can. Play/pause (Space), 10-second jumps, a seek bar, volume (scroll on the picture), full screen (F or double-click) and subtitles that are inside the file (S). The controls fade away while you watch. It remembers what you played and has Videos, Music and Clips tabs, and you can drop a file onto the window to play it.

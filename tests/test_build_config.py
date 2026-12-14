@@ -271,6 +271,42 @@ class FastBoot(unittest.TestCase):
         self.assertIn("\nkargs = [", kargs)
 
 
+class FilesLook(unittest.TestCase):
+    """1.3.1: Facet look for Files."""
+
+    def test_icon_theme(self):
+        import configparser, xml.etree.ElementTree as ET
+        base = os.path.join(SF, "usr/share/icons/Facet")
+        cfg = configparser.ConfigParser(); cfg.optionxform = str
+        cfg.read(os.path.join(base, "index.theme"))
+        self.assertIn("breeze-dark", cfg["Icon Theme"]["Inherits"])
+        for d in cfg["Icon Theme"]["Directories"].split(","):
+            self.assertTrue(cfg.has_section(d), d)
+            self.assertTrue(os.path.isdir(os.path.join(base, d)), d)
+        names = os.listdir(os.path.join(base, "scalable/places"))
+        for need in ("folder", "folder-pictures", "folder-download", "folder-videos", "folder-music",
+                     "folder-documents", "user-home", "user-desktop", "user-trash", "drive-harddisk"):
+            self.assertIn(need + ".svg", names)
+        for f in names:
+            ET.parse(os.path.join(base, "scalable/places", f))
+
+    def test_color_scheme_and_script(self):
+        import configparser
+        cfg = configparser.ConfigParser(interpolation=None); cfg.optionxform = str
+        cfg.read(os.path.join(SF, "usr/share/color-schemes/FacetGlass.colors"))
+        for sec in ("Colors:View", "Colors:Window", "Colors:Button", "Colors:Selection", "General"):
+            self.assertTrue(cfg.has_section(sec), sec)
+        for sec in ("Colors:View", "Colors:Window"):
+            for k in ("BackgroundNormal", "ForegroundNormal"):
+                parts = [int(x) for x in cfg[sec][k].split(",")]
+                self.assertEqual(len(parts), 3)
+                self.assertTrue(all(0 <= x <= 255 for x in parts))
+        look = read("system_files", "usr", "bin", "facet-files-look")
+        self.assertIn("plasma-apply-colorscheme FacetGlass", look)
+        self.assertIn("--key Theme Facet", look)
+        self.assertIn("facet-files-look apply", read("system_files", "usr", "libexec", "facet", "firstlogin"))
+
+
 class FacetIcons(unittest.TestCase):
     def test_every_facet_icon_used_exists(self):
         icons = os.path.join(SF, "usr/share/facet/icons")
