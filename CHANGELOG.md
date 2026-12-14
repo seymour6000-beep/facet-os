@@ -3,6 +3,10 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.2.5 — December 14, 2026
+- **Fixed: the Facet Updates window was cut off on the right** (the auto-update switch and the end of each "What's new" line). A longer sentence added in 1.2.4 didn't wrap onto a second line and pushed everything wider than the window. It wraps now, and so does the line on the update pop-up.
+- The automatic test now checks that long sentences in Facet's windows can wrap.
+
 ## 1.2.4 — December 14, 2026
 - **Clearer wording in Facet Updates and the update pop-up.** For example, "Download it now — it's used after your next restart" now says "Download it now. It installs the next time you restart your PC.", "Restart to finish" is now "Restart and install", and "Update apps" is now "Update my apps". The error messages (can't reach the update server, couldn't check) now say plainly what to do.
 

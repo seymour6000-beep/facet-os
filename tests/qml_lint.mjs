@@ -72,6 +72,26 @@ const baseHandlers = {
 };
 const commonChanged = p => p.endsWith("Changed");
 
+// Long text must be able to wrap or shorten (1.2.5): a Text with a long
+// literal sentence and neither wrapMode nor elide grows past its window.
+for (const [name, fi] of Object.entries(info)) {
+    const src = fi.src;
+    for (const m of src.matchAll(/\bText\s*\{/g)) {
+        let depth = 0, i = m.index + m[0].length - 1, end = -1;
+        for (; i < src.length; i++) {
+            if (src[i] === "{") depth++;
+            else if (src[i] === "}") { depth--; if (depth === 0) { end = i; break; } }
+        }
+        if (end < 0) continue;
+        const block = src.slice(m.index, end);
+        const own = block.replace(/\{[^{}]*\}/g, "");   // ignore nested items' text
+        const lits = [...own.matchAll(/\btext:[^\n]*/g)].map(t => t[0]);
+        const longest = Math.max(0, ...lits.flatMap(l => [...l.matchAll(/"([^"]*)"/g)].map(q => q[1].length)));
+        if (longest >= 60 && !/\bwrapMode\s*:/.test(block) && !/\belide\s*:/.test(block))
+            err(name + ".qml", `long text without wrapMode/elide near: ${lits[0].slice(0, 70)}`);
+    }
+}
+
 for (const [name, fi] of Object.entries(info)) {
     const f = name + ".qml";
     const s = fi.s;
