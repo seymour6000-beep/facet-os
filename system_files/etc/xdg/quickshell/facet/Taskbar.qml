@@ -116,7 +116,7 @@ PanelWindow {
 
                     // Quick feedback (1.2.3): the icon grows a touch and a soft glow
                     // breathes behind it the instant you click, until the app is up.
-                    readonly property bool starting: Apps.launching[modelData.id] === true
+                    readonly property bool starting: Apps.launching[modelData.id] !== undefined
                     scale: starting ? 1.1 : 1
                     Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutBack } }
                     // (children of an IconButton sit in a layer above its icon, so

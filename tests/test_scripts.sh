@@ -33,6 +33,7 @@ mk loginctl
 mk efibootmgr 'cat "'"$T"'/efi" 2>/dev/null'
 mk bootc 'case "$1" in status) cat "'"$T"'/bootc.json";; switch) [ -n "${FAIL_SWITCH:-}" ] && exit 1; exit 0;; esac'
 export PATH="$FAKE:$SF/usr/bin:$PATH"
+export FACET_WARM=0   # facet-session must not start the real quick start in tests
 export HOME="$T/home" XDG_STATE_HOME="$T/home/.local/state"; mkdir -p "$HOME"
 ST="$XDG_STATE_HOME/facet"
 
@@ -187,23 +188,21 @@ echo libc > "$QR/var/lib/flatpak/runtime/org.freedesktop.Platform/x86_64/24.08/a
 check "fast path: opens Chrome without asking flatpak first" 'grep -q "flatpak run com.google.Chrome https://example.org" "$LOG" && ! grep -q "flatpak info" "$LOG"'
 
 echo "quick start (1.2.3)"
-mk ionice 'shift 1; exec "$@"'
-mk pgrep 'exit ${PGREP_RC:-1}'
-: > "$LOG"; FACET_ROOT="$QR" FACET_WARM_DELAY=0 bash "$SF/usr/libexec/facet/prewarm" 2>/dev/null; sleep 1
-check "starts Chrome without a window" 'grep -q "flatpak run com.google.Chrome --no-startup-window" "$LOG"'
-check "reads Chrome and its runtime at idle priority" 'grep -q "^ionice -c3" "$LOG"'
-: > "$LOG"; PGREP_RC=0 FACET_ROOT="$QR" FACET_WARM_DELAY=0 bash "$SF/usr/libexec/facet/prewarm" 2>/dev/null; sleep 1
-check "doesn't start a second Chrome" '! grep -q "no-startup-window" "$LOG"'
+head -c 300000 /dev/zero > "$QR/var/lib/flatpak/app/com.google.Chrome/current/active/files/big-chrome-binary"
+: > "$LOG"; out="$(FACET_ROOT="$QR" FACET_WARM_DELAY=0 bash "$SF/usr/libexec/facet/prewarm" 2>&1)"; rc=$?
+check "reads Chrome's files and its runtime's libraries" '[ $rc = 0 ] && echo "$out" | grep -q "read 3 Chrome files"'
+check "never starts Chrome itself" '! grep -q "flatpak run" "$LOG"'
 facet-settings set warm off
-: > "$LOG"; FACET_ROOT="$QR" FACET_WARM_DELAY=0 bash "$SF/usr/libexec/facet/prewarm" 2>/dev/null; sleep 1
-check "switch off: does nothing" '! grep -q "flatpak" "$LOG" && facet-settings get | grep -q "\"warm\": \"off\""'
+out="$(FACET_ROOT="$QR" FACET_WARM_DELAY=0 bash "$SF/usr/libexec/facet/prewarm" 2>&1)"
+check "switch off: does nothing" '[ -z "$out" ] && facet-settings get | grep -q "\"warm\": \"off\""'
 facet-settings set warm on; check "switch back on" '[ ! -f "$ST/no-warm" ] && facet-settings get | grep -q "\"warm\": \"on\""'
 mkdir -p "$QR/etc"; touch "$QR/etc/facet-live"
-: > "$LOG"; FACET_ROOT="$QR" FACET_WARM_DELAY=0 bash "$SF/usr/libexec/facet/prewarm" 2>/dev/null; sleep 1
-check "never on the live USB" '! grep -q "flatpak" "$LOG"'
-rm -f "$QR/etc/facet-live" "$FAKE/pgrep" "$FAKE/ionice"
-mkdir -p "$T/emptyroot"; : > "$LOG"; FACET_ROOT="$T/emptyroot" FACET_WARM_DELAY=0 bash "$SF/usr/libexec/facet/prewarm" 2>/dev/null
-check "no Chrome installed: quietly does nothing" '[ $? = 0 ] && ! grep -q "flatpak run" "$LOG"'
+out="$(FACET_ROOT="$QR" FACET_WARM_DELAY=0 bash "$SF/usr/libexec/facet/prewarm" 2>&1)"
+check "never on the live USB" '[ -z "$out" ]'
+rm -f "$QR/etc/facet-live"; mkdir -p "$T/emptyroot"
+out="$(FACET_ROOT="$T/emptyroot" FACET_WARM_DELAY=0 bash "$SF/usr/libexec/facet/prewarm" 2>&1)"; rc=$?
+check "no Chrome installed: quietly does nothing" '[ $rc = 0 ] && [ -z "$out" ]'
+check "facet-session starts it, unless told not to" 'grep -q "FACET_WARM:-1}\" = 0 ] || { setsid /usr/libexec/facet/prewarm" "$SF/usr/bin/facet-session"'
 
 echo "facet-reboot-windows"
 printf 'BootCurrent: 0002\nBootOrder: 0002,0000\nBoot0000* Windows Boot Manager\tHD(1,GPT,...)\nBoot0002* Fedora\tHD(1,GPT,...)\n' > "$T/efi"

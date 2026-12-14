@@ -27,7 +27,9 @@ Singleton {
     ]
 
     property var running: ({})
-    // Quick feedback (1.2.3): pins you just clicked, until the app is up (max 8 s).
+    // Quick feedback (1.2.3): pins you just clicked → when. A pin glows until its
+    // app is running and at least 1.5 s have passed (the window usually takes that
+    // long after the process starts), and never longer than 8 s.
     property var launching: ({})
     property real launchStarted: 0
 
@@ -56,7 +58,7 @@ Singleton {
         // Only apps the running-check can see (Settings opens inside Facet at once).
         if (["browser", "steam", "files", "terminal", "store"].indexOf(pinId) >= 0) {
             var l = Object.assign({}, launching);
-            l[pinId] = true;
+            l[pinId] = Date.now();
             launching = l;
         }
         launchStarted = Date.now();
@@ -67,11 +69,12 @@ Singleton {
         launchStarted = Date.now();
         fastPoll.restart();
     }
-    function settle() {   // clear pins whose app is now running, or after 8 s
-        var l = {}, any = false;
-        var old = Date.now() - launchStarted > 8000;
+    function settle() {   // drop pins whose app is up (see above), or after 8 s
+        var l = {}, any = false, now = Date.now();
         for (var k in launching) {
-            if (launching[k] && !old && running[k] !== true) { l[k] = true; any = true; }
+            var age = now - launching[k];
+            var up = running[k] === true && age > 1500;
+            if (!up && age < 8000) { l[k] = launching[k]; any = true; }
         }
         launching = l;
         return any;
