@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# facet-mouse — mouse acceleration (1.1.1: off by default, like most gamers want).
+#   facet-mouse flat       no acceleration: the pointer moves exactly as far as the mouse
+#   facet-mouse adaptive   KDE's usual acceleration (faster flicks go further)
+#   facet-mouse apply      re-apply your choice to every mouse (run at each sign-in,
+#                          so mice plugged in later get it too)
+#   facet-mouse status     prints "flat" or "adaptive"
+# Uses KWin's own input-device settings, which KDE also saves for next time.
+set -u
+source /usr/libexec/facet/common.sh
+PREF="$FACET_STATE/mouse-accel"
+
+choice() { local c; c="$(cat "$PREF" 2>/dev/null)"; [ "$c" = adaptive ] && echo adaptive || echo flat; }
+
+kwin_get() { busctl --user get-property org.kde.KWin "/org/kde/KWin/InputDevice/$1" org.kde.KWin.InputDevice "$2" 2>/dev/null | awk '{print $2}'; }
+kwin_set() { busctl --user set-property org.kde.KWin "/org/kde/KWin/InputDevice/$1" org.kde.KWin.InputDevice "$2" "$3" "$4" >/dev/null 2>&1; }
+
+apply() {
+    local mode="$1" devs d n=0 flat=true adaptive=false
+    [ "$mode" = adaptive ] && { flat=false; adaptive=true; }
+    devs="$(busctl --user get-property org.kde.KWin /org/kde/KWin/InputDevice \
+            org.kde.KWin.InputDeviceManager devicesSysNames 2>/dev/null | grep -oE '"[^"]+"' | tr -d '"')"
+    for d in $devs; do
+        [ "$(kwin_get "$d" pointer)" = true ] || continue
+        [ "$(kwin_get "$d" touchpad)" = true ] && continue      # laptops keep touchpad acceleration
+        [ "$(kwin_get "$d" supportsPointerAccelerationProfileFlat)" = true ] || continue
+        kwin_set "$d" pointerAccelerationProfileFlat b "$flat"
+        kwin_set "$d" pointerAccelerationProfileAdaptive b "$adaptive"
+        n=$((n + 1))
+    done
+    facet_log "mouse acceleration: $mode on $n device(s)"
+}
+
+case "${1:-}" in
+    flat|adaptive) printf '%s\n' "$1" > "$PREF"; apply "$1" ;;
+    apply)         apply "$(choice)" ;;
+    status)        choice ;;
+    *) echo "usage: facet-mouse flat|adaptive|apply|status" >&2; exit 2 ;;
+esac

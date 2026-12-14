@@ -34,6 +34,13 @@ qs -c facet ipc call power close >> /tmp/ipc.log 2>&1
 sleep 2
 kill -0 $pid 2>/dev/null && echo ALIVE > /tmp/alive
 
+# KWin's input-device interface used by facet-mouse (1.1.1).
+busctl --user introspect org.kde.KWin /org/kde/KWin/InputDevice > /tmp/kwin-input.txt 2>&1
+for d in $(busctl --user get-property org.kde.KWin /org/kde/KWin/InputDevice org.kde.KWin.InputDeviceManager devicesSysNames 2>/dev/null | grep -oE '"[^"]+"' | tr -d '"'); do
+    busctl --user introspect org.kde.KWin "/org/kde/KWin/InputDevice/$d" >> /tmp/kwin-input.txt 2>&1
+done
+facet-mouse apply >> /tmp/kwin-input.txt 2>&1
+
 # Plasma with the animated Facet Aurora wallpaper (switched on by the real helper).
 if command -v plasmashell >/dev/null; then
     plasmashell --no-respawn > /tmp/plasma.log 2>&1 &
@@ -66,6 +73,18 @@ fi
 if grep -qE "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log 2>/dev/null; then
     echo "SMOKE FAIL: an IPC call didn't work"; grep -B1 -E "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log; fail=1
 fi
+echo "== kwin input"; grep -E "devicesSysNames|pointerAccelerationProfile|supportsPointerAccelerationProfileFlat|mouse acceleration" /tmp/kwin-input.txt | head
+# The virtual test screen has no real mice (no libinput), so KWin doesn't publish
+# its input devices there. Check KWin itself provides exactly what facet-mouse uses.
+kwin_libs="$(ls /usr/lib64/libkwin.so* /usr/bin/kwin_wayland 2>/dev/null)"
+for want in "/org/kde/KWin/InputDevice" "org.kde.KWin.InputDeviceManager" "devicesSysNames" \
+            "org.kde.KWin.InputDevice" "pointerAccelerationProfileFlat" "pointerAccelerationProfileAdaptive" \
+            "supportsPointerAccelerationProfileFlat"; do
+    # Qt keeps some strings as UTF-16, so look for both spellings.
+    if ! python3 -c 'import sys; w=sys.argv[1]; d=b"".join(open(f,"rb").read() for f in sys.argv[2:]); sys.exit(0 if (w.encode() in d or w.encode("utf-16-le") in d) else 1)' "$want" $kwin_libs; then
+        echo "SMOKE FAIL: KWin doesn't provide '$want' (needed by facet-mouse)"; fail=1
+    fi
+done
 if [ -f /tmp/plasma.log ]; then
     echo "== plasma (wallpaper lines)"; grep -iE "aurora|wallpaper|WALLPAPER|PLASMA-ALIVE|^on$|^off$" /tmp/plasma.log | head -40
     grep -q "WALLPAPER-ON-OK" /tmp/plasma.log || { echo "SMOKE FAIL: couldn't switch on the animated wallpaper"; fail=1; }

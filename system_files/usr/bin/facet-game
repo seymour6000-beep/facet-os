@@ -12,6 +12,9 @@
 #   * FPS overlay: add FACET_HUD=1 in front to show MangoHud
 #     (FACET_HUD=1 facet-game %command%).
 #   * FACET_HDR=0 or FACET_HDR=1 forces HDR off/on for one game.
+#   * Nvidia DLSS: on an Nvidia card, makes sure Proton's NVAPI layer (needed
+#     for DLSS and Reflex) is on. FACET_NVAPI=0 turns that off for one game.
+#     FACET_DLSS_UPGRADE=1 also asks Proton for the newest DLSS (GE-Proton).
 #
 # DirectX itself needs nothing here: Proton already translates DirectX 9/10/11
 # (DXVK) and DirectX 12 (VKD3D-Proton) to Vulkan for every Windows game.
@@ -32,6 +35,18 @@ if [ "$hdr" = 1 ]; then
     export PROTON_ENABLE_HDR=1
     export DXVK_HDR=1                # DirectX 9/10/11 HDR
     export ENABLE_HDR_WSI=1          # Vulkan HDR layer, for games that use it
+fi
+
+# Nvidia DLSS / Reflex through DXVK-NVAPI (Proton 9+ enables it for most games
+# already; this covers the rest).
+nvidia=0
+if [ -r "${FACET_ROOT:-}/proc/driver/nvidia/version" ] || { command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; }; then
+    nvidia=1
+fi
+if [ "$nvidia" = 1 ] && [ "${FACET_NVAPI:-1}" != 0 ]; then
+    export PROTON_ENABLE_NVAPI=1
+    export DXVK_ENABLE_NVAPI=1
+    [ "${FACET_DLSS_UPGRADE:-0}" = 1 ] && export PROTON_DLSS_UPGRADE=1
 fi
 
 wrap=()

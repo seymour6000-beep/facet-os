@@ -3,6 +3,13 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.1.1 — December 14, 2026
+- **Mouse acceleration off.** Every mouse now moves the pointer exactly as far as you move it (best for aiming in games). New mice get it too. Touchpads keep their acceleration.
+- **Version in the start menu:** a small "Facet OS 1.1.1" above the search bar.
+- **Nvidia DLSS:** games started with `facet-game %command%` always get Nvidia's DLSS/Reflex layer (FACET_NVAPI=0 turns it off for one game).
+- **Ctrl+Alt+Del opens Facet's power menu** (from your next sign-in) instead of KDE's log-out screen.
+- The automatic desktop test now also checks the mouse settings work with KWin.
+
 ## 1.1.0 — December 14, 2026
 - **Taskbar at the bottom.** One glass bar along the bottom of the screen: the Facet button and your apps on the left, tray, Wi-Fi/sound, clock and a power button on the right. The side rail and top bar are gone.
 - **No more darkening** when the start menu, control deck or power menu opens.
