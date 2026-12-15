@@ -40,6 +40,7 @@ Singleton {
     property bool menuOpen: false
     property var menuItems: []
     property real menuX: 0
+    property var menuScreen: null      // the screen whose taskbar was right-clicked
 
     // Facet OS version (written into the image at build time).
     FileView {
@@ -92,10 +93,11 @@ Singleton {
         menuOpen = false;
     }
     // Right-click menu: items as in TaskbarMenu.qml, x = where to centre it.
-    function openMenu(items, x) {
+    function openMenu(items, x, scr) {
         closeAll();
         menuItems = items;
         menuX = x;
+        if (scr) menuScreen = scr;
         menuOpen = true;
     }
     function powerAction(id) {   // opens the power menu on that action (with its countdown)

@@ -10,6 +10,7 @@ PanelWindow {
     id: win
 
     visible: Ui.menuOpen
+    screen: Ui.menuScreen   // open on the screen whose taskbar was right-clicked
     anchors {
         top: true
         bottom: true
@@ -68,6 +69,7 @@ PanelWindow {
                 delegate: Item {
                     id: row
                     required property var modelData
+                    required property int index
                     readonly property bool sep: modelData.sep === true
                     Layout.fillWidth: true
                     implicitHeight: sep ? 11 : 38
@@ -124,7 +126,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: win.activate(row.modelData)
+                        onClicked: win.activate(Ui.menuItems[row.index])   // the original item, with its action
                     }
                 }
             }

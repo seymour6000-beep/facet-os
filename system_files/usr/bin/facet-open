@@ -23,12 +23,12 @@ case "${1:-}" in
     browser|chrome) shift; exec facet-chrome "$@" ;;
     steam)
         # Optional steam:// page (taskbar right-click, 1.4.0); anything else is ignored.
-        url=""; case "${2:-}" in steam://*) url="$2" ;; esac
+        url=""; case "${2:-}" in steam://open/games|steam://open/downloads|steam://store) url="$2" ;; esac
         have steam && exec steam ${url:+"$url"}
         flat com.valvesoftware.Steam && exec flatpak run com.valvesoftware.Steam ${url:+"$url"} ;;
     files)
         # Optional folder to open (taskbar right-click, 1.4.0); must exist.
-        dir="$HOME"; [ -n "${2:-}" ] && [ -d "$2" ] && dir="$2"
+        dir="$HOME"; case "${2:-}" in /*) [ -d "$2" ] && dir="$2" ;; esac
         have dolphin && exec dolphin --new-window "$dir"
         have nautilus && exec nautilus "$dir"
         exec xdg-open "$dir" ;;
@@ -84,7 +84,8 @@ case "${1:-}" in
         exec busctl --user call org.kde.kglobalaccel /component/kwin \
             org.kde.kglobalaccel.Component invokeShortcut s "Show Desktop" ;;
     datetime-settings)
-        exec systemsettings kcm_clock ;;
+        have systemsettings && exec systemsettings kcm_clock
+        exec kcmshell6 kcm_clock ;;
     overview)
         exec busctl --user call org.kde.kglobalaccel /component/kwin \
             org.kde.kglobalaccel.Component invokeShortcut s Overview ;;

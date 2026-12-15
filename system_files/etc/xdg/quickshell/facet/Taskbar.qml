@@ -63,7 +63,7 @@ PanelWindow {
     // ── Right-click menus (1.4.0): the items live in Menus.qml ─────────────
     function menuAt(item, items) {
         var p = item.mapToItem(null, item.width / 2, 0);
-        Ui.openMenu(items, p.x);
+        Ui.openMenu(items, p.x, bar.screen);
     }
 
     Glass {
@@ -139,7 +139,7 @@ PanelWindow {
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.RightButton
-            onClicked: mouse => Ui.openMenu(Menus.bar(), mapToItem(null, mouse.x, 0).x)
+            onClicked: mouse => Ui.openMenu(Menus.bar(), mapToItem(null, mouse.x, 0).x, bar.screen)
         }
 
         // Left: Facet button, pinned apps, overview

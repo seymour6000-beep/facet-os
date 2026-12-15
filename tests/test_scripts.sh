@@ -234,6 +234,8 @@ mkdir -p "$HOME/Downloads"
 : > "$LOG"; facet-open files "$HOME/no-such-folder"; check "files: missing folder falls back to Home" 'grep -q "^dolphin --new-window $HOME$" "$LOG"'
 : > "$LOG"; facet-open steam steam://open/games; check "steam: opens the Library page" 'grep -q "^steam steam://open/games$" "$LOG"'
 : > "$LOG"; facet-open steam "--evil-flag"; check "steam: ignores anything that isn't a steam:// page" 'grep -q "^steam $" "$LOG"'
+: > "$LOG"; facet-open steam "steam://run/123//-evil"; check "steam: only the Library, Store and Downloads pages" 'grep -q "^steam $" "$LOG"'
+: > "$LOG"; facet-open files "Downloads"; check "files: only full folder paths" 'grep -q "^dolphin --new-window $HOME$" "$LOG"'
 : > "$LOG"; facet-open taskmanager; check "task manager opens" 'grep -q "^plasma-systemmonitor" "$LOG"'
 : > "$LOG"; facet-open show-desktop; check "show desktop calls KWin" 'grep -q "invokeShortcut s Show Desktop" "$LOG"'
 : > "$LOG"; facet-open datetime-settings; check "date & time settings open" 'grep -q "^systemsettings kcm_clock" "$LOG"'
