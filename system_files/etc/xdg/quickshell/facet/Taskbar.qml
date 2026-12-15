@@ -408,7 +408,7 @@ PanelWindow {
                 id: weatherBtn
                 visible: Weather.enabled && Weather.has
                 implicitWidth: weatherRow.implicitWidth + 22
-                implicitHeight: bar.btn - 6
+                implicitHeight: bar.btn - 2
                 radius: 12
                 color: Ui.weatherOpen ? Qt.rgba(0.36, 0.55, 1, 0.18) : (weatherMouse.containsMouse ? Theme.hover : "transparent")
                 border.width: Ui.weatherOpen ? 1 : 0
@@ -477,7 +477,7 @@ PanelWindow {
             Rectangle {
                 id: clockBtn
                 implicitWidth: clockCol.implicitWidth + 30
-                implicitHeight: bar.btn - 6
+                implicitHeight: bar.btn - 2
                 radius: 12
                 color: Ui.calendarOpen ? Qt.rgba(0.36, 0.55, 1, 0.18) : (clockMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.045))
                 border.width: 1
@@ -489,7 +489,7 @@ PanelWindow {
                     anchors.left: parent.left
                     anchors.bottom: parent.bottom
                     anchors.leftMargin: 10
-                    anchors.bottomMargin: 3
+                    anchors.bottomMargin: 2
                     width: Math.max(24, parent.width * 0.42)
                     height: 3
                     opacity: clockMouse.containsMouse || Ui.calendarOpen ? 1 : 0.75
@@ -511,7 +511,7 @@ PanelWindow {
                 Column {
                     id: clockCol
                     anchors.centerIn: parent
-                    anchors.verticalCenterOffset: -1
+                    anchors.verticalCenterOffset: -2
                     spacing: -1
                     Text {
                         anchors.left: parent.left
