@@ -13,6 +13,7 @@ echo "== build config";   python3 -W ignore tests/test_build_config.py 2>&1 | ta
 echo "== soak";           bash tests/test_soak.sh | tail -1
 echo "== security";       bash tests/test_security.sh | tail -1
 echo "== pin";            bash tests/test_pin.sh | tail -1
+echo "== accounts";       python3 -W ignore tests/test_accounts.py 2>&1 | tail -1
 echo "== scripts";        bash tests/test_scripts.sh | tail -1
 echo "== updates";        bash tests/test_update.sh | tail -1
 echo "== bug reports";    python3 -W ignore tests/test_report.py 2>&1 | tail -1

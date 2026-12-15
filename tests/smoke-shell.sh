@@ -131,6 +131,7 @@ grep -q "smoke test #1.mp4" /tmp/player.log || { echo "SMOKE FAIL: Facet Player 
 if cat /tmp/photos.log /tmp/player.log | grep -E "(ERROR|WARN)" | grep -E "facet-media/|ReferenceError|TypeError"; then
     echo "SMOKE FAIL: QML problems in Facet Photos/Player"; fail=1
 fi
+/usr/libexec/facet/accounts.py list | python3 -c 'import json,sys; json.load(sys.stdin)' || { echo "SMOKE FAIL: accounts list"; fail=1; }
 echo "== kwin input"; grep -E "devicesSysNames|pointerAccelerationProfile|supportsPointerAccelerationProfileFlat|mouse acceleration" /tmp/kwin-input.txt | head
 # The virtual test screen has no real mice (no libinput), so KWin doesn't publish
 # its input devices there. Check KWin itself provides exactly what facet-mouse uses.

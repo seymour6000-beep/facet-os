@@ -3,6 +3,10 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.3.3 — December 14, 2026
+- **Download progress in Facet Updates.** When you press Download, a bar shows how far along it is, with the percentage and how many MB are done. While it's still getting ready, or when the automatic update is downloading in the background, the bar moves to show it's working.
+- **Remove an extra, empty account.** Settings > Account now lists the other accounts on this PC with a Remove button. Facet only removes one after you confirm and type your password, and only if it holds nothing of its own (no files in Desktop, Documents, Downloads, Music, Pictures, Videos or anywhere else). It never removes the account you're using, one that's signed in, or a system account, and it keeps a backup of the removed account's folder.
+
 ## 1.3.2 — December 14, 2026
 - **Fixed: the screen could freeze after you typed your password.** With automatic sign-in on, a start-up could end up with two sign-ins for your account at once, and the second one's desktop never appeared. Facet no longer turns automatic sign-in on by itself, and switches off the one 1.2.2 set up. You get the normal sign-in screen. The hidden boot menu and quieter start-up from 1.2.2 stay.
 - **No more PIN: you sign in with a password.** The sign-in and lock screens now say "Password" and wait for Enter, and any length works. Your password is still the same 4 digits for now; to change it, go to Settings > Account > Name and password. The 4-digit PIN setup screen is gone.
