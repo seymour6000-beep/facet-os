@@ -1,0 +1,107 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+
+// What's in each taskbar right-click menu (1.4.0). Items: { label, facet,
+// checked, action } or { sep: true }; TaskbarMenu.qml shows them. Keep `facet:`
+// last on each line: the icon test reads the names that follow it.
+Singleton {
+    id: menus
+
+    readonly property string home: Quickshell.env("HOME") || ""
+    readonly property var sep: ({ sep: true })
+
+    function facet() {
+        return [
+            { label: "Search apps", action: () => Ui.toggleLauncher(), facet: "search" },
+            { label: "Files", action: () => Apps.open("files"), facet: "files" },
+            { label: "Terminal", action: () => Apps.open("terminal"), facet: "apps" },
+            { label: "Task manager", action: () => Ui.run(["facet-open", "taskmanager"]), facet: "overview" },
+            { label: "Settings", action: () => Ui.openSettings(""), facet: "settings" },
+            sep,
+            { label: "Lock", action: () => Ui.run(["facet-power", "lock"]), facet: "lock" },
+            { label: "Power options…", action: () => Ui.togglePower(), facet: "power" }
+        ];
+    }
+    function pin(id) {
+        var m;
+        if (id === "browser") m = [
+            { label: "New window", action: () => Apps.open("browser"), facet: "internet" },
+            { label: "New private window", action: () => Ui.run(["facet-open", "browser", "--incognito"]), facet: "lock" }
+        ];
+        else if (id === "files") m = [
+            { label: "Home", action: () => Ui.run(["facet-open", "files", menus.home]), facet: "folder" },
+            { label: "Downloads", action: () => Ui.run(["facet-open", "files", menus.home + "/Downloads"]), facet: "folder" },
+            { label: "Documents", action: () => Ui.run(["facet-open", "files", menus.home + "/Documents"]), facet: "folder" },
+            { label: "Pictures", action: () => Ui.run(["facet-open", "files", menus.home + "/Pictures"]), facet: "photo" }
+        ];
+        else if (id === "steam") m = [
+            { label: "Library", action: () => Ui.run(["facet-open", "steam", "steam://open/games"]), facet: "controller" },
+            { label: "Store", action: () => Ui.run(["facet-open", "steam", "steam://store"]), facet: "store" },
+            { label: "Downloads", action: () => Ui.run(["facet-open", "steam", "steam://open/downloads"]), facet: "update" }
+        ];
+        else if (id === "terminal") m = [
+            { label: "New window", action: () => Apps.open("terminal"), facet: "apps" }
+        ];
+        else if (id === "store") m = [
+            { label: "Open Software", action: () => Apps.open("store"), facet: "store" },
+            { label: "Update my apps", action: () => Ui.openUpdates(), facet: "update" }
+        ];
+        else if (id === "settings") m = [
+            { label: "Display", action: () => Ui.openSettings("display"), facet: "display" },
+            { label: "Sound", action: () => Ui.openSettings("sound"), facet: "sound" },
+            { label: "Internet", action: () => Ui.openSettings("internet"), facet: "internet" },
+            { label: "Appearance", action: () => Ui.openSettings("appearance"), facet: "background" },
+            { label: "Updates", action: () => Ui.openSettings("updates"), facet: "update" }
+        ];
+        else m = [ { label: "Open", action: () => Apps.open(id), facet: "apps" } ];
+        return m;
+    }
+    function bar() {
+        return [
+            { label: "Task manager", action: () => Ui.run(["facet-open", "taskmanager"]), facet: "overview" },
+            { label: "Show desktop", action: () => Ui.run(["facet-open", "show-desktop"]), facet: "display" },
+            { label: "Overview", action: () => Ui.run(["facet-open", "overview"]), facet: "overview" },
+            sep,
+            { label: "Auto-hide taskbar", checked: Ui.taskbarAutoHide, action: () => Ui.setTaskbarAutoHide(!Ui.taskbarAutoHide), facet: "fullscreen" },
+            { label: "Taskbar settings…", action: () => Ui.openSettings("appearance"), facet: "settings" }
+        ];
+    }
+    function status() {
+        return [
+            { label: Audio.muted ? "Unmute" : "Mute", action: () => Audio.toggleMute(), facet: Audio.muted ? "vol-2" : "vol-muted" },
+            { label: "Sound settings", action: () => Ui.openSettings("sound"), facet: "sound" },
+            { label: "Internet settings", action: () => Ui.openSettings("internet"), facet: "internet" },
+            sep,
+            { label: "Open control deck", action: () => Ui.openDeck("main"), facet: "more" }
+        ];
+    }
+    function clock() {
+        return [
+            { label: "Date & time settings", action: () => Ui.run(["facet-open", "datetime-settings"]), facet: "settings" },
+            { label: "Open control deck", action: () => Ui.openDeck("main"), facet: "more" }
+        ];
+    }
+    function power() {
+        return [
+            { label: "Lock", action: () => Ui.run(["facet-power", "lock"]), facet: "lock" },
+            { label: "Sleep", action: () => Ui.run(["facet-power", "sleep"]), facet: "sleep" },
+            sep,
+            { label: "Sign out…", action: () => Ui.powerAction("logout"), facet: "logout" },
+            { label: "Restart…", action: () => Ui.powerAction("restart"), facet: "restart" },
+            { label: "Shut down…", action: () => Ui.powerAction("shutdown"), facet: "power" },
+            { label: "Restart into Windows…", action: () => Ui.powerAction("windows"), facet: "windows" }
+        ];
+    }
+
+    // For the automatic test: qs -c facet ipc call taskbarmenu kind <kind>
+    function byKind(s) {
+        if (s === "facet") return facet();
+        if (s === "status") return status();
+        if (s === "clock") return clock();
+        if (s === "power") return power();
+        if (s.indexOf("pin-") === 0) return pin(s.substring(4));
+        return bar();
+    }
+}

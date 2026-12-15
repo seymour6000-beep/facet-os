@@ -145,7 +145,7 @@ for (const [name, fi] of Object.entries(info)) {
     const ids = new Set([...s.matchAll(/\bid:\s*(\w+)/g)].map(m => m[1]));
     for (const m of s.matchAll(/(?<![\w.])([a-z]\w*)\.(\w+)/g)) {
         const id = m[1];
-        if (ids.has(id) || ["parent", "modelData", "event", "mouse", "wheel", "this", "console", "ctx", "e", "it", "item", "n", "r", "s", "p", "list", "out", "vals", "cmd", "net", "text", "status", "sink", "dev", "font", "anchors", "border", "easing", "data", "delta", "v", "checked", "x", "q", "o", "drop", "acct", "sourceSize", "margins"].includes(id)) continue;
+        if (ids.has(id) || ["parent", "modelData", "event", "mouse", "wheel", "this", "console", "ctx", "e", "it", "item", "n", "r", "s", "p", "list", "out", "vals", "cmd", "net", "text", "status", "sink", "dev", "font", "anchors", "border", "easing", "data", "delta", "v", "checked", "x", "q", "o", "drop", "acct", "sourceSize", "margins", "grad"].includes(id)) continue;
         if (/^(qsTr)$/.test(id)) continue;
         // property names of this file's root (e.g. `cur.art`) are fine
         if (info[name].props.includes(id)) continue;

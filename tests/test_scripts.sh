@@ -227,6 +227,17 @@ echo "facet-power / facet-open"
 facet-power bogus 2>/dev/null; check "unknown power action rejected" '[ $? = 2 ]'
 out="$(facet-open --running)"; check "running list is valid JSON" 'echo "$out" | jq -e ".browser != null and .steam != null" >/dev/null'
 : > "$LOG"; facet-open overview; check "overview calls KWin" 'grep -q "invokeShortcut s Overview" "$LOG"'
+# Taskbar right-click menu targets (1.4.0)
+mk dolphin; mk steam; mk plasma-systemmonitor; mk systemsettings
+mkdir -p "$HOME/Downloads"
+: > "$LOG"; facet-open files "$HOME/Downloads"; check "files: opens the folder asked for" 'grep -q "^dolphin --new-window $HOME/Downloads$" "$LOG"'
+: > "$LOG"; facet-open files "$HOME/no-such-folder"; check "files: missing folder falls back to Home" 'grep -q "^dolphin --new-window $HOME$" "$LOG"'
+: > "$LOG"; facet-open steam steam://open/games; check "steam: opens the Library page" 'grep -q "^steam steam://open/games$" "$LOG"'
+: > "$LOG"; facet-open steam "--evil-flag"; check "steam: ignores anything that isn't a steam:// page" 'grep -q "^steam $" "$LOG"'
+: > "$LOG"; facet-open taskmanager; check "task manager opens" 'grep -q "^plasma-systemmonitor" "$LOG"'
+: > "$LOG"; facet-open show-desktop; check "show desktop calls KWin" 'grep -q "invokeShortcut s Show Desktop" "$LOG"'
+: > "$LOG"; facet-open datetime-settings; check "date & time settings open" 'grep -q "^systemsettings kcm_clock" "$LOG"'
+rm -f "$FAKE/dolphin" "$FAKE/steam" "$FAKE/plasma-systemmonitor" "$FAKE/systemsettings"
 
 echo "facet-game"
 mk gamemoderun 'echo "ENV HDR=${DXVK_HDR:-0} PHDR=${PROTON_ENABLE_HDR:-0} WL=${PROTON_ENABLE_WAYLAND:-0}" >> "'"$LOG"'"'

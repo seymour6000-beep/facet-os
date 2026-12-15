@@ -36,6 +36,10 @@ Singleton {
     property bool splashDone: Quickshell.env("FACET_SPLASH") === "0"
     property bool welcomeOpen: Quickshell.env("FACET_WELCOME") === "1"
     property string version: ""
+    // Taskbar right-click menu (1.4.0)
+    property bool menuOpen: false
+    property var menuItems: []
+    property real menuX: 0
 
     // Facet OS version (written into the image at build time).
     FileView {
@@ -85,6 +89,19 @@ Singleton {
         launcherOpen = false;
         deckOpen = false;
         powerOpen = false;
+        menuOpen = false;
+    }
+    // Right-click menu: items as in TaskbarMenu.qml, x = where to centre it.
+    function openMenu(items, x) {
+        closeAll();
+        menuItems = items;
+        menuX = x;
+        menuOpen = true;
+    }
+    function powerAction(id) {   // opens the power menu on that action (with its countdown)
+        closeAll();
+        powerPreset = id;
+        powerOpen = true;
     }
     function setTaskbarAutoHide(on) {
         taskbarAutoHide = on;
@@ -147,6 +164,13 @@ Singleton {
         function open(): void { ui.taskbarPeek = true; }
         function close(): void { ui.taskbarPeek = false; }
         function autohide(on: string): void { ui.setTaskbarAutoHide(on === "on" || on === "true" || on === "1"); }
+    }
+
+    IpcHandler {
+        target: "taskbarmenu"
+        function open(): void { ui.openMenu(Menus.bar(), 600); }
+        function kind(name: string): void { ui.openMenu(Menus.byKind(name), 600); }
+        function close(): void { ui.menuOpen = false; }
     }
 
     IpcHandler {

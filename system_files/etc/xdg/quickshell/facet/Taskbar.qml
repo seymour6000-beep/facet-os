@@ -29,7 +29,7 @@ PanelWindow {
 
     readonly property bool hovering: panelHover.hovered || edgeHover.hovered
     readonly property bool shown: !Ui.taskbarAutoHide || hovering || hideDelay.running || Ui.taskbarPeek
-                                  || Ui.launcherOpen || Ui.deckOpen || Ui.powerOpen || Ui.updatesOpen || Ui.settingsOpen || Updates.popup
+                                  || Ui.launcherOpen || Ui.deckOpen || Ui.powerOpen || Ui.updatesOpen || Ui.settingsOpen || Updates.popup || Ui.menuOpen
     onHoveringChanged: if (!hovering) hideDelay.restart()
     Timer {
         id: hideDelay
@@ -60,6 +60,12 @@ PanelWindow {
         precision: SystemClock.Minutes
     }
 
+    // ── Right-click menus (1.4.0): the items live in Menus.qml ─────────────
+    function menuAt(item, items) {
+        var p = item.mapToItem(null, item.width / 2, 0);
+        Ui.openMenu(items, p.x);
+    }
+
     Glass {
         id: panel
         anchors.left: parent.left
@@ -73,6 +79,69 @@ PanelWindow {
 
         HoverHandler { id: panelHover }
 
+        // Facet texture (1.4.0): a faint band of crystal facets and fine grain
+        // across the glass, with a lit top edge. Drawn once, not animated.
+        Canvas {
+            id: texture
+            anchors.fill: parent
+            anchors.margins: 1
+            opacity: 0.9
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                var ctx = getContext("2d");
+                var w = width, h = height;
+                ctx.reset();
+                ctx.save();
+                // keep everything inside the rounded glass
+                var r = panel.radius - 1;
+                ctx.beginPath();
+                ctx.moveTo(r, 0); ctx.lineTo(w - r, 0); ctx.arcTo(w, 0, w, r, r);
+                ctx.lineTo(w, h - r); ctx.arcTo(w, h, w - r, h, r);
+                ctx.lineTo(r, h); ctx.arcTo(0, h, 0, h - r, r);
+                ctx.lineTo(0, r); ctx.arcTo(0, 0, r, 0, r);
+                ctx.closePath();
+                ctx.clip();
+                // crystal facets: alternating triangles, brighter towards the middle
+                var step = 38;
+                var seed = 7;
+                function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+                for (var x = -step; x < w + step; x += step) {
+                    var mid = 1 - Math.abs(x / w - 0.5) * 1.4;
+                    for (var k = 0; k < 2; k++) {
+                        var a = (0.018 + rnd() * 0.035) * Math.max(0.35, mid);
+                        ctx.fillStyle = k === 0 ? Qt.rgba(0.70, 0.80, 1, a) : Qt.rgba(0.62, 0.50, 1, a * 0.8);
+                        ctx.beginPath();
+                        if (k === 0) { ctx.moveTo(x, h); ctx.lineTo(x + step / 2, 0); ctx.lineTo(x + step, h); }
+                        else { ctx.moveTo(x + step / 2, 0); ctx.lineTo(x + step, h); ctx.lineTo(x + step * 1.5, 0); }
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                }
+                // fine grain
+                var dots = Math.min(9000, Math.floor(w * h / 22));
+                for (var i = 0; i < dots; i++) {
+                    ctx.fillStyle = Qt.rgba(1, 1, 1, 0.025 + rnd() * 0.045);
+                    ctx.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 1, 1);
+                }
+                // lit top edge, fading out at the ends
+                var grad = ctx.createLinearGradient(0, 0, w, 0);
+                grad.addColorStop(0.0, Qt.rgba(1, 1, 1, 0));
+                grad.addColorStop(0.5, Qt.rgba(0.80, 0.86, 1, 0.30));
+                grad.addColorStop(1.0, Qt.rgba(1, 1, 1, 0));
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, w, 1);
+                ctx.restore();
+            }
+        }
+
+        // Right-click on an empty part of the taskbar.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.RightButton
+            onClicked: mouse => Ui.openMenu(Menus.bar(), mapToItem(null, mouse.x, 0).x)
+        }
+
         // Left: Facet button, pinned apps, overview
         RowLayout {
             id: left
@@ -82,10 +151,12 @@ PanelWindow {
             spacing: 4
 
             IconButton {
+                id: facetBtn
                 implicitWidth: bar.btn + 6
                 implicitHeight: bar.btn
                 active: Ui.launcherOpen
                 onClicked: Ui.toggleLauncher()
+                onRightClicked: bar.menuAt(facetBtn, Menus.facet())
                 FacetLogo {
                     anchors.centerIn: parent
                     width: 24
@@ -113,6 +184,7 @@ PanelWindow {
                     letter: modelData.name.charAt(0)
                     dot: Apps.running[modelData.id] === true
                     onClicked: Apps.open(modelData.id)
+                    onRightClicked: bar.menuAt(pin, Menus.pin(modelData.id))
 
                     // Quick feedback (1.2.3): the icon grows a touch and a soft glow
                     // breathes behind it the instant you click, until the app is up.
@@ -144,6 +216,7 @@ PanelWindow {
             }
 
             IconButton {
+                id: overviewBtn
                 implicitWidth: bar.btn
                 implicitHeight: bar.btn
                 icons: ["view-grid-symbolic", "view-app-grid-symbolic", "window-duplicate"]
@@ -151,6 +224,7 @@ PanelWindow {
                 iconSize: 18
                 tint: Theme.text
                 onClicked: Ui.run(["facet-open", "overview"])
+                onRightClicked: bar.menuAt(overviewBtn, Menus.bar())
             }
         }
 
@@ -256,11 +330,13 @@ PanelWindow {
 
             // Status: one button opens the control deck. Scroll to change volume.
             IconButton {
+                id: statusBtn
                 implicitWidth: statusRow.implicitWidth + 22
                 implicitHeight: bar.btn
                 active: Ui.deckOpen
                 dot: Updates.ready
                 onClicked: Ui.toggleDeck()
+                onRightClicked: bar.menuAt(statusBtn, Menus.status())
                 onWheeled: delta => Audio.nudge(delta > 0 ? 0.05 : -0.05)
                 Row {
                     id: statusRow
@@ -327,9 +403,11 @@ PanelWindow {
 
             // Clock (click: control deck)
             IconButton {
+                id: clockBtn
                 implicitWidth: clockCol.implicitWidth + 22
                 implicitHeight: bar.btn
                 onClicked: Ui.toggleDeck()
+                onRightClicked: bar.menuAt(clockBtn, Menus.clock())
                 Column {
                     id: clockCol
                     anchors.centerIn: parent
@@ -355,6 +433,7 @@ PanelWindow {
 
             // Power menu
             IconButton {
+                id: powerBtn
                 implicitWidth: bar.btn
                 implicitHeight: bar.btn
                 active: Ui.powerOpen
@@ -363,6 +442,7 @@ PanelWindow {
                 iconSize: 19
                 tint: Theme.text
                 onClicked: Ui.togglePower()
+                onRightClicked: bar.menuAt(powerBtn, Menus.power())
             }
         }
     }

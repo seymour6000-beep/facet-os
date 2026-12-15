@@ -34,6 +34,12 @@ for pg in display sound internet appearance gaming files security account update
     qs -c facet ipc call settings page "$pg" >> /tmp/ipc.log 2>&1; sleep 2
 done
 qs -c facet ipc call settings close >> /tmp/ipc.log 2>&1; sleep 1
+# Every taskbar right-click menu (1.4.0).
+echo "== taskbar menus" >> /tmp/ipc.log
+for k in bar facet status clock power pin-browser pin-files pin-steam pin-terminal pin-store pin-settings; do
+    qs -c facet ipc call taskbarmenu kind "$k" >> /tmp/ipc.log 2>&1; sleep 1
+done
+qs -c facet ipc call taskbarmenu close >> /tmp/ipc.log 2>&1; sleep 1
 echo "== taskbar autohide" >> /tmp/ipc.log
 qs -c facet ipc call taskbar autohide on >> /tmp/ipc.log 2>&1; sleep 2
 qs -c facet ipc call launcher open >> /tmp/ipc.log 2>&1; sleep 1
@@ -97,6 +103,8 @@ kill $dp 2>/dev/null
 # Screenshots last (best effort; never blocks the test).
 qs -c facet ipc call launcher open >/dev/null 2>&1; sleep 2; shot "start-menu"; qs -c facet ipc call launcher close >/dev/null 2>&1
 qs -c facet ipc call settings page gaming >/dev/null 2>&1; sleep 2; shot "settings-gaming"; qs -c facet ipc call settings close >/dev/null 2>&1
+qs -c facet ipc call taskbarmenu kind pin-browser >/dev/null 2>&1; sleep 2; shot "taskbar-menu-chrome"; qs -c facet ipc call taskbarmenu close >/dev/null 2>&1
+qs -c facet ipc call taskbarmenu kind bar >/dev/null 2>&1; sleep 2; shot "taskbar-menu"; qs -c facet ipc call taskbarmenu close >/dev/null 2>&1
 
 kill $pid 2>/dev/null; sleep 1
 EOF
