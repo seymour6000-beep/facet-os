@@ -93,6 +93,16 @@ check "Facet colours, icons and tidy Files window" 'grep -q "plasma-apply-colors
 check "undo goes back to Breeze" 'grep -q "plasma-apply-colorscheme BreezeDark" "$LOG" && grep -q "Theme breeze-dark" "$LOG"'
 facet-files-look nonsense 2>/dev/null; check "unknown option refused" '[ $? = 2 ]'
 
+echo "crystal icons everywhere (1.6.5)"
+mk kreadconfig6 'echo "${ICON_THEME:-Facet}"'
+mkdir -p "$HOME/.cache" "$ST"; touch "$ST/files-look-v1"   # a PC that already had 1.3.4
+echo old > "$HOME/.cache/icon-cache.kcache"; rm -f "$ST/icons-v2"
+: > "$LOG"; /usr/libexec/facet/firstlogin >/dev/null 2>&1
+check "old icon cache cleared once" '[ ! -f "$HOME/.cache/icon-cache.kcache" ] && [ -f "$ST/icons-v2" ]'
+echo old > "$HOME/.cache/icon-cache.kcache"; /usr/libexec/facet/firstlogin >/dev/null 2>&1
+check "not cleared again at the next sign-in" '[ -f "$HOME/.cache/icon-cache.kcache" ]'
+check "the icon theme is not forced back on" '! grep -q "^kwriteconfig6.*Icons --key Theme" "$LOG"'
+
 echo "live USB session"
 mkdir -p "$T/liveroot/etc"; echo live > "$T/liveroot/etc/facet-live"
 rm -rf "$ST"; mkdir -p "$ST"; : > "$LOG"; rm -f "$T/qsruns"
