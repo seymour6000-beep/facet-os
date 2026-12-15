@@ -379,6 +379,8 @@ FloatingWindow {
 
                 Text {
                     anchors.centerIn: parent
+                    width: parent.width - 40
+                    wrapMode: Text.WordWrap
                     visible: lib.status === FolderListModel.Ready && lib.count === 0
                     horizontalAlignment: Text.AlignHCenter
                     text: "Nothing here yet.\nDrop a video or song anywhere on this window to play it."
