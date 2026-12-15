@@ -15,7 +15,7 @@ const qsRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../syste
 const dir = path.join(qsRoot, "facet");
 const ownDir = path.join(qsRoot, target);
 // facet-media gets these copied from the shell at build time
-const shared = ["Theme", "Glass", "Icon", "IconButton", "FSlider"];
+const shared = target === "facet-mail" ? ["Theme", "Glass", "Icon", "IconButton"] : ["Theme", "Glass", "Icon", "IconButton", "FSlider"];
 const where = {};
 for (const f of fs.readdirSync(ownDir).filter(f => f.endsWith(".qml"))) where[f] = path.join(ownDir, f);
 if (target !== "facet") for (const n of shared) if (!where[n + ".qml"]) where[n + ".qml"] = path.join(dir, n + ".qml");
@@ -145,7 +145,7 @@ for (const [name, fi] of Object.entries(info)) {
     const ids = new Set([...s.matchAll(/\bid:\s*(\w+)/g)].map(m => m[1]));
     for (const m of s.matchAll(/(?<![\w.])([a-z]\w*)\.(\w+)/g)) {
         const id = m[1];
-        if (ids.has(id) || ["parent", "modelData", "event", "mouse", "wheel", "this", "console", "ctx", "e", "it", "item", "n", "r", "s", "p", "list", "out", "vals", "cmd", "net", "text", "status", "sink", "dev", "font", "anchors", "border", "easing", "data", "delta", "v", "checked", "x", "q", "o", "drop", "acct", "sourceSize", "margins", "grad"].includes(id)) continue;
+        if (ids.has(id) || ["parent", "modelData", "event", "mouse", "wheel", "this", "console", "ctx", "e", "it", "item", "n", "r", "s", "p", "list", "out", "vals", "cmd", "net", "text", "status", "sink", "dev", "font", "anchors", "border", "easing", "data", "delta", "v", "checked", "x", "q", "o", "drop", "acct", "sourceSize", "margins", "grad", "r2", "when", "today"].includes(id)) continue;
         if (/^(qsTr)$/.test(id)) continue;
         // property names of this file's root (e.g. `cur.art`) are fine
         if (info[name].props.includes(id)) continue;
@@ -170,7 +170,8 @@ for (const w of ["Launcher", "ControlDeck", "PowerMenu", "UpdatesWindow", "Setti
     if (/Qt\.rgba\(0\.01, 0\.02, 0\.05/.test(src)) err(w + ".qml", "old dark scrim colour still present");
 }
 } else {
-    if (!/\bPhotos\s*\{/.test(info.shell.s) || !/\bPlayer\s*\{/.test(info.shell.s)) err("shell.qml", "Photos/Player not created");
+    if (target === "facet-media" && (!/\bPhotos\s*\{/.test(info.shell.s) || !/\bPlayer\s*\{/.test(info.shell.s))) err("shell.qml", "Photos/Player not created");
+    if (target === "facet-mail" && !/\bMail\s*\{/.test(info.shell.s)) err("shell.qml", "Mail not created");
 }
 
 if (errors.length) { console.error(errors.join("\n")); console.error(`qml lint: ${errors.length} problem(s)`); process.exit(1); }

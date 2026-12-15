@@ -1,0 +1,7 @@
+[Unit]
+Description=Facet Mail: check for new mail
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/facet/mail-check
+Nice=10

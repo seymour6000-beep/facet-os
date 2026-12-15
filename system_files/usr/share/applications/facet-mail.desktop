@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Facet Mail
+GenericName=Email
+Comment=Read and send your email
+Exec=facet-mail %u
+Icon=internet-mail
+Categories=Network;Email;
+Keywords=email;mail;gmail;inbox;
+MimeType=x-scheme-handler/mailto;

@@ -39,3 +39,4 @@ audio/aac=facet-player.desktop
 audio/x-wav=facet-player.desktop
 audio/wav=facet-player.desktop
 audio/x-ms-wma=facet-player.desktop
+x-scheme-handler/mailto=facet-mail.desktop

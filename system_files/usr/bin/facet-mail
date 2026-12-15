@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# facet-mail [mailto:ADDRESS] — open Facet Mail (1.5.0), optionally writing to ADDRESS.
+to="${1:-}"
+to="${to#mailto:}"; to="${to%%\?*}"
+case "$to" in *[!A-Za-z0-9._%+@-]*) to="" ;; esac
+FACET_MAILTO="$to" exec qs -c facet-mail

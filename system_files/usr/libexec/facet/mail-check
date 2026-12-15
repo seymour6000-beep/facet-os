@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# New-mail pop-ups for Facet Mail (1.5.0). Runs every few minutes (facet-mail-check.timer);
+# does nothing until you've added an account.
+source /usr/libexec/facet/common.sh
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/facet/mail.json"
+[ -f "$conf" ] || exit 0
+/usr/libexec/facet/mail.py check 2>/dev/null | python3 -I -c '
+import json, subprocess, sys
+try:
+    new = json.load(sys.stdin).get("new", [])
+except ValueError:
+    sys.exit(0)
+if len(new) == 1:
+    subprocess.run(["notify-send", "-a", "Facet Mail", "-i", "mail-unread", new[0]["from"], new[0]["subject"]])
+elif new:
+    subprocess.run(["notify-send", "-a", "Facet Mail", "-i", "mail-unread", str(len(new)) + " new emails",
+                    ", ".join(sorted({n["from"] for n in new}))[:200]])
+'
