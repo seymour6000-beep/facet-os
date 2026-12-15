@@ -30,6 +30,9 @@ case "${1:-}" in
         key="${2:-}"; val="${3:-}"
         case "$key:$val" in
             wallpaper:on|wallpaper:off) exec facet-wallpaper "$val" ;;
+            pins:*)   # 1.7.0: your pinned taskbar apps in order, e.g. "steam,browser,app:org.kde.kate"
+                [[ "$val" =~ ^[A-Za-z0-9:._-]{1,96}(,[A-Za-z0-9:._-]{1,96}){0,23}$ ]] || { echo "bad pin order" >&2; exit 2; }
+                mkdir -p "$FACET_STATE" && printf '%s\n' "$val" > "$FACET_STATE/pins.tmp" && mv "$FACET_STATE/pins.tmp" "$FACET_STATE/pins" ;;
             mouse:flat|mouse:adaptive)  exec facet-mouse "$val" ;;
             search:on)
                 kwriteconfig6 --file baloofilerc --group "Basic Settings" --key Indexing-Enabled --type bool true

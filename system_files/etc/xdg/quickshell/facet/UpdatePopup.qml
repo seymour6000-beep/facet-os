@@ -3,8 +3,8 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 
-// "Update ready" card, bottom-right above the taskbar. Doesn't cover or darken
-// anything else on screen. facet-update decides when it may show (once per
+// "Update ready" card, top-right (1.7.0: moved up there with the rest of the
+// pop-ins, new look). Doesn't cover or darken anything else on screen. facet-update decides when it may show (once per
 // version, "Later" snoozes, never during a game).
 PanelWindow {
     id: pop
@@ -12,9 +12,11 @@ PanelWindow {
     visible: Updates.popup && Ui.splashDone && !Ui.updatesOpen && !Ui.powerOpen
              && (Updates.ready || Updates.canDownload)
     anchors {
-        bottom: true
+        top: true
         right: true
     }
+    // sit below the "Report it?" / "Needs Windows" cards when one of those is up
+    margins.top: (Ui.reportAskPath !== "" || Ui.anticheatKey !== "") ? 190 : 0
     implicitWidth: 420
     implicitHeight: card.height + Theme.gap * 2
     color: "transparent"
@@ -28,14 +30,35 @@ PanelWindow {
         id: card
         strong: true
         revealed: pop.visible
-        revealOrigin: Item.BottomRight
+        revealOrigin: Item.TopRight
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
+        anchors.top: parent.top
         anchors.rightMargin: Theme.gap
-        anchors.bottomMargin: Theme.gap
+        anchors.topMargin: Theme.gap
         width: pop.implicitWidth - Theme.gap * 2
         height: body.implicitHeight + 36
         radius: 22
+        clip: true
+
+        // 1.7.0 look: a blue-to-violet edge down the left, and a close button
+        Rectangle {
+            width: 4
+            height: parent.height
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.accent }
+                GradientStop { position: 1; color: Theme.accent2 }
+            }
+        }
+        IconButton {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 10
+            implicitWidth: 28
+            implicitHeight: 28
+            facet: "close"
+            iconSize: 14
+            onClicked: Updates.later()
+        }
 
         ColumnLayout {
             id: body
@@ -43,6 +66,8 @@ PanelWindow {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: 18
+            anchors.leftMargin: 22
+            anchors.rightMargin: 44
             spacing: 12
 
             RowLayout {
@@ -103,7 +128,7 @@ PanelWindow {
                 FButton {
                     Layout.fillWidth: true
                     text: "What's new"
-                    onClicked: { Updates.loadNotes(pop.version); Ui.openUpdates(); }
+                    onClicked: { Updates.showWhatsNew(); Ui.openUpdates(); }
                 }
                 FButton {
                     Layout.fillWidth: true

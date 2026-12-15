@@ -1,0 +1,4 @@
+# Vertex OS 1.7.0: notifications pop in at the top right, like Vertex's own cards.
+[Notifications]
+PopupPosition=TopRight
+PopupTimeout=6000

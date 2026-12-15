@@ -56,6 +56,17 @@ Singleton {
         notesProc.command = ["facet-update", "notes"].concat(version ? [version] : []);
         notesProc.running = true;
     }
+    // 1.7.0: everything new from the version you're on up to the new one.
+    property bool whatsNewOpen: false
+    function showWhatsNew() {
+        var v = ready ? stagedVersion : (canDownload ? availableVersion : "");
+        notes = "";
+        notesVersion = v;
+        whatsNewOpen = true;
+        if (notesProc.running) notesProc.running = false;
+        notesProc.command = ["facet-update", "whatsnew"].concat(v ? [v] : []);
+        notesProc.running = true;
+    }
 
     // 1.3.3: read the newest progress line while downloading.
     function readProgress(line) {

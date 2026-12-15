@@ -189,6 +189,8 @@ check "fast file search off" 'grep -q "Indexing-Enabled --type bool false" "$LOG
 check "reduce motion: KDE animations off too" '[ -f "$ST/reduce-motion" ] && grep -q "AnimationDurationFactor 0" "$LOG"'
 facet-settings set motion full; check "motion back" '[ ! -f "$ST/reduce-motion" ]'
 facet-settings set "rm -rf" x >/dev/null 2>&1; check "unknown settings refused" '[ $? = 2 ]'
+facet-settings set pins "steam,browser,app:org.kde.kate.desktop"; check "1.7.0: pin order saved" '[ "$(cat "$ST/pins")" = "steam,browser,app:org.kde.kate.desktop" ]'
+facet-settings set pins 'steam;rm -rf ~' >/dev/null 2>&1; check "1.7.0: bad pin order refused" '[ $? = 2 ] && [ "$(cat "$ST/pins")" = "steam,browser,app:org.kde.kate.desktop" ]'
 
 echo "facet-chrome"
 : > "$LOG"; touch "$T/chrome-installed"

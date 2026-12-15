@@ -5,6 +5,7 @@
 #   facet-update status            JSON: booted/staged version, pop-up wanted?, auto-update on?, busy?
 #   facet-update available         JSON: newest version on the update server (needs internet)
 #   facet-update notes [VERSION]   release notes (markdown) for VERSION (default: newest known)
+#   facet-update whatsnew [VERSION] everything new since the version you're on, up to VERSION (1.7.0)
 #   facet-update later VERSION     "Later" on the pop-up: remind again in 4 hours (then next day)
 #   facet-update newer A B         exit 0 if version A is newer than B
 #   facet-update gaming            exit 0 if a game is running (pop-ups wait)
@@ -150,6 +151,53 @@ print("".join(out).strip())
 ' "${1:-}"
 }
 
+# Every section newer than FROM and not newer than TO (1.7.0 "What's in this update").
+sections_between() {
+    python3 -c '
+import sys, re
+lo, hi = sys.argv[1], sys.argv[2]
+def key(v): return tuple(int(x) for x in v.split("."))
+out, on = [], False
+for line in sys.stdin:
+    m = re.match(r"## (\d+\.\d+\.\d+)\b", line)
+    if m:
+        v = key(m.group(1))
+        on = (not lo or v > key(lo)) and (not hi or v <= key(hi))
+    if on: out.append(line)
+print("".join(out).strip())
+' "${1:-}" "${2:-}"
+}
+
+# The CHANGELOG inside the downloaded (staged) update, if there is one.
+staged_changelog() {
+    staged_info | python3 -c '
+import json, sys, os
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+root = os.environ.get("FACET_ROOT", "")
+for dep in d.get("deployments", []):
+    if dep.get("staged"):
+        print("%s/sysroot/ostree/deploy/%s/deploy/%s.%s/usr/share/facet/CHANGELOG.md" % (
+            root, dep.get("osname", "default"), dep.get("checksum", ""), dep.get("serial", 0)))
+        break
+'
+}
+
+whatsnew() {
+    local to="${1:-}" from text="" cl
+    from="$(booted_version)"
+    [ -n "$to" ] || to="$(staged_version)"
+    cl="$(staged_changelog)"
+    if [ -n "$cl" ] && [ -r "$cl" ]; then text="$(sections_between "$from" "$to" < "$cl")"; fi
+    [ -n "$text" ] || text="$(curl -fsSL --max-time 15 "$REPO_RAW" 2>/dev/null | sections_between "$from" "$to")"
+    [ -n "$text" ] || text="$(sections_between "$from" "$to" < "$SHARE/CHANGELOG.md" 2>/dev/null)"
+    if [ -n "$text" ]; then printf '%s\n' "$text"
+    elif [ -z "$to" ] || ! newer "$to" "$from"; then echo "You're up to date. Nothing new yet."
+    else echo "## $to"; echo "- What's in it can't be shown right now (no internet connection)."; fi
+}
+
 notes() {
     local v="${1:-}" text=""
     [ -n "$v" ] || v="$(staged_version)"
@@ -165,6 +213,7 @@ case "${1:-}" in
     status)    status ;;
     available) available ;;
     notes)     notes "${2:-}" ;;
+    whatsnew)  whatsnew "${2:-}" ;;
     later)     later "${2:-}" ;;
     newer)     newer "${2:-}" "${3:-}" ;;
     gaming)    gaming ;;

@@ -341,6 +341,22 @@ class FilesLook(unittest.TestCase):
         self.assertIn("facet-files-look apply", read("system_files", "usr", "libexec", "facet", "firstlogin"))
 
 
+class Release170(unittest.TestCase):
+    """1.7.0: sign-in screen, notifications top right."""
+
+    def test_greeter_and_notifications(self):
+        import configparser
+        g = read("system_files", "etc", "plasmalogin.conf.d", "50-facet-greeter.conf")
+        self.assertIn("WallpaperPlugin=org.kde.image", g)
+        self.assertNotIn("WallpaperPluginId", g)
+        img = re.search(r"^Image=file://(\S+)$", g, re.M).group(1)
+        self.assertTrue(os.path.isfile(os.path.join(SF, img.lstrip("/").replace("usr/", "usr/", 1))), img)
+        n = configparser.ConfigParser(); n.optionxform = str
+        n.read(os.path.join(SF, "etc/xdg/plasmanotifyrc"))
+        self.assertEqual(n["Notifications"]["PopupPosition"], "TopRight")
+        self.assertIn("anchors {\n        top: true\n        right: true", read("system_files", "etc", "xdg", "quickshell", "facet", "UpdatePopup.qml"))
+
+
 class FacetIcons(unittest.TestCase):
     def test_every_facet_icon_used_exists(self):
         icons = os.path.join(SF, "usr/share/facet/icons")

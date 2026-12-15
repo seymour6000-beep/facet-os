@@ -49,6 +49,8 @@ PanelWindow {
     // Narrow screens (portrait monitors, small laptops at high scale) drop text labels.
     readonly property bool roomy: width > 1100
     readonly property int btn: Theme.barHeight - 10
+    property int dragFrom: -1     // 1.7.0: pinned app being dragged (its index), and where it would land
+    property int dragTo: -1
     // Facet's own status icons (1.2.0)
     readonly property string netIcon: Net.wired ? "net-wired"
         : Net.activeSsid === "" ? "wifi-off"
@@ -184,8 +186,37 @@ PanelWindow {
                     iconSize: 26
                     letter: modelData.name.charAt(0)
                     dot: Apps.running[modelData.id] === true
-                    onClicked: Apps.open(modelData.id)
+                    onClicked: if (!pinDrag.active) Apps.open(modelData.id)
                     onRightClicked: bar.menuAt(pin, Menus.pin(modelData.id))
+
+                    // 1.7.0: drag a pinned app sideways to move it; the others slide aside.
+                    readonly property int myIndex: Apps.pinIndex(modelData.id)
+                    readonly property real slot: bar.btn + 4
+                    z: pinDrag.active ? 10 : 0
+                    transform: Translate {
+                        x: pinDrag.active ? pinDrag.translation.x
+                           : (bar.dragFrom >= 0 && pin.myIndex !== bar.dragFrom
+                              && pin.myIndex >= Math.min(bar.dragFrom, bar.dragTo) && pin.myIndex <= Math.max(bar.dragFrom, bar.dragTo))
+                             ? (bar.dragTo > bar.dragFrom ? -pin.slot : pin.slot) : 0
+                        Behavior on x { enabled: !pinDrag.active; NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
+                    }
+                    DragHandler {
+                        id: pinDrag
+                        target: null
+                        yAxis.enabled: false
+                        enabled: !Apps.live
+                        onActiveChanged: {
+                            if (active) { bar.dragFrom = pin.myIndex; bar.dragTo = pin.myIndex; }
+                            else {
+                                var to = bar.dragTo;
+                                bar.dragFrom = -1;
+                                bar.dragTo = -1;
+                                Apps.movePin(modelData.id, to);
+                            }
+                        }
+                        onTranslationChanged: if (active) bar.dragTo = Math.max(0, Math.min(Apps.orderedPins.length - 1,
+                                                    pin.myIndex + Math.round(translation.x / pin.slot)))
+                    }
 
                     // Quick feedback (1.2.3): the icon grows a touch and a soft glow
                     // breathes behind it the instant you click, until the app is up.

@@ -268,7 +268,31 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: win.launchIndex(cell.index)
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            // 1.7.0: right-click pins the app to the taskbar (or unpins it)
+                            onClicked: mouse => {
+                                if (mouse.button === Qt.RightButton) Apps.togglePin(cell.modelData);
+                                else win.launchIndex(cell.index);
+                            }
+                        }
+                        // pinned mark + hint
+                        Rectangle {
+                            visible: Apps.isPinned(cell.modelData) || cellMouse.containsMouse
+                            anchors.top: parent.top
+                            anchors.right: parent.right
+                            anchors.margins: 6
+                            height: 20
+                            width: pinHint.implicitWidth + 14
+                            radius: 10
+                            color: Apps.isPinned(cell.modelData) ? Qt.rgba(0.36, 0.55, 1, 0.30) : Qt.rgba(1, 1, 1, 0.06)
+                            Text {
+                                id: pinHint
+                                anchors.centerIn: parent
+                                text: Apps.isPinned(cell.modelData) ? "Pinned" : "Right-click to pin"
+                                color: Apps.isPinned(cell.modelData) ? Theme.text : Theme.faint
+                                font.family: Theme.font
+                                font.pixelSize: 10
+                            }
                         }
                     }
                 }
