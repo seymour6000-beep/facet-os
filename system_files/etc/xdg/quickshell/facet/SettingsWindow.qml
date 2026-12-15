@@ -758,7 +758,7 @@ PanelWindow {
         target: Ui
         function onShotRequested(name) {
             if (name === "settings" && Ui.shotDir !== "")
-                { var p = card.mapToItem(null, 0, 0); console.info("FACET-SHOTPOS settings " + Math.round(p.x) + " " + Math.round(p.y) + " " + Math.round(card.width) + " " + Math.round(card.height)); card.grabToImage(function (r) { r.saveToFile(Ui.shotDir + "/settings.png"); }); }
+                { var p = card.mapToItem(null, 0, 0); console.info("FACET-SHOTPOS settings " + Math.round(p.x) + " " + Math.round(p.y) + " " + Math.round(card.width) + " " + Math.round(card.height)); var ok = card.grabToImage(function (r) { console.info("FACET-SHOTSAVE settings " + r.saveToFile(Ui.shotDir + "/settings.png")); }); console.info("FACET-SHOTGRAB settings " + ok); }
         }
     }
 }

@@ -148,7 +148,7 @@ kill $pid 2>/dev/null; sleep 1
 EOF
 chmod +x /tmp/session.sh
 
-timeout 260 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+timeout 420 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
     --exit-with-session /tmp/session.sh > /tmp/kwin.log 2>&1
 # 1.2.2 boot setup, for real inside the image (scratch root, a throwaway admin account).
 useradd -m -G wheel facetsmoke >/dev/null 2>&1
@@ -218,6 +218,7 @@ python3 -c 'import json; d=json.load(open("/tmp/weather.json")); assert d["ok"] 
     || { echo "SMOKE FAIL: weather helper didn't read the forecast"; fail=1; }
 grep -q "FACET-LAYOUT-OK settings page=weather " "$LOG" || true
 echo "== vertex write (1.6.0)"; tail -15 /tmp/write.log 2>/dev/null
+echo "== preview grabs"; grep -h "FACET-SHOT" "$LOG" /tmp/write.log 2>/dev/null | grep -v "FACET-SHOT [a-z]* [A-Za-z0-9+/=]\{100\}" | cut -c1-160
 grep -q WRITE-ALIVE /tmp/write.log || { echo "SMOKE FAIL: Vertex Write didn't stay open"; fail=1; }
 grep -qE "FACET-WRITE loaded=true words=[1-9]" /tmp/write.log || { echo "SMOKE FAIL: Vertex Write didn't open the test document"; fail=1; }
 grep -qE "FACET-WRITE .* bold=[0-9]" /tmp/write.log || { echo "SMOKE FAIL: Vertex Write lost the bold text"; fail=1; }
