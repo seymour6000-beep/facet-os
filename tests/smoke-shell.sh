@@ -8,6 +8,10 @@ export XDG_RUNTIME_DIR=/tmp/xdg; mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 export QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 KWIN_COMPOSE=Q QT_QUICK_BACKEND=software
 export FACET_SPLASH=0 FACET_WELCOME=0 FACET_SETUP=0 FACET_LIVE=0 USER=greg HOME=/tmp/home
 mkdir -p "$HOME"
+# 1.6.0: weather from a fake Open-Meteo (the saved Amherst sample), never the real one.
+python3 -m http.server 8765 --bind 127.0.0.1 --directory /t/fixtures > /tmp/fakeweather.log 2>&1 &
+export FACET_WEATHER_URL=http://127.0.0.1:8765/open-meteo-amherst.json
+export FACET_GEO_URL=http://127.0.0.1:8765/open-meteo-geocode-amherst.json
 LOG=/tmp/qs.log
 
 cat > /tmp/session.sh <<'EOF'
@@ -30,13 +34,13 @@ qs -c facet ipc call report ask /usr/share/facet/CHANGELOG.md "Smoke test proble
 qs -c facet ipc call report close >> /tmp/ipc.log 2>&1
 # Every Settings page, checked for a squeezed/blank page (1.2.1).
 echo "== settings pages" >> /tmp/ipc.log
-for pg in display sound internet appearance gaming files security account updates about; do
+for pg in display sound internet appearance weather gaming files security account updates about; do
     qs -c facet ipc call settings page "$pg" >> /tmp/ipc.log 2>&1; sleep 2
 done
 qs -c facet ipc call settings close >> /tmp/ipc.log 2>&1; sleep 1
 # Every taskbar right-click menu (1.4.0).
 echo "== taskbar menus" >> /tmp/ipc.log
-for k in bar facet status clock power pin-browser pin-files pin-steam pin-terminal pin-store pin-settings; do
+for k in bar facet status clock weather power pin-browser pin-files pin-steam pin-terminal pin-store pin-settings; do
     qs -c facet ipc call taskbarmenu kind "$k" >> /tmp/ipc.log 2>&1; sleep 1
 done
 qs -c facet ipc call taskbarmenu close >> /tmp/ipc.log 2>&1; sleep 1
@@ -50,6 +54,23 @@ qs -c facet ipc call power toggle >> /tmp/ipc.log 2>&1; sleep 2
 qs -c facet ipc call power close >> /tmp/ipc.log 2>&1
 sleep 2
 kill -0 $pid 2>/dev/null && echo ALIVE > /tmp/alive
+
+# 1.6.0: taskbar weather got its reading (from the fake server) and the flyouts open.
+qs -c facet ipc call weather refresh >> /tmp/ipc.log 2>&1; sleep 3
+facet-weather now > /tmp/weather.json 2>&1
+qs -c facet ipc call weather open >> /tmp/ipc.log 2>&1; sleep 2
+qs -c facet ipc call weather close >> /tmp/ipc.log 2>&1
+qs -c facet ipc call calendar open >> /tmp/ipc.log 2>&1; sleep 2
+qs -c facet ipc call calendar close >> /tmp/ipc.log 2>&1
+
+# Vertex Write (1.6.0): opens a Word file with formatting.
+mkdir -p "$HOME/Documents"
+printf '<p align="center"><span style="font-size:20pt;font-weight:700">Vertex Write smoke test</span></p><p>Plain and <span style="font-weight:700">bold</span> and <span style="color:#d93025">red</span>.</p><ul><li>Milk</li><li>Eggs</li></ul>' \
+    | /usr/libexec/facet/write.py save - "$HOME/Documents/Smoke test.docx" > /tmp/write.log 2>&1
+FACET_WRITE_TEST=1 facet-write "$HOME/Documents/Smoke test.docx" >> /tmp/write.log 2>&1 &
+wp=$!
+sleep 9
+kill -0 $wp 2>/dev/null && echo WRITE-ALIVE >> /tmp/write.log
 
 # Facet Mail (1.5.0): opens to the add-account screen with no account.
 facet-mail > /tmp/mail.log 2>&1 &
@@ -107,6 +128,14 @@ kill -0 $dp 2>/dev/null && echo DOLPHIN-ALIVE >> /tmp/fileslook.log
 shot "files"
 kill $dp 2>/dev/null
 
+# 1.6.0 previews: Vertex Write with its document, then the shell's new parts.
+shot "write"
+kill $wp 2>/dev/null
+qs -c facet ipc call weather open >/dev/null 2>&1; sleep 2; shot "taskbar-weather"; qs -c facet ipc call weather close >/dev/null 2>&1
+qs -c facet ipc call calendar open >/dev/null 2>&1; sleep 2; shot "taskbar-calendar"; qs -c facet ipc call calendar close >/dev/null 2>&1
+qs -c facet ipc call settings page weather >/dev/null 2>&1; sleep 2; shot "settings-weather"; qs -c facet ipc call settings close >/dev/null 2>&1
+sleep 1; shot "desktop"
+
 # Screenshots last (best effort; never blocks the test).
 qs -c facet ipc call launcher open >/dev/null 2>&1; sleep 2; shot "start-menu"; qs -c facet ipc call launcher close >/dev/null 2>&1
 qs -c facet ipc call settings page gaming >/dev/null 2>&1; sleep 2; shot "settings-gaming"; qs -c facet ipc call settings close >/dev/null 2>&1
@@ -149,7 +178,7 @@ echo "== settings layout"; grep -E "FACET-LAYOUT-(OK|FAIL)" "$LOG" | sed 's/.*FA
 if grep -q "FACET-LAYOUT-FAIL" "$LOG"; then
     echo "SMOKE FAIL: a Settings page was squeezed or blank"; fail=1
 fi
-for pg in display sound internet appearance gaming files security account updates about; do
+for pg in display sound internet appearance weather gaming files security account updates about; do
     grep -q "FACET-LAYOUT-OK settings page=$pg " "$LOG" || { echo "SMOKE FAIL: Settings page '$pg' didn't pass its layout check"; fail=1; }
 done
 if grep -qE "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log 2>/dev/null; then
@@ -182,6 +211,16 @@ grep -q MAIL-ALIVE /tmp/mail.log || { echo "SMOKE FAIL: Facet Mail didn't stay o
 grep -E "(ERROR|WARN)" /tmp/mail.log | grep -E "facet-mail/|ReferenceError|TypeError" && { echo "SMOKE FAIL: QML problems in Facet Mail"; fail=1; }
 command -v secret-tool >/dev/null || { echo "SMOKE FAIL: secret-tool missing (Facet Mail keyring)"; fail=1; }
 /usr/libexec/facet/mail.py accounts | grep -q '"ok": true' || { echo "SMOKE FAIL: mail helper"; fail=1; }
+echo "== weather (1.6.0)"; cat /tmp/weather.json 2>/dev/null | head -c 400; echo
+python3 -c 'import json; d=json.load(open("/tmp/weather.json")); assert d["ok"] and d["place"] == "Amherst" and len(d["hourly"]) == 12, d' \
+    || { echo "SMOKE FAIL: weather helper didn't read the forecast"; fail=1; }
+grep -q "FACET-LAYOUT-OK settings page=weather " "$LOG" || true
+echo "== vertex write (1.6.0)"; tail -15 /tmp/write.log 2>/dev/null
+grep -q WRITE-ALIVE /tmp/write.log || { echo "SMOKE FAIL: Vertex Write didn't stay open"; fail=1; }
+grep -qE "FACET-WRITE loaded=true words=[1-9]" /tmp/write.log || { echo "SMOKE FAIL: Vertex Write didn't open the test document"; fail=1; }
+grep -qE "FACET-WRITE .* bold=[0-9]" /tmp/write.log || { echo "SMOKE FAIL: Vertex Write lost the bold text"; fail=1; }
+grep -E "(ERROR|WARN)" /tmp/write.log | grep -E "facet-write/|ReferenceError|TypeError|is not a type|Cannot assign" && { echo "SMOKE FAIL: QML problems in Vertex Write"; fail=1; }
+command -v kdialog >/dev/null || { echo "SMOKE FAIL: kdialog missing (Vertex Write's Open/Save window)"; fail=1; }
 echo "== kwin input"; grep -E "devicesSysNames|pointerAccelerationProfile|supportsPointerAccelerationProfileFlat|mouse acceleration" /tmp/kwin-input.txt | head
 # The virtual test screen has no real mice (no libinput), so KWin doesn't publish
 # its input devices there. Check KWin itself provides exactly what facet-mouse uses.

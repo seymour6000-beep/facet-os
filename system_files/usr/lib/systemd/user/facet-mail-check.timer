@@ -1,5 +1,5 @@
 [Unit]
-Description=Facet Mail: check for new mail every 3 minutes
+Description=Vertex Mail: check for new mail every 3 minutes
 
 [Timer]
 OnBootSec=2min

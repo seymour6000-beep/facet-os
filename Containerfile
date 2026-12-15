@@ -22,8 +22,8 @@ ARG SOURCE_URL=https://github.com/example/facet-os
 ARG ENABLE_PLYMOUTH=0
 ARG FACET_VERSION=0.0.0
 
-LABEL org.opencontainers.image.title="Facet OS" \
-      org.opencontainers.image.description="Bazzite with the Facet glass desktop shell" \
+LABEL org.opencontainers.image.title="Vertex OS" \
+      org.opencontainers.image.description="Bazzite with the Vertex glass desktop shell" \
       org.opencontainers.image.source="${SOURCE_URL}" \
       org.opencontainers.image.version="${FACET_VERSION}" \
       containers.bootc=1

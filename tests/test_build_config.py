@@ -25,7 +25,7 @@ class Build(unittest.TestCase):
         self.assertEqual(label, "Facet-OS-Live")
         for e in iso["grub2"]["entries"]:
             self.assertIn("CDLABEL=" + label + " ", e["linux"] + " ")   # boot entries must find the USB
-            self.assertIn("Facet OS", e["name"])
+            self.assertIn("Vertex OS", e["name"])   # 1.6.0: Vertex OS (the USB label stays the same)
         for f in ("titanoboa_hook_preinitramfs.sh", "titanoboa_hook_postrootfs.sh"):
             self.assertIn("'facet-os*'", read("installer", f))
             self.assertNotIn("'bazzite*'", read("installer", f))

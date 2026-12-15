@@ -2,7 +2,7 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
-  <vendor>Facet OS</vendor>
+  <vendor>Vertex OS</vendor>
   <action id="org.facet.os.accounts">
     <description>Remove an empty account</description>
     <message>Enter your password to remove the empty account</message>

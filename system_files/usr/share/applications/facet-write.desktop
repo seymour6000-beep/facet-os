@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Vertex Write
+GenericName=Word processor
+Comment=Write letters and documents (opens Word, OpenDocument, RTF and text files)
+Exec=facet-write %f
+Icon=facet-write
+Categories=Office;WordProcessor;
+Keywords=wordpad;write;word;document;docx;rtf;odt;text;letter;writer;
+MimeType=application/rtf;text/rtf;text/plain;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.oasis.opendocument.text;
+StartupNotify=true

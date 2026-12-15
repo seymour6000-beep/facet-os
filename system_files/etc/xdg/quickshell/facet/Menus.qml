@@ -64,6 +64,7 @@ Singleton {
             { label: "Show desktop", action: () => Ui.run(["facet-open", "show-desktop"]), facet: "display" },
             { label: "Overview", action: () => Ui.run(["facet-open", "overview"]), facet: "overview" },
             sep,
+            { label: "Show weather", checked: Weather.enabled, action: () => Weather.setEnabled(!Weather.enabled), facet: "weather-partly" },
             { label: "Auto-hide taskbar", checked: Ui.taskbarAutoHide, action: () => Ui.setTaskbarAutoHide(!Ui.taskbarAutoHide), facet: "fullscreen" },
             { label: "Taskbar settings…", action: () => Ui.openSettings("appearance"), facet: "settings" }
         ];
@@ -79,8 +80,18 @@ Singleton {
     }
     function clock() {
         return [
+            { label: "Open calendar", action: () => Ui.toggleCalendar(), facet: "calendar" },
             { label: "Date & time settings", action: () => Ui.run(["facet-open", "datetime-settings"]), facet: "settings" },
             { label: "Open control deck", action: () => Ui.openDeck("main"), facet: "more" }
+        ];
+    }
+    function weather() {
+        return [
+            { label: "Open forecast", action: () => Ui.toggleWeather(), facet: "weather-partly" },
+            { label: "Refresh now", action: () => Weather.refresh(true), facet: "restart" },
+            { label: "Weather settings…", action: () => Ui.openSettings("weather"), facet: "settings" },
+            sep,
+            { label: "Hide weather", action: () => Weather.setEnabled(false), facet: "fullscreen-exit" }
         ];
     }
     function power() {
@@ -101,6 +112,7 @@ Singleton {
         if (s === "status") return status();
         if (s === "clock") return clock();
         if (s === "power") return power();
+        if (s === "weather") return weather();
         if (s.indexOf("pin-") === 0) return pin(s.substring(4));
         return bar();
     }

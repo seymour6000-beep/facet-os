@@ -15,7 +15,9 @@ const qsRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../syste
 const dir = path.join(qsRoot, "facet");
 const ownDir = path.join(qsRoot, target);
 // facet-media gets these copied from the shell at build time
-const shared = target === "facet-mail" ? ["Theme", "Glass", "Icon", "IconButton"] : ["Theme", "Glass", "Icon", "IconButton", "FSlider"];
+const shared = target === "facet-mail" ? ["Theme", "Glass", "Icon", "IconButton"]
+    : target === "facet-write" ? ["Theme", "Glass", "Icon", "IconButton", "FButton"]
+    : ["Theme", "Glass", "Icon", "IconButton", "FSlider"];
 const where = {};
 for (const f of fs.readdirSync(ownDir).filter(f => f.endsWith(".qml"))) where[f] = path.join(ownDir, f);
 if (target !== "facet") for (const n of shared) if (!where[n + ".qml"]) where[n + ".qml"] = path.join(dir, n + ".qml");
@@ -28,7 +30,7 @@ const known = new Set(`Item Rectangle Text TextInput Image Column Row Repeater M
 Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
 ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region
 PwObjectTracker QtObject Connections Flow SequentialAnimation FileView TextEdit HoverHandler ParallelAnimation PropertyAction PauseAnimation
-FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader ListView`.split(/\s+/));
+FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader ListView Grid Shortcut`.split(/\s+/));
 const enums = new Set(`Qt Font Text TextInput Image GridView Flickable Easing Gradient WlrLayershell WlrLayer WlrKeyboardFocus ExclusionMode
 SystemClock UPowerDeviceState Math JSON Quickshell Pipewire UPower SystemTray DesktopEntries Logic Layout TextEdit ListView
 MediaPlayer VideoOutput FolderListModel`.split(/\s+/));
@@ -112,8 +114,9 @@ for (const [name, fi] of Object.entries(info)) {
         if (!known.has(t) && !comps.has(t)) err(f, `unknown type '${t}'`);
     }
     // singleton usage
-    for (const m of s.matchAll(/\b(Theme|Ui|Net|Audio|Battery|Apps|Updates|Display|Security|Phone)\.(\w+)/g)) {
+    for (const m of s.matchAll(/\b(Theme|Ui|Net|Audio|Battery|Apps|Updates|Display|Security|Phone|Weather)\.(\w+)/g)) {
         const target = info[m[1]];
+        if (!target) { err(f, `${m[1]} isn't available in ${target === undefined ? "this app" : ""}`); continue; }
         if (!target.singleton) err(f, `${m[1]} used as singleton but lacks pragma Singleton`);
         const members = new Set(target.props.concat([...target.s.matchAll(/function\s+(\w+)/g)].map(x => x[1])));
         if (!members.has(m[2])) err(f, `${m[1]}.${m[2]} is not defined`);
@@ -143,6 +146,11 @@ for (const [name, fi] of Object.entries(info)) {
     }
     // ids referenced as id.prop must exist (in this file) unless known globals
     const ids = new Set([...s.matchAll(/\bid:\s*(\w+)/g)].map(m => m[1]));
+    // 1.6.0: local variables and parameters declared in this file are fine too
+    for (const m of s.matchAll(/\b(?:var|let|const)\s+(\w+)/g)) ids.add(m[1]);
+    for (const m of s.matchAll(/\bfunction\s*\w*\s*\(([^)]*)\)/g))
+        for (const a of m[1].split(",")) { const n = a.split(":")[0].trim(); if (n) ids.add(n); }
+    for (const m of s.matchAll(/\b(\w+)\s*=>/g)) ids.add(m[1]);
     for (const m of s.matchAll(/(?<![\w.])([a-z]\w*)\.(\w+)/g)) {
         const id = m[1];
         if (ids.has(id) || ["parent", "modelData", "event", "mouse", "wheel", "this", "console", "ctx", "e", "it", "item", "n", "r", "s", "p", "list", "out", "vals", "cmd", "net", "text", "status", "sink", "dev", "font", "anchors", "border", "easing", "data", "delta", "v", "checked", "x", "q", "o", "drop", "acct", "sourceSize", "margins", "grad", "r2", "when", "today"].includes(id)) continue;
@@ -156,7 +164,7 @@ for (const [name, fi] of Object.entries(info)) {
 if (target === "facet") {
 // shell.qml must instantiate the windows
 const shell = info.shell.s;
-for (const w of ["Taskbar", "Launcher", "ControlDeck", "PowerMenu", "UpdatesWindow", "UpdatePopup", "SettingsWindow", "Welcome", "Splash"])
+for (const w of ["Taskbar", "Launcher", "ControlDeck", "PowerMenu", "UpdatesWindow", "UpdatePopup", "SettingsWindow", "Welcome", "Splash", "WeatherFlyout", "CalendarFlyout"])
     if (!new RegExp(`\\b${w}\\s*\\{`).test(shell)) err("shell.qml", `${w} not created`);
 if (!/^\/\/@ pragma UseQApplication/m.test(info.shell.src)) err("shell.qml", "missing UseQApplication pragma (tray menus)");
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <zone>
-  <short>Facet (home network)</short>
-  <description>Facet OS on a network you marked as home: everything in the Facet zone, plus phone link (KDE Connect, ports 1714-1764). Pairing still has to be accepted on both the phone and the PC.</description>
+  <short>Vertex (home network)</short>
+  <description>Vertex OS on a network you marked as home: everything in the Vertex zone, plus phone link (KDE Connect, ports 1714-1764). Pairing still has to be accepted on both the phone and the PC.</description>
   <port protocol="udp" port="546"/>
   <port protocol="udp" port="5353"/>
   <port protocol="udp" port="27031-27036"/>

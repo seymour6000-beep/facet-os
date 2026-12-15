@@ -1,7 +1,15 @@
-# Facet OS changelog
+# Vertex OS changelog (formerly Facet OS)
 
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
+
+## 1.6.0 — December 15, 2026
+- **Facet OS is now Vertex OS.** A new name and a new logo: a split chevron in the same blue-to-violet colours, which builds itself piece by piece when you sign in. You'll see the new name in the start menu, Settings, the update pop-up, the boot menu and on the installer USB. Facet Settings, Updates, Photos, Player and Mail are now Vertex Settings, Updates, Photos, Player and Mail. Your files, settings and updates are untouched.
+- **A warmer start-up.** After you sign in, the logo appears with "Welcome" and your name (the name on your account; no progress bar), and a short start-up sound plays once it fades away.
+- **Weather on the taskbar.** A small weather icon and the temperature sit next to the clock, set to Amherst, Nova Scotia. Hover for today's high and low; click for a glass panel with the feels-like temperature, wind, chance of rain or snow, the next 12 hours and the next 5 days. It updates every 15 minutes with no account needed. If the internet drops, it keeps the last reading (greyed out) instead of showing an error. Right-click the taskbar and choose "Show weather" to turn it on or off. Change the town or switch to °F in Settings > Weather.
+- **A new taskbar clock.** A slim glass pill with the time large and the date underneath, and a thin blue-to-violet edge. The numbers no longer shift as the time changes. Hover for the full date; click for a calendar (arrows or the mouse wheel change the month).
+- **New folder icons.** Folders are now made of flat crystal facets in the Vertex colours, with a tab cut at the logo's angle. Home, Desktop, Downloads, Documents, Pictures, Videos, Music and Games each keep their own symbol.
+- **Vertex Write**, a simple word processor like WordPad. It has fonts and sizes, bold, italic, underline and strikethrough, text colour and highlight, alignment, bullets and numbering, line spacing, pictures, date and time (F5), find and replace, word count, zoom and printing, with the same Ctrl shortcuts as WordPad. It opens and saves Word (.docx), OpenDocument (.odt), rich text (.rtf) and plain text (.txt). It keeps a copy of unsaved work every 30 seconds and offers it back if something closes it unexpectedly. Find it in the start menu by typing "WordPad", "Write" or "Word". .rtf and .txt files open in it; Word files offer it under Open With.
 
 ## 1.5.0 — December 15, 2026
 - **Facet Mail** for your Gmail, in Facet's glass look: folders on the left (Inbox, Starred, Sent, Drafts, All mail, Spam, Trash), your messages in the middle, the open email on the right. Write new emails, reply, reply all, forward, search your mail, and save attachments to Downloads. A pop-up tells you when new mail arrives. Find it in the start menu ("Mail"), and email links open it too.

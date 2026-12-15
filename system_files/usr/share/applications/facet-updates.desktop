@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Facet Updates
+Name=Vertex Updates
 GenericName=System updates
 Comment=See what's new, check for updates and install them
 Exec=qs -c facet ipc call updates open

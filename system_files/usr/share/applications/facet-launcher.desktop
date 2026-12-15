@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Facet Launcher
-Comment=Open the Facet app launcher
+Name=Vertex Launcher
+Comment=Open the Vertex app launcher
 Exec=qs -c facet ipc call launcher toggle
 Icon=facet
 NoDisplay=true

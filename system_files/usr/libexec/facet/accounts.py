@@ -91,7 +91,7 @@ def fail(msg):
 def cmd_remove(name):
     uid = os.environ.get("PKEXEC_UID")
     if uid is None or not uid.isdigit():
-        return fail("This must be run through Facet Settings.")
+        return fail("This must be run through Vertex Settings.")
     try:
         me = pwd.getpwuid(int(uid)).pw_name
     except KeyError:
@@ -105,7 +105,7 @@ def cmd_remove(name):
     if name == me:
         return fail("You can't remove the account you're using.")
     if not (1000 <= p.pw_uid < 60000) or p.pw_shell.endswith(("nologin", "false")):
-        return fail("That's a system account, so Facet leaves it alone.")
+        return fail("That's a system account, so Vertex leaves it alone.")
     if not is_admin(me):
         return fail("Only an administrator can remove accounts.")
     on = signed_in_users()
@@ -113,7 +113,7 @@ def cmd_remove(name):
         return fail(name + " is signed in right now. Restart the PC and try again.")
     count, total = own_files(p.pw_dir)
     if count > 0 or total > LIMIT:
-        return fail(name + " has its own files (" + str(count) + "), so Facet won't remove it.")
+        return fail(name + " has its own files (" + str(count) + "), so Vertex won't remove it.")
     os.makedirs(BACKUP, mode=0o700, exist_ok=True)
     backup = os.path.join(BACKUP, name + "-" + time.strftime("%Y%m%d-%H%M%S") + ".tar.gz")
     if os.path.isdir(ROOT + p.pw_dir):

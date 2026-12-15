@@ -1,5 +1,5 @@
 [Unit]
-Description=Weekly Facet virus scan
+Description=Weekly Vertex virus scan
 
 [Timer]
 OnCalendar=weekly

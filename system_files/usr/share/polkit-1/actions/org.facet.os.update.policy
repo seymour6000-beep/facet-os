@@ -2,12 +2,12 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
-  <vendor>Facet OS</vendor>
+  <vendor>Vertex OS</vendor>
   <!-- Check for / download updates: no password for the person sitting at the PC
        (same as the automatic daily update). Fixed actions only, see the helper. -->
   <action id="org.facet.os.update">
-    <description>Check for and download Facet OS updates</description>
-    <message>Facet Updates wants to check for and download updates.</message>
+    <description>Check for and download Vertex OS updates</description>
+    <message>Vertex Updates wants to check for and download updates.</message>
     <icon_name>system-software-update</icon_name>
     <defaults>
       <allow_any>no</allow_any>
@@ -18,8 +18,8 @@
   </action>
   <!-- Going back a version or turning automatic updates on/off asks for the password. -->
   <action id="org.facet.os.update-admin">
-    <description>Change how Facet OS updates</description>
-    <message>Enter your password to change Facet OS update settings.</message>
+    <description>Change how Vertex OS updates</description>
+    <message>Enter your password to change Vertex OS update settings.</message>
     <icon_name>system-software-update</icon_name>
     <defaults>
       <allow_any>no</allow_any>

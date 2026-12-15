@@ -41,6 +41,12 @@ Singleton {
     property var menuItems: []
     property real menuX: 0
     property var menuScreen: null      // the screen whose taskbar was right-clicked
+    // Weather and calendar flyouts on the taskbar (1.6.0)
+    property bool weatherOpen: false
+    property bool calendarOpen: false
+    property real weatherRight: 0       // right edge of the taskbar item, to line the flyout up
+    property real calendarRight: 0
+    property var flyoutScreen: null
 
     // Facet OS version (written into the image at build time).
     FileView {
@@ -91,6 +97,19 @@ Singleton {
         deckOpen = false;
         powerOpen = false;
         menuOpen = false;
+        weatherOpen = false;
+        calendarOpen = false;
+    }
+    function toggleWeather() {
+        var open = !weatherOpen;
+        closeAll();
+        weatherOpen = open;
+        if (open) Weather.refresh(false);
+    }
+    function toggleCalendar() {
+        var open = !calendarOpen;
+        closeAll();
+        calendarOpen = open;
     }
     // Right-click menu: items as in TaskbarMenu.qml, x = where to centre it.
     function openMenu(items, x, scr) {
@@ -173,6 +192,12 @@ Singleton {
         function open(): void { ui.openMenu(Menus.bar(), 600); }
         function kind(name: string): void { ui.openMenu(Menus.byKind(name), 600); }
         function close(): void { ui.menuOpen = false; }
+    }
+
+    IpcHandler {
+        target: "calendar"
+        function open(): void { ui.closeAll(); ui.calendarOpen = true; }
+        function close(): void { ui.calendarOpen = false; }
     }
 
     IpcHandler {

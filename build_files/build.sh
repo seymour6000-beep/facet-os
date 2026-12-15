@@ -125,7 +125,7 @@ mv /tmp/policy.json "$POLICY"
 
 # ---------------------------------------------------------------- branding
 # Only the display name changes; ID/VARIANT stay Bazzite's so its tools keep working.
-sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Facet OS ${FACET_VERSION} (Bazzite)\"/" /usr/lib/os-release
+sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Vertex OS ${FACET_VERSION} (Bazzite)\"/" /usr/lib/os-release
 
 # ---------------------------------------------------------------- boot splash (opt-in)
 # Rebuilding the initramfs is the one risky step, so it is off unless the
@@ -147,6 +147,10 @@ done
 for f in Theme Glass Icon IconButton; do
     cp /etc/xdg/quickshell/facet/$f.qml /etc/xdg/quickshell/facet-mail/$f.qml
 done
+# Vertex Write (1.6.0) too.
+for f in Theme Glass Icon IconButton FButton; do
+    cp /etc/xdg/quickshell/facet/$f.qml /etc/xdg/quickshell/facet-write/$f.qml
+done
 # Pictures open in Facet Photos, videos and music in Facet Player. Merged into the
 # image's own default-apps lists so nothing else the base image sets is lost.
 python3 -I - /usr/share/facet/mimeapps-facet.list /etc/xdg/mimeapps.list /etc/xdg/kde-mimeapps.list <<'PY'
@@ -165,6 +169,11 @@ for target in sys.argv[2:]:
     print("facet: default apps set in", target)
 PY
 
+# ---------------------------------------------------------------- Vertex Write (1.6.0)
+# KDE's file window for Open / Save as / Insert picture (usually already there).
+dnf5 -y install --skip-unavailable kdialog || true
+command -v kdialog >/dev/null || echo "facet: kdialog not available; Vertex Write's Open window needs it"
+
 # ---------------------------------------------------------------- clip recorder (1.4.0)
 # GPU Screen Recorder (NVENC on Nvidia) for Alt+F10 clips. If the package isn't in
 # the repos today, facet-clips installs the Flatpak the first time clips are switched on.
@@ -178,12 +187,14 @@ python3 -I "$CTX/build_files/make-anticheat-list.py" "$aw" /usr/share/facet/anti
 test -f /etc/xdg/quickshell/facet/shell.qml
 test -f /etc/xdg/quickshell/facet-media/Theme.qml
 test -f /etc/xdg/quickshell/facet-mail/Theme.qml
-python3 -m py_compile /usr/bin/facet-media /usr/bin/facet-anticheat /usr/bin/facet-drives /usr/bin/facet-phone
+test -f /etc/xdg/quickshell/facet-write/FButton.qml
+python3 -m py_compile /usr/bin/facet-media /usr/bin/facet-anticheat /usr/bin/facet-drives /usr/bin/facet-phone \
+    /usr/bin/facet-weather /usr/libexec/facet/write.py
 test -x /usr/bin/facet-net
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login \
-         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-mail /usr/bin/facet-clips /usr/bin/facet-overlay /usr/libexec/facet/*; do
+         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-clips /usr/bin/facet-overlay /usr/libexec/facet/*; do
     [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac
     bash -n "$s"

@@ -1,5 +1,7 @@
 # Facet OS 1.3.0: pictures open in Facet Photos, videos and music in Facet Player.
 # Other apps stay available under Open With; your own choices still win.
+# 1.6.0: rich text and plain text open in Vertex Write (Word and OpenDocument files
+# offer it under Open With, your choice).
 [Default Applications]
 image/jpeg=facet-photos.desktop
 image/png=facet-photos.desktop
@@ -40,3 +42,6 @@ audio/x-wav=facet-player.desktop
 audio/wav=facet-player.desktop
 audio/x-ms-wma=facet-player.desktop
 x-scheme-handler/mailto=facet-mail.desktop
+application/rtf=facet-write.desktop
+text/rtf=facet-write.desktop
+text/plain=facet-write.desktop

@@ -94,7 +94,7 @@ PanelWindow {
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: "This report goes to Facet's public bug list so it can be fixed. Network names, addresses, your name and passwords were removed. Check it and change anything you like."
+                text: "This report goes to Vertex's public bug list so it can be fixed. Network names, addresses, your name and passwords were removed. Check it and change anything you like."
                 color: Theme.dim
                 font.family: Theme.font
                 font.pixelSize: 14

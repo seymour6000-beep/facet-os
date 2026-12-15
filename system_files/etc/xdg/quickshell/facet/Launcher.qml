@@ -86,7 +86,7 @@ PanelWindow {
                 Layout.bottomMargin: -8
                 Layout.leftMargin: 4
                 visible: Ui.version !== ""
-                text: "Facet OS " + Ui.version
+                text: "Vertex OS " + Ui.version
                 color: Theme.faint
                 font.family: Theme.font
                 font.pixelSize: 11

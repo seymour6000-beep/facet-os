@@ -1,14 +1,26 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 
-// Facet start-up splash, shown once per login while the desktop settles.
-// Click or press any key to skip.
+// Start-up splash, shown once per login while the desktop settles: the Vertex
+// mark building itself and "Welcome, <your name>" (no progress bar, 1.6.0).
+// When it has faded away, the start-up sound plays. Click or press any key to skip.
 PanelWindow {
     id: splash
 
     property real progress: 0
+    property string name: ""
     visible: !Ui.splashDone
+
+    // Your name as the account shows it (first word), or the account name.
+    Process {
+        running: true
+        command: ["sh", "-c", "n=$(getent passwd \"$(id -un)\" | cut -d: -f5 | cut -d, -f1); n=${n%% *}; echo \"${n:-$(id -un)}\""]
+        stdout: StdioCollector {
+            onStreamFinished: { var n = this.text.trim(); splash.name = n.charAt(0).toUpperCase() + n.slice(1); }
+        }
+    }
 
     anchors {
         top: true
@@ -47,37 +59,13 @@ PanelWindow {
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "Facet OS"
+                text: splash.name !== "" ? "Welcome, " + splash.name : "Welcome"
                 color: Theme.text
                 opacity: Math.min(1, splash.progress * 2)
                 font.family: Theme.font
-                font.pixelSize: 30
+                font.pixelSize: 34
                 font.weight: Font.DemiBold
-                font.letterSpacing: 1
-            }
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 180
-                height: 4
-                radius: 2
-                color: Qt.rgba(1, 1, 1, 0.10)
-                Rectangle {
-                    width: parent.width * splash.progress
-                    height: parent.height
-                    radius: 2
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: Theme.accent }
-                        GradientStop { position: 1; color: Theme.accent2 }
-                    }
-                }
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: splash.progress < 0.35 ? "Starting up" : (splash.progress < 0.7 ? "Connecting" : "Almost ready")
-                color: Theme.dim
-                font.family: Theme.font
-                font.pixelSize: 13
+                font.letterSpacing: 0.5
             }
         }
 
@@ -105,6 +93,10 @@ PanelWindow {
         to: 0
         duration: 450
         easing.type: Easing.OutCubic
-        onFinished: Ui.splashDone = true
+        onFinished: {
+            Ui.splashDone = true;
+            // the start-up sound, once the splash is gone
+            Quickshell.execDetached(["sh", "-c", "pw-play /usr/share/facet/sounds/startup.oga 2>/dev/null || paplay /usr/share/facet/sounds/startup.oga 2>/dev/null"]);
+        }
     }
 }

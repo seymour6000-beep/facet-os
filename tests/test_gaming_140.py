@@ -132,7 +132,7 @@ class Drives(unittest.TestCase):
     def test_policy(self):
         p = {x["path"]: x for x in self.d.plan(self.devs)}
         self.assertEqual({k for k, v in p.items() if v["mount"]}, {"/dev/nvme1n1p3", "/dev/sda1"})
-        self.assertEqual(p["/dev/nvme0n1p3"]["skip"], "Facet's own drive")
+        self.assertEqual(p["/dev/nvme0n1p3"]["skip"], "Vertex's own drive")
         self.assertEqual(p["/dev/nvme1n1p1"]["skip"], "system partition")
         self.assertEqual(p["/dev/nvme1n1p2"]["skip"], "system partition")
         self.assertEqual(p["/dev/nvme1n1p4"]["skip"], "system partition")

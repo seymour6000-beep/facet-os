@@ -1,5 +1,5 @@
 [Unit]
-Description=Facet clips: keeps the last moments of your screen ready to save (Alt+F10)
+Description=Vertex clips: keeps the last moments of your screen ready to save (Alt+F10)
 After=graphical-session.target pipewire.service
 PartOf=graphical-session.target
 

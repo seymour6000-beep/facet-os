@@ -27,7 +27,7 @@ FloatingWindow {
 
     readonly property bool hasAccount: accounts.length > 0
 
-    title: composing ? "New message — Facet Mail" : (current ? current.subject + " — Facet Mail" : "Facet Mail")
+    title: composing ? "New message — Vertex Mail" : (current ? current.subject + " — Vertex Mail" : "Vertex Mail")
     implicitWidth: 1500
     implicitHeight: 900
     color: "#0a0d17"
@@ -181,7 +181,7 @@ FloatingWindow {
                     spacing: 12
                     Icon { facet: "mail"; size: 30 }
                     Text {
-                        text: win.hasAccount ? "Add a Gmail account" : "Welcome to Facet Mail"
+                        text: win.hasAccount ? "Add a Gmail account" : "Welcome to Vertex Mail"
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 22
@@ -191,7 +191,7 @@ FloatingWindow {
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    text: "Facet Mail uses a Google app password: a 16-letter password just for Facet Mail, so it never sees your real Google password. "
+                    text: "Vertex Mail uses a Google app password: a 16-letter password just for Vertex Mail, so it never sees your real Google password. "
                           + "Make one on Google's page (2-Step Verification must be on), then paste it here. Outlook and Hotmail are coming in a later update."
                     color: Theme.dim
                     font.family: Theme.font

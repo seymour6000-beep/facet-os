@@ -1,0 +1,255 @@
+#!/usr/bin/python3 -I
+"""facet-weather — the weather behind the taskbar's weather item (1.6.0).
+
+  facet-weather now [--force]     JSON for the taskbar: current, next 12 hours, 5 days.
+                                  Uses the cache when it's under 14 minutes old; when
+                                  the internet is down it returns the last reading with
+                                  "stale": true (never an error pop-up).
+  facet-weather config            JSON: {"enabled", "unit", "place", "lat", "lon", ...}
+  facet-weather set enabled on|off
+  facet-weather set unit c|f
+  facet-weather set place NAME REGION COUNTRY LAT LON
+  facet-weather search NAME       JSON list of matching places (Open-Meteo geocoding)
+
+Data: Open-Meteo (open-meteo.com): no account and no key. Only the place's
+coordinates are sent. Default place: Amherst, Nova Scotia.
+"""
+import json
+import os
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+HOME = os.path.expanduser("~")
+CONF_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "facet")
+CACHE_DIR = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache"), "facet")
+CONF = os.path.join(CONF_DIR, "weather.json")
+CACHE = os.path.join(CACHE_DIR, "weather.json")
+FRESH = 14 * 60
+FORECAST_URL = os.environ.get("FACET_WEATHER_URL", "https://api.open-meteo.com/v1/forecast")
+GEO_URL = os.environ.get("FACET_GEO_URL", "https://geocoding-api.open-meteo.com/v1/search")
+
+# Amherst, Nova Scotia (Canada's official place names, key CAAOO).
+DEFAULT = {"enabled": True, "unit": "c", "place": "Amherst", "region": "Nova Scotia",
+           "country": "Canada", "lat": 45.8334, "lon": -64.2130}
+
+# WMO weather codes -> (word, icon); the icon is Vertex's "weather-<icon>" glyph.
+CODES = {
+    0: ("Clear", "clear"), 1: ("Mostly clear", "clear"), 2: ("Partly cloudy", "partly"),
+    3: ("Cloudy", "cloudy"), 45: ("Fog", "fog"), 48: ("Freezing fog", "fog"),
+    51: ("Light drizzle", "drizzle"), 53: ("Drizzle", "drizzle"), 55: ("Heavy drizzle", "drizzle"),
+    56: ("Freezing drizzle", "sleet"), 57: ("Freezing drizzle", "sleet"),
+    61: ("Light rain", "rain"), 63: ("Rain", "rain"), 65: ("Heavy rain", "rain"),
+    66: ("Freezing rain", "sleet"), 67: ("Freezing rain", "sleet"),
+    71: ("Light snow", "snow"), 73: ("Snow", "snow"), 75: ("Heavy snow", "snow"), 77: ("Snow grains", "snow"),
+    80: ("Rain showers", "rain"), 81: ("Rain showers", "rain"), 82: ("Heavy showers", "rain"),
+    85: ("Snow showers", "snow"), 86: ("Heavy snow showers", "snow"),
+    95: ("Thunderstorm", "storm"), 96: ("Thunderstorm, hail", "storm"), 99: ("Thunderstorm, hail", "storm"),
+}
+COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+
+
+def describe(code, day=True):
+    word, icon = CODES.get(int(code) if code is not None else -1, ("Unknown", "cloudy"))
+    if not day and icon in ("clear", "partly"):
+        icon += "-night"
+    return word, icon
+
+
+def load_json(path, fallback):
+    try:
+        with open(path, encoding="utf-8") as f:
+            v = json.load(f)
+        return v if isinstance(v, dict) else fallback
+    except (OSError, ValueError):
+        return fallback
+
+
+def save_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    os.replace(tmp, path)
+
+
+def config():
+    c = dict(DEFAULT)
+    c.update({k: v for k, v in load_json(CONF, {}).items() if k in DEFAULT})
+    try:
+        c["lat"] = max(-90.0, min(90.0, float(c["lat"])))
+        c["lon"] = max(-180.0, min(180.0, float(c["lon"])))
+    except (TypeError, ValueError):
+        c["lat"], c["lon"] = DEFAULT["lat"], DEFAULT["lon"]
+    c["unit"] = "f" if c.get("unit") == "f" else "c"
+    c["enabled"] = c.get("enabled") is not False
+    for k in ("place", "region", "country"):
+        c[k] = str(c.get(k) or "")[:60]
+    return c
+
+
+def get(url, params, timeout=10):
+    req = urllib.request.Request(url + "?" + urllib.parse.urlencode(params),
+                                 headers={"User-Agent": "Vertex-OS-weather/1.6"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read(2_000_000).decode("utf-8"))
+
+
+def hour_label(iso):
+    # "2026-12-15T15:00" -> "3 PM"
+    h = int(iso[11:13])
+    return "%d %s" % ((h % 12) or 12, "AM" if h < 12 else "PM")
+
+
+def day_label(iso, i):
+    if i == 0:
+        return "Today"
+    t = time.strptime(iso[:10], "%Y-%m-%d")
+    return time.strftime("%a", t)
+
+
+def shape(raw, c):
+    """Open-Meteo's answer -> what the taskbar shows."""
+    cur = raw["current"]
+    day = bool(cur.get("is_day", 1))
+    word, icon = describe(cur.get("weather_code"), day)
+    wd = cur.get("wind_direction_10m")
+    out = {
+        "ok": True, "enabled": True, "stale": False, "updated": int(time.time()),
+        "place": c["place"], "region": c["region"], "unit": c["unit"],
+        "current": {
+            "temp": round(cur["temperature_2m"]),
+            "feels": round(cur.get("apparent_temperature", cur["temperature_2m"])),
+            "word": word, "icon": icon,
+            "wind": round(cur.get("wind_speed_10m") or 0),
+            "windUnit": "mph" if c["unit"] == "f" else "km/h",
+            "windDir": COMPASS[int(((wd or 0) % 360) / 45 + 0.5) % 8] if wd is not None else "",
+        },
+        "hourly": [], "daily": [],
+    }
+    h = raw.get("hourly", {})
+    times = h.get("time", [])
+    now = cur.get("time", "")[:13]
+    start = 0
+    for i, t in enumerate(times):
+        if t[:13] >= now:
+            start = i
+            break
+    for i in range(start, min(start + 12, len(times))):
+        _, hi = describe(h["weather_code"][i], bool(h.get("is_day", [1] * len(times))[i]))
+        out["hourly"].append({
+            "label": "Now" if i == start else hour_label(times[i]),
+            "temp": round(h["temperature_2m"][i]),
+            "icon": hi,
+            "pop": int(h.get("precipitation_probability", [0] * len(times))[i] or 0),
+        })
+    d = raw.get("daily", {})
+    for i, t in enumerate(d.get("time", [])[:5]):
+        dw, di = describe(d["weather_code"][i])
+        out["daily"].append({
+            "label": day_label(t, i), "word": dw, "icon": di,
+            "hi": round(d["temperature_2m_max"][i]), "lo": round(d["temperature_2m_min"][i]),
+            "pop": int((d.get("precipitation_probability_max") or [0] * 5)[i] or 0),
+        })
+    if out["daily"]:
+        out["high"], out["low"] = out["daily"][0]["hi"], out["daily"][0]["lo"]
+        out["current"]["pop"] = out["daily"][0]["pop"]
+    else:
+        out["high"] = out["low"] = out["current"]["temp"]
+        out["current"]["pop"] = 0
+    return out
+
+
+def fetch(c):
+    params = {
+        "latitude": "%.4f" % c["lat"], "longitude": "%.4f" % c["lon"],
+        "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,is_day",
+        "hourly": "temperature_2m,weather_code,precipitation_probability,is_day",
+        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+        "timezone": "auto", "forecast_days": 6, "forecast_hours": 24,
+    }
+    if c["unit"] == "f":
+        params["temperature_unit"] = "fahrenheit"
+        params["wind_speed_unit"] = "mph"
+    return shape(get(FORECAST_URL, params), c)
+
+
+def cmd_now(force=False):
+    c = config()
+    if not c["enabled"]:
+        return {"ok": False, "enabled": False}
+    cache = load_json(CACHE, {})
+    same = (cache.get("key") == [round(c["lat"], 3), round(c["lon"], 3), c["unit"]])
+    age = time.time() - cache.get("updated", 0)
+    if same and cache.get("ok") and 0 <= age < FRESH and not force:
+        cache["stale"] = False
+        return cache
+    try:
+        data = fetch(c)
+    except Exception:     # offline, server busy, odd answer: keep the last reading
+        if same and cache.get("ok"):
+            cache["stale"] = True
+            return cache
+        return {"ok": False, "enabled": True, "nodata": True}
+    data["key"] = [round(c["lat"], 3), round(c["lon"], 3), c["unit"]]
+    save_json(CACHE, data)
+    return data
+
+
+def cmd_search(name):
+    name = name.strip()[:60]
+    if len(name) < 2:
+        return []
+    raw = get(GEO_URL, {"name": name, "count": 8, "language": "en", "format": "json"})
+    out = []
+    for r in raw.get("results") or []:
+        out.append({"place": r.get("name", ""), "region": r.get("admin1", ""),
+                    "country": r.get("country", ""), "lat": r.get("latitude"), "lon": r.get("longitude")})
+    return out
+
+
+def cmd_set(args):
+    c = load_json(CONF, {})
+    key = args[0] if args else ""
+    if key == "enabled" and len(args) == 2 and args[1] in ("on", "off"):
+        c["enabled"] = args[1] == "on"
+    elif key == "unit" and len(args) == 2 and args[1] in ("c", "f"):
+        c["unit"] = args[1]
+    elif key == "place" and len(args) == 6:
+        lat, lon = float(args[4]), float(args[5])
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError("bad coordinates")
+        c.update({"place": args[1][:60], "region": args[2][:60], "country": args[3][:60], "lat": lat, "lon": lon})
+    else:
+        raise ValueError("usage")
+    save_json(CONF, c)
+    return config()
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else ""
+    try:
+        if cmd == "now":
+            res = cmd_now("--force" in argv[2:])
+        elif cmd == "config":
+            res = config()
+        elif cmd == "search":
+            try:
+                res = cmd_search(" ".join(argv[2:]))
+            except Exception:
+                res = {"ok": False, "error": "offline"}
+        elif cmd == "set":
+            res = cmd_set(argv[2:])
+        else:
+            print(__doc__, file=sys.stderr)
+            return 2
+    except ValueError:
+        print(__doc__, file=sys.stderr)
+        return 2
+    print(json.dumps(res))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

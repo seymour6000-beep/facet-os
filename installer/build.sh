@@ -33,7 +33,7 @@ curl --retry 3 -Lo /etc/flatpak/remotes.d/flathub.flatpakrepo https://dl.flathub
 if [[ $FACET_NET_INSTALL == true ]]; then
     # Network installer: apps come from Flathub on the installed PC's first boot
     # (facet-firstboot), so the USB stick doesn't carry them.
-    echo "Facet network installer: no Flatpaks and no OS copy on the stick"
+    echo "Vertex network installer: no Flatpaks and no OS copy on the stick"
 else
     xargs -r flatpak install -y --noninteractive <"/src/$FLATPAK_DIR_SHORTNAME/flatpaks"
 fi

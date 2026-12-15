@@ -5,7 +5,7 @@
 set -u
 DIR="${XDG_CONFIG_HOME:-$HOME/.config}/MangoHud"
 CONF="$DIR/MangoHud.conf"
-MARK="# Facet OS FPS overlay"
+MARK="# Vertex OS FPS overlay"
 
 managed() { [ ! -f "$CONF" ] || head -1 "$CONF" | grep -qF "$MARK"; }
 write() {

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Facet Welcome
+Name=Vertex Welcome
 GenericName=Tour
-Comment=A one-minute tour of Facet OS
+Comment=A one-minute tour of Vertex OS
 Exec=qs -c facet ipc call welcome open
 Icon=facet
 Categories=System;

@@ -30,6 +30,7 @@ PanelWindow {
     readonly property bool hovering: panelHover.hovered || edgeHover.hovered
     readonly property bool shown: !Ui.taskbarAutoHide || hovering || hideDelay.running || Ui.taskbarPeek
                                   || Ui.launcherOpen || Ui.deckOpen || Ui.powerOpen || Ui.updatesOpen || Ui.settingsOpen || Updates.popup || Ui.menuOpen
+                                  || Ui.weatherOpen || Ui.calendarOpen
     onHoveringChanged: if (!hovering) hideDelay.restart()
     Timer {
         id: hideDelay
@@ -401,32 +402,169 @@ PanelWindow {
                 }
             }
 
-            // Clock (click: control deck)
-            IconButton {
+            // Weather (1.6.0): crystal icon + temperature; click for the forecast.
+            // Hidden until there's a first reading, or when switched off.
+            Rectangle {
+                id: weatherBtn
+                visible: Weather.enabled && Weather.has
+                implicitWidth: weatherRow.implicitWidth + 22
+                implicitHeight: bar.btn - 6
+                radius: 12
+                color: Ui.weatherOpen ? Qt.rgba(0.36, 0.55, 1, 0.18) : (weatherMouse.containsMouse ? Theme.hover : "transparent")
+                border.width: Ui.weatherOpen ? 1 : 0
+                border.color: Qt.rgba(0.36, 0.55, 1, 0.45)
+                opacity: Weather.stale ? 0.6 : 1
+                Behavior on color { ColorAnimation { duration: Theme.anim } }
+                Row {
+                    id: weatherRow
+                    anchors.centerIn: parent
+                    spacing: 7
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        facet: Weather.has ? "weather-" + Weather.data.current.icon : "weather-cloudy"
+                        size: 20
+                        tint: Theme.text
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Weather.has ? Weather.data.current.temp + "°" : ""
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                        font.features: { "tnum": 1 }
+                    }
+                }
+                MouseArea {
+                    id: weatherMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: mouse => {
+                        if (mouse.button === Qt.RightButton) { bar.menuAt(weatherBtn, Menus.weather()); return; }
+                        var p = weatherBtn.mapToItem(null, weatherBtn.width, 0);
+                        Ui.weatherRight = p.x;
+                        Ui.flyoutScreen = bar.screen;
+                        Ui.toggleWeather();
+                    }
+                }
+                Rectangle {
+                    // hover card: condition and today's high/low
+                    visible: weatherMouse.containsMouse && !Ui.weatherOpen && Weather.has
+                    anchors.bottom: parent.top
+                    anchors.bottomMargin: 12
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: tipText.implicitWidth + 24
+                    height: 32
+                    radius: 10
+                    color: Theme.panelStrong
+                    border.width: 1
+                    border.color: Theme.edge
+                    Text {
+                        id: tipText
+                        anchors.centerIn: parent
+                        text: Weather.has ? Weather.data.current.word + " · H " + Weather.data.high + "°  L " + Weather.data.low + "°" : ""
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                    }
+                }
+            }
+
+            // Clock (1.6.0): a slim glass pill, time over date, lit Vertex edge.
+            // Click for the calendar.
+            Rectangle {
                 id: clockBtn
-                implicitWidth: clockCol.implicitWidth + 22
-                implicitHeight: bar.btn
-                onClicked: Ui.toggleDeck()
-                onRightClicked: bar.menuAt(clockBtn, Menus.clock())
+                implicitWidth: clockCol.implicitWidth + 30
+                implicitHeight: bar.btn - 6
+                radius: 12
+                color: Ui.calendarOpen ? Qt.rgba(0.36, 0.55, 1, 0.18) : (clockMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.045))
+                border.width: 1
+                border.color: Ui.calendarOpen ? Qt.rgba(0.36, 0.55, 1, 0.45) : Theme.edge
+                Behavior on color { ColorAnimation { duration: Theme.anim } }
+                clip: true
+                // the Vertex edge: a short blue-to-violet line along the bottom, cut at the chevron angle
+                Canvas {
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    anchors.leftMargin: 10
+                    anchors.bottomMargin: 3
+                    width: Math.max(24, parent.width * 0.42)
+                    height: 3
+                    opacity: clockMouse.containsMouse || Ui.calendarOpen ? 1 : 0.75
+                    onWidthChanged: requestPaint()
+                    onPaint: {
+                        var ctx = getContext("2d");
+                        ctx.reset();
+                        var g = ctx.createLinearGradient(0, 0, width, 0);
+                        g.addColorStop(0, "#8fb0ff");
+                        g.addColorStop(0.55, "#5b8cff");
+                        g.addColorStop(1, "#8b5cf6");
+                        ctx.fillStyle = g;
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0); ctx.lineTo(width - 3, 0); ctx.lineTo(width, height); ctx.lineTo(3, height);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                }
                 Column {
                     id: clockCol
                     anchors.centerIn: parent
-                    spacing: 0
+                    anchors.verticalCenterOffset: -1
+                    spacing: -1
                     Text {
-                        anchors.right: parent.right
+                        anchors.left: parent.left
                         text: Qt.formatDateTime(clock.date, "h:mm AP")
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 14
+                        font.pixelSize: 16
                         font.weight: Font.DemiBold
+                        font.features: { "tnum": 1 }
                     }
                     Text {
                         visible: bar.width > 760
-                        anchors.right: parent.right
-                        text: Qt.formatDateTime(clock.date, "ddd, MMM d")
+                        anchors.left: parent.left
+                        text: Qt.formatDateTime(clock.date, "ddd MMM d")
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 11
+                        font.letterSpacing: 0.3
+                    }
+                }
+                MouseArea {
+                    id: clockMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: mouse => {
+                        if (mouse.button === Qt.RightButton) { bar.menuAt(clockBtn, Menus.clock()); return; }
+                        var p = clockBtn.mapToItem(null, clockBtn.width, 0);
+                        Ui.calendarRight = p.x;
+                        Ui.flyoutScreen = bar.screen;
+                        Ui.toggleCalendar();
+                    }
+                }
+                Rectangle {
+                    // hover: the full date
+                    visible: clockMouse.containsMouse && !Ui.calendarOpen
+                    anchors.bottom: parent.top
+                    anchors.bottomMargin: 12
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: fullDate.implicitWidth + 24
+                    height: 32
+                    radius: 10
+                    color: Theme.panelStrong
+                    border.width: 1
+                    border.color: Theme.edge
+                    Text {
+                        id: fullDate
+                        anchors.centerIn: parent
+                        text: Qt.formatDateTime(clock.date, "dddd, MMMM d, yyyy")
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 12
                     }
                 }
             }

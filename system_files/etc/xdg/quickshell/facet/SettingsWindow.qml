@@ -31,12 +31,13 @@ PanelWindow {
         { id: "sound",      label: "Sound",          facet: "sound",      blurb: "Volume and where sound plays" },
         { id: "internet",   label: "Internet",       facet: "internet",   blurb: "Cable, Wi-Fi and connection details" },
         { id: "appearance", label: "Appearance",     facet: "background", blurb: "Background, motion and taskbar" },
+        { id: "weather",    label: "Weather",        facet: "weather-partly", blurb: "Your town, °C or °F, on or off" },
         { id: "gaming",     label: "Gaming",         facet: "controller", blurb: "Clips, FPS overlay, mouse and game boost" },
         { id: "phone",      label: "Phone link",     facet: "phone",      blurb: "Your phones on this PC" },
         { id: "files",      label: "Files & search", facet: "files",      blurb: "Fast file search" },
         { id: "security",   label: "Security",       facet: "shield-ok",  blurb: "Firewall and protection" },
         { id: "account",    label: "Account",        facet: "lock",       blurb: "Your name and password" },
-        { id: "updates",    label: "Updates",        facet: "update",     blurb: "Facet OS version and automatic updates" },
+        { id: "updates",    label: "Updates",        facet: "update",     blurb: "Vertex OS version and automatic updates" },
         { id: "about",      label: "About",          facet: "settings",   blurb: "This PC, bug reports and the tour" }
     ]
     readonly property var current: {
@@ -117,7 +118,52 @@ PanelWindow {
         target: Ui
         function onSettingsPageChanged() {
             if (Ui.settingsPage === "account") { win.accountMsg = ""; win.confirmRemove = ""; accountsProc.running = true; }
+            if (Ui.settingsPage === "weather") { win.placeResults = []; win.placeMsg = ""; weatherCfgProc.running = true; }
         }
+    }
+
+    // 1.6.0: weather (Settings > Weather)
+    property var weatherCfg: ({ enabled: true, unit: "c", place: "Amherst", region: "Nova Scotia", country: "Canada" })
+    property var placeResults: []
+    property string placeMsg: ""
+    Process {
+        id: weatherCfgProc
+        command: ["facet-weather", "config"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { win.weatherCfg = JSON.parse(this.text); } catch (e) { } }
+        }
+    }
+    Process {
+        id: weatherSetProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { win.weatherCfg = JSON.parse(this.text); } catch (e) { }
+                Weather.refresh(true);
+            }
+        }
+    }
+    Process {
+        id: placeSearchProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var r = [];
+                try { r = JSON.parse(this.text); } catch (e) { r = []; }
+                if (!Array.isArray(r)) { win.placeResults = []; win.placeMsg = "Can't search right now. Check the internet and try again."; return; }
+                win.placeResults = r;
+                win.placeMsg = r.length === 0 ? "No places found. Try the town's full name." : "";
+            }
+        }
+    }
+    function weatherSet(args) {
+        if (weatherSetProc.running) return;
+        weatherSetProc.command = ["facet-weather", "set"].concat(args);
+        weatherSetProc.running = true;
+    }
+    function searchPlace(name) {
+        if (name.trim().length < 2 || placeSearchProc.running) return;
+        placeMsg = "Searching…";
+        placeSearchProc.command = ["facet-weather", "search", name.trim()];
+        placeSearchProc.running = true;
     }
 
     Process {
@@ -216,7 +262,7 @@ PanelWindow {
                         font.weight: Font.DemiBold
                     }
                     Text {
-                        text: "Facet OS " + Ui.version
+                        text: "Vertex OS " + Ui.version
                         color: Theme.faint
                         font.family: Theme.font
                         font.pixelSize: 12
@@ -429,7 +475,7 @@ PanelWindow {
                     }
                     SettingRow {
                         title: "Faster first start"
-                        detail: "After you sign in, Facet quietly reads Chrome's files into memory so the first time you open it is quicker."
+                        detail: "After you sign in, Vertex quietly reads Chrome's files into memory so the first time you open it is quicker."
                         switchable: true
                         checked: win.cfg.warm !== "off"
                         onToggled: on => win.set("warm", on ? "on" : "off")
@@ -443,9 +489,78 @@ PanelWindow {
                     }
                     SettingRow {
                         title: "Classic Plasma desktop"
-                        detail: "Turns Facet off for this account (run facet-session --facet to come back)."
+                        detail: "Turns Vertex off for this account (run facet-session --facet to come back)."
                         action: "Switch"
                         onActivated: { Ui.settingsOpen = false; Ui.run(["facet-session", "--classic"]); }
+                    }
+                }
+
+                // Weather (1.6.0)
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.settingsPage === "weather"
+                    spacing: 10
+                    SettingRow {
+                        title: "Show weather on the taskbar"
+                        detail: "The temperature by the clock. Click it for the next 12 hours and 5 days."
+                        switchable: true
+                        checked: Weather.enabled
+                        onToggled: on => Weather.setEnabled(on)
+                    }
+                    SettingRow {
+                        title: "Temperature"
+                        detail: win.weatherCfg.unit === "f" ? "Fahrenheit (°F), wind in mph" : "Celsius (°C), wind in km/h"
+                        action: win.weatherCfg.unit === "f" ? "Use °C" : "Use °F"
+                        onActivated: win.weatherSet(["unit", win.weatherCfg.unit === "f" ? "c" : "f"])
+                    }
+                    SettingRow {
+                        title: "Your town"
+                        detail: win.weatherCfg.place + (win.weatherCfg.region ? ", " + win.weatherCfg.region : "") + (win.weatherCfg.country ? ", " + win.weatherCfg.country : "")
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        FField {
+                            id: placeField
+                            Layout.fillWidth: true
+                            placeholder: "Search for a town or city"
+                            onAccepted: win.searchPlace(placeField.text)
+                        }
+                        FButton {
+                            text: "Search"
+                            onClicked: win.searchPlace(placeField.text)
+                        }
+                    }
+                    Text {
+                        visible: win.placeMsg !== ""
+                        Layout.fillWidth: true
+                        text: win.placeMsg
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 13
+                        wrapMode: Text.WordWrap
+                    }
+                    Repeater {
+                        model: win.placeResults
+                        delegate: SettingRow {
+                            required property var modelData
+                            title: modelData.place
+                            detail: [modelData.region, modelData.country].filter(x => x).join(", ")
+                            action: "Use this"
+                            onActivated: {
+                                win.weatherSet(["place", modelData.place, modelData.region || "", modelData.country || "", String(modelData.lat), String(modelData.lon)]);
+                                win.placeResults = [];
+                                placeField.text = "";
+                            }
+                        }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Weather from Open-Meteo. No account needed; only your town's location is sent."
+                        color: Theme.faint
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
                     }
                 }
 
@@ -567,7 +682,7 @@ PanelWindow {
                             required property var modelData
                             title: modelData.full !== modelData.name ? modelData.full + " (" + modelData.name + ")" : modelData.name
                             detail: win.confirmRemove === modelData.name
-                                ? "Remove " + modelData.name + "? Facet only does it if the account holds nothing of its own, and keeps a backup."
+                                ? "Remove " + modelData.name + "? Vertex only does it if the account holds nothing of its own, and keeps a backup."
                                 : (modelData.signed_in ? "Another account on this PC (signed in right now)." : "Another account on this PC.")
                             action: win.confirmRemove === modelData.name ? "Yes, remove" : "Remove"
                             onActivated: {
@@ -595,9 +710,9 @@ PanelWindow {
                     visible: Ui.settingsPage === "updates"
                     spacing: 10
                     SettingRow {
-                        title: "Facet OS " + Ui.version
-                        detail: Updates.ready ? "Facet OS " + Updates.stagedVersion + " is ready. Restart your PC to install it." : "Check for updates, see what's new, or go back a version."
-                        action: "Open Facet Updates"
+                        title: "Vertex OS " + Ui.version
+                        detail: Updates.ready ? "Vertex OS " + Updates.stagedVersion + " is ready. Restart your PC to install it." : "Check for updates, see what's new, or go back a version."
+                        action: "Open Vertex Updates"
                         onActivated: Ui.openUpdates()
                     }
                     SettingRow {
@@ -619,7 +734,7 @@ PanelWindow {
                         FacetLogo { implicitWidth: 64; implicitHeight: 64 }
                         ColumnLayout {
                             spacing: 2
-                            Text { text: "Facet OS " + Ui.version; color: Theme.text; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold }
+                            Text { text: "Vertex OS " + Ui.version; color: Theme.text; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold }
                             Text { text: "Built on Bazzite · KDE Plasma · Linux"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
                         }
                     }

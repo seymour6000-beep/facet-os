@@ -1,5 +1,5 @@
 [Unit]
-Description=Facet Mail: check for new mail
+Description=Vertex Mail: check for new mail
 
 [Service]
 Type=oneshot
