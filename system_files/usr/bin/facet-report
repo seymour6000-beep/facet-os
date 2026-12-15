@@ -26,9 +26,19 @@ mkdir -p "$REPORTS"
 host_name() { printf '%s' "${FACET_REPORT_HOST:-$(hostname 2>/dev/null)}"; }
 networks() { nmcli -t -f NAME connection show 2>/dev/null; }
 
+# The account's real name and its parts ("Greg Smith", "Greg", "Smith").
+real_names() {
+    local full w
+    full="${FACET_REPORT_REALNAME-$(getent passwd "${USER:-}" 2>/dev/null | cut -d: -f5 | cut -d, -f1)}"
+    [ -n "$full" ] || return 0
+    printf '%s\n' "$full"
+    for w in $full; do printf '%s\n' "$w"; done
+}
+
 clean() {
     local args=(--user "${USER:-}" --host "$(host_name)") n
     while IFS= read -r n; do [ -n "$n" ] && args+=(--network "$n"); done < <(networks)
+    while IFS= read -r n; do [ -n "$n" ] && args+=(--name "$n"); done < <(real_names)
     python3 "$REDACT" "${args[@]}"
 }
 
@@ -68,7 +78,7 @@ write_report() {
         echo
         echo "## Recent log lines"
         echo '```'
-        printf '%s\n' "$logs" | tail -n 60
+        printf '%s\n' "$logs" | tail -n 80
         echo '```'
         echo
         echo "_Sent from Facet OS. Personal details were removed automatically._"
@@ -86,6 +96,14 @@ fresh() {
     return 0
 }
 
+# Like fresh, but only ever once per key (each start-up has its own id).
+once() {
+    local key="$1"
+    grep -q "^$key " "$SEEN" 2>/dev/null && return 1
+    echo "$key ${FACET_NOW:-$(date +%s)}" >> "$SEEN"
+    return 0
+}
+
 ask() {
     local f="$1" title="$2"
     if [ -n "${FACET_REPORT_NO_NOTIFY:-}" ]; then echo "ASK $f"; return; fi
@@ -95,6 +113,30 @@ ask() {
         notify-send -a "Facet OS" -i dialog-warning "Facet hit a problem" \
             "$title. To report it: control deck → More → Report a problem." >/dev/null 2>&1 || true
     fi
+}
+
+# The last start-up, from the sign-in screen to the desktop (1.3.1). Short and
+# targeted so it fits in the report: the crash itself first, then what the
+# sign-in screen, KWin, Plasma and the graphics driver said, then a few lines
+# of your own session that come from those same parts (nothing else of yours).
+NOISE='^[[:space:]]*(Module |#[0-9]+ +0x|Stack trace)|i2c_open_bus|L2CAP|dw_process_screen'
+startup_logs() {
+    local sys
+    sys="$(journalctl -b -1 -q -o short-monotonic 2>/dev/null | grep -vE "$NOISE")"
+    echo "### Last start-up: what went wrong"
+    grep -E "ksplashqml|Qt platform plugin|dumped core" <<<"$sys" | head -n 6
+    echo
+    echo "### Sign-in screen, KWin and graphics"
+    grep -E "plasma-?login|kwin|startplasma|plasma_session|kscreenlocker|nvidia|NVRM|\bdrm\b|facet" <<<"$sys" | tail -n 25
+    echo
+    echo "### Desktop start in your session"
+    journalctl --user -b -1 -q -o short-monotonic 2>/dev/null | grep -vE "$NOISE" \
+        | grep -E "ksplash|plasma|kwin|kded|xdg-desktop-portal|startplasma|facet|quickshell" | tail -n 15
+}
+
+# The id of the previous start-up ("" if there is none or it can't be read).
+prev_boot_id() {
+    journalctl -b -1 -n 1 -q -o export 2>/dev/null | sed -n 's/^_BOOT_ID=//p' | head -1
 }
 
 detect() {
@@ -133,6 +175,24 @@ detect() {
             ask "$(write_report "$key" "Animated background didn't load" \
                 "The animated background failed to load, so Facet switched to the still picture." \
                 "$(grep -E "org\.facet\.aurora|plasmashell" <<<"$logs")")" "Animated background didn't load"
+        fi
+    fi
+
+    # 2c. The last start-up got stuck after the password: the desktop never came
+    #     up and the KDE splash crashed with no screen to draw on. Only the splash's
+    #     own lines count (other apps print the same Qt message for other reasons).
+    #     Asked once per start-up; a start-up that was already looked at is skipped
+    #     before reading its log.
+    local bootid prev
+    bootid="$(prev_boot_id)"
+    if [ -n "$bootid" ] && ! grep -q "^startup-$bootid " "$SEEN" 2>/dev/null; then
+        prev="$(journalctl -b -1 -q -o short 2>/dev/null \
+            | grep -E "ksplashqml\[[0-9]+\]: .*no Qt platform plugin could be initialized|\(ksplashqml\) of user [0-9]+ dumped core" | head -1)"
+        if [ -n "$prev" ] && once "startup-$bootid"; then
+            ask "$(write_report "startup-$bootid" "Desktop didn't start after signing in" \
+                "The last time this PC started, the desktop didn't appear after the password was entered (the screen froze), so the PC had to be restarted." \
+                "$(startup_logs)")" "Last start-up froze after signing in"
+            found=1
         fi
     fi
 
@@ -178,7 +238,7 @@ case "${1:-}" in
     detect) detect ;;
     manual)
         f="$(write_report "manual" "Problem report" "(describe what went wrong)" \
-             "$(journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell" | tail -n 60)")"
+             "$(echo "### Last 30 minutes"; journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell" | tail -n 25; echo; startup_logs)")"
         qs -c facet ipc call report review "$f" >/dev/null 2>&1 || printf '%s\n' "$f" ;;
     url)  url "${2:-Problem report}" ;;
     send)
