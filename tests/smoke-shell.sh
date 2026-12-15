@@ -51,6 +51,13 @@ qs -c facet ipc call power close >> /tmp/ipc.log 2>&1
 sleep 2
 kill -0 $pid 2>/dev/null && echo ALIVE > /tmp/alive
 
+# Facet Mail (1.5.0): opens to the add-account screen with no account.
+facet-mail > /tmp/mail.log 2>&1 &
+mlp=$!
+sleep 6
+kill -0 $mlp 2>/dev/null && echo MAIL-ALIVE >> /tmp/mail.log
+kill $mlp 2>/dev/null
+
 # Facet Photos and Facet Player (1.3.0) on real files.
 mkdir -p "$HOME/Pictures" "$HOME/Videos"
 for f in $(ls /usr/share/wallpapers/FacetAurora/contents/images/*.png | head -3); do cp "$f" "$HOME/Pictures/"; done
@@ -170,6 +177,11 @@ HOME=/tmp/ovl facet-overlay on && grep -q "toggle_hud" /tmp/ovl/.config/MangoHud
 command -v kdeconnect-cli >/dev/null || { echo "SMOKE FAIL: KDE Connect missing"; fail=1; }
 firewall-offline-cmd --zone=facet-home --list-ports 2>/dev/null | grep -q 1714-1764 || { echo "SMOKE FAIL: facet-home zone"; fail=1; }
 firewall-offline-cmd --zone=facet --list-ports 2>/dev/null | grep -q 1714 && { echo "SMOKE FAIL: phone link open on every network"; fail=1; }
+echo "== facet mail"; tail -15 /tmp/mail.log 2>/dev/null
+grep -q MAIL-ALIVE /tmp/mail.log || { echo "SMOKE FAIL: Facet Mail didn't stay open"; fail=1; }
+grep -E "(ERROR|WARN)" /tmp/mail.log | grep -E "facet-mail/|ReferenceError|TypeError" && { echo "SMOKE FAIL: QML problems in Facet Mail"; fail=1; }
+command -v secret-tool >/dev/null || { echo "SMOKE FAIL: secret-tool missing (Facet Mail keyring)"; fail=1; }
+/usr/libexec/facet/mail.py accounts | grep -q '"ok": true' || { echo "SMOKE FAIL: mail helper"; fail=1; }
 echo "== kwin input"; grep -E "devicesSysNames|pointerAccelerationProfile|supportsPointerAccelerationProfileFlat|mouse acceleration" /tmp/kwin-input.txt | head
 # The virtual test screen has no real mice (no libinput), so KWin doesn't publish
 # its input devices there. Check KWin itself provides exactly what facet-mouse uses.

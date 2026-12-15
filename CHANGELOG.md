@@ -3,6 +3,12 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.5.0 — December 15, 2026
+- **Facet Mail** for your Gmail, in Facet's glass look: folders on the left (Inbox, Starred, Sent, Drafts, All mail, Spam, Trash), your messages in the middle, the open email on the right. Write new emails, reply, reply all, forward, search your mail, and save attachments to Downloads. A pop-up tells you when new mail arrives. Find it in the start menu ("Mail"), and email links open it too.
+- **Safe reading:** emails are shown as text, so nothing inside an email can track you or run: no hidden images, no scripts. Links are shown so you can see where they go.
+- **Adding Gmail:** Facet Mail uses a Google app password (16 letters, made on Google's page, which the Add account screen opens for you). It's kept in your PC's keyring, never in a file, and Facet never sees your real Google password.
+- Outlook and Hotmail come in a later update.
+
 ## 1.4.0 — December 15, 2026
 - **Textured taskbar.** The glass taskbar now has a faint band of crystal facets, a fine grain and a lit top edge, so it looks like Facet rather than a flat bar.
 - **Right-click menus on the taskbar.** Right-click the Facet button (Files, Terminal, Task manager, Settings, Lock, Power options), an app (Chrome: new or private window · Files: Home, Downloads, Documents, Pictures · Steam: Library, Store, Downloads · Settings: jump to a page), the empty bar (Task manager, Show desktop, Overview, Auto-hide taskbar, Taskbar settings), the sound/Wi-Fi button (Mute, Sound and Internet settings), the clock (Date & time settings) or the power button (Lock, Sleep, Sign out, Restart, Shut down, Restart into Windows).

@@ -1,0 +1,434 @@
+#!/usr/bin/python3 -I
+"""Facet Mail backend (1.5.0). Gmail first; Outlook later.
+
+Every command prints one JSON object. Passwords are read from stdin, kept only in
+the system keyring (secret-tool / Secret Service), and never printed or logged.
+
+  mail.py accounts                          your mail accounts
+  mail.py add-gmail EMAIL      (stdin: app password)   check it works, then save it
+  mail.py remove EMAIL                      forget the account and its password
+  mail.py folders EMAIL                     the account's folders
+  mail.py list EMAIL FOLDER [N]             newest N messages (default 60)
+  mail.py search EMAIL FOLDER TEXT          messages matching TEXT
+  mail.py read EMAIL FOLDER UID             one message as text (marks it read)
+  mail.py attachment EMAIL FOLDER UID N     save attachment N to ~/Downloads
+  mail.py send EMAIL       (stdin: JSON {to, cc, subject, body, reply_to_uid, folder})
+  mail.py check                             new unread mail since last check (for pop-ups)
+"""
+import email
+import email.header
+import email.policy
+import email.utils
+import html
+import imaplib
+import json
+import os
+import re
+import smtplib
+import ssl
+import subprocess
+import sys
+from email.message import EmailMessage
+
+GMAIL = {"imap": ("imap.gmail.com", 993), "smtp": ("smtp.gmail.com", 465),
+         "folders": [("INBOX", "Inbox"), ("[Gmail]/Starred", "Starred"), ("[Gmail]/Sent Mail", "Sent"),
+                     ("[Gmail]/Drafts", "Drafts"), ("[Gmail]/All Mail", "All mail"),
+                     ("[Gmail]/Spam", "Spam"), ("[Gmail]/Trash", "Trash")]}
+EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$")
+TIMEOUT = 25
+
+
+def cfg_dir():
+    d = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "facet")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def state_file():
+    return os.path.join(cfg_dir(), "mail.json")
+
+
+def load_state():
+    try:
+        with open(state_file(), encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(data):
+    tmp = state_file() + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, state_file())
+
+
+def out(obj, code=0):
+    print(json.dumps(obj))
+    return code
+
+
+def fail(msg):
+    return out({"ok": False, "message": msg}, 1)
+
+
+# ---------------------------------------------------------------- keyring
+def secret_store(account, password):
+    p = subprocess.run(["secret-tool", "store", "--label", "Facet Mail " + account,
+                        "service", "facet-mail", "account", account],
+                       input=password, text=True, capture_output=True, timeout=30)
+    return p.returncode == 0
+
+
+def secret_lookup(account):
+    try:
+        p = subprocess.run(["secret-tool", "lookup", "service", "facet-mail", "account", account],
+                           capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return p.stdout.rstrip("\n") if p.returncode == 0 and p.stdout else None
+
+
+def secret_clear(account):
+    subprocess.run(["secret-tool", "clear", "service", "facet-mail", "account", account],
+                   capture_output=True, timeout=30)
+
+
+# ---------------------------------------------------------------- IMAP
+def imap_connect(account, password=None):
+    password = password if password is not None else secret_lookup(account)
+    if not password:
+        raise PermissionError("Facet Mail lost this account's password. Remove it and add it again.")
+    host, port = GMAIL["imap"]
+    m = imaplib.IMAP4_SSL(host, port, ssl_context=ssl.create_default_context(), timeout=TIMEOUT)
+    try:
+        m.login(account, password)
+    except imaplib.IMAP4.error:
+        raise PermissionError("Gmail didn't accept that app password.")
+    return m
+
+
+def quote_folder(folder):
+    return '"' + folder.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def decode(value):
+    if not value:
+        return ""
+    try:
+        return str(email.header.make_header(email.header.decode_header(value)))
+    except (ValueError, LookupError):
+        return value
+
+
+def who(value):
+    name, addr = email.utils.parseaddr(decode(value))
+    return {"name": name or addr, "address": addr}
+
+
+def summary(uid, flags, header_bytes):
+    msg = email.message_from_bytes(header_bytes, policy=email.policy.compat32)
+    try:
+        when = email.utils.parsedate_to_datetime(msg.get("Date")).isoformat()
+    except (TypeError, ValueError, IndexError):
+        when = ""
+    return {"uid": uid, "from": who(msg.get("From")), "to": decode(msg.get("To", ""))[:300],
+            "subject": decode(msg.get("Subject", "")) or "(no subject)", "date": when,
+            "unread": b"\\Seen" not in flags, "starred": b"\\Flagged" in flags}
+
+
+def fetch_summaries(m, uids):
+    if not uids:
+        return []
+    rows = []
+    typ, data = m.uid("FETCH", ",".join(uids), "(FLAGS BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT DATE)])")
+    if typ != "OK":
+        return []
+    for part in data:
+        if not isinstance(part, tuple):
+            continue
+        meta = part[0]
+        u = re.search(rb"UID (\d+)", meta)
+        fl = re.search(rb"FLAGS \(([^)]*)\)", meta)
+        if u:
+            rows.append(summary(u.group(1).decode(), fl.group(1) if fl else b"", part[1]))
+    rows.sort(key=lambda r: int(r["uid"]), reverse=True)
+    return rows
+
+
+def cmd_list(account, folder, n=60, query=None):
+    m = imap_connect(account)
+    try:
+        typ, _ = m.select(quote_folder(folder), readonly=True)
+        if typ != "OK":
+            return fail("That folder isn't available.")
+        if query:
+            q = query.replace("\\", " ").replace('"', " ")[:200]
+            typ, data = m.uid("SEARCH", None, "X-GM-RAW", '"' + q + '"')
+            if typ != "OK":
+                typ, data = m.uid("SEARCH", None, "TEXT", '"' + q + '"')
+        else:
+            typ, data = m.uid("SEARCH", None, "ALL")
+        uids = data[0].split() if typ == "OK" and data and data[0] else []
+        uids = [u.decode() for u in uids[-n:]]
+        return out({"ok": True, "folder": folder, "messages": fetch_summaries(m, uids)})
+    finally:
+        try:
+            m.logout()
+        except Exception:
+            pass
+
+
+class _Strip:
+    """HTML to plain text. Nothing from the mail is ever loaded or run:
+    no images, no scripts, no styles, links shown as text."""
+    BLOCK = re.compile(r"</?(p|div|br|tr|li|h[1-6]|table|blockquote)\b[^>]*>", re.I)
+
+    @classmethod
+    def text(cls, src):
+        src = re.sub(r"(?is)<(script|style|head)\b.*?</\1>", " ", src)
+        src = re.sub(r'(?is)<a\b[^>]*href="(https?://[^"]+)"[^>]*>(.*?)</a>', r"\2 (\1)", src)
+        src = cls.BLOCK.sub("\n", src)
+        src = re.sub(r"(?s)<[^>]+>", "", src)
+        src = html.unescape(src)
+        src = re.sub(r"[ \t\r\f\v]+", " ", src)
+        return re.sub(r"\n\s*\n\s*\n+", "\n\n", src).strip()
+
+
+def body_and_attachments(msg):
+    plain, htm, atts = None, None, []
+    for part in msg.walk():
+        if part.is_multipart():
+            continue
+        disp = (part.get("Content-Disposition") or "").lower()
+        ctype = part.get_content_type()
+        fname = part.get_filename()
+        if fname or disp.startswith("attachment"):
+            payload = part.get_payload(decode=True) or b""
+            atts.append({"name": decode(fname) or "attachment", "size": len(payload), "type": ctype})
+            continue
+        if ctype == "text/plain" and plain is None:
+            plain = (part.get_payload(decode=True) or b"").decode(part.get_content_charset() or "utf-8", "replace")
+        elif ctype == "text/html" and htm is None:
+            htm = (part.get_payload(decode=True) or b"").decode(part.get_content_charset() or "utf-8", "replace")
+    text = plain if plain is not None else (_Strip.text(htm) if htm else "")
+    return text, atts
+
+
+def fetch_message(m, folder, uid, mark_read=True):
+    typ, _ = m.select(quote_folder(folder), readonly=not mark_read)
+    if typ != "OK":
+        raise LookupError("That folder isn't available.")
+    typ, data = m.uid("FETCH", uid, "(FLAGS BODY[])" if mark_read else "(FLAGS BODY.PEEK[])")
+    raw = next((p[1] for p in data if isinstance(p, tuple)), None) if typ == "OK" else None
+    if raw is None:
+        raise LookupError("That message is gone.")
+    return email.message_from_bytes(raw, policy=email.policy.compat32)
+
+
+def cmd_read(account, folder, uid):
+    if not uid.isdigit():
+        return fail("Bad message number.")
+    m = imap_connect(account)
+    try:
+        msg = fetch_message(m, folder, uid)
+        text, atts = body_and_attachments(msg)
+        try:
+            when = email.utils.parsedate_to_datetime(msg.get("Date")).isoformat()
+        except (TypeError, ValueError, IndexError):
+            when = ""
+        return out({"ok": True, "uid": uid, "from": who(msg.get("From")), "to": decode(msg.get("To", "")),
+                    "cc": decode(msg.get("Cc", "")), "subject": decode(msg.get("Subject", "")) or "(no subject)",
+                    "date": when, "message_id": msg.get("Message-ID", ""), "body": text[:200000],
+                    "attachments": atts})
+    finally:
+        try:
+            m.logout()
+        except Exception:
+            pass
+
+
+def safe_name(name):
+    name = os.path.basename(name.replace("\\", "/")).strip().lstrip(".") or "attachment"
+    return re.sub(r"[\x00-\x1f/]", "_", name)[:180]
+
+
+def cmd_attachment(account, folder, uid, idx):
+    if not uid.isdigit() or not idx.isdigit():
+        return fail("Bad request.")
+    m = imap_connect(account)
+    try:
+        msg = fetch_message(m, folder, uid, mark_read=False)
+        n = 0
+        for part in msg.walk():
+            if part.is_multipart():
+                continue
+            disp = (part.get("Content-Disposition") or "").lower()
+            if not (part.get_filename() or disp.startswith("attachment")):
+                continue
+            if n == int(idx):
+                dl = os.path.expanduser("~/Downloads")
+                os.makedirs(dl, exist_ok=True)
+                base = safe_name(decode(part.get_filename()) or "attachment")
+                path, k = os.path.join(dl, base), 1
+                while os.path.exists(path):
+                    stem, ext = os.path.splitext(base)
+                    path = os.path.join(dl, f"{stem} ({k}){ext}")
+                    k += 1
+                with open(path, "wb") as f:
+                    f.write(part.get_payload(decode=True) or b"")
+                return out({"ok": True, "path": path})
+            n += 1
+        return fail("That attachment isn't there.")
+    finally:
+        try:
+            m.logout()
+        except Exception:
+            pass
+
+
+def cmd_send(account, payload):
+    try:
+        req = json.loads(payload)
+    except ValueError:
+        return fail("Bad message.")
+    to = [a.strip() for a in str(req.get("to", "")).replace(";", ",").split(",") if a.strip()]
+    cc = [a.strip() for a in str(req.get("cc", "")).replace(";", ",").split(",") if a.strip()]
+    bad = [a for a in to + cc if not EMAIL_RE.match(email.utils.parseaddr(a)[1] or "")]
+    if not to or bad:
+        return fail("Check the address: " + (", ".join(bad) if bad else "nobody to send to") + ".")
+    msg = EmailMessage()
+    msg["From"] = account
+    msg["To"] = ", ".join(to)
+    if cc:
+        msg["Cc"] = ", ".join(cc)
+    msg["Subject"] = str(req.get("subject", ""))[:500].replace("\r", " ").replace("\n", " ")
+    msg["Date"] = email.utils.formatdate(localtime=True)
+    msg["Message-ID"] = email.utils.make_msgid(domain=account.split("@")[1])
+    ref = str(req.get("in_reply_to", ""))[:500].replace("\r", "").replace("\n", "")
+    if ref:
+        msg["In-Reply-To"] = ref
+        msg["References"] = ref
+    msg.set_content(str(req.get("body", ""))[:1000000])
+    password = secret_lookup(account)
+    if not password:
+        return fail("Facet Mail lost this account's password. Remove it and add it again.")
+    host, port = GMAIL["smtp"]
+    try:
+        with smtplib.SMTP_SSL(host, port, context=ssl.create_default_context(), timeout=TIMEOUT) as s:
+            s.login(account, password)
+            s.send_message(msg)          # Gmail keeps a copy in Sent by itself
+    except smtplib.SMTPAuthenticationError:
+        return fail("Gmail didn't accept the app password.")
+    except (smtplib.SMTPException, OSError):
+        return fail("Couldn't send right now. Check your internet connection and try again.")
+    return out({"ok": True, "message": "Sent"})
+
+
+def cmd_add_gmail(account, password):
+    account = account.strip().lower()
+    if not EMAIL_RE.match(account):
+        return fail("That doesn't look like an email address.")
+    password = re.sub(r"\s+", "", password)          # Google shows it as 4 groups of 4
+    if not re.fullmatch(r"[A-Za-z]{16}", password):
+        return fail("A Google app password is 16 letters. Make one on the Google page, then paste it here.")
+    try:
+        m = imap_connect(account, password)
+        m.logout()
+    except PermissionError:
+        return fail("Gmail didn't accept that. Check the address and make a new app password.")
+    except (OSError, imaplib.IMAP4.error):
+        return fail("Couldn't reach Gmail. Check your internet connection and try again.")
+    if not secret_store(account, password):
+        return fail("Couldn't save the password in your keyring.")
+    st = load_state()
+    accts = st.setdefault("accounts", [])
+    if not any(a.get("email") == account for a in accts):
+        accts.append({"email": account, "kind": "gmail"})
+    save_state(st)
+    return out({"ok": True, "message": account + " added"})
+
+
+def cmd_check():
+    """For the new-mail pop-up: unread messages in each Inbox that we haven't told you about."""
+    st = load_state()
+    seen = st.setdefault("notified", {})
+    new = []
+    for a in st.get("accounts", []):
+        acct = a.get("email", "")
+        try:
+            m = imap_connect(acct)
+        except Exception:
+            continue
+        try:
+            m.select("INBOX", readonly=True)
+            typ, data = m.uid("SEARCH", None, "UNSEEN")
+            uids = [u.decode() for u in (data[0].split() if typ == "OK" and data and data[0] else [])]
+            last = int(seen.get(acct, 0))
+            fresh = [u for u in uids if int(u) > last]
+            if last == 0:
+                fresh = []                   # first run: don't announce old mail
+            for row in fetch_summaries(m, fresh[-5:]):
+                new.append({"account": acct, "from": row["from"]["name"], "subject": row["subject"]})
+            if uids:
+                seen[acct] = max(last, max(int(u) for u in uids))
+            elif last == 0:
+                typ, data = m.uid("SEARCH", None, "ALL")
+                ids = data[0].split() if typ == "OK" and data and data[0] else []
+                seen[acct] = int(ids[-1]) if ids else 0
+        finally:
+            try:
+                m.logout()
+            except Exception:
+                pass
+    save_state(st)
+    return out({"ok": True, "new": new})
+
+
+def main(argv):
+    a = argv[1:]
+    try:
+        if a == ["accounts"]:
+            return out({"ok": True, "accounts": load_state().get("accounts", [])})
+        if len(a) == 2 and a[0] == "add-gmail":
+            return cmd_add_gmail(a[1], sys.stdin.read(4096))
+        if a == ["check"]:
+            return cmd_check()
+        if len(a) >= 2 and a[0] != "add-gmail":
+            acct = a[1].strip().lower()
+            if not any(x.get("email") == acct for x in load_state().get("accounts", [])):
+                return fail("Unknown account.")
+            if a[0] == "remove" and len(a) == 2:
+                secret_clear(acct)
+                st = load_state()
+                st["accounts"] = [x for x in st.get("accounts", []) if x.get("email") != acct]
+                st.get("notified", {}).pop(acct, None)
+                save_state(st)
+                return out({"ok": True, "message": acct + " removed"})
+            if a[0] == "folders" and len(a) == 2:
+                return out({"ok": True, "folders": [{"id": i, "name": n} for i, n in GMAIL["folders"]]})
+            if a[0] == "list" and len(a) in (3, 4):
+                n = int(a[3]) if len(a) == 4 and a[3].isdigit() else 60
+                return cmd_list(acct, a[2], max(1, min(n, 200)))
+            if a[0] == "search" and len(a) == 4:
+                return cmd_list(acct, a[2], 100, a[3])
+            if a[0] == "read" and len(a) == 4:
+                return cmd_read(acct, a[2], a[3])
+            if a[0] == "attachment" and len(a) == 5:
+                return cmd_attachment(acct, a[2], a[3], a[4])
+            if a[0] == "send" and len(a) == 2:
+                return cmd_send(acct, sys.stdin.read(2000000))
+    except PermissionError as e:
+        return fail(str(e))
+    except LookupError as e:
+        return fail(str(e))
+    except (OSError, imaplib.IMAP4.error, ssl.SSLError):
+        return fail("Couldn't reach Gmail. Check your internet connection and try again.")
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

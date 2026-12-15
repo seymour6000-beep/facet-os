@@ -265,6 +265,7 @@ is_nvidia_image() {
         facet-scan.timer \
         facet-report.timer \
         facet-anticheat.service \
+        facet-mail-check.timer \
         bazzite-user-setup.service \
         ublue-user-setup.service; do
         if systemctl --global list-unit-files "$s" >/dev/null 2>&1; then

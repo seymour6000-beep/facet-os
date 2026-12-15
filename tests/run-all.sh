@@ -8,11 +8,12 @@ echo "== facet-net";      python3 -W ignore tests/test_facet_net.py 2>&1 | tail 
 echo "== facet-display";  python3 -W ignore tests/test_facet_display.py 2>&1 | tail -1
 echo "== fuzz";           python3 -W ignore tests/test_fuzz.py 2>&1 | tail -1
 echo "== logic.js";       node tests/test_logic.mjs
-echo "== QML structure";  node tests/qml_lint.mjs && node tests/qml_lint.mjs facet-media
+echo "== QML structure";  node tests/qml_lint.mjs && node tests/qml_lint.mjs facet-media && node tests/qml_lint.mjs facet-mail
 echo "== build config";   python3 -W ignore tests/test_build_config.py 2>&1 | tail -1
 echo "== soak";           bash tests/test_soak.sh | tail -1
 echo "== security";       bash tests/test_security.sh | tail -1
 echo "== pin";            bash tests/test_pin.sh | tail -1
+echo "== mail";           python3 -W ignore tests/test_mail.py 2>&1 | tail -1
 echo "== accounts";       python3 -W ignore tests/test_accounts.py 2>&1 | tail -1
 echo "== scripts";        bash tests/test_scripts.sh | tail -1
 echo "== updates";        bash tests/test_update.sh | tail -1
