@@ -16,6 +16,9 @@ Singleton {
     property bool autoOn: true
     property bool busy: false             // a download is running (ours or the automatic one)
     property bool working: false          // a button action is running
+    property bool downloading: false      // our Download button is running (1.3.3)
+    property real progress: -1            // 0..1 while downloading, -1 = not known yet
+    property string progressText: ""
     property string message: ""
     property bool messageIsError: false
     property string notes: ""             // release notes being shown
@@ -33,6 +36,9 @@ Singleton {
     function act(action) {
         if (actProc.running) return;
         working = true;
+        downloading = action === "download" || action === "everything";
+        progress = -1;
+        progressText = "";
         message = action === "check" ? "Checking…"
                 : action === "download" || action === "everything" ? "Downloading… This can take a few minutes."
                 : action === "apps" ? "Updating apps…" : "One moment…";
@@ -49,6 +55,34 @@ Singleton {
         notesVersion = version || "";
         notesProc.command = ["facet-update", "notes"].concat(version ? [version] : []);
         notesProc.running = true;
+    }
+
+    // 1.3.3: read the newest progress line while downloading.
+    function readProgress(line) {
+        var r = Logic.parse(line, null);
+        if (!r) return;
+        var done = -1;
+        if (r.bytesTotal > 0) {
+            done = r.bytes / r.bytesTotal;
+            progressText = Math.round(r.bytes / 1048576) + " of " + Math.round(r.bytesTotal / 1048576) + " MB";
+        } else if (r.stepsTotal > 0) {
+            done = r.steps / r.stepsTotal;
+            progressText = r.description || "";
+        }
+        if (done >= 0) progress = Math.max(0, Math.min(1, done));
+    }
+    Timer {
+        interval: 1000
+        repeat: true
+        running: upd.downloading && upd.working
+        onTriggered: if (!progProc.running) progProc.running = true
+    }
+    Process {
+        id: progProc
+        command: ["tail", "-n", "1", "/run/facet/update-progress.jsonl"]
+        stdout: StdioCollector {
+            onStreamFinished: upd.readProgress(this.text)
+        }
     }
 
     Process {
@@ -84,6 +118,8 @@ Singleton {
             onStreamFinished: {
                 var r = Logic.parse(this.text, { ok: false, message: "Something went wrong. Please try again." });
                 upd.working = false;
+                if (upd.downloading && r.ok === true) upd.progress = 1;
+                upd.downloading = false;
                 upd.message = r.message || "";
                 upd.messageIsError = r.ok !== true;
                 upd.refresh();

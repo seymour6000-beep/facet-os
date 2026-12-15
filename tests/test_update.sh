@@ -83,6 +83,23 @@ $FU download; check "download goes through the no-password helper" 'grep -qx "pk
 $FU rollback; check "rollback goes through the password helper" 'grep -qx "pkexec /usr/libexec/facet/update-admin rollback" "$T/pk"'
 check "unknown facet-update action refused" '! $FU frobnicate >/dev/null 2>&1'
 
+echo "download progress (1.3.3)"
+printf '#!/bin/sh\ncase "$1" in is-active) exit 3;; *) exit 0;; esac\n' > "$FAKE/systemctl"; chmod +x "$FAKE/systemctl"
+cat > "$FAKE/bootc" <<'BOOTC'
+#!/bin/sh
+case "$*" in
+  "upgrade --help") echo "  --progress-fd <FD>  Write progress" ;;
+  "upgrade --progress-fd 3") echo '{"type":"ProgressBytes","bytes":50,"bytesTotal":100}' >&3; echo "Queued for next boot" ;;
+  *) echo "unexpected: $*" >&2; exit 9 ;;
+esac
+BOOTC
+chmod +x "$FAKE/bootc"
+out="$(FACET_PROGRESS_DIR="$T/run" bash "$SF/usr/libexec/facet/update" download 2>&1)"
+check "download reports progress to a file you can read" 'grep -q "\"bytesTotal\":100" "$T/run/update-progress.jsonl" && [ "$(stat -c %a "$T/run/update-progress.jsonl")" = 644 ] && echo "$out" | grep -q "\"ok\": true"'
+printf '#!/bin/sh\ncase "$*" in "upgrade --help") echo plain;; upgrade) echo "Queued";; *) exit 9;; esac\n' > "$FAKE/bootc"
+out="$(FACET_PROGRESS_DIR="$T/run2" bash "$SF/usr/libexec/facet/update" download 2>&1)"
+check "older bootc without progress still downloads" 'echo "$out" | grep -q "\"ok\": true" && [ -f "$T/run2/update-progress.jsonl" ]'
+
 rm -rf "$T"
 echo "update: $pass passed, $fail failed"
 [ $fail = 0 ]

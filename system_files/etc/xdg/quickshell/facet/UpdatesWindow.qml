@@ -137,6 +137,52 @@ PanelWindow {
                         font.family: Theme.font
                         font.pixelSize: 14
                     }
+                    // 1.3.3: download progress (a moving bar until the size is known)
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: (Updates.working && Updates.downloading) || Updates.busy
+                        spacing: 6
+                        Rectangle {
+                            id: track
+                            Layout.fillWidth: true
+                            implicitHeight: 8
+                            radius: 4
+                            clip: true
+                            color: Qt.rgba(1, 1, 1, 0.10)
+                            readonly property bool known: Updates.downloading && Updates.progress >= 0
+                            Rectangle {
+                                height: parent.height
+                                radius: 4
+                                width: track.known ? Math.max(8, track.width * Updates.progress) : track.width * 0.28
+                                x: track.known ? 0 : sweep.value * (track.width * 1.28) - track.width * 0.28
+                                Behavior on width { enabled: track.known; NumberAnimation { duration: Theme.motionNormal } }
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0; color: Theme.accent }
+                                    GradientStop { position: 1; color: Theme.accent2 }
+                                }
+                            }
+                            NumberAnimation {
+                                id: sweep
+                                property real value: 0
+                                target: sweep
+                                property: "value"
+                                from: 0
+                                to: 1
+                                duration: 1400
+                                loops: Animation.Infinite
+                                running: track.visible && !track.known
+                            }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: track.known ? Math.round(Updates.progress * 100) + "%" + (Updates.progressText !== "" ? "  ·  " + Updates.progressText : "") : "Getting ready…"
+                            color: Theme.faint
+                            font.family: Theme.font
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                        }
+                    }
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 10

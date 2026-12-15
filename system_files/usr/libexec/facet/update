@@ -18,9 +18,17 @@ locked() {
         pgrep -f "bootc (upgrade|switch)|rpm-ostree (upgrade|rebase)" >/dev/null 2>&1
 }
 
+# 1.3.3: download progress for the Facet Updates window. bootc writes one JSON
+# line per step to this file (readable by you, written only by this helper).
+PROGRESS_DIR="${FACET_PROGRESS_DIR:-/run/facet}"
+PROGRESS="$PROGRESS_DIR/update-progress.jsonl"
 system_download() {
     local out
-    if out="$(bootc upgrade 2>&1)"; then
+    install -d -m 0755 "$PROGRESS_DIR" 2>/dev/null
+    rm -f "$PROGRESS"; : > "$PROGRESS"; chmod 0644 "$PROGRESS" 2>/dev/null
+    local pfd=()
+    bootc upgrade --help 2>/dev/null | grep -q -- "--progress-fd" && pfd=(--progress-fd 3)
+    if out="$(bootc upgrade "${pfd[@]}" 2>&1 3>>"$PROGRESS")"; then
         if grep -qiE "no changes|already" <<<"$out"; then say true "Facet OS is up to date."
         else say true "Downloaded. Restart your PC to install it." true; fi
         return 0

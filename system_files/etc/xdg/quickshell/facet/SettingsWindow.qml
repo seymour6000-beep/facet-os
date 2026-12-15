@@ -90,6 +90,33 @@ PanelWindow {
         if (key === "motion") Theme.reduceMotion = value === "reduced";
     }
 
+    // 1.3.3: accounts on this PC (Settings > Account)
+    property var accounts: []
+    property string confirmRemove: ""
+    property string accountMsg: ""
+    Process {
+        id: accountsProc
+        command: ["/usr/libexec/facet/accounts.py", "list"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { win.accounts = JSON.parse(this.text); } catch (e) { win.accounts = []; } }
+        }
+    }
+    Process {
+        id: removeProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { win.accountMsg = JSON.parse(this.text).message; } catch (e) { win.accountMsg = ""; }
+                accountsProc.running = true;
+            }
+        }
+    }
+    Connections {
+        target: Ui
+        function onSettingsPageChanged() {
+            if (Ui.settingsPage === "account") { win.accountMsg = ""; win.confirmRemove = ""; accountsProc.running = true; }
+        }
+    }
+
     Process {
         id: getProc
         command: ["facet-settings", "get"]
@@ -458,6 +485,34 @@ PanelWindow {
                         detail: "Change your name, picture or the password you sign in with."
                         action: "Change"
                         onActivated: { Ui.settingsOpen = false; Ui.run(["systemsettings", "kcm_users"]); }
+                    }
+
+                    // 1.3.3: other accounts on this PC; an empty extra one can be removed.
+                    Repeater {
+                        model: win.accounts.filter(acct => !acct.you)
+                        SettingRow {
+                            required property var modelData
+                            title: modelData.full !== modelData.name ? modelData.full + " (" + modelData.name + ")" : modelData.name
+                            detail: win.confirmRemove === modelData.name
+                                ? "Remove " + modelData.name + "? Facet only does it if the account holds nothing of its own, and keeps a backup."
+                                : (modelData.signed_in ? "Another account on this PC (signed in right now)." : "Another account on this PC.")
+                            action: win.confirmRemove === modelData.name ? "Yes, remove" : "Remove"
+                            onActivated: {
+                                if (win.confirmRemove !== modelData.name) { win.confirmRemove = modelData.name; return; }
+                                win.confirmRemove = "";
+                                removeProc.command = ["pkexec", "/usr/libexec/facet/accounts.py", "remove", modelData.name];
+                                removeProc.running = true;
+                            }
+                        }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        visible: win.accountMsg !== ""
+                        text: win.accountMsg
+                        wrapMode: Text.Wrap
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 13
                     }
                 }
 
