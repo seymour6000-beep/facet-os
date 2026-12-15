@@ -1,6 +1,6 @@
 [Icon Theme]
 Name=Facet
-Comment=Facet OS folders and places (1.3.2); everything else comes from Breeze Dark
+Comment=Facet OS folders and places (1.3.4); everything else comes from Breeze Dark
 Inherits=breeze-dark,breeze,hicolor
 Directories=scalable/places
 

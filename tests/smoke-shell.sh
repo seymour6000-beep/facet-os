@@ -82,7 +82,7 @@ fi
 # Real screenshots for previews (saved to /shots when CI mounts it).
 shot() { [ -d /shots ] && command -v spectacle >/dev/null && timeout 20 spectacle -b -n -f -o "/shots/$1.png" >> /tmp/shots.log 2>&1; echo "shot $1 rc=$?" >> /tmp/shots.log; }
 
-# 1.3.2: Files (Dolphin) with the Facet look.
+# 1.3.4: Files (Dolphin) with the Facet look.
 mkdir -p "$HOME/Documents" "$HOME/Downloads" "$HOME/Music" "$HOME/Videos/Clips" "$HOME/Desktop"
 timeout 30 facet-files-look apply > /tmp/fileslook.log 2>&1 && echo FILES-LOOK-OK >> /tmp/fileslook.log
 grep -q "Theme=Facet" "$HOME/.config/kdeglobals" 2>/dev/null && echo ICONS-OK >> /tmp/fileslook.log
@@ -151,7 +151,7 @@ if cat /tmp/photos.log /tmp/player.log | grep -E "(ERROR|WARN)" | grep -E "facet
     echo "SMOKE FAIL: QML problems in Facet Photos/Player"; fail=1
 fi
 /usr/libexec/facet/accounts.py list | python3 -c 'import json,sys; json.load(sys.stdin)' || { echo "SMOKE FAIL: accounts list"; fail=1; }
-echo "== files look (1.3.2)"; cat /tmp/fileslook.log 2>/dev/null | grep -vE "^\s*$" | tail -15; cat /tmp/shots.log 2>/dev/null | tail -5; ls -la /shots 2>/dev/null
+echo "== files look (1.3.4)"; cat /tmp/fileslook.log 2>/dev/null | grep -vE "^\s*$" | tail -15; cat /tmp/shots.log 2>/dev/null | tail -5; ls -la /shots 2>/dev/null
 for w in FILES-LOOK-OK ICONS-OK DOLPHIN-OK DOLPHIN-ALIVE; do grep -q "$w" /tmp/fileslook.log || { echo "SMOKE FAIL: Files look: $w missing"; fail=1; }; done
 echo "== kwin input"; grep -E "devicesSysNames|pointerAccelerationProfile|supportsPointerAccelerationProfileFlat|mouse acceleration" /tmp/kwin-input.txt | head
 # The virtual test screen has no real mice (no libinput), so KWin doesn't publish

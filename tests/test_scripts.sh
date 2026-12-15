@@ -86,7 +86,7 @@ FACET_ROOT="$T/no-autologin" QS_RC=0 timeout 30 facet-session
 check "no auto sign-in: no waiting" '[ ! -f "$T/lockcalls" ] && grep -q "qs splash" "$LOG"'
 cp "$T/busctl.bak" "$FAKE/busctl"
 
-echo "files look (1.3.2)"
+echo "files look (1.3.4)"
 : > "$LOG"; facet-files-look apply
 check "Facet colours, icons and tidy Files window" 'grep -q "plasma-apply-colorscheme FacetGlass" "$LOG" && grep -q "Theme Facet" "$LOG" && grep -q "MenuBar Disabled" "$LOG"'
 : > "$LOG"; facet-files-look undo

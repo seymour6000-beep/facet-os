@@ -263,7 +263,7 @@ class FastBoot(unittest.TestCase):
 
 
 class FilesLook(unittest.TestCase):
-    """1.3.2: Facet look for Files."""
+    """1.3.4: Facet look for Files."""
 
     def test_icon_theme(self):
         import configparser, xml.etree.ElementTree as ET
