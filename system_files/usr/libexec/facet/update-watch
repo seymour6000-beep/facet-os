@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# 1.6.5: look for a new OS update every 5 minutes (facet-update-watch.timer) and
+# download it straight away, so the "update ready" pop-up shows within minutes of
+# a release. Only the OS image; apps keep updating on the normal schedule.
+# Does nothing when automatic updates are off, or while another update runs.
+set -u
+export LC_ALL=C
+
+systemctl is-enabled --quiet uupd.timer 2>/dev/null || exit 0      # automatic updates off
+systemctl is-active --quiet uupd.service 2>/dev/null && exit 0     # the full update is running
+pgrep -f "bootc (upgrade|switch)|rpm-ostree (upgrade|rebase)" >/dev/null 2>&1 && exit 0
+
+out="$(bootc upgrade --check 2>&1)" || exit 0                       # offline: try again in 5 min
+grep -qiE "no changes|no update" <<<"$out" && exit 0                # up to date
+
+echo "update-watch: a new update is out, downloading it"
+exec "${FACET_UPDATE_HELPER:-/usr/libexec/facet/update}" download

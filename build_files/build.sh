@@ -102,6 +102,8 @@ systemctl disable sshd.service 2>/dev/null || true
 
 # ---------------------------------------------------------------- services
 systemctl enable facet-firstboot.service facet-boot.service
+# 1.6.5: new updates are looked for every 5 minutes (only while automatic updates are on).
+systemctl enable facet-update-watch.timer
 
 # ---------------------------------------------------------------- image signing policy
 # If you added keys/cosign.pub (and the SIGNING_SECRET repo secret), updates are

@@ -100,6 +100,28 @@ printf '#!/bin/sh\ncase "$*" in "upgrade --help") echo plain;; upgrade) echo "Qu
 out="$(FACET_PROGRESS_DIR="$T/run2" bash "$SF/usr/libexec/facet/update" download 2>&1)"
 check "older bootc without progress still downloads" 'echo "$out" | grep -q "\"ok\": true" && [ -f "$T/run2/update-progress.jsonl" ]'
 
+echo "update watch every 5 minutes (1.6.5)"
+UW="$SF/usr/libexec/facet/update-watch"
+printf '#!/bin/sh\necho "download $*" >> "%s/uw.log"\n' "$T" > "$T/helper"; chmod +x "$T/helper"
+export FACET_UPDATE_HELPER="$T/helper"
+uw_sys() { printf '#!/bin/sh\ncase "$*" in *"is-enabled"*) exit %s;; *"is-active"*) exit %s;; esac\n' "$1" "$2" > "$FAKE/systemctl"; chmod +x "$FAKE/systemctl"; }
+uw_bootc() { printf '#!/bin/sh\n[ "$*" = "upgrade --check" ] || exit 9\necho "%s"; exit %s\n' "$1" "${2:-0}" > "$FAKE/bootc"; chmod +x "$FAKE/bootc"; }
+uw_sys 0 1; uw_bootc "Update available for: docker://ghcr.io/x  Version: 1.6.5"; rm -f "$T/uw.log"; bash "$UW" >/dev/null
+check "new update found: downloaded right away" 'grep -q "^download" "$T/uw.log"'
+uw_bootc "No changes in: docker://ghcr.io/x"; rm -f "$T/uw.log"; bash "$UW" >/dev/null
+check "up to date: nothing downloaded" '[ ! -f "$T/uw.log" ]'
+uw_bootc "error: connect: network unreachable" 1; rm -f "$T/uw.log"; bash "$UW" >/dev/null; rc=$?
+check "offline: quiet, tries again later" '[ ! -f "$T/uw.log" ] && [ $rc = 0 ]'
+uw_sys 1 1; uw_bootc "Update available"; rm -f "$T/uw.log"; bash "$UW" >/dev/null
+check "automatic updates off: does nothing" '[ ! -f "$T/uw.log" ]'
+uw_sys 0 0; rm -f "$T/uw.log"; bash "$UW" >/dev/null
+check "full update already running: waits" '[ ! -f "$T/uw.log" ]'
+TM="$SF/usr/lib/systemd/system/facet-update-watch.timer"; SV="$SF/usr/lib/systemd/system/facet-update-watch.service"
+check "timer every 5 minutes" 'grep -qx "OnUnitActiveSec=5min" "$TM" && grep -q "^WantedBy=timers.target" "$TM"'
+check "runs at low priority, not on the live USB" 'grep -qx "Nice=19" "$SV" && grep -qx "IOSchedulingClass=idle" "$SV" && grep -q "facet-live" "$SV"'
+check "timer switched on in the image" 'grep -q "systemctl enable facet-update-watch.timer" "$ROOT/build_files/build.sh"'
+check "Updates asks the server every 5 minutes when automatic updates are off" 'grep -q "interval: 5 \* 60 \* 1000" "$SF/etc/xdg/quickshell/facet/Updates.qml" && ! grep -q "interval: 60 \* 60 \* 1000" "$SF/etc/xdg/quickshell/facet/Updates.qml"'
+
 rm -rf "$T"
 echo "update: $pass passed, $fail failed"
 [ $fail = 0 ]

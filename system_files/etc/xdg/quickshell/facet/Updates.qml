@@ -135,7 +135,8 @@ Singleton {
     }
 
     // Look for a downloaded update every 5 minutes (cheap, no internet needed);
-    // ask the server hourly when automatic updates are off.
+    // ask the server every 5 minutes when automatic updates are off (1.6.5; with
+    // them on, facet-update-watch.timer downloads new updates every 5 minutes).
     Timer {
         interval: 5 * 60 * 1000
         running: true
@@ -144,7 +145,7 @@ Singleton {
         onTriggered: upd.refresh()
     }
     Timer {
-        interval: 60 * 60 * 1000
+        interval: 5 * 60 * 1000
         running: !upd.autoOn
         repeat: true
         onTriggered: upd.checkServer()
