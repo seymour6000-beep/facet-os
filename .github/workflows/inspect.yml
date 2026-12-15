@@ -11,37 +11,14 @@ jobs:
   inspect:
     runs-on: ubuntu-24.04
     steps:
-      - name: Look inside the image (window list, previews)
+      - uses: actions/checkout@v4
+        with:
+          ref: wip/1.7.1-windows
+      - name: Try the taskbar windows on the current image
         run: |
           img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
           sudo podman pull -q "$img" >/dev/null
-          sudo podman run --rm --entrypoint bash "$img" -c '
-            rpm -q kwin quickshell python3-gobject python3-dbus python3-pydbus wayland-utils kdotool 2>&1
-            dnf -q info kdotool 2>&1 | head -5
-            ls /usr/lib64/qt6/qml/Quickshell/Wayland/ 2>/dev/null; ls /usr/lib64/qt6/qml/Quickshell/Wayland/* 2>/dev/null | head -30
-            grep -o "X-KDE-DBUS-Restricted-Interfaces=.*" -r /usr/share/applications | head
-            export XDG_RUNTIME_DIR=/tmp/xdg; mkdir -p -m 700 $XDG_RUNTIME_DIR
-            export QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 KWIN_COMPOSE=Q QT_QUICK_BACKEND=software HOME=/tmp/h; mkdir -p $HOME
-            mkdir -p /tmp/qp; cat > /tmp/qp/shell.qml <<QML
-          import QtQuick
-          import Quickshell
-          import Quickshell.Wayland
-          ShellRoot {
-              Timer { interval: 8000; running: true; onTriggered: {
-                  var v = ToplevelManager.toplevels.values;
-                  console.log("TOPLEVELS", v.length);
-                  for (var i = 0; i < v.length; i++) console.log("TL", v[i].appId, v[i].title, v[i].minimized);
-                  Qt.quit();
-              } }
-          }
-          QML
-            cat > /tmp/s.sh <<SH
-          #!/bin/bash
-          (command -v wayland-info >/dev/null && wayland-info | grep -iE "interface:.*(toplevel|image_copy|image_capture|screencast|window_management|screencopy)") > /tmp/wi.log 2>&1
-          konsole >/dev/null 2>&1 & sleep 4
-          timeout 20 qs -p /tmp/qp/shell.qml > /tmp/qp.log 2>&1
-          SH
-            chmod +x /tmp/s.sh
-            dbus-run-session -- timeout 60 kwin_wayland --virtual --no-lockscreen --width 1280 --height 800 --exit-with-session /tmp/s.sh > /tmp/kw.log 2>&1
-            echo "== wayland"; cat /tmp/wi.log; echo "== qs"; grep -E "TOPLEVEL|TL |WARN|ERROR|error" /tmp/qp.log | head -20
+          sudo podman run --rm --privileged -v "$PWD:/src:ro,z" --entrypoint bash "$img" -c '
+            echo "== corners"; cat /etc/xdg/kwinrc 2>/dev/null; grep -rn "ElectricBorders\|BorderActivate\|TopRight\|TopLeft" /etc/xdg/kwinrc /usr/share/kde-settings /usr/share/bazzite* /etc/skel/.config 2>/dev/null | head -20
+            bash /src/tests/smoke-windows.sh /src
           '
