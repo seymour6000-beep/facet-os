@@ -584,13 +584,4 @@ PanelWindow {
             }
         }
     }
-
-    // Test-only preview picture of this window (FACET_SHOTS, 1.6.0).
-    Connections {
-        target: Ui
-        function onShotRequested(name) {
-            if (name === "taskbar" && Ui.shotDir !== "")
-                { var p = panel.mapToItem(null, 0, 0); console.info("FACET-SHOTPOS taskbar " + Math.round(p.x) + " " + Math.round(p.y) + " " + Math.round(panel.width) + " " + Math.round(panel.height)); var ok = panel.grabToImage(function (r) { console.info("FACET-SHOTSAVE taskbar " + r.saveToFile(Ui.shotDir + "/taskbar.png")); }); console.info("FACET-SHOTGRAB taskbar " + ok); }
-        }
-    }
 }

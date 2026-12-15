@@ -207,13 +207,4 @@ PanelWindow {
             }
         }
     }
-
-    // Test-only preview picture of this window (FACET_SHOTS, 1.6.0).
-    Connections {
-        target: Ui
-        function onShotRequested(name) {
-            if (name === "calendar" && Ui.shotDir !== "")
-                { var p = card.mapToItem(null, 0, 0); console.info("FACET-SHOTPOS calendar " + Math.round(p.x) + " " + Math.round(p.y) + " " + Math.round(card.width) + " " + Math.round(card.height)); var ok = card.grabToImage(function (r) { console.info("FACET-SHOTSAVE calendar " + r.saveToFile(Ui.shotDir + "/calendar.png")); }); console.info("FACET-SHOTGRAB calendar " + ok); }
-        }
-    }
 }

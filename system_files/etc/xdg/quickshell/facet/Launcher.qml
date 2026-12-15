@@ -318,13 +318,4 @@ PanelWindow {
             }
         }
     }
-
-    // Test-only preview picture of this window (FACET_SHOTS, 1.6.0).
-    Connections {
-        target: Ui
-        function onShotRequested(name) {
-            if (name === "launcher" && Ui.shotDir !== "")
-                { var p = card.mapToItem(null, 0, 0); console.info("FACET-SHOTPOS launcher " + Math.round(p.x) + " " + Math.round(p.y) + " " + Math.round(card.width) + " " + Math.round(card.height)); var ok = card.grabToImage(function (r) { console.info("FACET-SHOTSAVE launcher " + r.saveToFile(Ui.shotDir + "/launcher.png")); }); console.info("FACET-SHOTGRAB launcher " + ok); }
-        }
-    }
 }

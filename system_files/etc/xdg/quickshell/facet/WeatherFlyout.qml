@@ -249,13 +249,4 @@ PanelWindow {
             }
         }
     }
-
-    // Test-only preview picture of this window (FACET_SHOTS, 1.6.0).
-    Connections {
-        target: Ui
-        function onShotRequested(name) {
-            if (name === "weather" && Ui.shotDir !== "")
-                { var p = card.mapToItem(null, 0, 0); console.info("FACET-SHOTPOS weather " + Math.round(p.x) + " " + Math.round(p.y) + " " + Math.round(card.width) + " " + Math.round(card.height)); var ok = card.grabToImage(function (r) { console.info("FACET-SHOTSAVE weather " + r.saveToFile(Ui.shotDir + "/weather.png")); }); console.info("FACET-SHOTGRAB weather " + ok); }
-        }
-    }
 }

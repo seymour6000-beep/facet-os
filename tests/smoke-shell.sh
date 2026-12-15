@@ -12,8 +12,6 @@ mkdir -p "$HOME"
 python3 -m http.server 8765 --bind 127.0.0.1 --directory /t/fixtures > /tmp/fakeweather.log 2>&1 &
 export FACET_WEATHER_URL=http://127.0.0.1:8765/open-meteo-amherst.json
 export FACET_GEO_URL=http://127.0.0.1:8765/open-meteo-geocode-amherst.json
-# 1.6.0: the shell draws its own preview pictures here (printed into the log at the end).
-export FACET_SHOTS=/tmp/fshots; mkdir -p "$FACET_SHOTS"
 LOG=/tmp/qs.log
 
 cat > /tmp/session.sh <<'EOF'
@@ -130,13 +128,7 @@ kill -0 $dp 2>/dev/null && echo DOLPHIN-ALIVE >> /tmp/fileslook.log
 shot "files"
 kill $dp 2>/dev/null
 
-# 1.6.0 previews, drawn by the shell itself (grabToImage).
 kill $wp 2>/dev/null
-qs -c facet ipc call shot take taskbar >/dev/null 2>&1; sleep 2
-qs -c facet ipc call weather open >/dev/null 2>&1; sleep 2; qs -c facet ipc call shot take weather >/dev/null 2>&1; sleep 2; qs -c facet ipc call weather close >/dev/null 2>&1
-qs -c facet ipc call calendar open >/dev/null 2>&1; sleep 2; qs -c facet ipc call shot take calendar >/dev/null 2>&1; sleep 2; qs -c facet ipc call calendar close >/dev/null 2>&1
-qs -c facet ipc call settings page weather >/dev/null 2>&1; sleep 2; qs -c facet ipc call shot take settings >/dev/null 2>&1; sleep 2; qs -c facet ipc call settings close >/dev/null 2>&1
-qs -c facet ipc call launcher open >/dev/null 2>&1; sleep 2; qs -c facet ipc call shot take launcher >/dev/null 2>&1; sleep 2; qs -c facet ipc call launcher close >/dev/null 2>&1
 
 # Screenshots last (best effort; never blocks the test).
 qs -c facet ipc call launcher open >/dev/null 2>&1; sleep 2; shot "start-menu"; qs -c facet ipc call launcher close >/dev/null 2>&1
@@ -148,7 +140,7 @@ kill $pid 2>/dev/null; sleep 1
 EOF
 chmod +x /tmp/session.sh
 
-timeout 420 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+timeout 360 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
     --exit-with-session /tmp/session.sh > /tmp/kwin.log 2>&1
 # 1.2.2 boot setup, for real inside the image (scratch root, a throwaway admin account).
 useradd -m -G wheel facetsmoke >/dev/null 2>&1
@@ -218,7 +210,6 @@ python3 -c 'import json; d=json.load(open("/tmp/weather.json")); assert d["ok"] 
     || { echo "SMOKE FAIL: weather helper didn't read the forecast"; fail=1; }
 grep -q "FACET-LAYOUT-OK settings page=weather " "$LOG" || true
 echo "== vertex write (1.6.0)"; tail -15 /tmp/write.log 2>/dev/null
-echo "== preview grabs"; grep -h "FACET-SHOT" "$LOG" /tmp/write.log 2>/dev/null | grep -v "FACET-SHOT [a-z]* [A-Za-z0-9+/=]\{100\}" | cut -c1-160
 grep -q WRITE-ALIVE /tmp/write.log || { echo "SMOKE FAIL: Vertex Write didn't stay open"; fail=1; }
 grep -qE "FACET-WRITE loaded=true words=[1-9]" /tmp/write.log || { echo "SMOKE FAIL: Vertex Write didn't open the test document"; fail=1; }
 grep -qE "FACET-WRITE .* bold=[0-9]" /tmp/write.log || { echo "SMOKE FAIL: Vertex Write lost the bold text"; fail=1; }
@@ -246,12 +237,5 @@ if [ -f /tmp/plasma.log ]; then
     fi
 fi
 [ -n "${BOOTFAIL:-}" ] && { echo "SMOKE FAIL: boot setup: $BOOTFAIL"; fail=1; }
-# Preview pictures into the log (CI artifacts can't always be fetched): "FACET-SHOT name <base64 line>".
-echo "== preview pictures"; ls -la "$FACET_SHOTS" 2>/dev/null
-for f in "$FACET_SHOTS"/*.png; do
-    [ -f "$f" ] || continue
-    n="$(basename "$f" .png)"
-    python3 -c 'import sys,base64,textwrap; d=base64.b64encode(open(sys.argv[1],"rb").read()).decode(); [print("FACET-SHOT", sys.argv[2], l) for l in textwrap.wrap(d, 2000)]' "$f" "$n"
-done
 [ $fail = 0 ] && echo "SMOKE OK: Facet shell loaded, all panels opened without QML errors"
 exit $fail
