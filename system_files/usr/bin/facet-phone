@@ -11,7 +11,7 @@
   facet-phone clipboard ID        send this PC's clipboard to the phone
   facet-phone texts ID            open the phone's text messages (Android)
   facet-phone browse ID           open the phone's storage in Files (Android)
-  facet-phone commands            add Facet's buttons to KDE Connect on every paired phone
+  facet-phone commands            add Vertex's buttons to KDE Connect on every paired phone
                                   (Save clip, Lock PC, Restart into Windows)
 Phone link is reachable only on networks you mark as home, never on public Wi-Fi.
 """

@@ -70,7 +70,7 @@ PanelWindow {
                     spacing: 2
                     Text {
                         Layout.fillWidth: true
-                        text: "Facet OS " + pop.version + (Updates.ready ? " is ready" : " is available")
+                        text: "Vertex OS " + pop.version + (Updates.ready ? " is ready" : " is available")
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 16

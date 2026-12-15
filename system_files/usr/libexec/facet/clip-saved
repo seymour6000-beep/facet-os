@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 # Called by the recorder after a clip is saved: $1 = the new file.
 source /usr/libexec/facet/common.sh
-facet_notify "Clip saved" "$(basename -- "${1:-clip}") is in Videos > Clips. Open it in Facet Player."
+facet_notify "Clip saved" "$(basename -- "${1:-clip}") is in Videos > Clips. Open it in Vertex Player."

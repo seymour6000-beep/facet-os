@@ -1,6 +1,6 @@
 [Plymouth Theme]
-Name=Facet
-Description=Facet OS boot splash
+Name=Vertex
+Description=Vertex OS boot splash
 ModuleName=script
 
 [script]

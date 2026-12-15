@@ -11,8 +11,8 @@ try:
 except ValueError:
     sys.exit(0)
 if len(new) == 1:
-    subprocess.run(["notify-send", "-a", "Facet Mail", "-i", "mail-unread", new[0]["from"], new[0]["subject"]])
+    subprocess.run(["notify-send", "-a", "Vertex Mail", "-i", "mail-unread", new[0]["from"], new[0]["subject"]])
 elif new:
-    subprocess.run(["notify-send", "-a", "Facet Mail", "-i", "mail-unread", str(len(new)) + " new emails",
+    subprocess.run(["notify-send", "-a", "Vertex Mail", "-i", "mail-unread", str(len(new)) + " new emails",
                     ", ".join(sorted({n["from"] for n in new}))[:200]])
 '

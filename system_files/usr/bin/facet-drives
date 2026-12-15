@@ -6,7 +6,7 @@
 
 Rules:
   - only internal drives (USB sticks are left to the normal pop-up)
-  - never the drive Facet runs from, never EFI / Microsoft reserved / Windows
+  - never the drive Vertex runs from, never EFI / Microsoft reserved / Windows
     recovery / swap / encrypted partitions, nothing under 1 GB
   - NTFS: the Windows drive (C:) is always read-only, and so is any NTFS drive
     Windows left hibernated (Fast Startup) — writing to those can corrupt them
@@ -60,7 +60,7 @@ def plan(devs):
         if d.get("type") != "part":
             continue
         if disk_of(d) in system_disks:
-            why = "Facet's own drive"
+            why = "Vertex's own drive"
         elif d.get("rm") in (True, "1", 1) or d.get("hotplug") in (True, "1", 1):
             why = "removable"
         elif (d.get("parttype") or "").lower() in SKIP_PARTTYPES:
@@ -138,7 +138,7 @@ def mount_all():
     for dev, how in results:
         print(f"facet-drives: {dev}: {how}")
     if tip:
-        subprocess.run(["notify-send", "-a", "Facet", "-i", "drive-harddisk",
+        subprocess.run(["notify-send", "-a", "Vertex", "-i", "drive-harddisk",
                         "Some Windows drives are read-only",
                         "Windows left them locked (Fast Startup). In Windows: Control Panel > Power Options > "
                         "Choose what the power buttons do > untick \"Turn on fast startup\"."], check=False)

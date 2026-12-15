@@ -2,7 +2,7 @@
 """facet-anticheat — the "Needs Windows" check (Facet OS 1.4.0).
 
 Some online games' anti-cheat only works on Windows. When one of them starts,
-Facet offers to restart into Windows.
+Vertex offers to restart into Windows.
 
   facet-anticheat watch            keep looking for those games (user service)
   facet-anticheat match ARG...     print the game a command line belongs to (JSON), or exit 1
@@ -103,7 +103,7 @@ def ask(game):
             return
     except (OSError, subprocess.SubprocessError):
         pass
-    subprocess.run(["notify-send", "-a", "Facet", "-i", "dialog-warning",
+    subprocess.run(["notify-send", "-a", "Vertex", "-i", "dialog-warning",
                     f"{game['name']} needs Windows",
                     "Its anti-cheat only works on Windows. Use Power > Restart into Windows to play it online."],
                    check=False)

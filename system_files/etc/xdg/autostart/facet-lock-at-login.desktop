@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Facet lock at sign-in
+Name=Vertex lock at sign-in
 Comment=Asks for your password right after automatic sign-in
 Exec=/usr/bin/facet-lock-at-login
 OnlyShowIn=KDE;

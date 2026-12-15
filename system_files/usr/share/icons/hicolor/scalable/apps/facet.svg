@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<polygon points="32.00,32.00 32.00,2.00 57.98,17.00" fill="#8fb0ff"/>
-<polygon points="32.00,32.00 57.98,17.00 57.98,47.00" fill="#6d95ff"/>
-<polygon points="32.00,32.00 57.98,47.00 32.00,62.00" fill="#5b8cff"/>
-<polygon points="32.00,32.00 32.00,62.00 6.02,47.00" fill="#7c6cf6"/>
-<polygon points="32.00,32.00 6.02,47.00 6.02,17.00" fill="#8b5cf6"/>
-<polygon points="32.00,32.00 6.02,17.00 32.00,2.00" fill="#a48dfb"/>
+<polygon points="4,10 18,10 32,36" fill="#a48dfb"/>
+<polygon points="4,10 32,36 32,58" fill="#8b5cf6"/>
+<polygon points="60,10 46,10 32,36" fill="#8fb0ff"/>
+<polygon points="60,10 32,36 32,58" fill="#5b8cff"/>
+<polygon points="23,10 41,10 32,26" fill="#6d95ff"/>
 </svg>

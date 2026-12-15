@@ -91,7 +91,7 @@ while :; do
     facet_log "shell exited with code $rc (failure $fails of $MAX_FAILS)"
     if [ "$fails" -ge "$MAX_FAILS" ]; then
         facet-plasma-panel show
-        facet_notify "Facet shell stopped" "Plasma's panel is back. Run 'facet-session --facet' to try again."
+        facet_notify "Vertex shell stopped" "Plasma's panel is back. Run 'facet-session --facet' to try again."
         exit 1
     fi
     sleep 2

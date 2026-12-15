@@ -50,10 +50,10 @@ SECUREBOOT_DOC_URL_QR="/usr/share/ublue-os/secure_boot_qr.png"
 # Bazzite anaconda profile
 : ${VARIANT_ID:?}
 
-echo "Facet OS release $VERSION_ID (based on Bazzite)" >/etc/system-release
+echo "Vertex OS release $VERSION_ID (based on Bazzite)" >/etc/system-release
 # The installer shows NAME from os-release; ID stays "bazzite" so the
 # installer profile (etc/anaconda/profile.d/bazzite.conf) still matches.
-sed -i 's/^NAME=.*/NAME="Facet OS"/' /usr/lib/os-release
+sed -i 's/^NAME=.*/NAME="Vertex OS"/' /usr/lib/os-release
 
 # Secureboot Key Fetch
 mkdir -p /usr/share/ublue-os
@@ -331,7 +331,7 @@ rm -vf /etc/profile.d/verify_motd.sh
 
 # Live session marker: Facet skips the name/PIN setup, the Welcome tour and the
 # first-login display/keyboard tweaks here (they belong to the installed system).
-echo "Facet OS live installer" > /etc/facet-live
+echo "Vertex OS live installer" > /etc/facet-live
 
 # Enable on-screen keyboard
 if [[ $imageref == *-deck* ]]; then

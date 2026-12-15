@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Facet Player
+Name=Vertex Player
 GenericName=Video and music player
 Comment=Watch videos and play music
 Exec=facet-player %f

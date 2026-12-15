@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<path d="M12 4h28l12 12v44H12z" fill="#eef2ff"/>
+<path d="M40 4v12h12z" fill="#8fb0ff"/>
+<path d="M12 4h28l12 12H12z" fill="#ffffff" fill-opacity="0.4"/>
+<path d="M19 26h26v3H19zM19 33h26v3H19zM19 40h18v3H19z" fill="#9aa6c4"/>
+<polygon points="20,48 27,48 34,58" fill="#a48dfb"/>
+<polygon points="20,48 34,58 34,60" fill="#8b5cf6"/>
+<polygon points="48,48 41,48 34,58" fill="#8fb0ff"/>
+<polygon points="48,48 34,58 34,60" fill="#5b8cff"/>
+</svg>

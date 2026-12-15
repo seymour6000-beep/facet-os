@@ -144,7 +144,7 @@ PanelWindow {
                             font.weight: Font.DemiBold
                         }
                         Text {
-                            text: "Facet OS " + Ui.version
+                            text: "Vertex OS " + Ui.version
                             color: Theme.dim
                             font.family: Theme.font
                             font.pixelSize: 13
@@ -406,7 +406,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         icons: ["preferences-desktop-symbolic", "preferences-desktop"]
                         label: deck.confirm === "classic" ? "Click again to switch" : "Classic Plasma desktop"
-                        value: deck.confirm === "classic" ? "" : "Turns Facet off"
+                        value: deck.confirm === "classic" ? "" : "Turns Vertex off"
                         onClicked: {
                             if (deck.confirm !== "classic") {
                                 deck.confirm = "classic";

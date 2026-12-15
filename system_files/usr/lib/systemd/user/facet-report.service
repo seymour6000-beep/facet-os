@@ -1,5 +1,5 @@
 [Unit]
-Description=Facet: look for problems to report
+Description=Vertex: look for problems to report
 After=graphical-session.target
 
 [Service]

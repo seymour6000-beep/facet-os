@@ -1,0 +1,24 @@
+{
+ "results": [
+  {
+   "id": 5886182,
+   "name": "Amherst",
+   "latitude": 45.83345,
+   "longitude": -64.19874,
+   "country_code": "CA",
+   "admin1": "Nova Scotia",
+   "country": "Canada",
+   "timezone": "America/Halifax"
+  },
+  {
+   "id": 4929180,
+   "name": "Amherst",
+   "latitude": 42.36537,
+   "longitude": -72.52009,
+   "country_code": "US",
+   "admin1": "Massachusetts",
+   "country": "United States",
+   "timezone": "America/New_York"
+  }
+ ]
+}

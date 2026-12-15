@@ -1,5 +1,5 @@
 [Unit]
-Description=Facet: offer to restart into Windows for games whose anti-cheat needs it
+Description=Vertex: offer to restart into Windows for games whose anti-cheat needs it
 After=graphical-session.target
 
 [Service]

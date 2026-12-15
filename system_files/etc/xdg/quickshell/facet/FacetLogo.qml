@@ -1,6 +1,8 @@
 import QtQuick
 
-// The Facet hexagon: six triangular facets. `progress` 0..1 builds it facet by facet.
+// The Vertex mark (1.6.0): a split chevron with a small floating facet above it.
+// `progress` 0..1 builds it facet by facet. (File keeps its old name so nothing
+// that uses it has to change.)
 Canvas {
     id: logo
     property real progress: 1
@@ -12,24 +14,32 @@ Canvas {
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
 
+    // viewBox 64: [colour, x1,y1, x2,y2, x3,y3] in build order
+    readonly property var facets: [
+        ["#a48dfb", 4, 10, 18, 10, 32, 36],
+        ["#8b5cf6", 4, 10, 32, 36, 32, 58],
+        ["#8fb0ff", 60, 10, 46, 10, 32, 36],
+        ["#5b8cff", 60, 10, 32, 36, 32, 58],
+        ["#6d95ff", 23, 10, 41, 10, 32, 26]
+    ]
+
     onPaint: {
         var ctx = getContext("2d");
         ctx.reset();
-        var cx = width / 2, cy = height / 2;
-        var r = Math.min(width, height) / 2 * 0.94;
-        var cols = ["#8fb0ff", "#6d95ff", "#5b8cff", "#7c6cf6", "#8b5cf6", "#a48dfb"];
-        for (var i = 0; i < 6; i++) {
-            var t = Math.max(0, Math.min(1, progress * 6 - i));
+        var s = Math.min(width, height) / 64;
+        var ox = (width - 64 * s) / 2, oy = (height - 64 * s) / 2;
+        var n = facets.length;
+        for (var i = 0; i < n; i++) {
+            var t = Math.max(0, Math.min(1, progress * n - i));
             if (t <= 0) continue;
-            var a0 = Math.PI / 180 * (60 * i - 90);
-            var a1 = Math.PI / 180 * (60 * (i + 1) - 90);
+            var f = facets[i];
             ctx.globalAlpha = t;
             ctx.beginPath();
-            ctx.moveTo(cx, cy);
-            ctx.lineTo(cx + r * Math.cos(a0), cy + r * Math.sin(a0));
-            ctx.lineTo(cx + r * Math.cos(a1), cy + r * Math.sin(a1));
+            ctx.moveTo(ox + f[1] * s, oy + f[2] * s);
+            ctx.lineTo(ox + f[3] * s, oy + f[4] * s);
+            ctx.lineTo(ox + f[5] * s, oy + f[6] * s);
             ctx.closePath();
-            ctx.fillStyle = cols[i];
+            ctx.fillStyle = f[0];
             ctx.fill();
         }
         ctx.globalAlpha = 1;

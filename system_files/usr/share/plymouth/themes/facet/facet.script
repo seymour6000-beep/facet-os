@@ -10,7 +10,7 @@ logo.x = Window.GetX() + Window.GetWidth() / 2 - logo.image.GetWidth() / 2;
 logo.y = Window.GetY() + Window.GetHeight() / 2 - logo.image.GetHeight() / 2 - 40;
 logo.sprite.SetPosition(logo.x, logo.y, 10);
 
-title.image = Image.Text("Facet OS", 0.93, 0.95, 1.0, 1, "Sans 22");
+title.image = Image.Text("Vertex OS", 0.93, 0.95, 1.0, 1, "Sans 22");
 title.sprite = Sprite(title.image);
 title.sprite.SetPosition(Window.GetX() + Window.GetWidth() / 2 - title.image.GetWidth() / 2,
                          logo.y + logo.image.GetHeight() + 24, 10);

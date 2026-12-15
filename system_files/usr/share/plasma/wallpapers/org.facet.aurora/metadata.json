@@ -3,14 +3,14 @@
     "KPlugin": {
         "Authors": [
             {
-                "Name": "Facet OS"
+                "Name": "Vertex OS"
             }
         ],
-        "Description": "Facet's aurora, slowly drifting. Pauses while a window is maximised or full screen (games).",
+        "Description": "Vertex's aurora, slowly drifting. Pauses while a window is maximised or full screen (games).",
         "Icon": "preferences-desktop-wallpaper",
         "Id": "org.facet.aurora",
         "License": "CC-BY-SA-4.0",
-        "Name": "Facet Aurora (animated)",
+        "Name": "Vertex Aurora (animated)",
         "Version": "1.1.0"
     },
     "X-Plasma-API-Minimum-Version": "6.0"

@@ -120,7 +120,7 @@ status() {
 available() {
     local ref v=""
     ref="$(cat "$SHARE/image-ref" 2>/dev/null)"
-    [ -n "$ref" ] || { echo '{"ok": false, "message": "Facet has no address to get updates from. Report a problem in Settings > About."}'; return 1; }
+    [ -n "$ref" ] || { echo '{"ok": false, "message": "Vertex has no address to get updates from. Report a problem in Settings > About."}'; return 1; }
     if v="$(skopeo inspect --retry-times 2 "docker://$ref" 2>/dev/null \
             | python3 -c 'import json,sys; print(json.load(sys.stdin).get("Labels",{}).get("org.opencontainers.image.version",""))')" && [ -n "$v" ]; then
         local popup=false nw=false

@@ -32,7 +32,7 @@ FloatingWindow {
     readonly property string currentPath: viewing ? (photos.get(index, "filePath") || "") : ""
     readonly property string currentName: viewing ? (photos.get(index, "fileName") || "") : ""
 
-    title: viewing ? currentName + " — Facet Photos" : "Facet Photos"
+    title: viewing ? currentName + " — Vertex Photos" : "Vertex Photos"
     implicitWidth: 1400
     implicitHeight: 860
     color: "#0a0d17"
@@ -481,7 +481,7 @@ FloatingWindow {
             Text {
                 anchors.centerIn: parent
                 visible: picture.status === Image.Error
-                text: "Facet Photos can't open this picture"
+                text: "Vertex Photos can't open this picture"
                 color: Theme.dim
                 font.family: Theme.font
                 font.pixelSize: 15

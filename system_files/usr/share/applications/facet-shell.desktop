@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Facet Shell
+Name=Vertex Shell
 GenericName=Desktop shell
-Comment=Turn the Facet desktop back on (after using Classic Plasma)
+Comment=Turn the Vertex desktop back on (after using Classic Plasma)
 Exec=facet-session --facet
 Icon=facet
 Categories=Settings;DesktopSettings;

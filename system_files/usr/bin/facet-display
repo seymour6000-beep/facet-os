@@ -168,7 +168,7 @@ def ask_keep(text):
     """Show a notification with a Keep button. True if the user clicked Keep in time."""
     secs = confirm_seconds()
     try:
-        p = subprocess.run(["notify-send", "-a", "Facet", "-i", "video-display", "-u", "critical",
+        p = subprocess.run(["notify-send", "-a", "Vertex", "-i", "video-display", "-u", "critical",
                             "-t", str(secs * 1000), "-A", "keep=Keep", "-A", "revert=Undo", "--wait",
                             "Keep these display settings?",
                             f"{text} If the screen looks right, click Keep. Switching back in {secs} seconds."],

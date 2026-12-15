@@ -1,11 +1,11 @@
 {
   "KPlugin": {
     "Id": "FacetAurora",
-    "Name": "Facet Aurora",
+    "Name": "Vertex Aurora",
     "License": "CC-BY-SA-4.0",
     "Authors": [
       {
-        "Name": "Facet OS"
+        "Name": "Vertex OS"
       }
     ]
   }

@@ -1,5 +1,5 @@
 [Unit]
-Description=Facet: look for problems every 15 minutes
+Description=Vertex: look for problems every 15 minutes
 
 [Timer]
 OnStartupSec=5min

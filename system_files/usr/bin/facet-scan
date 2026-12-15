@@ -32,7 +32,7 @@ if [ ${#paths[@]} -eq 0 ]; then
     paths=("$dl")
 fi
 
-notify() { command -v notify-send >/dev/null && notify-send -a "Facet Security" -i "$1" "$2" "$3" || true; }
+notify() { command -v notify-send >/dev/null && notify-send -a "Vertex Security" -i "$1" "$2" "$3" || true; }
 emit() {  # ok found scanned message
     local msg="$4"
     printf '%s|%s|%s|%s\n' "$(date +%s)" "$2" "$3" "$msg" > "$STATE/last-scan"

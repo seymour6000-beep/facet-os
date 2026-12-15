@@ -12,7 +12,7 @@ Singleton {
     // On the live USB, "Install Facet OS" comes first.
     readonly property bool live: Quickshell.env("FACET_LIVE") === "1"
     readonly property var installPin: [
-        { id: "install", name: "Install Facet OS", icons: ["facet", "anaconda", "org.fedoraproject.AnacondaInstaller", "system-software-install"] }
+        { id: "install", name: "Install Vertex OS", icons: ["facet", "anaconda", "org.fedoraproject.AnacondaInstaller", "system-software-install"] }
     ]
     readonly property var pins: (live ? installPin : []).concat(basePins)
 
