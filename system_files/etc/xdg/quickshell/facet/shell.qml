@@ -30,6 +30,7 @@ ShellRoot {
     ReportWindow {}
     ReportPrompt {}
     AntiCheatPrompt {}
+    RestartPrompt {}
     WeatherFlyout {}
     CalendarFlyout {}
 

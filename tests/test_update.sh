@@ -70,6 +70,28 @@ MD
 check "notes for one version only" '$FU notes 1.1.0 | grep -q "Bottom taskbar" && ! $FU notes 1.1.0 | grep -q "Small fix"'
 check "1.0.1 does not match 1.0.10" '! $FU notes 1.0.1 | grep -q "Small fix"'
 
+echo "restart when an update asks (1.7.1)"
+echo 1.6.0 > "$FACET_ROOT/usr/share/facet/version"
+SD="$FACET_ROOT/sysroot/ostree/deploy/default/deploy/rrr.0/usr/share/facet"; mkdir -p "$SD"
+echo 1.7.1 > "$SD/version"; echo true > "$SD/restart-after"
+dep true "1.7.1" rrr
+rw() { $FU restart-wanted | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['want'], d['stage'], d['version'], d['snoozed'])"; }
+check "downloaded update that asks: restart wanted" '[ "$(rw)" = "True staged 1.7.1 False" ]'
+$FU restart-later 1.7.1
+check "Not now: quiet for an hour" '[ "$(rw)" = "True staged 1.7.1 True" ]'
+rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/facet/restart-snooze"
+check "bad version for Not now refused" '! $FU restart-later "1.7.1; rm -rf /" 2>/dev/null'
+echo false > "$SD/restart-after"
+check "update that doesn't ask: no restart" '[ "$(rw | cut -d" " -f1)" = False ]'
+echo "only text" > "$SD/restart-after"
+check "anything but true means no" '[ "$(rw | cut -d" " -f1)" = False ]'
+dep false "" aaa
+echo "x.io/facet-os:stable" > "$FACET_ROOT/usr/share/facet/image-ref"
+printf '#!/bin/sh\necho {\\"Labels\\":{\\"org.opencontainers.image.version\\":\\"1.7.1\\",\\"org.facet.restart-after\\":\\"true\\"}}\n' > "$FAKE/skopeo"; chmod +x "$FAKE/skopeo"
+check "available update that asks: download it" '[ "$(rw | cut -d" " -f1-3)" = "True available 1.7.1" ]'
+printf '#!/bin/sh\necho {\\"Labels\\":{\\"org.opencontainers.image.version\\":\\"1.7.1\\",\\"org.facet.restart-after\\":\\"false\\"}}\n' > "$FAKE/skopeo"
+check "available update that doesn't ask: nothing" '[ "$(rw | cut -d" " -f1)" = False ]'
+
 echo "what's in this update (1.7.0)"
 cat > "$FACET_ROOT/usr/share/facet/CHANGELOG.md" <<'MD'
 # Changelog

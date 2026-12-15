@@ -1,0 +1,7 @@
+[Unit]
+Description=Vertex: install updates that ask for a restart (shows a countdown first)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/facet/auto-restart
+Nice=15

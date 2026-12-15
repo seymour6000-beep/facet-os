@@ -103,6 +103,26 @@ echo old > "$HOME/.cache/icon-cache.kcache"; /usr/libexec/facet/firstlogin >/dev
 check "not cleared again at the next sign-in" '[ -f "$HOME/.cache/icon-cache.kcache" ]'
 check "the icon theme is not forced back on" '! grep -q "^kwriteconfig6.*Icons --key Theme" "$LOG"'
 
+echo "auto restart (1.7.1)"
+AR=/usr/libexec/facet/auto-restart
+cp "$FAKE/qs" "$T/qs.bak" 2>/dev/null
+ar() { # restart-wanted JSON, gaming exit code
+    printf '#!/usr/bin/env bash\ncase "$1" in restart-wanted) echo %q;; gaming) exit %s;; download) echo "fu download" >> %q;; esac\n' "$1" "$2" "$LOG" > "$FAKE/facet-update"
+    printf '#!/usr/bin/env bash\necho "qs $*" >> %q\n' "$LOG" > "$FAKE/qs"; chmod +x "$FAKE/facet-update" "$FAKE/qs"
+    : > "$LOG"; bash "$AR"
+}
+ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": false}' 1
+check "staged + asked: countdown card" 'grep -q "qs -c facet ipc call updates restartask 1.7.1" "$LOG"'
+ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": false}' 0
+check "during a game: waits" '! grep -q restartask "$LOG"'
+ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": true}' 1
+check "Not now: waits" '! grep -q restartask "$LOG"'
+ar '{"want": true, "stage": "available", "version": "1.7.1", "snoozed": false}' 1
+check "available + asked: downloads it" 'grep -q "fu download" "$LOG" && ! grep -q restartask "$LOG"'
+ar '{"want": false, "stage": "staged", "version": "1.7.1", "snoozed": false}' 1
+check "not asked: nothing" '[ ! -s "$LOG" ]'
+rm -f "$FAKE/facet-update"; [ -f "$T/qs.bak" ] && cp "$T/qs.bak" "$FAKE/qs"
+
 echo "live USB session"
 mkdir -p "$T/liveroot/etc"; echo live > "$T/liveroot/etc/facet-live"
 rm -rf "$ST"; mkdir -p "$ST"; : > "$LOG"; rm -f "$T/qsruns"

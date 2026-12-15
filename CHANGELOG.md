@@ -3,6 +3,9 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.7.1 — December 16, 2026
+- **Updates that install themselves.** When you ask for it in an update request ("restart after"), that update downloads on its own, then a card at the top right counts down one minute and restarts the PC to install it. Press **Restart now** to go right away, or **Not now** to wait an hour. It never restarts while you're playing a game; it waits until the game is closed. Updates that don't ask for this still just show the "update ready" pop-up as before.
+
 ## 1.7.0 — December 15, 2026
 - **"What's in this update" button.** In Updates, when an update is downloaded or available, press **What's in this update** to see everything that's new since the version you're on, even if you skipped a few updates. The "What's new" button on the update pop-up shows the same.
 - **Pop-ins at the top right, with a new look.** The update pop-up, "Report it?" and "Needs Windows" cards now all appear at the top right with a blue-to-violet edge, and the update card has a close button. System notifications (like "Clip saved" or new mail) also pop in at the top right now.
