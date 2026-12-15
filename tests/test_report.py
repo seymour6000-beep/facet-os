@@ -89,38 +89,107 @@ class Script(unittest.TestCase):
         r = self.run_report("detect", env=env)
         self.assertEqual(len([l for l in r.stdout.splitlines() if l.startswith("ASK ")]), 3)
 
-    def test_frozen_startup_is_noticed_once(self):
-        # 1.3.1: Greg's PC on Dec 14 — the desktop never came up after the password.
-        import tempfile
+    # 1.3.1: Greg's PC on Dec 14 — the desktop never came up after the password.
+    FROZEN = [
+        "Dec 14 20:17:50 bazzite systemd[1]: Stopped plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).",
+        "Dec 14 20:17:50 bazzite org_kde_powerdevil[3137]: i2c_open_bus_basic Permission denied",
+        "Dec 14 20:17:54 bazzite bluetoothd[2296]: src/profile.c:ext_start_servers() L2CAP server failed",
+        "Dec 14 20:17:55 bazzite ksplashqml[5032]: This application failed to start because no Qt platform plugin could be initialized.",
+        "Dec 14 20:17:55 bazzite systemd-coredump[5041]: Process 5032 (ksplashqml) of user 1000 dumped core.",
+        "                Module libuuid.so.1 from rpm util-linux-2.42.4-1.fc45.x86_64",
+        "                #3  0x00007f2a libdrm.so.2 drmIoctl",
+    ]
+    FINE = [
+        "Dec 14 09:01:10 bazzite systemd[1]: Stopped plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).",
+        "Dec 14 09:03:12 bazzite someqtapp[777]: This application failed to start because no Qt platform plugin could be initialized.",
+    ]
+    SESSION = [
+        "Dec 14 20:17:56 bazzite plasma_session[5001]: plasma-kwin_wayland.service: start operation timed out",
+        "Dec 14 20:17:57 bazzite steam[6000]: Logged in as gregsteam77 for Greg Smith",
+        "Dec 14 20:17:58 bazzite kded6[5100]: opening https://example.com/cb?code=XYZ987&access_token=abc123def for Greg Smith",
+    ]
+
+    def fake_env(self, boot_id, system_lines, session_lines):
+        import tempfile, shlex
         d = tempfile.mkdtemp()
         fake = os.path.join(d, "bin"); os.makedirs(fake)
         def mk(name, body):
             p = os.path.join(fake, name); open(p, "w").write("#!/bin/sh\n" + body + "\n"); os.chmod(p, 0o755)
+        sysf = os.path.join(d, "sys.log"); open(sysf, "w").write("\n".join(system_lines) + "\n")
+        usrf = os.path.join(d, "usr.log"); open(usrf, "w").write("\n".join(session_lines) + "\n")
         mk("journalctl", '''case "$*" in
-  *--list-boots*) echo "-1 3f2a9c1e0b7d4e8f9a6b5c4d3e2f1a0b Mon 2026-12-14 20:17:31 AST Mon 2026-12-14 20:19:40 AST"; echo " 0 aa11bb22cc33dd44ee55ff6677889900 Mon 2026-12-14 20:20:05 AST";;
-  *-b\ -1*--user*|*--user*-b\ -1*) echo "plasma-kwin_wayland.service: start operation timed out";;
-  *-b\ -1*) echo "Dec 14 20:17:50 bazzite systemd[1]: Stopped plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)."
-           echo "Dec 14 20:17:55 bazzite ksplashqml[5032]: This application failed to start because no Qt platform plugin could be initialized."
-           echo "Dec 14 20:17:55 bazzite systemd-coredump[5041]: Process 5032 (ksplashqml) of user 1000 dumped core."
-           echo "  Module libuuid.so.1 from rpm util-linux-2.42.4-1.fc45.x86_64"
-           echo "Dec 14 20:17:50 bazzite org_kde_powerdevil[3137]: i2c_open_bus_basic Permission denied";;
-esac''')
+  *"-o export"*) [ -n "%s" ] && echo "_BOOT_ID=%s";;
+  *--user*-b\\ -1*) cat %s;;
+  *-b\\ -1*) cat %s; echo "$*" >> %s/sysreads;;
+esac''' % (boot_id, boot_id, shlex.quote(usrf), shlex.quote(sysf), shlex.quote(d)))
         mk("systemctl", "exit 0")
         for n in ("rpm-ostree", "lspci", "facet-display", "plasmashell", "nmcli", "hostname"): mk(n, "exit 0")
-        env = {"PATH": fake + ":" + os.environ["PATH"], "FACET_REPORT_NO_NOTIFY": "1", "XDG_STATE_HOME": d, "FACET_NOW": "1000000"}
+        return d, {"PATH": fake + ":" + os.environ["PATH"], "FACET_REPORT_NO_NOTIFY": "1", "XDG_STATE_HOME": d,
+                   "FACET_NOW": "1000000", "USER": "flappy", "FACET_REPORT_REALNAME": "Greg Smith"}
+
+    def asks(self, r):
+        return [l.split(" ", 1)[1] for l in r.stdout.splitlines() if l.startswith("ASK ")]
+
+    def test_frozen_startup_is_noticed_once_per_startup(self):
+        d, env = self.fake_env("3f2a9c1e0b7d4e8f9a6b5c4d3e2f1a0b", self.FROZEN, self.SESSION)
         r = self.run_report("detect", env=env)
-        asks = [l for l in r.stdout.splitlines() if l.startswith("ASK ")]
-        self.assertEqual(len(asks), 1, r.stdout + r.stderr)
-        body = open(asks[0].split(" ", 1)[1]).read()
+        a = self.asks(r)
+        self.assertEqual(len(a), 1, r.stdout + r.stderr)
+        body = open(a[0]).read()
         self.assertIn("Desktop didn't start after signing in", body)
         self.assertIn("no Qt platform plugin", body)
         self.assertIn("plasma-login-kwin_wayland", body)
-        self.assertIn("start operation timed out", body)          # the session's own log
-        self.assertNotIn("Module libuuid", body)                   # backtrace noise left out
-        self.assertNotIn("i2c_open_bus", body)
-        env["FACET_NOW"] = str(1000000 + 3 * 86400)                # same start-up, days later: not again
+        self.assertIn("start operation timed out", body)          # the session's own desktop-start line
+        for noise in ("Module libuuid", "i2c_open_bus", "L2CAP", "0x00007f2a"):
+            self.assertNotIn(noise, body)
+        self.assertNotIn("gregsteam77", body)                      # unrelated session lines aren't included
+        # later on, the same start-up isn't asked about again, and its log isn't even read again
+        os.remove(os.path.join(d, "sysreads"))
+        env["FACET_NOW"] = str(1000000 + 3 * 86400)
         r = self.run_report("detect", env=env)
-        self.assertEqual([l for l in r.stdout.splitlines() if l.startswith("ASK ")], [])
+        self.assertEqual(self.asks(r), [])
+        self.assertFalse(os.path.exists(os.path.join(d, "sysreads")))
+
+    def test_another_frozen_startup_asks_again(self):
+        d, env = self.fake_env("3f2a9c1e0b7d4e8f9a6b5c4d3e2f1a0b", self.FROZEN, self.SESSION)
+        self.run_report("detect", env=env)
+        _, env2 = self.fake_env("99999999999999999999999999999999", self.FROZEN, self.SESSION)
+        env2["XDG_STATE_HOME"] = d
+        self.assertEqual(len(self.asks(self.run_report("detect", env=env2))), 1)
+
+    def test_fine_startup_not_reported(self):
+        # another app printing the same Qt message on a normal start-up isn't a frozen sign-in
+        _, env = self.fake_env("3f2a9c1e0b7d4e8f9a6b5c4d3e2f1a0b", self.FINE, [])
+        self.assertEqual(self.asks(self.run_report("detect", env=env)), [])
+
+    def test_no_previous_startup_or_no_access(self):
+        _, env = self.fake_env("", self.FROZEN, self.SESSION)      # no boot id readable
+        r = self.run_report("detect", env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.asks(r), [])
+
+    def test_report_link_keeps_the_crash_and_hides_personal_details(self):
+        _, env = self.fake_env("3f2a9c1e0b7d4e8f9a6b5c4d3e2f1a0b", self.FROZEN,
+                               self.SESSION + ["Dec 14 20:18:%02d bazzite plasmashell[5200]: plasma filler line %d" % (i % 60, i) for i in range(200)])
+        f = self.asks(self.run_report("detect", env=env))[0]
+        body = open(f).read()
+        r = self.run_report("url", "Desktop didn't start", env=dict(env, FACET_REPORT_BODY=body))
+        url = urllib.parse.unquote_plus(r.stdout)
+        self.assertLessEqual(len(r.stdout.strip()), 7500)
+        self.assertIn("no Qt platform plugin", url)                # the crash survives trimming
+        self.assertIn("(ksplashqml) of user", url)
+        for secret in ("Greg Smith", "XYZ987", "abc123def", "flappy"):
+            self.assertNotIn(secret, url)
+
+    def test_manual_report_includes_last_startup(self):
+        _, env = self.fake_env("3f2a9c1e0b7d4e8f9a6b5c4d3e2f1a0b", self.FROZEN, self.SESSION)
+        env["PATH"] = env["PATH"]  # qs isn't available here, so the report path is printed
+        r = self.run_report("manual", env=env)
+        f = r.stdout.strip().splitlines()[-1]
+        body = open(f).read()
+        self.assertIn("### Last 30 minutes", body)
+        self.assertIn("### Last start-up: what went wrong", body)
+        self.assertIn("no Qt platform plugin", body)
 
     def run_report(self, *args, env=None, stdin=None):
         e = dict(os.environ, FACET_REDACT=os.path.join(SF, "usr/libexec/facet/redact.py"), XDG_STATE_HOME="/tmp/facet-report-test")

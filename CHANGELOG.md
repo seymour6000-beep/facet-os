@@ -4,7 +4,7 @@ Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PAT
 Your PC shows its version in the control deck (under your name).
 
 ## 1.3.1 — December 14, 2026
-- **Facet notices when a start-up froze.** If the desktop doesn't appear after you type your password and you have to restart, Facet now spots it the next time you sign in and shows its "Report it?" card, with the start-up logs already attached. You check the report and press Submit, with no commands to type. It only asks once for each start-up that froze.
+- **Facet notices when a start-up froze.** If the desktop doesn't appear after you type your password and you have to restart, Facet now spots it the next time you sign in and shows its "Report it?" card, with the important start-up log lines already attached (personal details such as your name, network names and web links are removed). You check the report and press Submit, with no commands to type. It only asks once for each start-up that froze.
 - **"Report a problem" (Settings > About) also includes the last start-up's logs**, so sign-in problems can be looked into from one button.
 
 ## 1.3.0 — December 14, 2026

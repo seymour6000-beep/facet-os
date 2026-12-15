@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Remove personal details from text before it goes into a public bug report.
 
-Usage: redact.py [--user NAME] [--host NAME] [--network NAME ...] < text > text
+Usage: redact.py [--user NAME] [--host NAME] [--network NAME ...] [--name NAME ...] < text > text
 
 Removes: e-mail addresses, IP and MAC addresses, your user name and home folder,
 the PC's name, Wi-Fi network names, serial numbers, machine/boot IDs, passwords,
@@ -14,6 +14,11 @@ import sys
 
 RULES = [
     (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+"), "Bearer <secret>"),
+    # values in web addresses (?code=…&access_token=…) can be private (1.3.1)
+    (re.compile(r"([?&][^=&\s#?]+=)[^&\s#]+"), r"\1<value>"),
+    # access_token=…, refresh_token: …, client_secret=… (the word inside a longer name)
+    (re.compile(r"(?i)\b(\w*(?:token|secret|passw(?:or)?d|apikey|api_key)\w*)(\s*[=:]\s*)(\"[^\"]*\"|'[^']*'|\S+)"),
+     lambda m: m.group(1) + m.group(2) + "<secret>"),
     # secrets written as key=value / key: value
     (re.compile(r"(?i)\b(pass(?:word|wd|phrase)?|psk|secret|token|api[_-]?key|auth(?:orization)?|cookie|session[_-]?id|private[_-]?key)\b(\s*[=:]\s*|\s+)(\"[^\"]*\"|'[^']*'|\S+)"),
      lambda m: m.group(1) + m.group(2) + "<secret>"),
@@ -40,13 +45,18 @@ RULES = [
 ]
 
 
-def redact(text, user="", host="", networks=()):
+def redact(text, user="", host="", networks=(), people=()):
     # Wi-Fi network names, the PC's name and the user name: exact words.
     names = []
     for n in networks:
         n = n.strip()
         if len(n) >= 2:
             names.append((n, "<network>"))
+    # the account's real name ("Greg Smith") and each part of it (1.3.1)
+    for n in people:
+        n = n.strip()
+        if len(n) >= 3:
+            names.append((n, "<name>"))
     if host and len(host) >= 2 and host not in ("localhost", "fedora", "bazzite"):
         names.append((host, "<pc>"))
     # longest first so "Home WiFi 5G" goes before "Home WiFi"
@@ -69,8 +79,9 @@ def main():
     ap.add_argument("--user", default="")
     ap.add_argument("--host", default="")
     ap.add_argument("--network", action="append", default=[])
+    ap.add_argument("--name", action="append", default=[])
     a = ap.parse_args()
-    sys.stdout.write(redact(sys.stdin.read(), a.user, a.host, a.network))
+    sys.stdout.write(redact(sys.stdin.read(), a.user, a.host, a.network, a.name))
 
 
 if __name__ == "__main__":
