@@ -52,7 +52,7 @@ if [ -e /usr/lib/systemd/system/clamav-freshclam.service ]; then
     systemctl enable clamav-freshclam.service
 fi
 # Weekly scan of Downloads for every user.
-systemctl --global enable facet-scan.timer facet-report.timer
+systemctl --global enable facet-scan.timer facet-report.timer facet-anticheat.service
 
 # Firewall: Facet zone blocks all incoming connections except Steam Remote Play,
 # local game transfers, KDE Connect and network discovery.
@@ -161,15 +161,24 @@ for target in sys.argv[2:]:
     print("facet: default apps set in", target)
 PY
 
+# ---------------------------------------------------------------- clip recorder (1.4.0)
+# GPU Screen Recorder (NVENC on Nvidia) for Alt+F10 clips. If the package isn't in
+# the repos today, facet-clips installs the Flatpak the first time clips are switched on.
+dnf5 -y install gpu-screen-recorder || echo "facet: gpu-screen-recorder package not available; Flatpak on demand"
+
+# ---------------------------------------------------------------- Needs Windows check (1.4.0)
+aw=-; [ -s "$CTX/build_files/awacy-games.json" ] && aw="$CTX/build_files/awacy-games.json"
+python3 -I "$CTX/build_files/make-anticheat-list.py" "$aw" /usr/share/facet/anticheat-builtin.json /usr/share/facet/anticheat.json
+
 # ---------------------------------------------------------------- sanity checks
 test -f /etc/xdg/quickshell/facet/shell.qml
 test -f /etc/xdg/quickshell/facet-media/Theme.qml
-python3 -m py_compile /usr/bin/facet-media
+python3 -m py_compile /usr/bin/facet-media /usr/bin/facet-anticheat /usr/bin/facet-drives /usr/bin/facet-phone
 test -x /usr/bin/facet-net
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login \
-         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/libexec/facet/*; do
+         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-clips /usr/bin/facet-overlay /usr/libexec/facet/*; do
     [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac
     bash -n "$s"

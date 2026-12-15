@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # facet-settings — state behind the Facet Settings app's switches.
 #   facet-settings get              JSON: {"wallpaper": "on|off", "mouse": "flat|adaptive",
-#                                          "search": "on|off", "motion": "full|reduced", "warm": "on|off"}
+#                                          "search": "on|off", "motion": "full|reduced", "warm": "on|off",
+#                                          "clips": "on|off", "cliplen": "15..120", "overlay": "on|off",
+#                                          "needswindows": "on|off"}
 #   facet-settings set KEY VALUE    wallpaper on|off · mouse flat|adaptive · search on|off · motion full|reduced · warm on|off
+#                                   clips on|off · cliplen 15|30|60|90|120 · overlay on|off · needswindows on|off
 set -u
 source /usr/libexec/facet/common.sh
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -14,12 +17,15 @@ search_state() {
 }
 motion_state() { [ -f "$FACET_STATE/reduce-motion" ] && echo reduced || echo full; }
 warm_state() { [ -f "$FACET_STATE/no-warm" ] && echo off || echo on; }
+unit_state() { systemctl --user is-enabled --quiet "$1" 2>/dev/null && echo on || echo off; }
+clip_len() { sed -n 's/^seconds=\([0-9]\{1,3\}\)$/\1/p' "$CONF/facet/clips.conf" 2>/dev/null | head -1 | grep . || echo 30; }
 
 case "${1:-}" in
     get)
-        printf '{"wallpaper": "%s", "mouse": "%s", "search": "%s", "motion": "%s", "warm": "%s"}\n' \
+        printf '{"wallpaper": "%s", "mouse": "%s", "search": "%s", "motion": "%s", "warm": "%s", "clips": "%s", "cliplen": "%s", "overlay": "%s", "needswindows": "%s"}\n' \
             "$(facet-wallpaper status 2>/dev/null || echo on)" "$(facet-mouse status 2>/dev/null || echo flat)" \
-            "$(search_state)" "$(motion_state)" "$(warm_state)" ;;
+            "$(search_state)" "$(motion_state)" "$(warm_state)" "$(unit_state facet-clips.service)" "$(clip_len)" \
+            "$(facet-overlay status 2>/dev/null || echo off)" "$(unit_state facet-anticheat.service)" ;;
     set)
         key="${2:-}"; val="${3:-}"
         case "$key:$val" in
@@ -39,6 +45,11 @@ case "${1:-}" in
                 kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --delete ;;
             warm:on)  rm -f "$FACET_STATE/no-warm" ;;
             warm:off) touch "$FACET_STATE/no-warm" ;;
+            clips:on|clips:off)        exec facet-clips "$val" ;;
+            cliplen:15|cliplen:30|cliplen:60|cliplen:90|cliplen:120) exec facet-clips length "$val" ;;
+            overlay:on|overlay:off)    exec facet-overlay "$val" ;;
+            needswindows:on)  systemctl --user unmask facet-anticheat.service; systemctl --user start facet-anticheat.service ;;
+            needswindows:off) systemctl --user mask --now facet-anticheat.service ;;   # on for everyone by default
             *) echo "unknown setting: $key $val" >&2; exit 2 ;;
         esac ;;
     *) echo "usage: facet-settings get | set KEY VALUE" >&2; exit 2 ;;

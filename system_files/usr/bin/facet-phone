@@ -1,0 +1,180 @@
+#!/usr/bin/python3 -I
+"""facet-phone — phone link for Facet OS 1.4.0 (talks to KDE Connect).
+
+  facet-phone status              JSON: home network?, and each paired phone with battery
+                                  and its latest notifications
+  facet-phone home on|off         mark the network you're on now as home (phone link only works there)
+  facet-phone pair                open KDE Connect to pair a phone (accept on both devices)
+  facet-phone ring ID             make the phone ring (to find it)
+  facet-phone send ID FILE        send a file to the phone
+  facet-phone send-pick ID        choose a file, then send it
+  facet-phone clipboard ID        send this PC's clipboard to the phone
+  facet-phone texts ID            open the phone's text messages (Android)
+  facet-phone browse ID           open the phone's storage in Files (Android)
+  facet-phone commands            add Facet's buttons to KDE Connect on every paired phone
+                                  (Save clip, Lock PC, Restart into Windows)
+Phone link is reachable only on networks you mark as home, never on public Wi-Fi.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import uuid
+
+ZONE = "facet-home"
+KDEC = "org.kde.kdeconnect"
+ID_RE = re.compile(r"^[A-Za-z0-9_{}-]{4,80}$")
+
+# The buttons Facet adds to the KDE Connect app on your phone ("Run command").
+# Fixed list: the phone can only ever ask for these exact commands.
+COMMANDS = [
+    ("Save clip", "facet-clips save"),
+    ("Lock PC", "loginctl lock-session"),
+    ("Restart into Windows", "facet-reboot-windows"),
+]
+
+
+def run(cmd, timeout=10):
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, p.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return 127, ""
+
+
+def bus_prop(path, iface, prop):
+    code, out = run(["busctl", "--user", "--json=short", "get-property", KDEC, path, iface, prop], timeout=3)
+    if code != 0 or not out:
+        return None
+    try:
+        return json.loads(out).get("data")
+    except ValueError:
+        return None
+
+
+def active_connection():
+    code, out = run(["nmcli", "-t", "-f", "UUID,TYPE,NAME", "connection", "show", "--active"])
+    for line in out.splitlines() if code == 0 else []:
+        parts = line.split(":", 2)
+        if len(parts) == 3 and re.search(r"ethernet|wireless|wifi", parts[1]):
+            return parts[0], parts[2]
+    return "", ""
+
+
+def phones():
+    code, out = run(["kdeconnect-cli", "--list-devices", "--id-name-only"])
+    known = []
+    for line in out.splitlines() if code == 0 else []:
+        if " " in line:
+            pid, name = line.split(" ", 1)
+            if ID_RE.match(pid):
+                known.append((pid, name))
+    _, avail = run(["kdeconnect-cli", "--list-available", "--id-only"])
+    reachable = set(avail.split())
+    result = []
+    for pid, name in known:
+        path = f"/modules/kdeconnect/devices/{pid}"
+        dtype = bus_prop(path, "org.kde.kdeconnect.device", "type") or "phone"
+        battery = bus_prop(path + "/battery", "org.kde.kdeconnect.device.battery", "charge")
+        charging = bus_prop(path + "/battery", "org.kde.kdeconnect.device.battery", "isCharging")
+        notes = []
+        if pid in reachable:
+            _, nout = run(["kdeconnect-cli", "-d", pid, "--list-notifications"], timeout=5)
+            for nl in nout.splitlines():
+                nl = nl.strip().lstrip("-").strip()
+                if not nl:
+                    continue
+                app, _, text = nl.partition(":")
+                notes.append({"app": app.strip()[:40], "text": text.strip()[:200]})
+        result.append({
+            "id": pid, "name": name, "type": dtype, "reachable": pid in reachable,
+            "battery": battery if isinstance(battery, int) and 0 <= battery <= 100 else -1,
+            "charging": bool(charging), "notifications": notes[:20],
+        })
+    return result
+
+
+def status():
+    con, net = active_connection()
+    home = False
+    if con:
+        home = run(["nmcli", "-g", "connection.zone", "connection", "show", con])[1] == ZONE
+    return {"home": home, "network": net, "phones": phones()}
+
+
+def set_home(on):
+    con, _ = active_connection()
+    if not con:
+        print("facet-phone: not connected to a network", file=sys.stderr)
+        return 1
+    code, _ = run(["nmcli", "connection", "modify", con, "connection.zone", ZONE if on else ""], timeout=60)
+    if code == 0:
+        dev = run(["nmcli", "-g", "GENERAL.DEVICES", "connection", "show", con])[1].splitlines()
+        if dev:
+            run(["nmcli", "device", "reapply", dev[0]], timeout=30)
+    return code
+
+
+def add_commands():
+    """Write Facet's buttons into KDE Connect's Run-command list for each paired phone."""
+    base = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "kdeconnect")
+    code, out = run(["kdeconnect-cli", "--list-devices", "--id-only"])
+    done = 0
+    for pid in out.split() if code == 0 else []:
+        if not ID_RE.match(pid):
+            continue
+        cfg_dir = os.path.join(base, pid, "kdeconnect_runcommand")
+        os.makedirs(cfg_dir, exist_ok=True)
+        cmds = {str(uuid.uuid5(uuid.NAMESPACE_URL, "facet:" + name)): {"name": name, "command": cmd}
+                for name, cmd in COMMANDS}
+        blob = json.dumps(cmds, separators=(",", ":")).replace("\\", "\\\\").replace('"', '\\"')
+        with open(os.path.join(cfg_dir, "config.tmp"), "w", encoding="utf-8") as f:
+            f.write('[General]\ncommands="@ByteArray(' + blob + ')"\n')
+        os.replace(os.path.join(cfg_dir, "config.tmp"), os.path.join(cfg_dir, "config"))
+        done += 1
+    return 0 if done else 1
+
+
+def main(argv):
+    a = argv[1:]
+    if a == ["status"]:
+        print(json.dumps(status()))
+        return 0
+    if len(a) == 2 and a[0] == "home" and a[1] in ("on", "off"):
+        return set_home(a[1] == "on")
+    if a == ["pair"]:
+        for cmd in (["kdeconnect-app"], ["systemsettings", "kcm_kdeconnect"]):
+            try:
+                subprocess.Popen(cmd, start_new_session=True)
+                return 0
+            except OSError:
+                continue
+        return 1
+    if a == ["commands"]:
+        return add_commands()
+    if len(a) >= 2 and ID_RE.match(a[1]):
+        pid = a[1]
+        if a[0] == "ring" and len(a) == 2:
+            return run(["kdeconnect-cli", "-d", pid, "--ring"])[0]
+        if a[0] == "send" and len(a) == 3 and os.path.isfile(a[2]):
+            return run(["kdeconnect-cli", "-d", pid, "--share", os.path.abspath(a[2])], timeout=60)[0]
+        if a[0] == "send-pick" and len(a) == 2:
+            code, path = run(["kdialog", "--title", "Send to phone", "--getopenfilename", os.path.expanduser("~")], timeout=3600)
+            if code != 0 or not os.path.isfile(path):
+                return 1
+            return run(["kdeconnect-cli", "-d", pid, "--share", path], timeout=120)[0]
+        if a[0] == "clipboard" and len(a) == 2:
+            return run(["kdeconnect-cli", "-d", pid, "--send-clipboard"])[0]
+        if a[0] == "texts" and len(a) == 2:
+            subprocess.Popen(["kdeconnect-sms", "--device", pid], start_new_session=True)
+            return 0
+        if a[0] == "browse" and len(a) == 2:
+            subprocess.Popen(["dolphin", "kdeconnect://" + pid], start_new_session=True)
+            return 0
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

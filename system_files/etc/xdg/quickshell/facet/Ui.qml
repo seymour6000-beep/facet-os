@@ -28,11 +28,19 @@ Singleton {
     property string reportPath: ""
     property string reportAskPath: ""
     property string reportAskTitle: ""
+    // "Needs Windows" card (1.4.0)
+    property string anticheatKey: ""
+    property string anticheatName: ""
     // Control deck page: "main", "internet", "display", "security" or "more".
     property string deckView: "main"
     property bool splashDone: Quickshell.env("FACET_SPLASH") === "0"
     property bool welcomeOpen: Quickshell.env("FACET_WELCOME") === "1"
     property string version: ""
+    // Taskbar right-click menu (1.4.0)
+    property bool menuOpen: false
+    property var menuItems: []
+    property real menuX: 0
+    property var menuScreen: null      // the screen whose taskbar was right-clicked
 
     // Facet OS version (written into the image at build time).
     FileView {
@@ -82,6 +90,20 @@ Singleton {
         launcherOpen = false;
         deckOpen = false;
         powerOpen = false;
+        menuOpen = false;
+    }
+    // Right-click menu: items as in TaskbarMenu.qml, x = where to centre it.
+    function openMenu(items, x, scr) {
+        closeAll();
+        menuItems = items;
+        menuX = x;
+        if (scr) menuScreen = scr;
+        menuOpen = true;
+    }
+    function powerAction(id) {   // opens the power menu on that action (with its countdown)
+        closeAll();
+        powerPreset = id;
+        powerOpen = true;
     }
     function setTaskbarAutoHide(on) {
         taskbarAutoHide = on;
@@ -126,12 +148,31 @@ Singleton {
         function open(): void { ui.reportShown = true; }
         function close(): void { ui.reportShown = false; ui.reportAskPath = ""; }
     }
+    IpcHandler {
+        target: "anticheat"
+        function ask(key: string, name: string): void { ui.anticheatName = name; ui.anticheatKey = key; }
+        function open(): void { ui.anticheatName = "Test game"; ui.anticheatKey = "name:Test game"; }
+        function close(): void { ui.anticheatKey = ""; }
+    }
+    IpcHandler {
+        target: "phone"
+        function open(): void { Phone.list = [{ id: "smoke", name: "Test phone", type: "phone", reachable: true, battery: 82, charging: true, notifications: [{ app: "Messages", text: "Dinner at 6?" }] }]; Phone.toggle("smoke"); }
+        function close(): void { Phone.shown = ({}); }
+        function toggle(): void { Phone.refresh(); }
+    }
 
     IpcHandler {
         target: "taskbar"
         function open(): void { ui.taskbarPeek = true; }
         function close(): void { ui.taskbarPeek = false; }
         function autohide(on: string): void { ui.setTaskbarAutoHide(on === "on" || on === "true" || on === "1"); }
+    }
+
+    IpcHandler {
+        target: "taskbarmenu"
+        function open(): void { ui.openMenu(Menus.bar(), 600); }
+        function kind(name: string): void { ui.openMenu(Menus.byKind(name), 600); }
+        function close(): void { ui.menuOpen = false; }
     }
 
     IpcHandler {

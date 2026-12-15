@@ -23,11 +23,21 @@ ShellRoot {
     Launcher {}
     ControlDeck {}
     PowerMenu {}
+    TaskbarMenu {}
     UpdatesWindow {}
     SettingsWindow {}
     UpdatePopup {}
     ReportWindow {}
     ReportPrompt {}
+    AntiCheatPrompt {}
+
+    // Phone link (1.4.0): each paired phone can sit on the desktop as a phone.
+    Variants {
+        model: Phone.list
+        delegate: Component {
+            PhoneWindow {}
+        }
+    }
     Welcome {}
     Splash {}
 }

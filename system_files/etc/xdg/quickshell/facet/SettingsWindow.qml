@@ -23,14 +23,16 @@ PanelWindow {
     WlrLayershell.namespace: "facet-settings"
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-    property var cfg: ({ wallpaper: "on", mouse: "flat", search: "on", motion: "full", warm: "on" })
+    property var cfg: ({ wallpaper: "on", mouse: "flat", search: "on", motion: "full", warm: "on",
+                         clips: "off", cliplen: "30", overlay: "off", needswindows: "on" })
 
     readonly property var pages: [
         { id: "display",    label: "Display",        facet: "display",    blurb: "Screen, resolution and night light" },
         { id: "sound",      label: "Sound",          facet: "sound",      blurb: "Volume and where sound plays" },
         { id: "internet",   label: "Internet",       facet: "internet",   blurb: "Cable, Wi-Fi and connection details" },
         { id: "appearance", label: "Appearance",     facet: "background", blurb: "Background, motion and taskbar" },
-        { id: "gaming",     label: "Gaming",         facet: "controller", blurb: "Mouse, game boost and controllers" },
+        { id: "gaming",     label: "Gaming",         facet: "controller", blurb: "Clips, FPS overlay, mouse and game boost" },
+        { id: "phone",      label: "Phone link",     facet: "phone",      blurb: "Your phones on this PC" },
         { id: "files",      label: "Files & search", facet: "files",      blurb: "Fast file search" },
         { id: "security",   label: "Security",       facet: "shield-ok",  blurb: "Firewall and protection" },
         { id: "account",    label: "Account",        facet: "lock",       blurb: "Your name and password" },
@@ -53,6 +55,7 @@ PanelWindow {
             Net.refresh();
             Security.refresh();
             Updates.refresh();
+            Phone.refresh();
             keys.forceActiveFocus();
             layoutCheck.restart();
         }
@@ -126,6 +129,16 @@ PanelWindow {
                 Theme.reduceMotion = win.cfg.motion === "reduced";
             }
         }
+    }
+
+    function setPhoneHome(on) {
+        Phone.home = on;
+        Ui.run(["facet-phone", "home", on ? "on" : "off"]);
+    }
+    function nextClipLength() {
+        var list = ["15", "30", "60", "90", "120"];
+        var i = list.indexOf(String(cfg.cliplen));
+        set("cliplen", list[(i + 1) % list.length]);
     }
 
     // Invisible catcher (no darkening).
@@ -449,6 +462,33 @@ PanelWindow {
                         onToggled: on => win.set("mouse", on ? "adaptive" : "flat")
                     }
                     SettingRow {
+                        title: "Save clips (Alt+F10)"
+                        detail: "Keeps the last moments of your screen ready. Press Alt+F10 to save them to Videos > Clips. Uses the graphics card, so games don't slow down."
+                        switchable: true
+                        checked: win.cfg.clips === "on"
+                        onToggled: on => win.set("clips", on ? "on" : "off")
+                    }
+                    SettingRow {
+                        title: "Clip length"
+                        detail: "How much Alt+F10 saves."
+                        action: win.cfg.cliplen + " seconds"
+                        onActivated: win.nextClipLength()
+                    }
+                    SettingRow {
+                        title: "FPS overlay"
+                        detail: "Frame rate, frame time, GPU and CPU load and temperature, and video memory in the top-left corner of games you start. Shift+F12 hides or shows it in a game."
+                        switchable: true
+                        checked: win.cfg.overlay === "on"
+                        onToggled: on => win.set("overlay", on ? "on" : "off")
+                    }
+                    SettingRow {
+                        title: "Needs Windows check"
+                        detail: "When a game whose anti-cheat only works on Windows starts, offer to restart into Windows."
+                        switchable: true
+                        checked: win.cfg.needswindows === "on"
+                        onToggled: on => win.set("needswindows", on ? "on" : "off")
+                    }
+                    SettingRow {
                         title: "Game boost (HDR, DLSS, full performance)"
                         detail: "In Steam: game > Properties > Launch Options:  facet-game %command%"
                     }
@@ -456,6 +496,39 @@ PanelWindow {
                         title: "Controllers"
                         action: "Open"
                         onActivated: { Ui.settingsOpen = false; Ui.run(["facet-open", "controllers"]); }
+                    }
+                }
+
+                // Phone link (1.4.0)
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.settingsPage === "phone"
+                    spacing: 10
+                    SettingRow {
+                        title: "Phone link on this network"
+                        detail: Phone.network !== ""
+                            ? "Lets your phones find this PC on \"" + Phone.network + "\". Only turn this on for your home network, never public Wi-Fi."
+                            : "Not connected to a network."
+                        switchable: Phone.network !== ""
+                        checked: Phone.home
+                        onToggled: on => win.setPhoneHome(on)
+                    }
+                    Repeater {
+                        model: Phone.list
+                        SettingRow {
+                            required property var modelData
+                            title: modelData.name
+                            detail: (modelData.reachable ? "Connected" : "Paired — not nearby right now")
+                                    + (modelData.battery >= 0 ? " · " + modelData.battery + "%" : "")
+                            action: Phone.isShown(modelData.id) ? "Hide" : "Show on desktop"
+                            onActivated: Phone.toggle(modelData.id)
+                        }
+                    }
+                    SettingRow {
+                        title: "Pair a phone"
+                        detail: "Install \"KDE Connect\" on the phone (Google Play for Android, App Store for iPhone), open it on the same Wi-Fi, then accept the pairing on both. iPhones can share files, the clipboard and links; Android phones can also show notifications and texts."
+                        action: "Pair"
+                        onActivated: { Ui.settingsOpen = false; Ui.run(["facet-phone", "pair"]); }
                     }
                 }
 

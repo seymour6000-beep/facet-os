@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Save clip
+GenericName=Save the last moments as a clip
+Comment=Saves the last 30 seconds (or your chosen length) to Videos > Clips
+Exec=facet-clips save
+Icon=media-record
+NoDisplay=true
+Categories=AudioVideo;

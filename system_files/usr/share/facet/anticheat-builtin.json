@@ -1,0 +1,15 @@
+{
+  "games": [
+    {"name": "Apex Legends", "steam": "1172470", "exe": ["r5apex.exe", "r5apex_dx12.exe"], "status": "Denied"},
+    {"name": "Battlefield 2042", "steam": "1517290", "exe": ["BF2042.exe"], "status": "Denied"},
+    {"name": "Call of Duty", "steam": "1938090", "exe": ["cod.exe", "cod_hq.exe"], "status": "Denied"},
+    {"name": "Destiny 2", "steam": "1085660", "exe": ["destiny2.exe"], "status": "Denied"},
+    {"name": "Fortnite", "steam": "", "exe": ["FortniteClient-Win64-Shipping.exe", "FortniteLauncher.exe"], "status": "Denied"},
+    {"name": "Grand Theft Auto V (GTA Online)", "steam": "271590", "exe": ["GTA5.exe", "PlayGTAV.exe"], "status": "Denied"},
+    {"name": "Grand Theft Auto V Enhanced (GTA Online)", "steam": "3240220", "exe": ["GTA5_Enhanced.exe"], "status": "Denied"},
+    {"name": "League of Legends", "steam": "", "exe": ["LeagueClient.exe", "League of Legends.exe"], "status": "Denied"},
+    {"name": "PUBG: Battlegrounds", "steam": "578080", "exe": ["TslGame.exe"], "status": "Denied"},
+    {"name": "Rainbow Six Siege", "steam": "359550", "exe": ["RainbowSix.exe", "RainbowSix_BE.exe"], "status": "Denied"},
+    {"name": "Valorant", "steam": "", "exe": ["VALORANT.exe", "VALORANT-Win64-Shipping.exe"], "status": "Denied"}
+  ]
+}

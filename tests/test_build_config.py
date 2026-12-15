@@ -99,7 +99,7 @@ class Build(unittest.TestCase):
                     texts.append(fh.read())
         for t in texts:
             for ref in re.findall(r"(/usr/(?:bin|libexec/facet|share/facet|share/plymouth)/[\w./-]+[\w])", t):
-                if "*" in ref or ref.endswith("image-ref") or ref.endswith("facet/version") or ref.endswith("facet/CHANGELOG.md") or ref.endswith("__pycache__") or ref.endswith("/icons") or ref.endswith("/facet") or ref.endswith("/themes"):
+                if "*" in ref or ref.endswith("image-ref") or ref.endswith("facet/version") or ref.endswith("facet/anticheat.json") or ref.endswith("facet/CHANGELOG.md") or ref.endswith("__pycache__") or ref.endswith("/icons") or ref.endswith("/facet") or ref.endswith("/themes"):
                     continue
                 if ref.startswith("/usr/bin/") and not os.path.basename(ref).startswith("facet"):
                     continue
@@ -386,6 +386,11 @@ class Security(unittest.TestCase):
             self.assertIn(need, base)          # Steam Remote Play, game transfer, DHCPv6, discovery
         self.assertNotIn(("tcp", "1025-65535"), base)   # normal mode stays closed
         self.assertIn(("tcp", "1025-65535"), zones["facet-hosting.xml"])
+        # 1.4.0: phone link only on networks marked as home (and while hosting)
+        self.assertNotIn(("tcp", "1714-1764"), base)
+        self.assertNotIn(("udp", "1714-1764"), base)
+        self.assertIn(("tcp", "1714-1764"), zones["facet-home.xml"])
+        self.assertTrue(zones["facet.xml"] <= zones["facet-home.xml"])
         build = read("build_files", "build.sh")
         self.assertIn("DefaultZone=facet", build)
         self.assertIn("firewall-offline-cmd --check-config", build)

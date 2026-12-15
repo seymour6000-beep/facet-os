@@ -235,6 +235,21 @@ PanelWindow {
                                 names: ["application-x-executable"]
                                 size: 44
                                 letter: cell.modelData.name.charAt(0)
+
+                                // "Needs Windows" badge (1.4.0)
+                                Rectangle {
+                                    visible: Apps.needsWindows(cell.modelData)
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    anchors.margins: -4
+                                    width: 20
+                                    height: 20
+                                    radius: 10
+                                    color: Theme.panelStrong
+                                    border.width: 1
+                                    border.color: Theme.warn
+                                    Icon { anchors.centerIn: parent; facet: "windows"; size: 13 }
+                                }
                             }
                             Text {
                                 width: parent.width

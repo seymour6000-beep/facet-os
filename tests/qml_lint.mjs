@@ -28,9 +28,9 @@ const known = new Set(`Item Rectangle Text TextInput Image Column Row Repeater M
 Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
 ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region
 PwObjectTracker QtObject Connections Flow SequentialAnimation FileView TextEdit HoverHandler ParallelAnimation PropertyAction PauseAnimation
-FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader`.split(/\s+/));
+FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader ListView`.split(/\s+/));
 const enums = new Set(`Qt Font Text TextInput Image GridView Flickable Easing Gradient WlrLayershell WlrLayer WlrKeyboardFocus ExclusionMode
-SystemClock UPowerDeviceState Math JSON Quickshell Pipewire UPower SystemTray DesktopEntries Logic Layout TextEdit
+SystemClock UPowerDeviceState Math JSON Quickshell Pipewire UPower SystemTray DesktopEntries Logic Layout TextEdit ListView
 MediaPlayer VideoOutput FolderListModel`.split(/\s+/));
 
 const logicSrc = fs.readFileSync(path.join(dir, "lib/logic.js"), "utf8");
@@ -112,7 +112,7 @@ for (const [name, fi] of Object.entries(info)) {
         if (!known.has(t) && !comps.has(t)) err(f, `unknown type '${t}'`);
     }
     // singleton usage
-    for (const m of s.matchAll(/\b(Theme|Ui|Net|Audio|Battery|Apps|Updates|Display|Security)\.(\w+)/g)) {
+    for (const m of s.matchAll(/\b(Theme|Ui|Net|Audio|Battery|Apps|Updates|Display|Security|Phone)\.(\w+)/g)) {
         const target = info[m[1]];
         if (!target.singleton) err(f, `${m[1]} used as singleton but lacks pragma Singleton`);
         const members = new Set(target.props.concat([...target.s.matchAll(/function\s+(\w+)/g)].map(x => x[1])));
@@ -145,7 +145,7 @@ for (const [name, fi] of Object.entries(info)) {
     const ids = new Set([...s.matchAll(/\bid:\s*(\w+)/g)].map(m => m[1]));
     for (const m of s.matchAll(/(?<![\w.])([a-z]\w*)\.(\w+)/g)) {
         const id = m[1];
-        if (ids.has(id) || ["parent", "modelData", "event", "mouse", "wheel", "this", "console", "ctx", "e", "it", "item", "n", "r", "s", "p", "list", "out", "vals", "cmd", "net", "text", "status", "sink", "dev", "font", "anchors", "border", "easing", "data", "delta", "v", "checked", "x", "q", "o", "drop", "acct", "sourceSize"].includes(id)) continue;
+        if (ids.has(id) || ["parent", "modelData", "event", "mouse", "wheel", "this", "console", "ctx", "e", "it", "item", "n", "r", "s", "p", "list", "out", "vals", "cmd", "net", "text", "status", "sink", "dev", "font", "anchors", "border", "easing", "data", "delta", "v", "checked", "x", "q", "o", "drop", "acct", "sourceSize", "margins", "grad"].includes(id)) continue;
         if (/^(qsTr)$/.test(id)) continue;
         // property names of this file's root (e.g. `cur.art`) are fine
         if (info[name].props.includes(id)) continue;
