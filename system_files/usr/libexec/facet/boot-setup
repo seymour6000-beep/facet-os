@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Facet boot setup (1.2.2): runs as root early at every boot (facet-boot.service),
-# does each step once. Makes power-on go straight to Facet's PIN lock screen:
+# does each step once. Makes start-up quicker and quieter:
 #   1. hides the GRUB boot menu (hold Shift or press Esc while starting to see it)
-#   2. signs the PC's one account in automatically ...
-#   3. ... and locks it straight away, so the PIN is still needed
+#   2. (1.3.2) switches off the automatic sign-in 1.2.2 set up (it could freeze)
 set -u
 ROOT="${FACET_ROOT:-}"                        # tests point this at a scratch folder
 STATE="$ROOT/var/lib/facet"
@@ -38,42 +37,23 @@ CFG
     touch "$STATE/grub-hidden-v1"
 fi
 
-# 2 + 3. Automatic sign-in for the PC's one administrator account, with the PIN
-#    lock at start. Only when there is exactly one such account and nobody chose
-#    otherwise (Account & PIN in Facet Settings turns it off for good).
-if [ ! -f "$STATE/autologin-v1" ]; then
-    if [ -f "$AUTO" ]; then
-        log "automatic sign-in already set up"
-    elif [ -f "$STATE/autologin-off" ]; then
-        log "automatic sign-in turned off by you"
-    else
-        wheel="$(getent group wheel | cut -d: -f4 | tr ',' ' ')"
-        users=()
-        for u in $wheel; do
-            ent="$(getent passwd "$u")" || continue
-            uid="$(echo "$ent" | cut -d: -f3)"; sh="$(echo "$ent" | cut -d: -f7)"
-            [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] || continue
-            case "$sh" in */nologin|*/false) continue ;; esac
-            users+=("$u")
-        done
-        if [ "${#users[@]}" -eq 1 ]; then
-            u="${users[0]}"
-            # The lock must be in place before sign-in is automatic.
-            home="$(getent passwd "$u" | cut -d: -f6)"
-            if [ -n "$home" ] && [ -d "$ROOT$home" ] && \
-               runuser -u "$u" -- env HOME="$home" XDG_CONFIG_HOME="$ROOT$home/.config" \
-                   kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnStart true; then
-                mkdir -p "$AUTO_DIR"
-                printf '[Autologin]\nUser=%s\nSession=plasma\n' "$u" > "$AUTO.tmp" && mv "$AUTO.tmp" "$AUTO"
-                chmod 644 "$AUTO"
-                log "automatic sign-in for $u, PIN lock at start"
-            else
-                log "couldn't set the lock at start for $u; automatic sign-in left off"
-            fi
-        else
-            log "${#users[@]} administrator accounts; automatic sign-in left off"
+# 2. 1.3.2: Facet no longer turns on automatic sign-in by itself. With it on, a
+#    start-up could end up with two sign-ins for the same account, and the second
+#    one's desktop never appeared (a frozen screen after the password). Once:
+#    switch off the automatic sign-in that 1.2.2 set up, unless you turned it on
+#    yourself afterwards (it can only be turned on by hand).
+if [ ! -f "$STATE/autologin-v2" ]; then
+    if [ -f "$AUTO" ] && [ ! -f "$STATE/autologin-chosen" ]; then
+        u="$(sed -n 's/^User=//p' "$AUTO" | head -1)"
+        rm -f "$AUTO"
+        touch "$STATE/autologin-off"
+        home="$(getent passwd "$u" 2>/dev/null | cut -d: -f6)"
+        if [ -n "$u" ] && [ -n "$home" ] && [ -d "$ROOT$home" ]; then
+            runuser -u "$u" -- env HOME="$home" XDG_CONFIG_HOME="$ROOT$home/.config" \
+                kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnStart false || true
         fi
+        log "automatic sign-in switched off (normal sign-in screen with your password)"
     fi
-    touch "$STATE/autologin-v1"
+    touch "$STATE/autologin-v2"
 fi
 exit 0

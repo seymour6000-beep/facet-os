@@ -1,5 +1,5 @@
 [Unit]
-Description=Facet OS boot setup (hidden boot menu, sign-in straight to the PIN lock)
+Description=Facet OS boot setup (hidden boot menu, normal sign-in)
 DefaultDependencies=no
 After=local-fs.target systemd-user-sessions.service
 Before=plasmalogin.service display-manager.service

@@ -33,7 +33,7 @@ PanelWindow {
         { id: "gaming",     label: "Gaming",         facet: "controller", blurb: "Mouse, game boost and controllers" },
         { id: "files",      label: "Files & search", facet: "files",      blurb: "Fast file search" },
         { id: "security",   label: "Security",       facet: "shield-ok",  blurb: "Firewall and protection" },
-        { id: "account",    label: "Account & PIN",  facet: "lock",       blurb: "Your name and the PIN for this PC" },
+        { id: "account",    label: "Account",        facet: "lock",       blurb: "Your name and password" },
         { id: "updates",    label: "Updates",        facet: "update",     blurb: "Facet OS version and automatic updates" },
         { id: "about",      label: "About",          facet: "settings",   blurb: "This PC, bug reports and the tour" }
     ]
@@ -454,10 +454,10 @@ PanelWindow {
                     visible: Ui.settingsPage === "account"
                     spacing: 10
                     SettingRow {
-                        title: "Name and 4-digit PIN"
-                        detail: "Change how Facet greets you and the PIN that unlocks this PC."
+                        title: "Name and password"
+                        detail: "Change your name, picture or the password you sign in with."
                         action: "Change"
-                        onActivated: { Ui.settingsOpen = false; Ui.setupOpen = true; }
+                        onActivated: { Ui.settingsOpen = false; Ui.run(["systemsettings", "kcm_users"]); }
                     }
                 }
 

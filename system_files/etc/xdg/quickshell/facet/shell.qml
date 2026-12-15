@@ -28,7 +28,6 @@ ShellRoot {
     UpdatePopup {}
     ReportWindow {}
     ReportPrompt {}
-    Setup {}
     Welcome {}
     Splash {}
 }

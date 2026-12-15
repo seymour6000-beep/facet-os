@@ -91,9 +91,7 @@ bh="$(getent passwd facetsmoke | cut -d: -f6)"
 mkdir -p /tmp/bsroot/boot/grub2 "/tmp/bsroot$bh/.config"; chown -R facetsmoke "/tmp/bsroot$bh"
 FACET_ROOT=/tmp/bsroot FACET_GRUBDIR=/tmp/bsroot/boot/grub2 /usr/libexec/facet/boot-setup > /tmp/bootsetup.log 2>&1
 echo "== boot setup"; cat /tmp/bootsetup.log; cat /tmp/bsroot/etc/plasmalogin.conf.d/zz-facet-autologin.conf 2>/dev/null
-grep -qx "User=facetsmoke" /tmp/bsroot/etc/plasmalogin.conf.d/zz-facet-autologin.conf 2>/dev/null \
-    || BOOTFAIL="automatic sign-in wasn't set up"
-grep -q "LockOnStart=true" "/tmp/bsroot$bh/.config/kscreenlockerrc" 2>/dev/null || BOOTFAIL="PIN lock at start wasn't set"
+[ -f /tmp/bsroot/etc/plasmalogin.conf.d/zz-facet-autologin.conf ] && BOOTFAIL="automatic sign-in was turned on (1.3.2: never by itself)"
 grep -q "timeout_style=hidden" /tmp/bsroot/boot/grub2/custom.cfg 2>/dev/null || BOOTFAIL="boot menu wasn't hidden"
 userdel -r facetsmoke >/dev/null 2>&1
 

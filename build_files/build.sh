@@ -99,15 +99,6 @@ rm -f /etc/skel/.config/autostart/bazzite-portal.desktop
 # No remote logins unless you turn them on yourself (sudo systemctl enable --now sshd).
 systemctl disable sshd.service 2>/dev/null || true
 
-# ---------------------------------------------------------------- 4-digit PIN lock screen
-# KDE's lock screen signs in the moment the 4th PIN digit is typed. If KDE ever
-# changes that file, the patch is skipped (the lock screen still works with Enter)
-# and the build log says so.
-LOCK_QML=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/MainBlock.qml
-if [ -f "$LOCK_QML" ]; then
-    python3 "$CTX/build_files/patch-lockscreen.py" "$LOCK_QML" || echo "::warning::PIN auto-unlock not applied"
-fi
-chmod 0755 /usr/libexec/facet/account-setup
 
 # ---------------------------------------------------------------- services
 systemctl enable facet-firstboot.service facet-boot.service
@@ -177,7 +168,7 @@ python3 -m py_compile /usr/bin/facet-media
 test -x /usr/bin/facet-net
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
-         /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login /usr/bin/facet-setup-done \
+         /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login \
          /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/libexec/facet/*; do
     [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac

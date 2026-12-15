@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # With automatic sign-in on, lock the screen the moment the session starts,
-# so the PC always asks for the PIN after power-on.
+# so the PC always asks for the password after power-on.
 CONF="${FACET_ROOT:-}/etc/plasmalogin.conf.d/zz-facet-autologin.conf"
 [ -f "$CONF" ] || exit 0
 grep -qx "User=$(id -un)" "$CONF" || exit 0

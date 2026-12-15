@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Facet PIN lock at sign-in
-Comment=Asks for your PIN right after automatic sign-in
+Name=Facet lock at sign-in
+Comment=Asks for your password right after automatic sign-in
 Exec=/usr/bin/facet-lock-at-login
 OnlyShowIn=KDE;
 X-KDE-autostart-phase=0
