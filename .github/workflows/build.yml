@@ -94,8 +94,19 @@ jobs:
       - name: Smoke-test the Facet shell
         if: matrix.name == 'facet-os'
         run: |
-          sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" --entrypoint bash \
+          mkdir -p shots
+          sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash \
             "${{ steps.meta.outputs.image }}:stable" /t/smoke-shell.sh
+
+      # Real screenshots from the smoke test (the desktop on a virtual 3440x1440 screen).
+      - name: Keep the smoke-test screenshots
+        if: always() && matrix.name == 'facet-os'
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Push to GitHub Container Registry
         if: github.event_name != 'pull_request'

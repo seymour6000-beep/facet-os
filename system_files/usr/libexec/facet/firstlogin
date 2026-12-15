@@ -21,6 +21,13 @@ if [ ! -f "$FACET_STATE/look-v2" ] && [ -d "${FACET_ROOT:-}/usr/share/plasma/wal
     touch "$FACET_STATE/look-v2"
 fi
 
+# 1a1. 1.3.4: the Facet look for Files and KDE apps (Facet Glass colours, Facet
+#      folder icons, tidier Files window). Once; "facet-files-look undo" reverts it.
+if [ ! -f "$FACET_STATE/files-look-v1" ] && facet_wait_plasma 30; then
+    facet-files-look apply >/dev/null 2>&1 || true
+    touch "$FACET_STATE/files-look-v1"
+fi
+
 # 1a2. Mouse acceleration (1.1.1): off ("flat") unless you choose otherwise.
 #      Every sign-in, so newly plugged-in mice get it too.
 if facet_wait_plasma 30; then
