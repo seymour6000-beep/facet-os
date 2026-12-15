@@ -22,12 +22,16 @@ case "${1:-}" in
     --running) running_json; exit 0 ;;
     browser|chrome) shift; exec facet-chrome "$@" ;;
     steam)
-        have steam && exec steam
-        flat com.valvesoftware.Steam && exec flatpak run com.valvesoftware.Steam ;;
+        # Optional steam:// page (taskbar right-click, 1.4.0); anything else is ignored.
+        url=""; case "${2:-}" in steam://*) url="$2" ;; esac
+        have steam && exec steam ${url:+"$url"}
+        flat com.valvesoftware.Steam && exec flatpak run com.valvesoftware.Steam ${url:+"$url"} ;;
     files)
-        have dolphin && exec dolphin
-        have nautilus && exec nautilus
-        exec xdg-open "$HOME" ;;
+        # Optional folder to open (taskbar right-click, 1.4.0); must exist.
+        dir="$HOME"; [ -n "${2:-}" ] && [ -d "$2" ] && dir="$2"
+        have dolphin && exec dolphin --new-window "$dir"
+        have nautilus && exec nautilus "$dir"
+        exec xdg-open "$dir" ;;
     terminal)
         have ptyxis && exec ptyxis --new-window
         have konsole && exec konsole
@@ -69,11 +73,23 @@ case "${1:-}" in
         exec qs -c facet ipc call updates open ;;
     power)
         exec qs -c facet ipc call power open ;;
+    taskmanager)
+        # What's running and how hard the PC is working (taskbar right-click, 1.4.0).
+        have plasma-systemmonitor && exec plasma-systemmonitor
+        flat io.missioncenter.MissionCenter && exec flatpak run io.missioncenter.MissionCenter
+        have gnome-system-monitor && exec gnome-system-monitor
+        have konsole && exec konsole -e top
+        exec xterm -e top ;;
+    show-desktop)
+        exec busctl --user call org.kde.kglobalaccel /component/kwin \
+            org.kde.kglobalaccel.Component invokeShortcut s "Show Desktop" ;;
+    datetime-settings)
+        exec systemsettings kcm_clock ;;
     overview)
         exec busctl --user call org.kde.kglobalaccel /component/kwin \
             org.kde.kglobalaccel.Component invokeShortcut s Overview ;;
     *)
-        echo "usage: facet-open browser|steam|files|terminal|store|settings|advanced-settings|network-settings|display-settings|install|bluetooth|sound-settings|nightlight|controllers|screenshot|update|updates|power|overview|--running" >&2
+        echo "usage: facet-open browser|steam|files|terminal|store|settings|advanced-settings|network-settings|display-settings|install|bluetooth|sound-settings|nightlight|controllers|screenshot|update|updates|power|overview|taskmanager|show-desktop|datetime-settings|--running" >&2
         exit 2 ;;
 esac
 echo "facet-open: nothing found to open for '$1'" >&2

@@ -23,6 +23,7 @@ ShellRoot {
     Launcher {}
     ControlDeck {}
     PowerMenu {}
+    TaskbarMenu {}
     UpdatesWindow {}
     SettingsWindow {}
     UpdatePopup {}
