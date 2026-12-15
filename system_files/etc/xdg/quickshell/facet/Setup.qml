@@ -28,7 +28,7 @@ PanelWindow {
     property int step: 0            // 0 name, 1 PIN, 2 confirm PIN, 3 sign-in option
     property string pin: ""
     property string entry: ""       // digits typed on the current PIN step
-    property bool autoLogin: true
+    property bool autoLogin: false   // 1.3.2: off unless you choose it
     property string error: ""
 
     onVisibleChanged: if (visible) focusStep()

@@ -264,9 +264,12 @@ class FastBoot(unittest.TestCase):
         self.assertIn("Before=plasmalogin.service", unit)
         self.assertIn("facet-boot.service", read("installer", "titanoboa_hook_postrootfs.sh"))
 
-    def test_lock_before_autologin(self):
+    def test_no_automatic_sign_in_by_default(self):
         bs = read("system_files", "usr", "libexec", "facet", "boot-setup")
-        self.assertLess(bs.index("LockOnStart true"), bs.index("[Autologin]"))
+        # 1.3.2: Facet never turns automatic sign-in on by itself (two sign-ins froze start-up)
+        self.assertNotIn("[Autologin]", bs)
+        self.assertNotIn("LockOnStart true", bs)
+        self.assertIn("property bool autoLogin: false", read("system_files", "etc", "xdg", "quickshell", "facet", "Setup.qml"))
         kargs = read("system_files", "usr", "lib", "bootc", "kargs.d", "20-facet-quiet.toml")
         self.assertIn("\nkargs = [", kargs)
 

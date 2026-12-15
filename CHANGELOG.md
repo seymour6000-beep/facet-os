@@ -3,6 +3,10 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.3.2 — December 14, 2026
+- **Fixed: the screen could freeze after you typed your password.** With automatic sign-in on, a start-up could end up with two sign-ins for your account at once, and the second one's desktop never appeared. Facet no longer turns automatic sign-in on by itself, and switches off the one 1.2.2 set up. You get the normal sign-in screen with your PIN. The hidden boot menu and quieter start-up from 1.2.2 stay.
+- If you turn automatic sign-in on yourself (Settings > Account & PIN), Facet keeps your choice.
+
 ## 1.3.1 — December 14, 2026
 - **Facet notices when a start-up froze.** If the desktop doesn't appear after you type your password and you have to restart, Facet now spots it the next time you sign in and shows its "Report it?" card, with the important start-up log lines already attached (personal details such as your name, network names and web links are removed). You check the report and press Submit, with no commands to type. It only asks once for each start-up that froze.
 - **"Report a problem" (Settings > About) also includes the last start-up's logs**, so sign-in problems can be looked into from one button.

@@ -42,9 +42,11 @@ if [ "$auto" = on ]; then
     printf '[Autologin]\nUser=%s\nSession=plasma\n' "$user" > "$CONF.tmp" && mv "$CONF.tmp" "$CONF"
     chmod 644 "$CONF"
     rm -f "$ROOT/var/lib/facet/autologin-off"
+    touch "$ROOT/var/lib/facet/autologin-chosen"   # your own choice; Facet keeps it
 else
     rm -f "$CONF"
     touch "$ROOT/var/lib/facet/autologin-off"
+    rm -f "$ROOT/var/lib/facet/autologin-chosen"
     lock_on_start false || true
 fi
 echo "{\"ok\": true, \"message\": \"All set.\"}"

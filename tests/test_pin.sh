@@ -38,28 +38,26 @@ mk getent 'echo "root:x:0:0::/root:/bin/bash"'
 out=$(echo 1234 | PKEXEC_UID=0 $AS "Sam" on); check "never changes root" 'echo "$out" | grep -q "Unknown account"'
 mk getent 'echo "sam:x:1000:1000::/home/sam:/bin/bash"'
 
-echo "boot setup (1.2.2)"
+echo "boot setup (1.3.2)"
 BS=/usr/libexec/facet/boot-setup
 B="$T/boot"; mkdir -p "$B/root/boot/grub2" "$B/root/home/sam"
 bs() { FACET_ROOT="$B/root" FACET_GRUBDIR="$B/root/boot/grub2" $BS >> "$T/bs.log" 2>&1; }
+AC="$B/root/etc/plasmalogin.conf.d/zz-facet-autologin.conf"
 mk getent 'case "$1" in group) echo "wheel:x:10:sam";; passwd) echo "sam:x:1000:1000::/home/sam:/bin/bash";; esac'
 : > "$LOG"; bs
 check "boot menu hidden" 'grep -q "timeout_style=hidden" "$B/root/boot/grub2/custom.cfg"'
 check "menu still shows once when asked (recovery)" 'grep -q "menu_show_once_timeout" "$B/root/boot/grub2/custom.cfg"'
-check "one admin: lock at start first, then auto sign-in" 'grep -q "LockOnStart true" "$LOG" && grep -qx "User=sam" "$B/root/etc/plasmalogin.conf.d/zz-facet-autologin.conf"'
-rm -f "$B/root/etc/plasmalogin.conf.d/zz-facet-autologin.conf"; bs
-check "runs once" '[ ! -f "$B/root/etc/plasmalogin.conf.d/zz-facet-autologin.conf" ]'
+check "never turns on automatic sign-in by itself" '[ ! -f "$AC" ] && ! grep -q "LockOnStart true" "$LOG"'
+rm -rf "$B/root/var"; mkdir -p "$(dirname "$AC")"; printf "[Autologin]\nUser=sam\nSession=plasma\n" > "$AC"; : > "$LOG"; bs
+check "1.2.2's automatic sign-in is switched off (freeze fix)" '[ ! -f "$AC" ] && [ -f "$B/root/var/lib/facet/autologin-off" ] && grep -q "LockOnStart false" "$LOG"'
+printf "[Autologin]\nUser=sam\n" > "$AC"; bs
+check "runs once" '[ -f "$AC" ]'
+rm -rf "$B/root/var" "$B/root/etc"; mkdir -p "$B/root/var/lib/facet" "$(dirname "$AC")"; touch "$B/root/var/lib/facet/autologin-chosen"
+printf "[Autologin]\nUser=sam\n" > "$AC"; bs
+check "turned on by you afterwards: kept" '[ -f "$AC" ]'
 rm -rf "$B/root/var" "$B/root/etc"; echo "my menu" > "$B/root/boot/grub2/custom.cfg"; bs
 check "your own custom.cfg is kept" '[ "$(cat "$B/root/boot/grub2/custom.cfg")" = "my menu" ]'
 rm -rf "$B/root/var" "$B/root/etc"
-mk getent 'case "$1" in group) echo "wheel:x:10:sam,ann";; passwd) case "$2" in sam) echo "sam:x:1000:1000::/home/sam:/bin/bash";; ann) echo "ann:x:1001:1001::/home/ann:/bin/bash";; esac;; esac'
-bs; check "two admins: no auto sign-in" '[ ! -f "$B/root/etc/plasmalogin.conf.d/zz-facet-autologin.conf" ]'
-rm -rf "$B/root/var" "$B/root/etc"; mkdir -p "$B/root/var/lib/facet"; touch "$B/root/var/lib/facet/autologin-off"
-mk getent 'case "$1" in group) echo "wheel:x:10:sam";; passwd) echo "sam:x:1000:1000::/home/sam:/bin/bash";; esac'
-bs; check "turned off by you: stays off" '[ ! -f "$B/root/etc/plasmalogin.conf.d/zz-facet-autologin.conf" ]'
-rm -rf "$B/root/var" "$B/root/etc"; mk kwriteconfig6 'exit 1'
-bs; check "lock can't be set: no auto sign-in (never unlocked)" '[ ! -f "$B/root/etc/plasmalogin.conf.d/zz-facet-autologin.conf" ]'
-mk kwriteconfig6 "echo \"kwriteconfig6 \$*\" >> $LOG"
 mk getent 'echo "sam:x:1000:1000::/home/sam:/bin/bash"'
 
 echo "lock at sign-in"
