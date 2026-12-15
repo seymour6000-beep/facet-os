@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# 1.7.1 taskbar windows, for real: KWin on a virtual screen with the facetwindows
+# script, the windows service and two Konsole windows. Checks the window list,
+# previews (peek), Close and Close all, and that junk requests are refused.
+# Usage (CI, inside the image): bash /t/smoke-windows.sh [SOURCE-CHECKOUT]
+set -u
+if [ -n "${1:-}" ]; then   # trying out a checkout on an older image
+    S="$1/system_files"
+    cp -a "$S/usr/share/kwin/scripts/facetwindows" /usr/share/kwin/scripts/
+    cp "$S/usr/libexec/facet/windows-service" /usr/libexec/facet/
+    cp "$S/usr/bin/facet-windows" /usr/bin/
+    cp "$S/usr/share/dbus-1/services/org.facet.Windows.service" /usr/share/dbus-1/services/
+fi
+export XDG_RUNTIME_DIR=/tmp/xdgw; mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+export QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 KWIN_COMPOSE=Q QT_QUICK_BACKEND=software HOME=/tmp/hw
+mkdir -p "$HOME"
+R=/tmp/winres; : > $R
+cat > /tmp/ws.sh <<'IN'
+#!/usr/bin/env bash
+R=/tmp/winres; J=$XDG_RUNTIME_DIR/facet/windows.json
+ok() { echo "ok   $1" >> $R; }; bad() { echo "FAIL $1" >> $R; }
+konsole >/dev/null 2>&1 & konsole >/dev/null 2>&1 &
+sleep 5
+# as firstlogin does at sign-in
+kwriteconfig6 --file kwinrc --group Plugins --key facetwindowsEnabled --type bool true
+busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1
+busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting start >/dev/null 2>&1
+sleep 6
+ids() { python3 -c 'import json,sys; print(",".join(w["id"] for w in json.load(open(sys.argv[1])) if "konsole" in (w["app"]+w["cls"]).lower()))' "$J" 2>/dev/null; }
+n() { local i; i="$(ids)"; [ -z "$i" ] && echo 0 || echo "$i" | tr ',' '\n' | wc -l; }
+cp "$J" /tmp/windows-1.json 2>/dev/null
+[ "$(n)" = 2 ] && ok "window list: 2 Konsole windows" || bad "window list: $(cat $J 2>&1)"
+grep -q '"title"\|caption' "$J" 2>/dev/null && bad "titles leaked into the file" || ok "no window titles in the file"
+facet-windows peek "$(ids)" 300 700 >/dev/null; sleep 2
+grep -q "facetwindows: peek 2" /tmp/kw.log && ok "previews shown for both" || bad "previews not shown"
+facet-windows unpeek "" >/dev/null; sleep 1
+r="$(facet-windows close 'not-a-window' 2>&1)"; case "$r" in *false*) ok "junk id refused";; *) bad "junk id: $r";; esac
+r="$(facet-windows closeall '{00000000-0000-0000-0000-000000000000}' 300 300 2>&1)"; sleep 1
+[ "$(n)" = 2 ] && ok "unknown window: nothing closed" || bad "unknown window closed something"
+facet-windows close "$(ids | cut -d, -f1)" >/dev/null; sleep 3
+[ "$(n)" = 1 ] && ok "Close: one window closed" || bad "Close: $(n) left"
+facet-windows closeall "$(ids)" >/dev/null; sleep 3
+[ "$(n)" = 0 ] && ok "Close all: none left" || bad "Close all: $(n) left"
+IN
+chmod +x /tmp/ws.sh
+dbus-run-session -- timeout 90 kwin_wayland --virtual --no-lockscreen --width 1600 --height 900 --exit-with-session /tmp/ws.sh > /tmp/kw.log 2>&1
+cat $R
+grep -iE "facetwindows|main.qml|org.facet" /tmp/kw.log | head -20
+[ -s $R ] && ! grep -q FAIL $R && echo WINDOWS-OK

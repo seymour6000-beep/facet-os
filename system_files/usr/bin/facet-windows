@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# facet-windows ACTION IDS [X Y] — ask KWin (through the windows service) to
+# peek|unpeek|activate|close|closeall the given windows. IDS: comma-separated
+# KWin window ids from $XDG_RUNTIME_DIR/facet/windows.json. Used by the taskbar.
+set -u
+a="${1:-}"; ids="${2:-}"; x="${3:-0}"; y="${4:-0}"
+case "$a" in peek|unpeek|activate|close|closeall) ;; *) echo "usage: facet-windows peek|unpeek|activate|close|closeall IDS [X Y]" >&2; exit 2 ;; esac
+case "$x$y" in *[!0-9-]*) exit 2 ;; esac
+exec busctl --user --timeout=3 call org.facet.Windows /org/facet/Windows org.facet.Windows \
+    Command ssii "$a" "$ids" "$x" "$y"

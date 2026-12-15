@@ -1,0 +1,10 @@
+[Unit]
+Description=Vertex taskbar windows (previews and Close, with KWin)
+PartOf=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.facet.Windows
+ExecStart=/usr/libexec/facet/windows-service
+Restart=on-failure
+RestartSec=3

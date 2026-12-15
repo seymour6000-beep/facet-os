@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "facetwindows",
+        "Name": "Vertex taskbar windows",
+        "Description": "Window previews and close for the Vertex taskbar",
+        "License": "MIT",
+        "Version": "1.7.1",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

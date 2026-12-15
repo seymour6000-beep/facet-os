@@ -185,8 +185,30 @@ PanelWindow {
                     icons: modelData.icons
                     iconSize: 26
                     letter: modelData.name.charAt(0)
-                    dot: Apps.running[modelData.id] === true
+                    dot: Apps.running[modelData.id] === true || Windows.has(modelData.id)
                     onClicked: if (!pinDrag.active) Apps.open(modelData.id)
+
+                    // 1.7.1: hover an open app for previews of its windows (minimized
+                    // ones too), drawn by KWin just above the icon.
+                    HoverHandler {
+                        id: pinHover
+                        onHoveredChanged: {
+                            if (hovered) peekWait.restart();
+                            else { peekWait.stop(); if (pin.peeking) { pin.peeking = false; Windows.unpeek(); } }
+                        }
+                    }
+                    property bool peeking: false
+                    Timer {
+                        id: peekWait
+                        interval: 450
+                        onTriggered: {
+                            if (!pinHover.hovered || pinDrag.active || Ui.menuOpen || !Windows.has(pin.modelData.id)) return;
+                            var p = pin.mapToItem(null, pin.width / 2, 0);
+                            var s = bar.screen;
+                            pin.peeking = true;
+                            Windows.peek(pin.modelData.id, (s ? s.x : 0) + p.x, (s ? s.y + s.height : bar.height) - bar.height + p.y);
+                        }
+                    }
                     onRightClicked: bar.menuAt(pin, Menus.pin(modelData.id))
 
                     // 1.7.0: drag a pinned app sideways to move it; the others slide aside.
