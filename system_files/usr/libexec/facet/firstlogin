@@ -28,6 +28,18 @@ if [ ! -f "$FACET_STATE/files-look-v1" ] && facet_wait_plasma 30; then
     touch "$FACET_STATE/files-look-v1"
 fi
 
+# 1a1b. 1.6.5: crystal icons for apps, file types, devices and start-menu groups.
+#       Once: clear KDE's icon cache so the new icons show at once, and refresh
+#       open apps, but only if you still use the Facet icons (keeps an "undo").
+if [ ! -f "$FACET_STATE/icons-v2" ] && facet_wait_plasma 30; then
+    rm -f "$HOME/.cache/icon-cache.kcache" 2>/dev/null
+    cur=$(kreadconfig6 --file kdeglobals --group Icons --key Theme 2>/dev/null)
+    if [ "$cur" = "Facet" ] && [ -x /usr/libexec/plasma-changeicons ]; then
+        /usr/libexec/plasma-changeicons Facet >/dev/null 2>&1 || true
+    fi
+    touch "$FACET_STATE/icons-v2"
+fi
+
 # 1a2. Mouse acceleration (1.1.1): off ("flat") unless you choose otherwise.
 #      Every sign-in, so newly plugged-in mice get it too.
 if facet_wait_plasma 30; then

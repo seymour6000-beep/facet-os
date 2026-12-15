@@ -1,0 +1,13 @@
+[Unit]
+Description=Vertex OS: look for a new update (every 5 minutes)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/etc/facet-live
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/facet/update-watch
+# Stay out of the way of games.
+Nice=19
+IOSchedulingClass=idle
+CPUSchedulingPolicy=idle

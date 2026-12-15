@@ -281,6 +281,49 @@ class FilesLook(unittest.TestCase):
         for f in names:
             ET.parse(os.path.join(base, "scalable/places", f))
 
+    def test_crystal_icons_everywhere(self):
+        """1.6.5: apps, file types, devices and categories in the 1.3.4 crystal look."""
+        import configparser, xml.etree.ElementTree as ET, subprocess, sys
+        base = os.path.join(SF, "usr/share/icons/Facet")
+        cfg = configparser.ConfigParser(); cfg.optionxform = str
+        cfg.read(os.path.join(base, "index.theme"))
+        dirs = cfg["Icon Theme"]["Directories"].split(",")
+        want = {"apps": ("system-file-manager", "org.kde.dolphin", "utilities-terminal", "systemsettings",
+                         "internet-mail", "system-software-update", "multimedia-video-player", "media-record",
+                         "system-shutdown", "security-high"),
+                "mimetypes": ("text-x-generic", "application-pdf", "image-x-generic", "video-x-generic",
+                              "audio-x-generic", "application-zip", "application-x-executable", "unknown"),
+                "devices": ("computer", "input-gaming", "input-keyboard", "input-mouse", "phone"),
+                "categories": ("applications-games", "applications-internet", "applications-system")}
+        for ctx, need in want.items():
+            d = "scalable/" + ctx
+            self.assertIn(d, dirs)
+            self.assertEqual(cfg[d]["Type"], "Scalable")
+            self.assertLessEqual(int(cfg[d]["MinSize"]), 16)
+            names = os.listdir(os.path.join(base, d))
+            for n in need:
+                self.assertIn(n + ".svg", names, d)
+            for f in names:
+                root = ET.parse(os.path.join(base, d, f)).getroot()
+                self.assertEqual(root.get("viewBox"), "0 0 64 64", f)
+                text = open(os.path.join(base, d, f)).read()
+                # the 1.3.4 recipe: navy body + blue-to-violet edge
+                self.assertIn("#22305a", text, f); self.assertIn("#8b5cf6", text, f)
+        # Tinted (one-colour) shell icons must keep Breeze's symbols, never a crystal tile.
+        for n in ("network-wireless", "network-wired", "battery", "audio-volume-high"):
+            for ctx in want:
+                self.assertFalse(os.path.exists(os.path.join(base, "scalable", ctx, n + ".svg")), n)
+        # 1.6.5 leaves folders/places alone (1.6.0 owns their look).
+        import tempfile, filecmp
+        with tempfile.TemporaryDirectory() as tmp:
+            out = subprocess.run([sys.executable, os.path.join(SF, "..", "tools", "make_icons.py"), tmp],
+                                 capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            for ctx in want:
+                cmp = filecmp.dircmp(os.path.join(tmp, ctx), os.path.join(base, "scalable", ctx))
+                self.assertEqual(cmp.left_only + cmp.right_only + cmp.diff_files, [],
+                                 ctx + ": icons differ from tools/make_icons.py output")
+
     def test_color_scheme_and_script(self):
         import configparser
         cfg = configparser.ConfigParser(interpolation=None); cfg.optionxform = str
