@@ -47,6 +47,9 @@ Singleton {
     property real weatherRight: 0       // right edge of the taskbar item, to line the flyout up
     property real calendarRight: 0
     property var flyoutScreen: null
+    // Preview pictures for the automatic test (1.6.0): only when FACET_SHOTS is set.
+    readonly property string shotDir: Quickshell.env("FACET_SHOTS") || ""
+    signal shotRequested(string name)
 
     // Facet OS version (written into the image at build time).
     FileView {
@@ -192,6 +195,13 @@ Singleton {
         function open(): void { ui.openMenu(Menus.bar(), 600); }
         function kind(name: string): void { ui.openMenu(Menus.byKind(name), 600); }
         function close(): void { ui.menuOpen = false; }
+    }
+
+    IpcHandler {
+        target: "shot"
+        function take(name: string): void { if (ui.shotDir !== "") ui.shotRequested(name); }
+        function open(): void { }
+        function close(): void { }
     }
 
     IpcHandler {

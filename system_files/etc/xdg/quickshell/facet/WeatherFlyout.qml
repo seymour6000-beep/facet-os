@@ -249,4 +249,13 @@ PanelWindow {
             }
         }
     }
+
+    // Test-only preview picture of this window (FACET_SHOTS, 1.6.0).
+    Connections {
+        target: Ui
+        function onShotRequested(name) {
+            if (name === "weather" && Ui.shotDir !== "")
+                win.contentItem.grabToImage(function (r) { r.saveToFile(Ui.shotDir + "/weather.png"); });
+        }
+    }
 }

@@ -845,7 +845,11 @@ FloatingWindow {
     Timer {
         running: Quickshell.env("FACET_WRITE_TEST") === "1"
         interval: 5000
-        onTriggered: console.info("FACET-WRITE loaded=" + (win.path !== "") + " words=" + win.words + " fonts=" + win.fonts.length
-                                  + " len=" + edit.length + " bold=" + edit.getFormattedText(0, edit.length).indexOf("font-weight:700") + " ")
+        onTriggered: {
+            console.info("FACET-WRITE loaded=" + (win.path !== "") + " words=" + win.words + " fonts=" + win.fonts.length
+                         + " len=" + edit.length + " bold=" + edit.getFormattedText(0, edit.length).indexOf("font-weight:700") + " ");
+            var dir = Quickshell.env("FACET_SHOTS") || "";
+            if (dir !== "") win.contentItem.grabToImage(function (r) { r.saveToFile(dir + "/write.png"); });
+        }
     }
 }

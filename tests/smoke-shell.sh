@@ -12,6 +12,8 @@ mkdir -p "$HOME"
 python3 -m http.server 8765 --bind 127.0.0.1 --directory /t/fixtures > /tmp/fakeweather.log 2>&1 &
 export FACET_WEATHER_URL=http://127.0.0.1:8765/open-meteo-amherst.json
 export FACET_GEO_URL=http://127.0.0.1:8765/open-meteo-geocode-amherst.json
+# 1.6.0: the shell draws its own preview pictures here (printed into the log at the end).
+export FACET_SHOTS=/tmp/fshots; mkdir -p "$FACET_SHOTS"
 LOG=/tmp/qs.log
 
 cat > /tmp/session.sh <<'EOF'
@@ -128,13 +130,13 @@ kill -0 $dp 2>/dev/null && echo DOLPHIN-ALIVE >> /tmp/fileslook.log
 shot "files"
 kill $dp 2>/dev/null
 
-# 1.6.0 previews: Vertex Write with its document, then the shell's new parts.
-shot "write"
+# 1.6.0 previews, drawn by the shell itself (grabToImage).
 kill $wp 2>/dev/null
-qs -c facet ipc call weather open >/dev/null 2>&1; sleep 2; shot "taskbar-weather"; qs -c facet ipc call weather close >/dev/null 2>&1
-qs -c facet ipc call calendar open >/dev/null 2>&1; sleep 2; shot "taskbar-calendar"; qs -c facet ipc call calendar close >/dev/null 2>&1
-qs -c facet ipc call settings page weather >/dev/null 2>&1; sleep 2; shot "settings-weather"; qs -c facet ipc call settings close >/dev/null 2>&1
-sleep 1; shot "desktop"
+qs -c facet ipc call shot take taskbar >/dev/null 2>&1; sleep 2
+qs -c facet ipc call weather open >/dev/null 2>&1; sleep 2; qs -c facet ipc call shot take weather >/dev/null 2>&1; sleep 2; qs -c facet ipc call weather close >/dev/null 2>&1
+qs -c facet ipc call calendar open >/dev/null 2>&1; sleep 2; qs -c facet ipc call shot take calendar >/dev/null 2>&1; sleep 2; qs -c facet ipc call calendar close >/dev/null 2>&1
+qs -c facet ipc call settings page weather >/dev/null 2>&1; sleep 2; qs -c facet ipc call shot take settings >/dev/null 2>&1; sleep 2; qs -c facet ipc call settings close >/dev/null 2>&1
+qs -c facet ipc call launcher open >/dev/null 2>&1; sleep 2; qs -c facet ipc call shot take launcher >/dev/null 2>&1; sleep 2; qs -c facet ipc call launcher close >/dev/null 2>&1
 
 # Screenshots last (best effort; never blocks the test).
 qs -c facet ipc call launcher open >/dev/null 2>&1; sleep 2; shot "start-menu"; qs -c facet ipc call launcher close >/dev/null 2>&1
@@ -243,5 +245,12 @@ if [ -f /tmp/plasma.log ]; then
     fi
 fi
 [ -n "${BOOTFAIL:-}" ] && { echo "SMOKE FAIL: boot setup: $BOOTFAIL"; fail=1; }
+# Preview pictures into the log (CI artifacts can't always be fetched): "FACET-SHOT name <base64 line>".
+echo "== preview pictures"; ls -la "$FACET_SHOTS" 2>/dev/null
+for f in "$FACET_SHOTS"/*.png; do
+    [ -f "$f" ] || continue
+    n="$(basename "$f" .png)"
+    python3 -c 'import sys,base64,textwrap; d=base64.b64encode(open(sys.argv[1],"rb").read()).decode(); [print("FACET-SHOT", sys.argv[2], l) for l in textwrap.wrap(d, 2000)]' "$f" "$n"
+done
 [ $fail = 0 ] && echo "SMOKE OK: Facet shell loaded, all panels opened without QML errors"
 exit $fail
