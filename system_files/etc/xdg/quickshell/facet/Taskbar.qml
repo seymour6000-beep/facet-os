@@ -590,7 +590,7 @@ PanelWindow {
         target: Ui
         function onShotRequested(name) {
             if (name === "taskbar" && Ui.shotDir !== "")
-                bar.contentItem.grabToImage(function (r) { r.saveToFile(Ui.shotDir + "/taskbar.png"); });
+                { var p = panel.mapToItem(null, 0, 0); console.info("FACET-SHOTPOS taskbar " + Math.round(p.x) + " " + Math.round(p.y) + " " + Math.round(panel.width) + " " + Math.round(panel.height)); panel.grabToImage(function (r) { r.saveToFile(Ui.shotDir + "/taskbar.png"); }); }
         }
     }
 }

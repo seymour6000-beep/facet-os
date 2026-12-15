@@ -389,6 +389,7 @@ FloatingWindow {
 
     // ═══════════════════════════════ layout ═══════════════════════════════
     ColumnLayout {
+        id: page0
         anchors.fill: parent
         spacing: 0
 
@@ -849,7 +850,7 @@ FloatingWindow {
             console.info("FACET-WRITE loaded=" + (win.path !== "") + " words=" + win.words + " fonts=" + win.fonts.length
                          + " len=" + edit.length + " bold=" + edit.getFormattedText(0, edit.length).indexOf("font-weight:700") + " ");
             var dir = Quickshell.env("FACET_SHOTS") || "";
-            if (dir !== "") win.contentItem.grabToImage(function (r) { r.saveToFile(dir + "/write.png"); });
+            if (dir !== "") page0.grabToImage(function (r) { r.saveToFile(dir + "/write.png"); });
         }
     }
 }
