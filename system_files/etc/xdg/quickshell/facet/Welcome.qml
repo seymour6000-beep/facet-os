@@ -8,7 +8,7 @@ import Quickshell.Wayland
 PanelWindow {
     id: tour
 
-    visible: Ui.welcomeOpen && Ui.splashDone && !Ui.setupOpen
+    visible: Ui.welcomeOpen && Ui.splashDone
     anchors {
         top: true
         bottom: true

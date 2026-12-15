@@ -27,7 +27,7 @@ esac
 
 [ -f "$FACET_STATE/classic" ] && exit 0
 
-# Live USB (installer): no name/PIN setup, tour or first-login tweaks there.
+# Live USB (installer): no tour or first-login tweaks there.
 LIVE=0
 [ -f "${FACET_ROOT:-}/etc/facet-live" ] && LIVE=1
 
@@ -37,7 +37,7 @@ flock -n 9 || { facet_log "already running"; exit 0; }
 
 [ "$LIVE" = 1 ] || /usr/libexec/facet/firstlogin || true
 
-# 1.2.2: with automatic sign-in the PIN lock comes first. Start Facet (and its
+# 1.2.2: with automatic sign-in the lock comes first. Start Facet (and its
 # splash) right after you unlock, so the splash is what you see, not hidden
 # behind the lock.
 screen_locked() {
@@ -58,9 +58,8 @@ fails=0
 splash=1
 welcome=0
 [ -f "$FACET_STATE/welcome-v1" ] || welcome=1
-# 1.0.3 (Greg's choice): no name/PIN setup screen at first sign-in. The lock
-# screen still asks for your password/PIN; the setup screen can still be
-# opened on purpose (Account & PIN) with `qs -c facet ipc call setup open`.
+# 1.0.3 (Greg's choice): no setup screen at first sign-in. 1.3.2: the PIN
+# setup is gone too; you sign in with your password (Settings > Account to change it).
 setup=0
 if [ "$LIVE" = 1 ]; then welcome=0; setup=0; fi
 touch "$FACET_STATE/welcome-v1"

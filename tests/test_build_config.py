@@ -173,17 +173,6 @@ class Version(unittest.TestCase):
 
 
 class Pin(unittest.TestCase):
-    def test_polkit_policy(self):
-        import xml.etree.ElementTree as ET
-        root = ET.parse(os.path.join(SF, "usr/share/polkit-1/actions/org.facet.os.account-setup.policy")).getroot()
-        act = root.find("action")
-        self.assertEqual(act.find("defaults/allow_active").text, "auth_admin")   # always asks for a password
-        self.assertEqual(act.find("defaults/allow_any").text, "no")
-        path = [a.text for a in act.findall("annotate") if a.get("key") == "org.freedesktop.policykit.exec.path"][0]
-        self.assertTrue(os.path.exists(os.path.join(SF, path.lstrip("/"))))
-        setup = read("system_files", "etc", "xdg", "quickshell", "facet", "Setup.qml")
-        self.assertIn('"pkexec", "' + path + '"', setup)
-
     def test_wired_network_supported(self):
         net = read("system_files", "usr", "bin", "facet-net")
         self.assertIn('d["type"] == "ethernet" and d["state"] == "connected"', net)
@@ -269,7 +258,6 @@ class FastBoot(unittest.TestCase):
         # 1.3.2: Facet never turns automatic sign-in on by itself (two sign-ins froze start-up)
         self.assertNotIn("[Autologin]", bs)
         self.assertNotIn("LockOnStart true", bs)
-        self.assertIn("property bool autoLogin: false", read("system_files", "etc", "xdg", "quickshell", "facet", "Setup.qml"))
         kargs = read("system_files", "usr", "lib", "bootc", "kargs.d", "20-facet-quiet.toml")
         self.assertIn("\nkargs = [", kargs)
 

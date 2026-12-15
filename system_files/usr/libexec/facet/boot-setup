@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Facet boot setup (1.2.2): runs as root early at every boot (facet-boot.service),
-# does each step once. Makes power-on go straight to Facet's PIN lock screen:
+# does each step once. Makes start-up quicker and quieter:
 #   1. hides the GRUB boot menu (hold Shift or press Esc while starting to see it)
 #   2. (1.3.2) switches off the automatic sign-in 1.2.2 set up (it could freeze)
 set -u
@@ -41,7 +41,7 @@ fi
 #    start-up could end up with two sign-ins for the same account, and the second
 #    one's desktop never appeared (a frozen screen after the password). Once:
 #    switch off the automatic sign-in that 1.2.2 set up, unless you turned it on
-#    yourself afterwards (Settings > Account & PIN).
+#    yourself afterwards (it can only be turned on by hand).
 if [ ! -f "$STATE/autologin-v2" ]; then
     if [ -f "$AUTO" ] && [ ! -f "$STATE/autologin-chosen" ]; then
         u="$(sed -n 's/^User=//p' "$AUTO" | head -1)"
@@ -52,7 +52,7 @@ if [ ! -f "$STATE/autologin-v2" ]; then
             runuser -u "$u" -- env HOME="$home" XDG_CONFIG_HOME="$ROOT$home/.config" \
                 kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnStart false || true
         fi
-        log "automatic sign-in switched off (normal sign-in screen with your PIN)"
+        log "automatic sign-in switched off (normal sign-in screen with your password)"
     fi
     touch "$STATE/autologin-v2"
 fi

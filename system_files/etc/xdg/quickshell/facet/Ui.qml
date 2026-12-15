@@ -32,7 +32,6 @@ Singleton {
     property string deckView: "main"
     property bool splashDone: Quickshell.env("FACET_SPLASH") === "0"
     property bool welcomeOpen: Quickshell.env("FACET_WELCOME") === "1"
-    property bool setupOpen: Quickshell.env("FACET_SETUP") === "1"
     property string version: ""
 
     // Facet OS version (written into the image at build time).
@@ -99,11 +98,6 @@ Singleton {
         function close(): void { ui.launcherOpen = false; }
     }
 
-    IpcHandler {
-        target: "setup"
-        function open(): void { ui.closeAll(); ui.setupOpen = true; }
-        function close(): void { ui.setupOpen = false; }
-    }
 
     IpcHandler {
         target: "welcome"

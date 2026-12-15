@@ -1,5 +1,5 @@
 [Daemon]
-# 1.0.1: no lock after idle time (screen stays on). Still locks at sign-in (PIN)
+# 1.0.1: no lock after idle time (screen stays on). Still locks at sign-in (password)
 # and whenever the PC wakes from sleep.
 Autolock=false
 LockOnResume=true
