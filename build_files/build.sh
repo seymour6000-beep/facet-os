@@ -147,13 +147,38 @@ if [ "$ENABLE_PLYMOUTH" = "1" ]; then
     chmod 0600 "/usr/lib/modules/$KVER/initramfs.img"
 fi
 
+# ---------------------------------------------------------------- Facet Photos + Player (1.3.0)
+# The two apps share Facet's look: copy the shell's building blocks next to them.
+for f in Theme Glass Icon IconButton FSlider; do
+    cp /etc/xdg/quickshell/facet/$f.qml /etc/xdg/quickshell/facet-media/$f.qml
+done
+# Pictures open in Facet Photos, videos and music in Facet Player. Merged into the
+# image's own default-apps lists so nothing else the base image sets is lost.
+python3 -I - /usr/share/facet/mimeapps-facet.list /etc/xdg/mimeapps.list /etc/xdg/kde-mimeapps.list <<'PY'
+import sys, configparser
+ours = configparser.ConfigParser(interpolation=None, strict=False); ours.optionxform = str
+ours.read(sys.argv[1])
+for target in sys.argv[2:]:
+    cfg = configparser.ConfigParser(interpolation=None, strict=False); cfg.optionxform = str
+    cfg.read(target)
+    if not cfg.has_section("Default Applications"):
+        cfg.add_section("Default Applications")
+    for k, v in ours.items("Default Applications"):
+        cfg.set("Default Applications", k, v)
+    with open(target, "w") as f:
+        cfg.write(f, space_around_delimiters=False)
+    print("facet: default apps set in", target)
+PY
+
 # ---------------------------------------------------------------- sanity checks
 test -f /etc/xdg/quickshell/facet/shell.qml
+test -f /etc/xdg/quickshell/facet-media/Theme.qml
+python3 -m py_compile /usr/bin/facet-media
 test -x /usr/bin/facet-net
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login /usr/bin/facet-setup-done \
-         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/libexec/facet/*; do
+         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/libexec/facet/*; do
     [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac
     bash -n "$s"

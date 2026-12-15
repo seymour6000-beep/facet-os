@@ -284,6 +284,26 @@ rm -f "$FAKE/timedatectl" "$T/efi"
 
 rm -rf "$STATE_DIR"; [ $HAD_REF = 0 ] && rm -f /usr/share/facet/image-ref
 
+echo "== facet-media (1.3.0)"
+MH="$T/mediahome"; mkdir -p "$MH/Videos"; : > "$MH/Videos/a b#1.mkv"; : > "$MH/Videos/song.mp3"
+M() { HOME="$MH" XDG_STATE_HOME="$MH/state" PATH="$FAKE:$PATH" python3 -I "$SF/usr/bin/facet-media" "$@"; }
+check "media: recent starts empty" '[ "$(M recent)" = "[]" ]'
+M recent-add "$MH/Videos/a b#1.mkv"; M recent-add "$MH/Videos/song.mp3"; M recent-add "$MH/Videos/a b#1.mkv"
+check "media: newest first, no duplicates" '[ "$(M recent)" = "[\"$MH/Videos/a b#1.mkv\", \"$MH/Videos/song.mp3\"]" ]'
+check "media: missing file not added" '! M recent-add "$MH/nope.mkv"'
+rm "$MH/Videos/song.mp3"
+check "media: deleted files drop out" '[ "$(M recent)" = "[\"$MH/Videos/a b#1.mkv\"]" ]'
+echo "garbage{" > "$MH/state/facet/player-recent.json"
+check "media: broken recent file is ignored" '[ "$(M recent)" = "[]" ]'
+for i in $(seq 1 30); do : > "$MH/Videos/v$i.mp4"; M recent-add "$MH/Videos/v$i.mp4"; done
+check "media: keeps 20 recent" '[ "$(M recent | python3 -c "import json,sys; print(len(json.load(sys.stdin)))")" = 20 ]'
+: > "$LOG"; : > "$MH/pic.png"
+check "media: wallpaper uses Plasma's helper" 'M wallpaper "$MH/pic.png" && grep -q "plasma-apply-wallpaperimage -- $MH/pic.png" "$LOG"'
+check "media: wallpaper notes the still background" '[ -f "$MH/state/facet/wallpaper-still" ]'
+check "media: wallpaper refuses a missing file" '! M wallpaper "$MH/none.png" 2>/dev/null'
+check "media: unknown command exits 2" 'M rm -rf / 2>/dev/null; [ $? = 2 ]'
+check "facet-open: photos and player targets" 'grep -q "exec facet-photos" "$SF/usr/bin/facet-open" && grep -q "exec facet-player" "$SF/usr/bin/facet-open"'
+
 [ "${LINKED:-0}" = 1 ] && rm -f /usr/libexec/facet
 rm -rf "$T"
 echo "scripts: $pass passed, $fail failed"

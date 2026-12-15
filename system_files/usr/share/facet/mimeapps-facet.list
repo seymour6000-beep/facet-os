@@ -1,0 +1,41 @@
+# Facet OS 1.3.0: pictures open in Facet Photos, videos and music in Facet Player.
+# Other apps stay available under Open With; your own choices still win.
+[Default Applications]
+image/jpeg=facet-photos.desktop
+image/png=facet-photos.desktop
+image/webp=facet-photos.desktop
+image/gif=facet-photos.desktop
+image/bmp=facet-photos.desktop
+image/avif=facet-photos.desktop
+image/heic=facet-photos.desktop
+image/heif=facet-photos.desktop
+image/jxl=facet-photos.desktop
+image/tiff=facet-photos.desktop
+image/svg+xml=facet-photos.desktop
+image/x-tga=facet-photos.desktop
+image/vnd.microsoft.icon=facet-photos.desktop
+image/qoi=facet-photos.desktop
+image/x-exr=facet-photos.desktop
+image/vnd.radiance=facet-photos.desktop
+video/mp4=facet-player.desktop
+video/x-matroska=facet-player.desktop
+video/webm=facet-player.desktop
+video/quicktime=facet-player.desktop
+video/x-msvideo=facet-player.desktop
+video/x-m4v=facet-player.desktop
+video/mp2t=facet-player.desktop
+video/x-flv=facet-player.desktop
+video/x-ms-wmv=facet-player.desktop
+video/mpeg=facet-player.desktop
+audio/mpeg=facet-player.desktop
+audio/flac=facet-player.desktop
+audio/x-flac=facet-player.desktop
+audio/ogg=facet-player.desktop
+audio/x-vorbis+ogg=facet-player.desktop
+audio/x-opus+ogg=facet-player.desktop
+audio/mp4=facet-player.desktop
+audio/x-m4a=facet-player.desktop
+audio/aac=facet-player.desktop
+audio/x-wav=facet-player.desktop
+audio/wav=facet-player.desktop
+audio/x-ms-wma=facet-player.desktop

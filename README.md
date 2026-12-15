@@ -113,11 +113,14 @@ developer's own site. Choose **Encrypt my data** when installing if this is a la
 ## Everyday apps
 
 Installed automatically on first boot: **Google Chrome** (default browser), **Discord**,
-**VLC** (plays any video or music file), **LibreOffice** (opens and saves Word, Excel and
+**VLC** (for the rare file Facet Player can't play), **LibreOffice** (opens and saves Word, Excel and
 PowerPoint files), **OBS Studio** (recording and streaming) and **Bottles**. Bazzite adds a
 file manager, screenshots (**Print Screen**), clipboard history, Bluetooth, printers and the
 **Software** store (taskbar) for thousands more apps. Updates for the system, apps and firmware
 run on their own; control deck → **Updates** runs them right now.
+
+Built in (1.3.0): **Facet Photos** (pictures and screenshots) and **Facet Player** (videos and
+music). Double-clicking a picture, video or song opens them.
 
 ---
 

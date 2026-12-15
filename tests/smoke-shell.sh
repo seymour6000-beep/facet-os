@@ -45,6 +45,22 @@ qs -c facet ipc call power close >> /tmp/ipc.log 2>&1
 sleep 2
 kill -0 $pid 2>/dev/null && echo ALIVE > /tmp/alive
 
+# Facet Photos and Facet Player (1.3.0) on real files.
+mkdir -p "$HOME/Pictures" "$HOME/Videos"
+for f in $(ls /usr/share/wallpapers/FacetAurora/contents/images/*.png | head -3); do cp "$f" "$HOME/Pictures/"; done
+first="$(ls "$HOME"/Pictures/*.png | head -1)"
+ffmpeg -loglevel error -f lavfi -i testsrc=duration=6:size=640x360:rate=30 -f lavfi -i sine=duration=6 \
+    -c:v mpeg4 -q:v 5 -c:a aac -shortest "$HOME/Videos/smoke test #1.mp4" > /tmp/ffmpeg.log 2>&1
+FACET_MEDIA_TEST=1 facet-photos "$first" > /tmp/photos.log 2>&1 &
+mp=$!
+FACET_MEDIA_TEST=1 facet-player "$HOME/Videos/smoke test #1.mp4" > /tmp/player.log 2>&1 &
+pp=$!
+sleep 12
+kill -0 $mp 2>/dev/null && echo PHOTOS-ALIVE >> /tmp/photos.log
+kill -0 $pp 2>/dev/null && echo PLAYER-ALIVE >> /tmp/player.log
+facet-media recent >> /tmp/player.log 2>&1
+kill $mp $pp 2>/dev/null
+
 # KWin's input-device interface used by facet-mouse (1.1.1).
 busctl --user introspect org.kde.KWin /org/kde/KWin/InputDevice > /tmp/kwin-input.txt 2>&1
 for d in $(busctl --user get-property org.kde.KWin /org/kde/KWin/InputDevice org.kde.KWin.InputDeviceManager devicesSysNames 2>/dev/null | grep -oE '"[^"]+"' | tr -d '"'); do
@@ -67,7 +83,7 @@ kill $pid 2>/dev/null; sleep 1
 EOF
 chmod +x /tmp/session.sh
 
-timeout 150 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+timeout 200 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
     --exit-with-session /tmp/session.sh > /tmp/kwin.log 2>&1
 # 1.2.2 boot setup, for real inside the image (scratch root, a throwaway admin account).
 useradd -m -G wheel facetsmoke >/dev/null 2>&1
@@ -106,6 +122,16 @@ for pg in display sound internet appearance gaming files security account update
 done
 if grep -qE "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log 2>/dev/null; then
     echo "SMOKE FAIL: an IPC call didn't work"; grep -B1 -E "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log; fail=1
+fi
+echo "== facet photos"; cat /tmp/photos.log 2>/dev/null | tail -30
+echo "== facet player"; cat /tmp/ffmpeg.log 2>/dev/null; cat /tmp/player.log 2>/dev/null | tail -30
+grep -q "PHOTOS-ALIVE" /tmp/photos.log || { echo "SMOKE FAIL: Facet Photos didn't stay open"; fail=1; }
+grep -q "PLAYER-ALIVE" /tmp/player.log || { echo "SMOKE FAIL: Facet Player didn't stay open"; fail=1; }
+grep -qE "FACET-PHOTOS viewing=true count=[1-9].* image=1 " /tmp/photos.log || { echo "SMOKE FAIL: Facet Photos didn't show the pictures"; fail=1; }
+grep -qE "FACET-PLAYER loaded=true video=true pos=[1-9][0-9]* .* error=0 " /tmp/player.log || { echo "SMOKE FAIL: Facet Player didn't play the test video"; fail=1; }
+grep -q "smoke test #1.mp4" /tmp/player.log || { echo "SMOKE FAIL: Facet Player didn't remember the recent file"; fail=1; }
+if cat /tmp/photos.log /tmp/player.log | grep -E "(ERROR|WARN)" | grep -E "facet-media/|ReferenceError|TypeError"; then
+    echo "SMOKE FAIL: QML problems in Facet Photos/Player"; fail=1
 fi
 echo "== kwin input"; grep -E "devicesSysNames|pointerAccelerationProfile|supportsPointerAccelerationProfileFlat|mouse acceleration" /tmp/kwin-input.txt | head
 # The virtual test screen has no real mice (no libinput), so KWin doesn't publish

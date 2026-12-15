@@ -39,6 +39,10 @@ case "${1:-}" in
         # The Facet Settings app (1.2.0); KDE's System Settings is "advanced-settings".
         [ $# -le 1 ] && exec qs -c facet ipc call settings open
         exec systemsettings "${@:2}" ;;
+    photos)
+        exec facet-photos "${@:2}" ;;
+    player|videos|music)
+        exec facet-player "${@:2}" ;;
     advanced-settings)
         exec systemsettings ;;
     network-settings)
