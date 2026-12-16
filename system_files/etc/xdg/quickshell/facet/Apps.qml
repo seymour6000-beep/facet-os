@@ -14,7 +14,68 @@ Singleton {
     readonly property var installPin: [
         { id: "install", name: "Install Vertex OS", icons: ["facet", "anaconda", "org.fedoraproject.AnacondaInstaller", "system-software-install"] }
     ]
-    readonly property var pins: (live ? installPin : []).concat(basePins)
+    readonly property var pins: (live ? installPin : []).concat(orderedPins)
+
+    // 1.7.0: your own order for the pinned apps (drag them on the taskbar).
+    // Saved by facet-settings in ~/.local/state/facet/pins; unknown names are ignored
+    // and apps you haven't placed keep their usual spot at the end.
+    // Any app can be pinned too: right-click it in the start menu ("app:<desktop id>").
+    property var pinOrder: []
+    function userPin(id) {
+        var did = id.substring(4);
+        for (var i = 0; i < list.length; i++)
+            if (list[i].id === did || list[i].id === did + ".desktop")
+                return { id: id, name: list[i].name, icons: [list[i].icon, "application-x-executable"], entry: list[i].entry };
+        return null;
+    }
+    readonly property var orderedPins: {
+        var out = [], used = {};
+        for (var i = 0; i < pinOrder.length; i++) {
+            var id = pinOrder[i];
+            if (used[id]) continue;
+            if (id.indexOf("app:") === 0) {
+                var up = userPin(id);
+                if (up) { out.push(up); used[id] = true; }
+                continue;
+            }
+            for (var j = 0; j < basePins.length; j++)
+                if (basePins[j].id === id) { out.push(basePins[j]); used[id] = true; }
+        }
+        for (var k = 0; k < basePins.length; k++) if (!used[basePins[k].id]) out.push(basePins[k]);
+        return out;
+    }
+    function savePins(ids) {
+        pinOrder = ids;                                   // shows right away
+        Quickshell.execDetached(["facet-settings", "set", "pins", ids.join(",")]);
+    }
+    function isPinned(item) { return item && pinIndex("app:" + item.id) >= 0; }
+    function togglePin(item) {
+        if (!item) return;
+        var ids = orderedPins.map(p => p.id);
+        var key = "app:" + item.id;
+        var at = ids.indexOf(key);
+        if (at >= 0) ids.splice(at, 1); else ids.push(key);
+        savePins(ids);
+    }
+    FileView {
+        id: pinFile
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/pins"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: apps.pinOrder = text().trim().split(",").filter(x => x !== "")
+    }
+    function movePin(id, to) {
+        var ids = orderedPins.map(p => p.id);
+        var from = ids.indexOf(id);
+        if (from < 0) return;
+        to = Math.max(0, Math.min(ids.length - 1, to));
+        if (to === from) return;
+        ids.splice(from, 1);
+        ids.splice(to, 0, id);
+        savePins(ids);
+    }
+    function pinIndex(id) { return orderedPins.map(p => p.id).indexOf(id); }
 
     // icons: tried left to right until one exists in the icon theme.
     readonly property var basePins: [
@@ -74,6 +135,11 @@ Singleton {
     }
 
     function open(pinId) {
+        if (pinId.indexOf("app:") === 0) {          // an app you pinned yourself
+            var up = userPin(pinId);
+            if (up && up.entry) up.entry.execute();
+            return;
+        }
         Quickshell.execDetached(["facet-open", pinId]);
         // Only apps the running-check can see (Settings opens inside Facet at once).
         if (["browser", "steam", "files", "terminal", "store"].indexOf(pinId) >= 0) {

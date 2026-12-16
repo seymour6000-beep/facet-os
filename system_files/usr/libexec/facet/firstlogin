@@ -109,6 +109,12 @@ fi
 # Facet's buttons in the KDE Connect app on paired phones (Save clip, Lock PC, Restart into Windows).
 ( sleep 10; facet-phone commands >/dev/null 2>&1 ) 9>&- &
 
+# 2d4. 1.7.0: notifications at the top right (your own setting wins after this).
+if [ ! -f "$FACET_STATE/notify-pos-v1" ] && command -v kwriteconfig6 >/dev/null; then
+    kwriteconfig6 --file plasmanotifyrc --group Notifications --key PopupPosition TopRight
+    touch "$FACET_STATE/notify-pos-v1"
+fi
+
 # 2e. 1.2.0: the Windows key on its own opens the Facet start menu (press again
 #     to close). Overview stays on Windows+W and the taskbar button. Asks KDE's
 #     shortcut service for the launcher's real name; retried at each sign-in

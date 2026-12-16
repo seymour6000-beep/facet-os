@@ -70,6 +70,24 @@ MD
 check "notes for one version only" '$FU notes 1.1.0 | grep -q "Bottom taskbar" && ! $FU notes 1.1.0 | grep -q "Small fix"'
 check "1.0.1 does not match 1.0.10" '! $FU notes 1.0.1 | grep -q "Small fix"'
 
+echo "what's in this update (1.7.0)"
+cat > "$FACET_ROOT/usr/share/facet/CHANGELOG.md" <<'MD'
+# Changelog
+## 1.7.0 — December 15, 2026
+- Rearrange pins
+## 1.6.5 — December 15, 2026
+- Crystal icons
+## 1.6.0 — December 15, 2026
+- Vertex rename
+## 1.5.0 — December 15, 2026
+- Mail
+MD
+echo 1.6.0 > "$FACET_ROOT/usr/share/facet/version"
+wn="$(FACET_FAKE_RPMOSTREE=/dev/null $FU whatsnew 1.7.0 2>/dev/null)"
+check "everything since your version, up to the new one" 'echo "$wn" | grep -q "Rearrange pins" && echo "$wn" | grep -q "Crystal icons" && ! echo "$wn" | grep -q "Vertex rename" && ! echo "$wn" | grep -q "Mail"'
+wn="$(FACET_FAKE_RPMOSTREE=/dev/null $FU whatsnew 1.6.5 2>/dev/null)"
+check "stops at the version asked for" 'echo "$wn" | grep -q "Crystal icons" && ! echo "$wn" | grep -q "Rearrange pins"'
+
 echo "root helpers accept only fixed actions"
 for h in update update-admin; do
     H="$SF/usr/libexec/facet/$h"

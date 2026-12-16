@@ -33,6 +33,15 @@ PanelWindow {
         width: ask.implicitWidth - Theme.gap * 2
         height: body.implicitHeight + 36
         radius: 22
+        clip: true
+        Rectangle {   // 1.7.0: same coloured edge as the other pop-ins
+            width: 4
+            height: parent.height
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.accent }
+                GradientStop { position: 1; color: Theme.accent2 }
+            }
+        }
 
         ColumnLayout {
             id: body

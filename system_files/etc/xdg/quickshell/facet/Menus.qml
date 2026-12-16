@@ -56,6 +56,13 @@ Singleton {
             { label: "Updates", action: () => Ui.openSettings("updates"), facet: "update" }
         ];
         else m = [ { label: "Open", action: () => Apps.open(id), facet: "apps" } ];
+        if (id.indexOf("app:") === 0)
+            m.push({ label: "Unpin from taskbar", action: () => Apps.togglePin({ id: id.substring(4) }), facet: "close" });
+        // 1.7.0: rearrange (or just drag the icon along the taskbar)
+        var at = Apps.pinIndex(id);
+        m = m.concat([sep]);
+        if (at > 0) m.push({ label: "Move left", action: () => Apps.movePin(id, at - 1), facet: "back" });
+        if (at >= 0 && at < Apps.orderedPins.length - 1) m.push({ label: "Move right", action: () => Apps.movePin(id, at + 1), facet: "next" });
         return m;
     }
     function bar() {

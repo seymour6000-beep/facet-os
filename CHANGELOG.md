@@ -3,11 +3,19 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.7.0 — December 15, 2026
+- **"What's in this update" button.** In Updates, when an update is downloaded or available, press **What's in this update** to see everything that's new since the version you're on, even if you skipped a few updates. The "What's new" button on the update pop-up shows the same.
+- **Pop-ins at the top right, with a new look.** The update pop-up, "Report it?" and "Needs Windows" cards now all appear at the top right with a blue-to-violet edge, and the update card has a close button. System notifications (like "Clip saved" or new mail) also pop in at the top right now.
+- **New sign-in screen.** The sign-in and lock screens have a new background in Vertex's style: deep navy with soft blue-violet light and a large Vertex chevron.
+- **Rearrange your pinned apps.** Drag a pinned app left or right along the taskbar and the others slide out of the way, or right-click it and choose Move left / Move right. Your order is remembered.
+- **Pin any app.** Right-click any app in the start menu to pin it to the taskbar (right-click again to unpin, or right-click it on the taskbar and choose Unpin).
+
 ## 1.6.5 — December 15, 2026
 - **Crystal icons everywhere.** The rest of the system's icons now match the crystal look from the 1.3.4 Files update: deep-navy glass with the blue-to-violet edge and a white symbol. That covers app icons in the start menu, the taskbar and Settings (Files, Terminal, Settings, System monitor, software store, Updates, Screenshot, Calculator, Text editor, Archive, Document viewer, Photos, Player, Music, Mail, Phone link, Clock, Calendar, Search and more), file types in Files (text, Word, PDF, spreadsheet, slides, pictures, videos, music, zip files, scripts, programs, disc images, fonts), devices (PC, monitor, controller, keyboard, mouse, headphones, speakers, microphone, phone, printer, webcam, disc drive) and the start-menu groups.
 - Folders keep their new look from 1.6.0.
 - **Updates arrive within minutes.** Your PC now looks for a new update every 5 minutes (it used to be about every 6 hours) and downloads it right away, so the "update ready" pop-up shows up a few minutes after an update is released. It runs at the lowest priority so games don't slow down, and only the system update is fetched this way; apps still update on the normal schedule. With automatic updates off, Updates still tells you within 5 minutes that one is out.
 - Brand apps like Chrome, Steam and Discord keep their own logos, and the small one-colour symbols in toolbars and the tray stay as they are so they stay sharp.
+
 ## 1.6.0 — December 15, 2026
 - **Facet OS is now Vertex OS.** A new name and a new logo: a split chevron in the same blue-to-violet colours, which builds itself piece by piece when you sign in. You'll see the new name in the start menu, Settings, the update pop-up, the boot menu and on the installer USB. Facet Settings, Updates, Photos, Player and Mail are now Vertex Settings, Updates, Photos, Player and Mail. Your files, settings and updates are untouched.
 - **A warmer start-up.** After you sign in, the logo appears with "Welcome" and your name (the name on your account; no progress bar), and a short start-up sound plays once it fades away.

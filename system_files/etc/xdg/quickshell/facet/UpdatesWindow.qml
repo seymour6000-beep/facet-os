@@ -25,10 +25,11 @@ PanelWindow {
 
     onVisibleChanged: {
         confirmRollback = false;
+        if (!visible) Updates.whatsNewOpen = false;
         if (visible) {
             Updates.refresh();
             Updates.checkServer();
-            if (Updates.notesVersion === "" || Updates.notes === "")
+            if (!Updates.whatsNewOpen && (Updates.notesVersion === "" || Updates.notes === ""))
                 Updates.loadNotes(Updates.stagedVersion);
             keys.forceActiveFocus();
         }
@@ -186,6 +187,13 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 10
+                        // 1.7.0: what's in the update that's downloaded or available
+                        FButton {
+                            visible: Updates.ready || Updates.canDownload
+                            implicitHeight: 42
+                            text: "What's in this update"
+                            onClicked: Updates.showWhatsNew()
+                        }
                         FButton {
                             visible: Updates.ready
                             primary: true
@@ -254,7 +262,8 @@ PanelWindow {
 
             // What's new
             Text {
-                text: "What's new" + (Updates.notesVersion !== "" ? " in " + Updates.notesVersion : "")
+                text: Updates.whatsNewOpen ? "What's in " + Updates.notesVersion + " (everything since " + Ui.version + ")"
+                                           : "What's new" + (Updates.notesVersion !== "" ? " in " + Updates.notesVersion : "")
                 color: Theme.text
                 font.family: Theme.font
                 font.pixelSize: 15
