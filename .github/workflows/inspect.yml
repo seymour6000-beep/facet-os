@@ -19,6 +19,7 @@ jobs:
           img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
           sudo podman pull -q "$img" >/dev/null
           sudo podman run --rm --privileged -v "$PWD:/src:ro,z" --entrypoint bash "$img" -c '
-            echo "== corners"; cat /etc/xdg/kwinrc 2>/dev/null; grep -rn "ElectricBorders\|BorderActivate\|TopRight\|TopLeft" /etc/xdg/kwinrc /usr/share/kde-settings /usr/share/bazzite* /etc/skel/.config 2>/dev/null | head -20
+            echo "== dirs"; ls -d /usr/share/kwin*/scripts /usr/share/kwin*/ 2>&1; ls /usr/share/kwin-wayland/scripts /usr/share/kwin/scripts 2>&1 | head -30
+            echo "== kwin defaults"; strings /usr/lib64/libkwin.so.6 2>/dev/null | grep -iE "^(BorderActivate|ElectricBorder|TopLeft)" | head
             bash /src/tests/smoke-windows.sh /src
           '
