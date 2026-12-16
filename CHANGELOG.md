@@ -3,6 +3,9 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.7.2 — December 15, 2026
+- **Middle-click to scroll in Chrome.** Click the mouse wheel on a web page, then move the mouse up or down to scroll quickly; click again (or any button) to stop. Works however Chrome is opened.
+
 ## 1.7.1 — December 16, 2026
 - **Updates that install themselves.** When you ask for it in an update request ("restart after"), that update downloads on its own, then a card at the top right counts down one minute and restarts the PC to install it. Press **Restart now** to go right away, or **Not now** to wait an hour. It never restarts while you're playing a game; it waits until the game is closed. Updates that don't ask for this still just show the "update ready" pop-up as before.
 - **Window previews on the taskbar.** Hover over an open app on the taskbar and a preview of each of its windows pops up just above it, minimized windows included. Click a preview to bring that window back, or the × on it to close it.
