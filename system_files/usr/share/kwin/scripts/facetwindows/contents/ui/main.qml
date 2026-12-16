@@ -5,7 +5,7 @@
 //  - waits on the service for taskbar requests: peek (show previews above an
 //    icon), unpeek, activate, close, closeall. Only windows that exist are touched.
 import QtQuick
-import QtQuick.Window
+import QtQuick.Window as QW
 import org.kde.kwin
 
 Item {
@@ -144,7 +144,7 @@ Item {
     }
 
     // The previews, above the taskbar icon, in Vertex's glass colours.
-    Window {
+    QW.Window {
         id: pop
         flags: Qt.BypassWindowManagerHint | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
         color: "transparent"
