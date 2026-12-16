@@ -5,7 +5,7 @@
 //  - waits on the service for taskbar requests: peek (show previews above an
 //    icon), unpeek, activate, close, closeall. Only windows that exist are touched.
 import QtQuick
-import QtQuick.Window as QW
+import org.kde.plasma.core as PlasmaCore
 import org.kde.kwin
 
 Item {
@@ -145,23 +145,25 @@ Item {
     }
 
     // The previews, above the taskbar icon, in Vertex's glass colours.
-    QW.Window {
+    Instantiator {
+        active: root.shown
+        delegate: PlasmaCore.Dialog {
         id: pop
-        flags: Qt.BypassWindowManagerHint | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
-        color: "transparent"
-        visible: root.shown
+        location: PlasmaCore.Types.Floating
+        backgroundHints: PlasmaCore.Types.NoBackground
+        flags: Qt.ToolTip | Qt.X11BypassWindowManagerHint
+        visible: true
         readonly property int tw: 240
         readonly property int th: 150
-        width: root.shownIds.length * (tw + 10) + 14
-        height: th + 48
         readonly property rect area: Workspace.virtualScreenGeometry
-        x: Math.max(area.x + 8, Math.min(area.x + area.width - width - 8, root.peekX - width / 2))
-        y: root.peekY - height - 8
-        onVisibleChanged: console.log("facetwindows: previews " + (visible ? "shown" : "hidden"))
+        x: Math.max(area.x + 8, Math.min(area.x + area.width - card.width - 8, root.peekX - card.width / 2))
+        y: root.peekY - card.height - 8
+        Component.onCompleted: console.log("facetwindows: previews shown")
 
-        Rectangle {
+        mainItem: Rectangle {
             id: card
-            anchors.fill: parent
+            width: root.shownIds.length * (pop.tw + 10) + 14
+            height: pop.th + 48
             radius: 14
             color: Qt.rgba(0.06, 0.08, 0.14, 0.94)
             border.width: 1
@@ -245,5 +247,6 @@ Item {
                 }
             }
         }
+    }
     }
 }
