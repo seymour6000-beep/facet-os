@@ -15,6 +15,8 @@ Item {
     property real peekX: 0
     property real peekY: 0
     property bool shown: false
+    property bool popHovered: false
+    onShownChanged: if (!shown) popHovered = false
     property string lastSent: ""
 
     function tasks() {
@@ -72,7 +74,7 @@ Item {
             shown = true;
             console.log("facetwindows: peek " + ok.length);
         } else if (c.a === "unpeek") {
-            if (!popHover.hovered)
+            if (!popHovered)
                 hideTimer.restart();
         } else if (c.a === "activate") {
             var w = byId(ids[0] || "");
@@ -90,8 +92,10 @@ Item {
             // Closed from the previews: keep showing the app's other windows.
             var left = shownIds.filter(v => ids.indexOf(v) < 0);
             shownIds = left;
-            if (left.length === 0 || c.a === "closeall")
+            if (left.length === 0 || c.a === "closeall") {
                 shown = false;
+                popHovered = false;
+            }
         }
     }
 
@@ -126,7 +130,11 @@ Item {
         dbusInterface: "org.facet.Windows"
         method: "Next"
         onFinished: function (rv) {
-            root.handle(rv && rv.length > 0 ? String(rv[0]) : "");
+            try {
+                root.handle(rv && rv.length > 0 ? String(rv[0]) : "");
+            } catch (e) {
+                console.warn("facetwindows: " + e);
+            }
             Qt.callLater(next.call);
         }
         onFailed: retry.start()
@@ -141,7 +149,7 @@ Item {
     Timer {
         id: hideTimer
         interval: 350
-        onTriggered: if (!popHover.hovered) root.shown = false
+        onTriggered: if (!root.popHovered) root.shown = false
     }
 
     // The previews, above the taskbar icon, in Vertex's glass colours.
@@ -182,7 +190,10 @@ Item {
             }
             HoverHandler {
                 id: popHover
-                onHoveredChanged: if (!hovered) hideTimer.restart(); else hideTimer.stop()
+                onHoveredChanged: {
+                    root.popHovered = hovered;
+                    if (!hovered) hideTimer.restart(); else hideTimer.stop();
+                }
             }
             Row {
                 x: 12
