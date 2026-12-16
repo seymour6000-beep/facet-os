@@ -27,6 +27,15 @@ busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1
 busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting start >/dev/null 2>&1
 sleep 4
 echo "loaded: $(busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting isScriptLoaded s facetwindows 2>&1)" >> $R
+if [ -n "${FACET_DIAG:-}" ]; then
+  mkdir -p /tmp/tiny; printf 'import QtQuick\nItem { Component.onCompleted: console.warn("TINY ok") }\n' > /tmp/tiny/main.qml
+  for f in /tmp/tiny/main.qml /usr/share/kwin/scripts/facetwindows/contents/ui/main.qml; do
+    sid=$(busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadDeclarativeScript ss "$f" "t$RANDOM" | awk '{print $2}')
+    echo "load $f -> $sid" >> $R
+    busctl --user call org.kde.KWin /Scripting/Script$sid org.kde.kwin.Script run >> $R 2>&1
+  done
+  sleep 3
+fi
 konsole_n=$(pgrep -c konsole); echo "konsoles running: $konsole_n" >> $R
 sleep 2
 ids() { python3 -c 'import json,sys; print(",".join(w["id"] for w in json.load(open(sys.argv[1])) if "konsole" in (w["app"]+w["cls"]).lower()))' "$J" 2>/dev/null; }
@@ -48,5 +57,6 @@ IN
 chmod +x /tmp/ws.sh
 QT_LOGGING_RULES="js.debug=true;qml.debug=true;kwin_scripting.debug=true;kwin_scripting=true" dbus-run-session -- timeout 90 kwin_wayland --virtual --no-lockscreen --width 1600 --height 900 --exit-with-session /tmp/ws.sh > /tmp/kw.log 2>&1
 cat $R
+[ -n "${FACET_DIAG:-}" ] && tail -n 80 /tmp/kw.log
 grep -iE "facetwindows|main.qml|org.facet|scripting|qml|error|warn" /tmp/kw.log | grep -v "^libEGL\|mesa" | head -60
 [ -s $R ] && ! grep -q FAIL $R && echo WINDOWS-OK
