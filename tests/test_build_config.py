@@ -99,7 +99,7 @@ class Build(unittest.TestCase):
                     texts.append(fh.read())
         for t in texts:
             for ref in re.findall(r"(/usr/(?:bin|libexec/facet|share/facet|share/plymouth)/[\w./-]+[\w])", t):
-                if "*" in ref or ref.endswith("image-ref") or ref.endswith("facet/version") or ref.endswith("facet/anticheat.json") or ref.endswith("facet/CHANGELOG.md") or ref.endswith("__pycache__") or ref.endswith("/icons") or ref.endswith("/facet") or ref.endswith("/themes"):
+                if "*" in ref or ref.endswith("image-ref") or ref.endswith("facet/version") or ref.endswith("facet/anticheat.json") or ref.endswith("facet/restart-after") or ref.endswith("facet/CHANGELOG.md") or ref.endswith("__pycache__") or ref.endswith("/icons") or ref.endswith("/facet") or ref.endswith("/themes"):
                     continue
                 if ref.startswith("/usr/bin/") and not os.path.basename(ref).startswith("facet"):
                     continue
@@ -355,6 +355,40 @@ class Release170(unittest.TestCase):
         n.read(os.path.join(SF, "etc/xdg/plasmanotifyrc"))
         self.assertEqual(n["Notifications"]["PopupPosition"], "TopRight")
         self.assertIn("anchors {\n        top: true\n        right: true", read("system_files", "etc", "xdg", "quickshell", "facet", "UpdatePopup.qml"))
+
+
+class AutoRestart(unittest.TestCase):
+    """1.7.1: an update can ask to be installed with a restart, only from the image itself."""
+
+    def test_flag_is_baked_in(self):
+        cf = read("Containerfile")
+        self.assertIn('LABEL org.facet.restart-after="${FACET_RESTART}"', cf)
+        self.assertIn("> /usr/share/facet/restart-after", cf)
+        wf = read(".github", "workflows", "build.yml")
+        self.assertIn("--build-arg FACET_RESTART=", wf)
+        self.assertIn("RESTART_AFTER", wf)
+        self.assertTrue(os.path.isfile(os.path.join(ROOT, "RESTART_AFTER")))
+        self.assertIn("facet-auto-restart.timer", read("build_files", "build.sh"))
+        prompt = read("system_files", "etc", "xdg", "quickshell", "facet", "RestartPrompt.qml")
+        self.assertIn("Not now (1 hour)", prompt)
+        self.assertIn("property int left: 60", prompt)
+
+
+class TaskbarWindows(unittest.TestCase):
+    """1.7.1: previews, Close and Close all through KWin; tested for real in CI."""
+
+    def test_pieces_shipped(self):
+        meta = json.loads(read("system_files", "usr", "share", "kwin", "scripts", "facetwindows", "metadata.json"))
+        self.assertEqual(meta["KPlugin"]["Id"], "facetwindows")
+        self.assertEqual(meta["X-Plasma-API"], "declarativescript")
+        qml = read("system_files", "usr", "share", "kwin", "scripts", "facetwindows", "contents", "ui", "main.qml")
+        self.assertIn("WindowThumbnail", qml)
+        self.assertNotIn("caption", qml.split("function snapshot")[1].split("}")[0])  # no titles leave KWin
+        self.assertIn("SystemdService=facet-windows.service", read("system_files", "usr", "share", "dbus-1", "services", "org.facet.Windows.service"))
+        self.assertIn("/t/smoke-windows.sh", read(".github", "workflows", "build.yml"))
+        menus = read("system_files", "etc", "xdg", "quickshell", "facet", "Menus.qml")
+        self.assertIn("Close window", menus)
+        self.assertIn("Close all windows", menus)
 
 
 class FacetIcons(unittest.TestCase):

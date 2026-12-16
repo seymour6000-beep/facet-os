@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Vertex 1.7.1: when an update asks for it, download it, install it and restart.
+# Runs every 2 minutes (facet-auto-restart.timer). The restart itself always
+# shows a 1-minute countdown card with "Not now" first, and never during a game.
+set -u
+source /usr/libexec/facet/common.sh
+r="$(facet-update restart-wanted 2>/dev/null)" || exit 0
+get() { printf '%s' "$r" | python3 -I -c "import json,sys; print(json.load(sys.stdin).get(sys.argv[1], ''))" "$1"; }
+[ "$(get want)" = True ] || exit 0
+v="$(get version)"
+case "$(get stage)" in
+    available)
+        # fetch it now (no password needed for downloads), quietly in the background
+        pgrep -f "bootc (upgrade|switch)|rpm-ostree (upgrade|rebase)" >/dev/null 2>&1 && exit 0
+        facet-update download >/dev/null 2>&1 ;;
+    staged)
+        [ "$(get snoozed)" = True ] && exit 0
+        facet-update gaming && exit 0                     # wait until the game ends
+        qs -c facet ipc call updates restartask "$v" >/dev/null 2>&1 \
+            || facet_notify "Vertex OS $v is ready" "This update needs a restart. Restart when you can." ;;
+esac
+exit 0

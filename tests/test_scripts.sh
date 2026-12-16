@@ -103,6 +103,41 @@ echo old > "$HOME/.cache/icon-cache.kcache"; /usr/libexec/facet/firstlogin >/dev
 check "not cleared again at the next sign-in" '[ -f "$HOME/.cache/icon-cache.kcache" ]'
 check "the icon theme is not forced back on" '! grep -q "^kwriteconfig6.*Icons --key Theme" "$LOG"'
 
+echo "taskbar windows and screen corners (1.7.1)"
+rm -f "$ST/edges-v1"; : > "$LOG"; /usr/libexec/facet/firstlogin >/dev/null 2>&1
+check "KWin's previews script switched on" 'grep -q "kwriteconfig6 --file kwinrc --group Plugins --key facetwindowsEnabled --type bool true" "$LOG"'
+check "top-right corner (and every other corner/edge) does nothing" 'grep -q "group ElectricBorders --key TopRight None" "$LOG" && grep -q "group ElectricBorders --key TopLeft None" "$LOG" && grep -q "group Windows --key ElectricBorders 0" "$LOG" && grep -q "group Effect-overview --key BorderActivate 9" "$LOG" && [ -f "$ST/edges-v1" ]'
+: > "$LOG"; /usr/libexec/facet/firstlogin >/dev/null 2>&1
+check "corners set only once (your own choice wins later)" '! grep -q "ElectricBorders" "$LOG"'
+cp "$FAKE/busctl" "$T/busctl.bak" 2>/dev/null
+mk busctl 'echo "b true"'
+: > "$LOG"; facet-windows close "{0a1b2c3d-1111-2222-3333-444455556666}" >/dev/null
+check "facet-windows: asks the windows service" 'grep -q "busctl --user --timeout=3 call org.facet.Windows /org/facet/Windows org.facet.Windows Command ssii close {0a1b2c3d-1111-2222-3333-444455556666} 0 0" "$LOG"'
+: > "$LOG"
+check "facet-windows: unknown action refused" '! facet-windows reboot x 2>/dev/null && [ ! -s "$LOG" ]'
+check "facet-windows: odd position refused" '! facet-windows peek x "1;id" 0 2>/dev/null && [ ! -s "$LOG" ]'
+[ -f "$T/busctl.bak" ] && cp "$T/busctl.bak" "$FAKE/busctl"
+
+echo "auto restart (1.7.1)"
+AR=/usr/libexec/facet/auto-restart
+cp "$FAKE/qs" "$T/qs.bak" 2>/dev/null
+ar() { # restart-wanted JSON, gaming exit code
+    printf '#!/usr/bin/env bash\ncase "$1" in restart-wanted) echo %q;; gaming) exit %s;; download) echo "fu download" >> %q;; esac\n' "$1" "$2" "$LOG" > "$FAKE/facet-update"
+    printf '#!/usr/bin/env bash\necho "qs $*" >> %q\n' "$LOG" > "$FAKE/qs"; chmod +x "$FAKE/facet-update" "$FAKE/qs"
+    : > "$LOG"; bash "$AR"
+}
+ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": false}' 1
+check "staged + asked: countdown card" 'grep -q "qs -c facet ipc call updates restartask 1.7.1" "$LOG"'
+ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": false}' 0
+check "during a game: waits" '! grep -q restartask "$LOG"'
+ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": true}' 1
+check "Not now: waits" '! grep -q restartask "$LOG"'
+ar '{"want": true, "stage": "available", "version": "1.7.1", "snoozed": false}' 1
+check "available + asked: downloads it" 'grep -q "fu download" "$LOG" && ! grep -q restartask "$LOG"'
+ar '{"want": false, "stage": "staged", "version": "1.7.1", "snoozed": false}' 1
+check "not asked: nothing" '[ ! -s "$LOG" ]'
+rm -f "$FAKE/facet-update"; [ -f "$T/qs.bak" ] && cp "$T/qs.bak" "$FAKE/qs"
+
 echo "live USB session"
 mkdir -p "$T/liveroot/etc"; echo live > "$T/liveroot/etc/facet-live"
 rm -rf "$ST"; mkdir -p "$ST"; : > "$LOG"; rm -f "$T/qsruns"

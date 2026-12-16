@@ -21,7 +21,10 @@ ARG IMAGE_REF=ghcr.io/example/facet-os:stable
 ARG SOURCE_URL=https://github.com/example/facet-os
 ARG ENABLE_PLYMOUTH=0
 ARG FACET_VERSION=0.0.0
+# 1.7.1: "true" when this update should install itself and restart the PC (see RESTART_AFTER)
+ARG FACET_RESTART=false
 
+LABEL org.facet.restart-after="${FACET_RESTART}"
 LABEL org.opencontainers.image.title="Vertex OS" \
       org.opencontainers.image.description="Bazzite with the Vertex glass desktop shell" \
       org.opencontainers.image.source="${SOURCE_URL}" \
@@ -34,5 +37,8 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp \
     IMAGE_REF="${IMAGE_REF}" ENABLE_PLYMOUTH="${ENABLE_PLYMOUTH}" \
     bash /ctx/build_files/build.sh
+
+# 1.7.1: this update asks to be installed with a restart (true/false)
+RUN printf '%s\n' "${FACET_RESTART}" > /usr/share/facet/restart-after
 
 RUN bootc container lint

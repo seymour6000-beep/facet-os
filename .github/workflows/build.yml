@@ -90,6 +90,7 @@ jobs:
             --build-arg IMAGE_REF="${{ steps.meta.outputs.image }}:stable" \
             --build-arg SOURCE_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
             --build-arg FACET_VERSION="${{ steps.meta.outputs.version }}" \
+            --build-arg FACET_RESTART="$( [ "$(tr -d '[:space:]' < RESTART_AFTER 2>/dev/null)" = "${{ steps.meta.outputs.version }}" ] && echo true || echo false )" \
             --build-arg ENABLE_PLYMOUTH="${{ vars.FACET_PLYMOUTH || '0' }}" \
             -t "${{ steps.meta.outputs.image }}:stable" \
             -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.date }}" \
@@ -105,6 +106,13 @@ jobs:
           mkdir -p shots
           sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash \
             "${{ steps.meta.outputs.image }}:stable" /t/smoke-shell.sh
+
+      # 1.7.1: taskbar previews, Close and Close all, for real with KWin and two windows.
+      - name: Smoke-test the taskbar windows
+        if: matrix.name == 'facet-os'
+        run: |
+          sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" --entrypoint bash \
+            "${{ steps.meta.outputs.image }}:stable" /t/smoke-windows.sh
 
       # Real screenshots from the smoke test (the desktop on a virtual 3440x1440 screen).
       - name: Keep the smoke-test screenshots
