@@ -28,6 +28,8 @@ Singleton {
     property string reportPath: ""
     property string reportAskPath: ""
     property string reportAskTitle: ""
+    // 1.7.1: "Restarting to install Vertex OS x.y.z" card with a countdown
+    property string restartAskVersion: ""
     // "Needs Windows" card (1.4.0)
     property string anticheatKey: ""
     property string anticheatName: ""
@@ -211,5 +213,8 @@ Singleton {
         target: "updates"
         function open(): void { ui.openUpdates(); }
         function close(): void { ui.updatesOpen = false; }
+        // 1.7.1: an update that asks for a restart (from /usr/libexec/facet/auto-restart)
+        function restartask(version: string): void { if (/^[0-9]+\.[0-9]+\.[0-9]+$/.test(version)) ui.restartAskVersion = version; }
+        function restartcancel(): void { ui.restartAskVersion = ""; }
     }
 }

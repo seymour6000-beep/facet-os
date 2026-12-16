@@ -52,7 +52,7 @@ if [ -e /usr/lib/systemd/system/clamav-freshclam.service ]; then
     systemctl enable clamav-freshclam.service
 fi
 # Weekly scan of Downloads for every user.
-systemctl --global enable facet-scan.timer facet-report.timer facet-anticheat.service facet-mail-check.timer
+systemctl --global enable facet-scan.timer facet-report.timer facet-anticheat.service facet-mail-check.timer facet-auto-restart.timer
 
 # Firewall: Facet zone blocks all incoming connections except Steam Remote Play,
 # local game transfers, KDE Connect and network discovery.

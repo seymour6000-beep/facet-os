@@ -158,6 +158,28 @@ if [ ! -f "$FACET_STATE/motion-v1" ] && command -v kwriteconfig6 >/dev/null; the
     touch "$FACET_STATE/motion-v1"
 fi
 
+# 2i. 1.7.1: window previews and Close on the taskbar (KWin's facetwindows
+#     script, every sign-in so it can't stay off by accident), and no screen
+#     corners or edges that switch desktops or open the overview (once; Overview
+#     stays on Windows+W and the taskbar button).
+if command -v kwriteconfig6 >/dev/null; then
+    kwriteconfig6 --file kwinrc --group Plugins --key facetwindowsEnabled --type bool true
+    if [ ! -f "$FACET_STATE/edges-v1" ]; then
+        for e in TopLeft Top TopRight Right BottomRight Bottom BottomLeft Left; do
+            kwriteconfig6 --file kwinrc --group ElectricBorders --key "$e" None
+        done
+        kwriteconfig6 --file kwinrc --group Windows --key ElectricBorders 0
+        for g in Effect-overview Effect-windowview Effect-desktopgrid Effect-cube; do
+            for k in BorderActivate BorderActivateAll BorderActivateClass BorderActivateGrid; do
+                kwriteconfig6 --file kwinrc --group "$g" --key "$k" 9
+            done
+        done
+        touch "$FACET_STATE/edges-v1"
+    fi
+    busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
+    busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting start >/dev/null 2>&1 || true
+fi
+
 # 3. Chrome as the default browser, as soon as it is installed.
 if [ ! -f "$FACET_STATE/browser-v1" ] && flatpak info com.google.Chrome >/dev/null 2>&1; then
     if xdg-settings set default-web-browser com.google.Chrome.desktop 2>/dev/null; then

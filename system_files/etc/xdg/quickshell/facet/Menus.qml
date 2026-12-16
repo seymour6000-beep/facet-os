@@ -63,6 +63,16 @@ Singleton {
         m = m.concat([sep]);
         if (at > 0) m.push({ label: "Move left", action: () => Apps.movePin(id, at - 1), facet: "back" });
         if (at >= 0 && at < Apps.orderedPins.length - 1) m.push({ label: "Move right", action: () => Apps.movePin(id, at + 1), facet: "next" });
+        // 1.7.1: close the app's window, or all of its windows
+        var open = Windows.forPin(id).length;
+        if (open > 0) {
+            m.push(sep);
+            m.push({ label: "Close window", action: () => Windows.close(id), facet: "close" });
+            if (open > 1)
+                m.push({ label: "Close all windows (" + open + ")", action: () => Windows.closeAll(id), facet: "close" });
+            else
+                m.push({ label: "Close all windows", action: () => Windows.closeAll(id), facet: "close" });
+        }
         return m;
     }
     function bar() {
