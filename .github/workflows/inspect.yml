@@ -19,9 +19,6 @@ jobs:
           img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
           sudo podman pull -q "$img" >/dev/null
           mkdir -p shots; sudo podman run --rm --privileged -v "$PWD:/src:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash "$img" -c '
-            echo "== osd"; cat /usr/share/kwin/scripts/desktopchangeosd/contents/ui/*.qml | head -150
-            echo "== tabbox"; ls /usr/share/kwin/tabbox/ 2>&1; f=$(ls /usr/share/kwin/tabbox/thumbnail_grid/contents/ui/main.qml 2>/dev/null); [ -n "$f" ] && sed -n 1,80p "$f"
-            exit 0
             echo "== dirs"; ls -d /usr/share/kwin*/scripts /usr/share/kwin*/ 2>&1; ls /usr/share/kwin-wayland/scripts /usr/share/kwin/scripts 2>&1 | head -30
             echo "== kwin defaults"; strings /usr/lib64/libkwin.so.6 2>/dev/null | grep -iE "^(BorderActivate|ElectricBorder|TopLeft)" | head
             FACET_SHOTS=/shots bash /src/tests/smoke-windows.sh /src
