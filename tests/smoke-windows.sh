@@ -46,7 +46,7 @@ facet-windows closeall "$(ids)" >/dev/null; sleep 3
 [ "$(n)" = 0 ] && ok "Close all: none left" || bad "Close all: $(n) left"
 IN
 chmod +x /tmp/ws.sh
-dbus-run-session -- timeout 90 kwin_wayland --virtual --no-lockscreen --width 1600 --height 900 --exit-with-session /tmp/ws.sh > /tmp/kw.log 2>&1
+QT_LOGGING_RULES="js.debug=true;qml.debug=true;kwin_scripting.debug=true;kwin_scripting=true" dbus-run-session -- timeout 90 kwin_wayland --virtual --no-lockscreen --width 1600 --height 900 --exit-with-session /tmp/ws.sh > /tmp/kw.log 2>&1
 cat $R
-grep -iE "facetwindows|main.qml|org.facet|script|qml|error" /tmp/kw.log | head -40
+grep -iE "facetwindows|main.qml|org.facet|scripting|qml|error|warn" /tmp/kw.log | grep -v "^libEGL\|mesa" | head -60
 [ -s $R ] && ! grep -q FAIL $R && echo WINDOWS-OK
