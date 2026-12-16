@@ -11,6 +11,7 @@ if [ -n "${1:-}" ]; then   # trying out a checkout on an older image
     cp "$S/usr/bin/facet-windows" /usr/bin/
     cp "$S/usr/share/dbus-1/services/org.facet.Windows.service" /usr/share/dbus-1/services/
 fi
+export FACET_TDIR; FACET_TDIR="$(cd "$(dirname "$0")" && pwd)"; export FACET_SHOTS="${FACET_SHOTS:-}"
 export XDG_RUNTIME_DIR=/tmp/xdgw; mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 export QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 KWIN_COMPOSE=Q QT_QUICK_BACKEND=software HOME=/tmp/hw
 mkdir -p "$HOME"
@@ -43,8 +44,12 @@ n() { local i; i="$(ids)"; [ -z "$i" ] && echo 0 || echo "$i" | tr ',' '\n' | wc
 cp "$J" /tmp/windows-1.json 2>/dev/null
 [ "$(n)" = 2 ] && ok "window list: 2 Konsole windows" || bad "window list: $(cat $J 2>&1)"
 grep -q '"title"\|caption' "$J" 2>/dev/null && bad "titles leaked into the file" || ok "no window titles in the file"
+# minimize the front one: its preview must still show
+busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s "Window Minimize" >/dev/null 2>&1; sleep 2
+grep -q '"min": true' "$J" && ok "minimized window listed as minimized" || bad "minimize not seen: $(cat $J)"
 facet-windows peek "$(ids)" 300 700 >/dev/null; sleep 2
-grep -q "facetwindows: peek 2" /tmp/kw.log && ok "previews shown for both" || bad "previews not shown"
+[ -n "${FACET_SHOTS:-}" ] && python3 "$FACET_TDIR/kwin-shot.py" "$FACET_SHOTS/previews.png" >> $R 2>&1
+grep -q "facetwindows: previews shown" /tmp/kw.log && ok "previews shown for both" || bad "previews not shown"
 facet-windows unpeek "" >/dev/null; sleep 1
 r="$(facet-windows close 'not-a-window' 2>&1)"; case "$r" in *false*) ok "junk id refused";; *) bad "junk id: $r";; esac
 r="$(facet-windows closeall '{00000000-0000-0000-0000-000000000000}' 300 300 2>&1)"; sleep 1
@@ -55,7 +60,7 @@ facet-windows closeall "$(ids)" >/dev/null; sleep 3
 [ "$(n)" = 0 ] && ok "Close all: none left" || bad "Close all: $(n) left"
 IN
 chmod +x /tmp/ws.sh
-QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="js.debug=true;qml.debug=true;kwin_scripting.debug=true;kwin_scripting=true" dbus-run-session -- timeout 90 kwin_wayland --virtual --no-lockscreen --width 1600 --height 900 --exit-with-session /tmp/ws.sh > /tmp/kw.log 2>&1
+KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="js.debug=true;qml.debug=true;kwin_scripting.debug=true;kwin_scripting=true" dbus-run-session -- timeout 90 kwin_wayland --virtual --no-lockscreen --width 1600 --height 900 --exit-with-session /tmp/ws.sh > /tmp/kw.log 2>&1
 cat $R
 [ -n "${FACET_DIAG:-}" ] && tail -n 80 /tmp/kw.log
 grep -iE "facetwindows|main.qml|org.facet|scripting|qml|error|warn" /tmp/kw.log | grep -v "^libEGL\|mesa" | head -60

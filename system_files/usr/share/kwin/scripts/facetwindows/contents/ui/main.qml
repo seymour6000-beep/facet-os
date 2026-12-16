@@ -70,6 +70,7 @@ Item {
             peekX = c.x;
             peekY = c.y;
             shown = true;
+            console.log("facetwindows: peek " + ok.length);
         } else if (c.a === "unpeek") {
             if (!popHover.hovered)
                 hideTimer.restart();
@@ -156,7 +157,7 @@ Item {
         readonly property rect area: Workspace.virtualScreenGeometry
         x: Math.max(area.x + 8, Math.min(area.x + area.width - width - 8, root.peekX - width / 2))
         y: root.peekY - height - 8
-        onVisibleChanged: if (visible) console.log("facetwindows: peek " + root.shownIds.length)
+        onVisibleChanged: console.log("facetwindows: previews " + (visible ? "shown" : "hidden"))
 
         Rectangle {
             id: card
@@ -190,7 +191,8 @@ Item {
                     delegate: Item {
                         id: tile
                         required property string modelData
-                        readonly property var win: root.byId(modelData)
+                        property var win: null
+                        Component.onCompleted: win = root.byId(modelData)
                         width: pop.tw
                         height: pop.th + 32
                         Rectangle {
