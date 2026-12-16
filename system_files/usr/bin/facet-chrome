@@ -3,6 +3,10 @@
 # install it from Flathub in a terminal window so you can watch, then open it.
 set -u
 APP=com.google.Chrome
+# 1.7.2: middle-click autoscroll on web pages (click the wheel, move the mouse
+# to scroll fast), which Chrome on Linux leaves off. Also in chrome-flags.conf
+# (firstlogin) for links opened from other apps.
+set -- --enable-blink-features=MiddleClickAutoscroll "$@"
 
 # Fast path (1.2.3): a plain folder check instead of asking flatpak first,
 # which saved a few hundred milliseconds on every click.

@@ -118,6 +118,14 @@ check "facet-windows: unknown action refused" '! facet-windows reboot x 2>/dev/n
 check "facet-windows: odd position refused" '! facet-windows peek x "1;id" 0 2>/dev/null && [ ! -s "$LOG" ]'
 [ -f "$T/busctl.bak" ] && cp "$T/busctl.bak" "$FAKE/busctl"
 
+echo "middle-click autoscroll (1.7.2)"
+: > "$LOG"; touch "$T/chrome-installed"; facet-chrome https://example.com
+check "Chrome opened with middle-click autoscroll" 'grep -q "flatpak run com.google.Chrome --enable-blink-features=MiddleClickAutoscroll https://example.com" "$LOG"'
+rm -f "$T/chrome-installed"
+CF="$HOME/.var/app/com.google.Chrome/config/chrome-flags.conf"; mkdir -p "$(dirname "$CF")"; echo "--my-own-flag" > "$CF"
+/usr/libexec/facet/firstlogin >/dev/null 2>&1; /usr/libexec/facet/firstlogin >/dev/null 2>&1
+check "added to Chrome's flags file once, your own flags kept" '[ "$(grep -c MiddleClickAutoscroll "$CF")" = 1 ] && grep -q -- "--my-own-flag" "$CF"'
+
 echo "auto restart (1.7.1)"
 AR=/usr/libexec/facet/auto-restart
 cp "$FAKE/qs" "$T/qs.bak" 2>/dev/null
@@ -230,7 +238,7 @@ facet-settings set pins 'steam;rm -rf ~' >/dev/null 2>&1; check "1.7.0: bad pin 
 echo "facet-chrome"
 : > "$LOG"; touch "$T/chrome-installed"
 facet-chrome https://example.com
-check "runs installed Chrome with URL" 'grep -q "flatpak run com.google.Chrome https://example.com" "$LOG"'
+check "runs installed Chrome with URL" 'grep -q "flatpak run com.google.Chrome --enable-blink-features=MiddleClickAutoscroll https://example.com" "$LOG"'
 rm -f "$T/chrome-installed"
 # 1.2.3 fast path: Chrome's folder is enough, no "flatpak info" round trip.
 QR="$T/qroot"; mkdir -p "$QR/var/lib/flatpak/app/com.google.Chrome/current/active/files" \
@@ -239,7 +247,7 @@ printf '[Application]\nname=com.google.Chrome\nruntime=org.freedesktop.Platform/
 echo chrome-bin > "$QR/var/lib/flatpak/app/com.google.Chrome/current/active/files/chrome"
 echo libc > "$QR/var/lib/flatpak/runtime/org.freedesktop.Platform/x86_64/24.08/active/files/lib/libc.so"
 : > "$LOG"; FACET_ROOT="$QR" facet-chrome https://example.org
-check "fast path: opens Chrome without asking flatpak first" 'grep -q "flatpak run com.google.Chrome https://example.org" "$LOG" && ! grep -q "flatpak info" "$LOG"'
+check "fast path: opens Chrome without asking flatpak first" 'grep -q "flatpak run com.google.Chrome --enable-blink-features=MiddleClickAutoscroll https://example.org" "$LOG" && ! grep -q "flatpak info" "$LOG"'
 
 echo "quick start (1.2.3)"
 head -c 300000 /dev/zero > "$QR/var/lib/flatpak/app/com.google.Chrome/current/active/files/big-chrome-binary"

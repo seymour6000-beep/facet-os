@@ -180,6 +180,13 @@ if command -v kwriteconfig6 >/dev/null; then
     busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting start >/dev/null 2>&1 || true
 fi
 
+# 2j. 1.7.2: middle-click autoscroll in Chrome however it's opened. Adds one
+#     line to Chrome's own flags file (keeps anything you put there).
+cf="$HOME/.var/app/com.google.Chrome/config/chrome-flags.conf"
+if ! grep -qs "MiddleClickAutoscroll" "$cf"; then
+    mkdir -p "$(dirname "$cf")" && echo "--enable-blink-features=MiddleClickAutoscroll" >> "$cf"
+fi
+
 # 3. Chrome as the default browser, as soon as it is installed.
 if [ ! -f "$FACET_STATE/browser-v1" ] && flatpak info com.google.Chrome >/dev/null 2>&1; then
     if xdg-settings set default-web-browser com.google.Chrome.desktop 2>/dev/null; then
