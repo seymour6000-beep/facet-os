@@ -11,7 +11,7 @@ if [ -n "${1:-}" ]; then   # trying out a checkout on an older image
     cp "$S/usr/bin/facet-windows" /usr/bin/
     cp "$S/usr/share/dbus-1/services/org.facet.Windows.service" /usr/share/dbus-1/services/
 fi
-export FACET_TDIR; FACET_TDIR="$(cd "$(dirname "$0")" && pwd)"; export FACET_SHOTS="${FACET_SHOTS:-}"
+
 export XDG_RUNTIME_DIR=/tmp/xdgw; mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 export QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 KWIN_COMPOSE=Q QT_QUICK_BACKEND=software HOME=/tmp/hw
 mkdir -p "$HOME"
@@ -49,7 +49,6 @@ busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Com
 grep -q '"min": true' "$J" && ok "minimized window listed as minimized" || bad "minimize not seen: $(cat $J)"
 facet-windows peek "$(ids)" 300 700 >/dev/null; sleep 2
 timeout 5 busctl --user call org.kde.KWin /KWin org.kde.KWin currentDesktop >/dev/null 2>&1 && ok "KWin still answering" || bad "KWin stuck after previews"
-[ -n "${FACET_SHOTS:-}" ] && timeout 20 python3 "$FACET_TDIR/kwin-shot.py" "$FACET_SHOTS/previews.png" >> $R 2>&1
 grep -q "facetwindows: previews shown" /tmp/kw.log && ok "previews shown for both" || bad "previews not shown"
 facet-windows unpeek "" >/dev/null; sleep 1
 r="$(facet-windows close 'not-a-window' 2>&1)"; case "$r" in *false*) ok "junk id refused";; *) bad "junk id: $r";; esac
