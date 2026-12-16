@@ -25,7 +25,10 @@ sleep 5
 kwriteconfig6 --file kwinrc --group Plugins --key facetwindowsEnabled --type bool true
 busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1
 busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting start >/dev/null 2>&1
-sleep 6
+sleep 4
+echo "loaded: $(busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting isScriptLoaded s facetwindows 2>&1)" >> $R
+konsole_n=$(pgrep -c konsole); echo "konsoles running: $konsole_n" >> $R
+sleep 2
 ids() { python3 -c 'import json,sys; print(",".join(w["id"] for w in json.load(open(sys.argv[1])) if "konsole" in (w["app"]+w["cls"]).lower()))' "$J" 2>/dev/null; }
 n() { local i; i="$(ids)"; [ -z "$i" ] && echo 0 || echo "$i" | tr ',' '\n' | wc -l; }
 cp "$J" /tmp/windows-1.json 2>/dev/null
@@ -45,5 +48,5 @@ IN
 chmod +x /tmp/ws.sh
 dbus-run-session -- timeout 90 kwin_wayland --virtual --no-lockscreen --width 1600 --height 900 --exit-with-session /tmp/ws.sh > /tmp/kw.log 2>&1
 cat $R
-grep -iE "facetwindows|main.qml|org.facet" /tmp/kw.log | head -20
+grep -iE "facetwindows|main.qml|org.facet|script|qml|error" /tmp/kw.log | head -40
 [ -s $R ] && ! grep -q FAIL $R && echo WINDOWS-OK
