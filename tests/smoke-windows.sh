@@ -48,7 +48,8 @@ grep -q '"title"\|caption' "$J" 2>/dev/null && bad "titles leaked into the file"
 busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s "Window Minimize" >/dev/null 2>&1; sleep 2
 grep -q '"min": true' "$J" && ok "minimized window listed as minimized" || bad "minimize not seen: $(cat $J)"
 facet-windows peek "$(ids)" 300 700 >/dev/null; sleep 2
-[ -n "${FACET_SHOTS:-}" ] && python3 "$FACET_TDIR/kwin-shot.py" "$FACET_SHOTS/previews.png" >> $R 2>&1
+timeout 5 busctl --user call org.kde.KWin /KWin org.kde.KWin currentDesktop >/dev/null 2>&1 && ok "KWin still answering" || bad "KWin stuck after previews"
+[ -n "${FACET_SHOTS:-}" ] && timeout 20 python3 "$FACET_TDIR/kwin-shot.py" "$FACET_SHOTS/previews.png" >> $R 2>&1
 grep -q "facetwindows: previews shown" /tmp/kw.log && ok "previews shown for both" || bad "previews not shown"
 facet-windows unpeek "" >/dev/null; sleep 1
 r="$(facet-windows close 'not-a-window' 2>&1)"; case "$r" in *false*) ok "junk id refused";; *) bad "junk id: $r";; esac
@@ -58,10 +59,11 @@ facet-windows close "$(ids | cut -d, -f1)" >/dev/null; sleep 3
 [ "$(n)" = 1 ] && ok "Close: one window closed" || bad "Close: $(n) left"
 facet-windows closeall "$(ids)" >/dev/null; sleep 3
 [ "$(n)" = 0 ] && ok "Close all: none left" || bad "Close all: $(n) left"
+echo "done" >> $R
 IN
 chmod +x /tmp/ws.sh
 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="js.debug=true;qml.debug=true;kwin_scripting.debug=true;kwin_scripting=true" dbus-run-session -- timeout 90 kwin_wayland --virtual --no-lockscreen --width 1600 --height 900 --exit-with-session /tmp/ws.sh > /tmp/kw.log 2>&1
 cat $R
 [ -n "${FACET_DIAG:-}" ] && tail -n 80 /tmp/kw.log
 grep -iE "facetwindows|main.qml|org.facet|scripting|qml|error|warn" /tmp/kw.log | grep -v "^libEGL\|mesa" | head -60
-[ -s $R ] && ! grep -q FAIL $R && echo WINDOWS-OK
+grep -q "^done" $R && ! grep -q FAIL $R && echo WINDOWS-OK
