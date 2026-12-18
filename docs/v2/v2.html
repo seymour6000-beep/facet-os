@@ -9,7 +9,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{width:3440px;height:1440px;overflow:hidden;font-family:Inter,sans-serif;color:var(--text);
-  background:#05070f url(ridgeline.png) center/cover;position:relative;font-size:19px}
+  background:#05070f url(../../system_files/usr/share/wallpapers/VertexRidgeline/contents/images/3440x1440.jpg) center/cover;position:relative;font-size:19px}
 .cut{clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
 .glass{background:var(--panel);backdrop-filter:blur(40px) saturate(1.4);position:absolute}
 /* chamfered glass with a gradient edge: outer = edge, inner = panel */
@@ -214,7 +214,7 @@ S.settings=()=>{
    ${nav.map(([i,t,on])=>`<div class="row" style="gap:16px;height:58px;padding:0 18px;${on?'background:linear-gradient(90deg,rgba(91,140,255,.28),rgba(139,92,246,.12));':''}color:${on?'#fff':'var(--dim)'};clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)">${ic(i)}<span style="font-weight:${on?600:500}">${t}</span>${on?'<div class="chev" style="margin-left:auto;transform:rotate(-90deg)"></div>':''}</div>`).join('')}
   </div>
   <div style="padding:46px 60px;overflow:hidden">
-   <div style="position:relative;height:270px;background:url(ridgeline.png) center/cover;clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px)">
+   <div style="position:relative;height:270px;background:url(../../system_files/usr/share/wallpapers/VertexRidgeline/contents/images/3440x1440.jpg) center/cover;clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px)">
      <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,10,22,.85),rgba(7,10,22,.1))"></div>
      <div style="position:absolute;left:46px;top:60px"><div class="lbl" style="color:var(--dim)">Look & feel</div><div style="font-size:46px;font-weight:800;margin-top:8px">Make Vertex yours</div><div style="color:var(--dim);margin-top:8px">Wallpaper, accent colours, glass and motion.</div></div>
      <div class="btn" style="position:absolute;right:30px;bottom:26px;background:rgba(255,255,255,.14)">Change wallpaper</div>
@@ -248,7 +248,7 @@ S.files=()=>{
     ${ic('grid')}${ic('list')}</div>
    <div class="lbl" style="margin:30px 0 18px">Today</div>
    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:22px">
-    ${items.map(([i,t],k)=>`<div style="text-align:center;padding:18px 8px;${k===4?'background:rgba(91,140,255,.16);':''}clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)">${i==='photo'||i==='vid'?`<div style="margin:0 auto;width:150px;height:96px;background:${k%2?'linear-gradient(135deg,#3b2a6e,#c27b48)':'url(ridgeline.png) center/cover'};clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)"></div>`:`<div class="ico" style="margin:0 auto;width:96px;height:96px">${ic(i,'')}</div>`}<div style="margin-top:12px;font-size:16px;color:var(--dim)">${t}</div></div>`).join('')}
+    ${items.map(([i,t],k)=>`<div style="text-align:center;padding:18px 8px;${k===4?'background:rgba(91,140,255,.16);':''}clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)">${i==='photo'||i==='vid'?`<div style="margin:0 auto;width:150px;height:96px;background:${k%2?'linear-gradient(135deg,#3b2a6e,#c27b48)':'url(../../system_files/usr/share/wallpapers/VertexRidgeline/contents/images/3440x1440.jpg) center/cover'};clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)"></div>`:`<div class="ico" style="margin:0 auto;width:96px;height:96px">${ic(i,'')}</div>`}<div style="margin-top:12px;font-size:16px;color:var(--dim)">${t}</div></div>`).join('')}
    </div></div></div>`;
  return win(520,110,2200,1110,'Files','files',body)+taskbar('files');
 };
@@ -299,7 +299,7 @@ S.phone=()=>{
  const body=`<div style="display:grid;grid-template-columns:420px 1fr;height:calc(100% - 52px)">
   <div style="padding:40px;display:grid;place-items:center;background:rgba(0,0,0,.18)">
    <div style="width:300px;height:620px;background:#05070f;border:2px solid rgba(143,176,255,.4);border-radius:40px;padding:18px;position:relative">
-    <div style="height:100%;border-radius:26px;background:url(ridgeline.png) 40% center/cover;padding:40px 18px">
+    <div style="height:100%;border-radius:26px;background:url(../../system_files/usr/share/wallpapers/VertexRidgeline/contents/images/3440x1440.jpg) 40% center/cover;padding:40px 18px">
       <div style="font-size:64px;font-weight:200;text-align:center">3:48</div><div style="text-align:center;color:var(--dim)">Fri, Dec 18</div>
       ${['Mom · Are you coming Sunday?','Steam Guard code requested'].map(t=>`<div style="margin-top:18px;padding:14px;background:rgba(10,13,28,.75);border-radius:14px;font-size:14px">${t}</div>`).join('')}</div></div></div>
   <div style="padding:40px 50px">
