@@ -1,0 +1,173 @@
+#!/usr/bin/python3 -I
+"""facet-recent-files — recently opened files for the start menu (2.0.0).
+
+  facet-recent-files [--limit N]
+
+Prints a JSON list, newest first:
+  [{"path": "/home/greg/Documents/Budget.docx", "name": "Budget.docx",
+    "folder": "Documents", "kind": "document", "time": 1766080000, "when": "1 h ago"}]
+
+Sources: KDE's ~/.local/share/RecentDocuments/*.desktop links and the
+freedesktop ~/.local/share/recently-used.xbel. Only files that still exist are
+listed (no folders). Nothing found or unreadable: prints [] and exits 0.
+"""
+import configparser
+import glob
+import json
+import os
+import sys
+import time
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from urllib.parse import unquote, urlparse
+
+DEFAULT_LIMIT = 5
+MAX_XBEL = 8 * 1024 * 1024
+
+KINDS = {
+    "image": {"png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "heic", "avif", "tif", "tiff"},
+    "video": {"mp4", "mkv", "webm", "mov", "avi", "m4v"},
+    "audio": {"mp3", "flac", "ogg", "opus", "wav", "m4a", "aac"},
+    "document": {"doc", "docx", "odt", "rtf", "txt", "md", "pdf", "xls", "xlsx", "ods", "csv",
+                 "ppt", "pptx", "odp"},
+}
+
+
+def kind_of(path):
+    ext = os.path.splitext(path)[1].lower().lstrip(".")
+    for k, exts in KINDS.items():
+        if ext in exts:
+            return k
+    return "file"
+
+
+def file_path(url):
+    if not url:
+        return None
+    if url.startswith("/"):
+        return url
+    try:
+        u = urlparse(url)
+    except ValueError:
+        return None
+    if u.scheme != "file" or u.netloc not in ("", "localhost"):
+        return None
+    return unquote(u.path)
+
+
+def from_kde(data_home):
+    out = []
+    for f in glob.glob(os.path.join(data_home, "RecentDocuments", "*.desktop")):
+        cp = configparser.ConfigParser(interpolation=None, strict=False)
+        cp.optionxform = str
+        try:
+            cp.read(f, encoding="utf-8")
+            sec = cp["Desktop Entry"] if cp.has_section("Desktop Entry") else {}
+            url = next((v for k, v in sec.items() if k == "URL" or k.startswith("URL[")), "")
+            when = os.path.getmtime(f)
+        except (configparser.Error, OSError, UnicodeDecodeError, KeyError):
+            continue
+        p = file_path(url.strip())
+        if p:
+            out.append((p, when))
+    return out
+
+
+def iso_time(s):
+    if not s:
+        return 0
+    try:
+        s = s.strip().replace("Z", "+00:00")
+        if "." in s:                       # 2026-12-18T10:00:00.123456Z
+            head, tail = s.split(".", 1)
+            tz = ""
+            for sep in ("+", "-"):
+                if sep in tail:
+                    tz = sep + tail.split(sep, 1)[1]
+            s = head + tz
+        dt = datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    except (ValueError, OverflowError):
+        return 0
+
+
+def from_xbel(data_home):
+    p = os.path.join(data_home, "recently-used.xbel")
+    try:
+        if os.path.getsize(p) > MAX_XBEL:
+            return []
+        root = ET.parse(p).getroot()
+    except (OSError, ET.ParseError):
+        return []
+    out = []
+    for b in root.iter("bookmark"):
+        path = file_path(b.get("href", ""))
+        if not path:
+            continue
+        t = max(iso_time(b.get("visited")), iso_time(b.get("modified")), iso_time(b.get("added")))
+        out.append((path, t))
+    return out
+
+
+def ago(ts, now):
+    d = max(0, int(now - ts))
+    if d < 90:
+        return "Just now"
+    if d < 3600:
+        return "%d min ago" % (d // 60)
+    if d < 86400:
+        return "%d h ago" % (d // 3600)
+    if d < 2 * 86400:
+        return "Yesterday"
+    return "%d days ago" % (d // 86400)
+
+
+def folder_label(path, home):
+    parent = os.path.dirname(path)
+    if home and (parent == home or parent.startswith(home + os.sep)):
+        rel = os.path.relpath(parent, home)
+        return "Home" if rel == "." else rel.replace(os.sep, " › ")
+    return parent
+
+
+def recent(home, data_home=None, limit=DEFAULT_LIMIT, now=None):
+    now = time.time() if now is None else now
+    data_home = data_home or os.path.join(home, ".local", "share")
+    best = {}
+    for p, t in from_kde(data_home) + from_xbel(data_home):
+        if t > best.get(p, -1):
+            best[p] = t
+    out = []
+    for p, t in sorted(best.items(), key=lambda kv: (-kv[1], kv[0])):
+        try:
+            if not os.path.isfile(p):
+                continue
+        except (OSError, ValueError):
+            continue
+        out.append({"path": p, "name": os.path.basename(p), "folder": folder_label(p, home),
+                    "kind": kind_of(p), "time": int(t), "when": ago(t, now)})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def main(argv):
+    limit = DEFAULT_LIMIT
+    if len(argv) >= 2 and argv[0] == "--limit":
+        try:
+            limit = max(1, min(20, int(argv[1])))
+        except ValueError:
+            pass
+    try:
+        home = os.path.expanduser("~")
+        res = recent(home, os.environ.get("XDG_DATA_HOME") or None, limit)
+    except Exception:            # never break the start menu
+        res = []
+    print(json.dumps(res))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
