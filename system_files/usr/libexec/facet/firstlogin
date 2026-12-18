@@ -102,6 +102,13 @@ if [ ! -f "$FACET_STATE/keys-clips-v1" ] && command -v kwriteconfig6 >/dev/null;
     touch "$FACET_STATE/keys-clips-v1"
 fi
 
+# 2d2b. 2.0.0: Super+G opens the game mode bar (Meta+G is free in Plasma 6 and Vertex).
+if [ ! -f "$FACET_STATE/keys-gamebar-v1" ] && command -v kwriteconfig6 >/dev/null; then
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group facet-gamebar.desktop \
+        --key _launch "Meta+G"
+    touch "$FACET_STATE/keys-gamebar-v1"
+fi
+
 # 2d3. 1.4.0: FPS overlay config (hidden until switched on), and your other
 #      internal drives in Files at every sign-in.
 [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/MangoHud/MangoHud.conf" ] || facet-overlay off >/dev/null 2>&1 || true

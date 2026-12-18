@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Game mode bar
+GenericName=Clips, overlay, do not disturb, sound and quit over a game
+Comment=Opens the game mode bar over the game you're playing (Super+G)
+Exec=qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call gamebar toggle
+Icon=input-gaming
+NoDisplay=true
+X-KDE-Shortcuts=Meta+G
+Categories=Game;

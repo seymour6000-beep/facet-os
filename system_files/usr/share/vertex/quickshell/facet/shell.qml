@@ -33,6 +33,7 @@ ShellRoot {
     RestartPrompt {}
     WeatherFlyout {}
     CalendarFlyout {}
+    GameBar {}
 
     // Phone link (1.4.0): each paired phone can sit on the desktop as a phone.
     Variants {
