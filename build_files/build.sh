@@ -232,7 +232,7 @@ test -f /usr/share/vertex/quickshell/facet-media/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-mail/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-write/FButton.qml
 python3 -m py_compile /usr/bin/facet-media /usr/bin/facet-anticheat /usr/bin/facet-drives /usr/bin/facet-phone \
-    /usr/bin/facet-weather /usr/libexec/facet/write.py
+    /usr/bin/facet-weather /usr/bin/facet-steam-recent /usr/bin/facet-recent-files /usr/libexec/facet/write.py
 test -x /usr/bin/facet-net
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \

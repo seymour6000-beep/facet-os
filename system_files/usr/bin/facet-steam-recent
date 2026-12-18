@@ -1,0 +1,308 @@
+#!/usr/bin/python3 -I
+"""facet-steam-recent — your last-played Steam games for the start menu (2.0.0).
+
+  facet-steam-recent [--limit N]
+
+Prints a JSON list, newest first:
+  [{"appid": "1091500", "name": "Cyberpunk 2077", "lastPlayed": 1766080000,
+    "when": "2 h ago", "art": "/path/to/header.jpg" or ""}]
+
+Reads Steam's own files only (localconfig.vdf for LastPlayed, appmanifest_*.acf
+in every library for names); never starts Steam and never touches the network.
+Only installed games are listed; Proton, the Steam runtimes and other tools are
+left out. No Steam, nothing played or anything unreadable: prints [] and exits 0.
+"""
+import glob
+import json
+import os
+import re
+import sys
+import time
+from datetime import date
+
+MAX_FILE = 32 * 1024 * 1024     # localconfig.vdf can be a few MB; anything bigger is skipped
+DEFAULT_LIMIT = 4
+
+# Tools that show up in Steam's "played" list but aren't games.
+TOOL_IDS = {
+    "228980",    # Steamworks Common Redistributables
+    "1070560",   # Steam Linux Runtime 1.0 (scout)
+    "1391110",   # Steam Linux Runtime 2.0 (soldier)
+    "1628350",   # Steam Linux Runtime 3.0 (sniper)
+    "1493710",   # Proton Experimental
+    "2180100",   # Proton Hotfix
+    "1826330",   # Proton EasyAntiCheat Runtime
+    "1161040",   # Proton BattlEye Runtime
+    "250820",    # SteamVR
+    "1007",      # Steam Client
+    "7",         # Steam Client
+}
+TOOL_NAME = re.compile(
+    r"^(proton\b|steam linux runtime|steamworks|steamvr\b|steam audio|steam client)"
+    r"|redistributable|\bruntime$", re.I)
+
+
+# ---------------------------------------------------------------- VDF (text KeyValues)
+def _tokens(text):
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in " \t\r\n":
+            i += 1
+        elif c == "/" and text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j + 1
+        elif c in "{}":
+            yield c
+            i += 1
+        elif c == '"':
+            i += 1
+            out = []
+            while i < n and text[i] != '"':
+                if text[i] == "\\" and i + 1 < n:
+                    nxt = text[i + 1]
+                    out.append({"n": "\n", "t": "\t", "\\": "\\", '"': '"'}.get(nxt, "\\" + nxt))
+                    i += 2
+                    continue
+                out.append(text[i])
+                i += 1
+            i += 1
+            yield ("s", "".join(out))
+        else:                                   # unquoted token
+            j = i
+            while j < n and text[j] not in ' \t\r\n{}"':
+                j += 1
+            yield ("s", text[i:j])
+            i = j
+
+
+def parse_vdf(text):
+    """Text VDF -> nested dicts. Keys keep their case; broken input gives what was read."""
+    root = {}
+    stack = [root]
+    key = None
+    for tok in _tokens(text):
+        cur = stack[-1]
+        if tok == "{":
+            child = {}
+            if key is not None:
+                cur[key] = child
+            stack.append(child)
+            key = None
+        elif tok == "}":
+            if len(stack) > 1:
+                stack.pop()
+            key = None
+        elif key is None:
+            key = tok[1]
+        else:
+            cur[key] = tok[1]
+            key = None
+    return root
+
+
+def get(d, *path):
+    """Case-insensitive walk through nested dicts; None when missing."""
+    for k in path:
+        if not isinstance(d, dict):
+            return None
+        if k in d:
+            d = d[k]
+            continue
+        lk = k.lower()
+        for kk, v in d.items():
+            if kk.lower() == lk:
+                d = v
+                break
+        else:
+            return None
+    return d
+
+
+def read_vdf(path):
+    try:
+        if os.path.getsize(path) > MAX_FILE:
+            return {}
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return parse_vdf(f.read())
+    except (OSError, ValueError, RecursionError):
+        return {}
+
+
+# ---------------------------------------------------------------- Steam locations
+def steam_roots(home):
+    cands = [
+        os.path.join(home, ".local/share/Steam"),
+        os.path.join(home, ".steam/steam"),
+        os.path.join(home, ".steam/root"),
+        os.path.join(home, ".var/app/com.valvesoftware.Steam/.local/share/Steam"),
+        os.path.join(home, ".var/app/com.valvesoftware.Steam/.steam/steam"),
+    ]
+    out, seen = [], set()
+    for c in cands:
+        try:
+            if not os.path.isdir(c):
+                continue
+            real = os.path.realpath(c)
+        except OSError:
+            continue
+        if real not in seen:
+            seen.add(real)
+            out.append(real)
+    return out
+
+
+def last_played(roots):
+    """appid -> newest LastPlayed (unix seconds) over every Steam account."""
+    best = {}
+    for root in roots:
+        for cfg in sorted(glob.glob(os.path.join(root, "userdata", "*", "config", "localconfig.vdf"))):
+            data = read_vdf(cfg)
+            store = get(data, "UserLocalConfigStore") or data
+            apps = get(store, "Software", "Valve", "Steam", "apps")
+            if not isinstance(apps, dict):
+                continue
+            for appid, info in apps.items():
+                if not isinstance(info, dict) or not str(appid).isdigit():
+                    continue
+                try:
+                    lp = int(str(get(info, "LastPlayed") or "0").strip())
+                except ValueError:
+                    continue
+                if lp > 0 and lp > best.get(appid, 0):
+                    best[appid] = lp
+    return best
+
+
+def libraries(roots):
+    libs, seen = [], set()
+
+    def add(p):
+        try:
+            real = os.path.realpath(p)
+        except (OSError, ValueError):
+            return
+        if real not in seen and os.path.isdir(os.path.join(real, "steamapps")):
+            seen.add(real)
+            libs.append(real)
+
+    for root in roots:
+        add(root)
+        for lf in (os.path.join(root, "steamapps", "libraryfolders.vdf"),
+                   os.path.join(root, "config", "libraryfolders.vdf")):
+            data = read_vdf(lf) if os.path.isfile(lf) else {}
+            folders = get(data, "libraryfolders") or get(data, "LibraryFolders") or {}
+            if not isinstance(folders, dict):
+                continue
+            for k, v in folders.items():
+                if not k.isdigit():
+                    continue
+                if isinstance(v, dict):
+                    p = get(v, "path")
+                    if isinstance(p, str) and p:
+                        add(p)
+                elif isinstance(v, str) and v:      # old format: "1" "/path"
+                    add(v)
+    return libs
+
+
+def installed(libs):
+    """appid -> name, from every library's appmanifest_*.acf."""
+    names = {}
+    for lib in libs:
+        for acf in glob.glob(os.path.join(lib, "steamapps", "appmanifest_*.acf")):
+            m = re.search(r"appmanifest_(\d+)\.acf$", acf)
+            if not m:
+                continue
+            state = get(read_vdf(acf), "AppState")
+            name = get(state, "name") if isinstance(state, dict) else None
+            if isinstance(name, str) and name.strip():
+                names.setdefault(m.group(1), name.strip())
+    return names
+
+
+def is_tool(appid, name):
+    return appid in TOOL_IDS or bool(TOOL_NAME.search(name))
+
+
+def art_for(roots, appid):
+    """A wide picture of the game if Steam has one cached (old and new cache layouts)."""
+    for root in roots:
+        cache = os.path.join(root, "appcache", "librarycache")
+        for p in (os.path.join(cache, appid + "_header.jpg"),
+                  os.path.join(cache, appid, "header.jpg"),
+                  os.path.join(cache, appid + "_library_hero.jpg"),
+                  os.path.join(cache, appid, "library_hero.jpg"),
+                  os.path.join(cache, appid + "_library_600x900.jpg"),
+                  os.path.join(cache, appid, "library_600x900.jpg")):
+            if os.path.isfile(p):
+                return p
+        # newer Steam keeps some images one folder deeper (hashed names)
+        for pat in ("header.jpg", "library_hero.jpg", "library_600x900.jpg"):
+            hits = sorted(glob.glob(os.path.join(cache, appid, "*", pat)))
+            if hits:
+                return hits[0]
+    return ""
+
+
+def ago(ts, now):
+    """Short "when" text like the mock-up: Just now, 12 min ago, 2 h ago, Yesterday, Tuesday, Dec 3."""
+    d = max(0, int(now - ts))
+    if d < 90:
+        return "Just now"
+    if d < 3600:
+        return "%d min ago" % (d // 60)
+    try:
+        dn, dt = date.fromtimestamp(now), date.fromtimestamp(ts)
+    except (OverflowError, OSError, ValueError):
+        return ""
+    days = (dn - dt).days
+    if days <= 0:
+        return "%d h ago" % (d // 3600)
+    if days == 1:
+        return "Yesterday"
+    if days < 7:
+        return dt.strftime("%A")
+    if dt.year == dn.year:
+        return "%s %d" % (dt.strftime("%b"), dt.day)
+    return "%s %d, %d" % (dt.strftime("%b"), dt.day, dt.year)
+
+
+def recent(home, limit=DEFAULT_LIMIT, now=None):
+    now = time.time() if now is None else now
+    roots = steam_roots(home)
+    if not roots:
+        return []
+    played = last_played(roots)
+    if not played:
+        return []
+    names = installed(libraries(roots))
+    out = []
+    for appid, lp in sorted(played.items(), key=lambda kv: (-kv[1], kv[0])):
+        name = names.get(appid)
+        if not name or is_tool(appid, name):
+            continue
+        out.append({"appid": appid, "name": name, "lastPlayed": lp,
+                    "when": ago(lp, now), "art": art_for(roots, appid)})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def main(argv):
+    limit = DEFAULT_LIMIT
+    if len(argv) >= 2 and argv[0] == "--limit":
+        try:
+            limit = max(1, min(20, int(argv[1])))
+        except ValueError:
+            pass
+    try:
+        res = recent(os.path.expanduser("~"), limit)
+    except Exception:            # never break the start menu
+        res = []
+    print(json.dumps(res))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
