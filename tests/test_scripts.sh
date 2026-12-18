@@ -135,7 +135,7 @@ ar() { # restart-wanted JSON, gaming exit code
     : > "$LOG"; bash "$AR"
 }
 ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": false}' 1
-check "staged + asked: countdown card" 'grep -q "qs -c facet ipc call updates restartask 1.7.1" "$LOG"'
+check "staged + asked: countdown card" 'grep -q "qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call updates restartask 1.7.1" "$LOG"'
 ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": false}' 0
 check "during a game: waits" '! grep -q restartask "$LOG"'
 ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": true}' 1
@@ -144,6 +144,26 @@ ar '{"want": true, "stage": "available", "version": "1.7.1", "snoozed": false}' 
 check "available + asked: downloads it" 'grep -q "fu download" "$LOG" && ! grep -q restartask "$LOG"'
 ar '{"want": false, "stage": "staged", "version": "1.7.1", "snoozed": false}' 1
 check "not asked: nothing" '[ ! -s "$LOG" ]'
+
+echo "update went in without a restart (1.8.0)"
+export FACET_RUN_DIR="$T/run"; mkdir -p "$FACET_RUN_DIR"; export FACET_RELOAD_WAIT=0
+printf '#!/usr/bin/env bash\ncase "$1" in restart-wanted) echo "{\\"want\\": false}";; gaming) exit ${GAMING:-1};; esac\n' > "$FAKE/facet-update"; chmod +x "$FAKE/facet-update"
+sleep 300 & SHELLPID=$!
+mk pgrep 'case "$*" in *-of*) echo '"$SHELLPID"';; *) exit 1;; esac'
+mk systemd-run
+mk systemctl
+echo '{"version": "1.8.1", "time": 0}' > "$FACET_RUN_DIR/live.json"; touch -d "+1 minute" "$FACET_RUN_DIR/live.json"
+rm -f "$ST/live-reloaded"
+: > "$LOG"; GAMING=0 bash "$AR"
+check "during a game: the taskbar is left alone" '! grep -q notify-send "$LOG" && kill -0 $SHELLPID'
+: > "$LOG"; bash "$AR"
+check "taskbar started again with the new files" '! kill -0 $SHELLPID 2>/dev/null'
+check "comes back even if the session doesn't restart it" 'grep -q "systemd-run --user --collect --setenv=FACET_RESTARTED=1 /usr/bin/facet-session" "$LOG"'
+check "user services reloaded" 'grep -q "systemctl --user daemon-reload" "$LOG"'
+check "says it's installed, no restart needed" 'grep -q "notify-send.*Vertex OS 1.8.1 is installed No restart needed" "$LOG"'
+: > "$LOG"; bash "$AR"
+check "only once per update" '! grep -q notify-send "$LOG"'
+rm -f "$FAKE/pgrep" "$FAKE/systemd-run" "$FAKE/systemctl" "$FAKE/facet-update" "$FACET_RUN_DIR/live.json"; unset FACET_RUN_DIR FACET_RELOAD_WAIT
 rm -f "$FAKE/facet-update"; [ -f "$T/qs.bak" ] && cp "$T/qs.bak" "$FAKE/qs"
 
 echo "live USB session"

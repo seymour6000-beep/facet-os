@@ -16,52 +16,52 @@ LOG=/tmp/qs.log
 
 cat > /tmp/session.sh <<'EOF'
 #!/usr/bin/env bash
-qs -c facet > /tmp/qs.log 2>&1 &
+qs -p /usr/share/vertex/quickshell/facet/shell.qml > /tmp/qs.log 2>&1 &
 pid=$!
 sleep 12
-for t in $(grep -rhoE 'target: "[a-z]+"' /etc/xdg/quickshell/facet | cut -d\" -f2 | sort -u); do
+for t in $(grep -rhoE 'target: "[a-z]+"' /usr/share/vertex/quickshell/facet | cut -d\" -f2 | sort -u); do
     echo "== open $t" >> /tmp/ipc.log
-    qs -c facet ipc call "$t" open >> /tmp/ipc.log 2>&1
+    qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call "$t" open >> /tmp/ipc.log 2>&1
     sleep 3
-    qs -c facet ipc call "$t" close >> /tmp/ipc.log 2>&1
+    qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call "$t" close >> /tmp/ipc.log 2>&1
     sleep 1
 done
 # Calls with arguments, and the update pop-up's restart path.
 echo "== report review" >> /tmp/ipc.log
-qs -c facet ipc call report review /usr/share/facet/CHANGELOG.md >> /tmp/ipc.log 2>&1; sleep 2
-qs -c facet ipc call report close >> /tmp/ipc.log 2>&1
-qs -c facet ipc call report ask /usr/share/facet/CHANGELOG.md "Smoke test problem" >> /tmp/ipc.log 2>&1; sleep 2
-qs -c facet ipc call report close >> /tmp/ipc.log 2>&1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report review /usr/share/facet/CHANGELOG.md >> /tmp/ipc.log 2>&1; sleep 2
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report close >> /tmp/ipc.log 2>&1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report ask /usr/share/facet/CHANGELOG.md "Smoke test problem" >> /tmp/ipc.log 2>&1; sleep 2
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report close >> /tmp/ipc.log 2>&1
 # Every Settings page, checked for a squeezed/blank page (1.2.1).
 echo "== settings pages" >> /tmp/ipc.log
 for pg in display sound internet appearance weather gaming files security account updates about; do
-    qs -c facet ipc call settings page "$pg" >> /tmp/ipc.log 2>&1; sleep 2
+    qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page "$pg" >> /tmp/ipc.log 2>&1; sleep 2
 done
-qs -c facet ipc call settings close >> /tmp/ipc.log 2>&1; sleep 1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings close >> /tmp/ipc.log 2>&1; sleep 1
 # Every taskbar right-click menu (1.4.0).
 echo "== taskbar menus" >> /tmp/ipc.log
 for k in bar facet status clock weather power pin-browser pin-files pin-steam pin-terminal pin-store pin-settings; do
-    qs -c facet ipc call taskbarmenu kind "$k" >> /tmp/ipc.log 2>&1; sleep 1
+    qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu kind "$k" >> /tmp/ipc.log 2>&1; sleep 1
 done
-qs -c facet ipc call taskbarmenu close >> /tmp/ipc.log 2>&1; sleep 1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu close >> /tmp/ipc.log 2>&1; sleep 1
 echo "== taskbar autohide" >> /tmp/ipc.log
-qs -c facet ipc call taskbar autohide on >> /tmp/ipc.log 2>&1; sleep 2
-qs -c facet ipc call launcher open >> /tmp/ipc.log 2>&1; sleep 1
-qs -c facet ipc call launcher close >> /tmp/ipc.log 2>&1; sleep 1
-qs -c facet ipc call taskbar autohide off >> /tmp/ipc.log 2>&1; sleep 1
-qs -c facet ipc call deck open >> /tmp/ipc.log 2>&1; sleep 1
-qs -c facet ipc call power toggle >> /tmp/ipc.log 2>&1; sleep 2
-qs -c facet ipc call power close >> /tmp/ipc.log 2>&1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbar autohide on >> /tmp/ipc.log 2>&1; sleep 2
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher open >> /tmp/ipc.log 2>&1; sleep 1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher close >> /tmp/ipc.log 2>&1; sleep 1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbar autohide off >> /tmp/ipc.log 2>&1; sleep 1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call deck open >> /tmp/ipc.log 2>&1; sleep 1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call power toggle >> /tmp/ipc.log 2>&1; sleep 2
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call power close >> /tmp/ipc.log 2>&1
 sleep 2
 kill -0 $pid 2>/dev/null && echo ALIVE > /tmp/alive
 
 # 1.6.0: taskbar weather got its reading (from the fake server) and the flyouts open.
-qs -c facet ipc call weather refresh >> /tmp/ipc.log 2>&1; sleep 3
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call weather refresh >> /tmp/ipc.log 2>&1; sleep 3
 facet-weather now > /tmp/weather.json 2>&1
-qs -c facet ipc call weather open >> /tmp/ipc.log 2>&1; sleep 2
-qs -c facet ipc call weather close >> /tmp/ipc.log 2>&1
-qs -c facet ipc call calendar open >> /tmp/ipc.log 2>&1; sleep 2
-qs -c facet ipc call calendar close >> /tmp/ipc.log 2>&1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call weather open >> /tmp/ipc.log 2>&1; sleep 2
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call weather close >> /tmp/ipc.log 2>&1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call calendar open >> /tmp/ipc.log 2>&1; sleep 2
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call calendar close >> /tmp/ipc.log 2>&1
 
 # Vertex Write (1.6.0): opens a Word file with formatting.
 mkdir -p "$HOME/Documents"
@@ -131,10 +131,10 @@ kill $dp 2>/dev/null
 kill $wp 2>/dev/null
 
 # Screenshots last (best effort; never blocks the test).
-qs -c facet ipc call launcher open >/dev/null 2>&1; sleep 2; shot "start-menu"; qs -c facet ipc call launcher close >/dev/null 2>&1
-qs -c facet ipc call settings page gaming >/dev/null 2>&1; sleep 2; shot "settings-gaming"; qs -c facet ipc call settings close >/dev/null 2>&1
-qs -c facet ipc call taskbarmenu kind pin-browser >/dev/null 2>&1; sleep 2; shot "taskbar-menu-chrome"; qs -c facet ipc call taskbarmenu close >/dev/null 2>&1
-qs -c facet ipc call taskbarmenu kind bar >/dev/null 2>&1; sleep 2; shot "taskbar-menu"; qs -c facet ipc call taskbarmenu close >/dev/null 2>&1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher open >/dev/null 2>&1; sleep 2; shot "start-menu"; qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher close >/dev/null 2>&1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page gaming >/dev/null 2>&1; sleep 2; shot "settings-gaming"; qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings close >/dev/null 2>&1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu kind pin-browser >/dev/null 2>&1; sleep 2; shot "taskbar-menu-chrome"; qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu close >/dev/null 2>&1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu kind bar >/dev/null 2>&1; sleep 2; shot "taskbar-menu"; qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu close >/dev/null 2>&1
 
 kill $pid 2>/dev/null; sleep 1
 EOF
@@ -175,8 +175,8 @@ fi
 for pg in display sound internet appearance weather gaming files security account updates about; do
     grep -q "FACET-LAYOUT-OK settings page=$pg " "$LOG" || { echo "SMOKE FAIL: Settings page '$pg' didn't pass its layout check"; fail=1; }
 done
-if grep -qE "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log 2>/dev/null; then
-    echo "SMOKE FAIL: an IPC call didn't work"; grep -B1 -E "No such target|not found|not expected|Run with --help|[Ee]rror" /tmp/ipc.log; fail=1
+if grep -qE "No such target|not found|[Nn]o running|not expected|Run with --help|[Ee]rror" /tmp/ipc.log 2>/dev/null; then
+    echo "SMOKE FAIL: an IPC call didn't work"; grep -B1 -E "No such target|not found|[Nn]o running|not expected|Run with --help|[Ee]rror" /tmp/ipc.log; fail=1
 fi
 echo "== facet photos"; cat /tmp/photos.log 2>/dev/null | tail -30
 echo "== facet player"; cat /tmp/ffmpeg.log 2>/dev/null; cat /tmp/player.log 2>/dev/null | tail -30

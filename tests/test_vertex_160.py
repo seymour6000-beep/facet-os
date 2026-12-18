@@ -12,7 +12,7 @@ from xml.etree import ElementTree as ET
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SF = os.path.join(ROOT, "system_files")
-QS = os.path.join(SF, "etc/xdg/quickshell")
+QS = os.path.join(SF, "usr/share/vertex/quickshell")
 
 
 def read(p):
@@ -35,7 +35,7 @@ class Rename(unittest.TestCase):
     def test_no_facet_on_screen_in_qml(self):
         bad = []
         props = re.compile(r'^\s*(text|title|label|detail|body|blurb|placeholder|action|value|tip|name)\s*:|"label":|label:|blurb:|body:')
-        for p in files("system_files/etc/xdg/quickshell", (".qml",)):
+        for p in files("system_files/usr/share/vertex/quickshell", (".qml",)):
             for n, line in enumerate(open(p, encoding="utf-8"), 1):
                 code = line.split("//")[0] if "://" not in line else line
                 if props.search(code) and WORD.search(code):
@@ -94,7 +94,7 @@ class Logo(unittest.TestCase):
         self.assertEqual(got, self.FACETS)
 
     def test_shell_logo_builds_the_same_five_facets(self):
-        q = read("system_files/etc/xdg/quickshell/facet/FacetLogo.qml")
+        q = read("system_files/usr/share/vertex/quickshell/facet/FacetLogo.qml")
         for col, pts in self.FACETS:
             nums = pts.replace(" ", ", ").replace(",", ", ").replace(",  ", ", ")
             self.assertIn('["%s", %s]' % (col, ", ".join(pts.replace(",", " ").split())), q)
@@ -109,7 +109,7 @@ class Logo(unittest.TestCase):
 
 class Splash(unittest.TestCase):
     def test_welcome_name_no_progress_bar_then_sound(self):
-        q = read("system_files/etc/xdg/quickshell/facet/Splash.qml")
+        q = read("system_files/usr/share/vertex/quickshell/facet/Splash.qml")
         self.assertIn('"Welcome, " + splash.name', q)
         self.assertIn("getent passwd", q)
         self.assertNotIn("Starting up", q)
@@ -150,19 +150,19 @@ class Folders(unittest.TestCase):
 
 class TaskbarAndSettings(unittest.TestCase):
     def test_wiring(self):
-        tb = read("system_files/etc/xdg/quickshell/facet/Taskbar.qml")
+        tb = read("system_files/usr/share/vertex/quickshell/facet/Taskbar.qml")
         self.assertIn("Ui.toggleWeather()", tb)
         self.assertIn("Ui.toggleCalendar()", tb)
         self.assertIn('"tnum": 1', tb)                 # digits that don't jiggle
         self.assertIn('"h:mm AP"', tb)                 # 12-hour clock kept
         self.assertIn("Weather.enabled && Weather.has", tb)
-        shell = read("system_files/etc/xdg/quickshell/facet/shell.qml")
+        shell = read("system_files/usr/share/vertex/quickshell/facet/shell.qml")
         self.assertIn("WeatherFlyout {}", shell)
         self.assertIn("CalendarFlyout {}", shell)
-        menus = read("system_files/etc/xdg/quickshell/facet/Menus.qml")
+        menus = read("system_files/usr/share/vertex/quickshell/facet/Menus.qml")
         self.assertIn('label: "Show weather"', menus)
         self.assertIn('label: "Open calendar"', menus)
-        sw = read("system_files/etc/xdg/quickshell/facet/SettingsWindow.qml")
+        sw = read("system_files/usr/share/vertex/quickshell/facet/SettingsWindow.qml")
         self.assertIn('id: "weather"', sw)
         smoke = read("tests/smoke-shell.sh")
         self.assertIn("weather", smoke)
@@ -201,16 +201,16 @@ class Write(unittest.TestCase):
         self.assertEqual(json.loads(out), ["Vertex Write"] * 3)
 
     def test_app_files(self):
-        for p in ("etc/xdg/quickshell/facet-write/shell.qml", "etc/xdg/quickshell/facet-write/Write.qml",
+        for p in ("usr/share/vertex/quickshell/facet-write/shell.qml", "usr/share/vertex/quickshell/facet-write/Write.qml",
                   "usr/bin/facet-write", "usr/libexec/facet/write.py", "usr/share/icons/hicolor/scalable/apps/facet-write.svg"):
             self.assertTrue(os.path.isfile(os.path.join(SF, p)), p)
-        q = read("system_files/etc/xdg/quickshell/facet-write/Write.qml")
+        q = read("system_files/usr/share/vertex/quickshell/facet-write/Write.qml")
         for key in ("Ctrl+B", "Ctrl+I", "Ctrl+U", "Ctrl+S", "Ctrl+O", "Ctrl+P", "Ctrl+F", "Ctrl+H", "Ctrl+E", "F5"):
             self.assertIn('sequence: "%s"' % key, q)
         self.assertIn('"autosave", "save"', q)
         self.assertNotIn("Ui.", q)     # not in the shell, so no shell singletons
         b = read("build_files/build.sh")
-        self.assertIn("/etc/xdg/quickshell/facet-write/$f.qml", b)
+        self.assertIn("/usr/share/vertex/quickshell/facet-write/$f.qml", b)
 
 
 if __name__ == "__main__":

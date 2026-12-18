@@ -7,7 +7,7 @@ import Quickshell.Wayland
 // Review a bug report before sending it. Personal details are already removed;
 // you can edit anything. "Send" opens a pre-filled GitHub page in Chrome where
 // you press Submit — nothing is uploaded without you.
-//   qs -c facet ipc call report review /path/to/report.md  (see Ui.qml)
+//   qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report review /path/to/report.md  (see Ui.qml)
 PanelWindow {
     id: win
 

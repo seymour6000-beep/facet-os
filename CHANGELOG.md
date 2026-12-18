@@ -3,6 +3,11 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 1.8.0 — December 18, 2026
+- **Updates without a restart.** Most Vertex OS updates now install in the background as soon as they're downloaded, with no restart. The taskbar blinks off and back on for a second, a small "Vertex OS … is installed, no restart needed" note pops in, and that's it. Your open apps and games aren't touched, and nothing happens while a game is running; it waits until you close it.
+- This works for everything that's Vertex: the taskbar, start menu, Settings, Updates, Photos, Player, Mail, Write, icons and wallpapers. Updates to Bazzite itself (the Linux kernel, graphics drivers, system programs) still go in the next time you restart, as they always have. The odd Vertex update that changes deeper system settings still shows the "update ready" pop-up and asks for a restart.
+- This update itself still needs one last restart to switch the new way on.
+
 ## 1.7.2 — December 15, 2026
 - **Middle-click to scroll in Chrome.** Click the mouse wheel on a web page, then move the mouse up or down to scroll quickly; click again (or any button) to stop. Works however Chrome is opened.
 

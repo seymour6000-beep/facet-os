@@ -109,7 +109,7 @@ ask() {
     if [ -n "${FACET_REPORT_NO_NOTIFY:-}" ]; then echo "ASK $f"; return; fi
     # The Facet shell shows a small "Report it?" card; if the shell itself is
     # down, a plain notification points to the control deck instead.
-    if ! qs -c facet ipc call report ask "$f" "$title" >/dev/null 2>&1; then
+    if ! qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report ask "$f" "$title" >/dev/null 2>&1; then
         notify-send -a "Vertex OS" -i dialog-warning "Vertex hit a problem" \
             "$title. To report it: control deck → More → Report a problem." >/dev/null 2>&1 || true
     fi
@@ -239,7 +239,7 @@ case "${1:-}" in
     manual)
         f="$(write_report "manual" "Problem report" "(describe what went wrong)" \
              "$(echo "### Last 30 minutes"; journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell" | tail -n 25; echo; startup_logs)")"
-        qs -c facet ipc call report review "$f" >/dev/null 2>&1 || printf '%s\n' "$f" ;;
+        qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report review "$f" >/dev/null 2>&1 || printf '%s\n' "$f" ;;
     url)  url "${2:-Problem report}" ;;
     send)
         u="$(FACET_REPORT_BODY="${3:-}" url "${2:-Problem report}")"

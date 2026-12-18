@@ -14,6 +14,7 @@ COPY system_files /system_files
 COPY keys /keys
 COPY VERSION /VERSION
 COPY CHANGELOG.md /CHANGELOG.md
+COPY Containerfile /Containerfile
 
 FROM ${BASE_IMAGE}
 

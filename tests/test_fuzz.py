@@ -107,7 +107,7 @@ for(let i=0;i<3000;i++){
   const b=L.batteryIcon(Math.floor(rnd()*101),rnd()<.5);if(!/^battery-(0[0-9]0|100)(-charging)?-symbolic$/.test(b))throw new Error('icon '+b);
 }
 console.log('ok');"""
-        p = subprocess.run(["node", "-e", script, os.path.join(HERE, "..", "system_files/etc/xdg/quickshell/facet/lib/logic.js")],
+        p = subprocess.run(["node", "-e", script, os.path.join(HERE, "..", "system_files/usr/share/vertex/quickshell/facet/lib/logic.js")],
                            capture_output=True, text=True)
         self.assertEqual(p.stdout.strip(), "ok", p.stderr)
 

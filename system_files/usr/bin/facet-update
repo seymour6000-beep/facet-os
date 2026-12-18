@@ -11,7 +11,7 @@
 #   facet-update later VERSION     "Later" on the pop-up: remind again in 4 hours (then next day)
 #   facet-update newer A B         exit 0 if version A is newer than B
 #   facet-update gaming            exit 0 if a game is running (pop-ups wait)
-#   facet-update check|download|apps|everything     (through pkexec, no password)
+#   facet-update check|download|apps|everything|live   (through pkexec, no password; live = 1.8.0 install without a restart)
 #   facet-update rollback|auto-on|auto-off          (through pkexec, asks for the password)
 set -u
 
@@ -277,11 +277,11 @@ case "${1:-}" in
     later)     later "${2:-}" ;;
     newer)     newer "${2:-}" "${3:-}" ;;
     gaming)    gaming ;;
-    check|download|apps|everything)
+    check|download|apps|everything|live)
         exec pkexec /usr/libexec/facet/update "$1" ;;
     rollback|auto-on|auto-off)
         exec pkexec /usr/libexec/facet/update-admin "$1" ;;
     *)
-        echo "usage: facet-update status|available|notes [V]|later V|newer A B|gaming|check|download|apps|everything|rollback|auto-on|auto-off" >&2
+        echo "usage: facet-update status|available|notes [V]|later V|newer A B|gaming|check|download|apps|everything|live|rollback|auto-on|auto-off" >&2
         exit 2 ;;
 esac

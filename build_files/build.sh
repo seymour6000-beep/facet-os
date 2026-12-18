@@ -143,15 +143,15 @@ fi
 # ---------------------------------------------------------------- Facet Photos + Player (1.3.0)
 # The two apps share Facet's look: copy the shell's building blocks next to them.
 for f in Theme Glass Icon IconButton FSlider; do
-    cp /etc/xdg/quickshell/facet/$f.qml /etc/xdg/quickshell/facet-media/$f.qml
+    cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-media/$f.qml
 done
 # Facet Mail (1.5.0) shares them too.
 for f in Theme Glass Icon IconButton; do
-    cp /etc/xdg/quickshell/facet/$f.qml /etc/xdg/quickshell/facet-mail/$f.qml
+    cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-mail/$f.qml
 done
 # Vertex Write (1.6.0) too.
 for f in Theme Glass Icon IconButton FButton; do
-    cp /etc/xdg/quickshell/facet/$f.qml /etc/xdg/quickshell/facet-write/$f.qml
+    cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-write/$f.qml
 done
 # Pictures open in Facet Photos, videos and music in Facet Player. Merged into the
 # image's own default-apps lists so nothing else the base image sets is lost.
@@ -185,11 +185,52 @@ dnf5 -y install gpu-screen-recorder || echo "facet: gpu-screen-recorder package 
 aw=-; [ -s "$CTX/build_files/awacy-games.json" ] && aw="$CTX/build_files/awacy-games.json"
 python3 -I "$CTX/build_files/make-anticheat-list.py" "$aw" /usr/share/facet/anticheat-builtin.json /usr/share/facet/anticheat.json
 
+# ---------------------------------------------------------------- updates without a restart (1.8.0)
+# List every file Vertex owns, and what the rest of the system was built with, so
+# a later update can tell whether it only changes Vertex's own files (then it is
+# put in place right away, see /usr/libexec/facet/live-update.py) or needs a restart.
+python3 -I - "$CTX" <<'PY'
+import hashlib, os, subprocess, sys
+ctx = sys.argv[1]
+owned = set()
+sf = os.path.join(ctx, "system_files")
+for d, _, fs in os.walk(sf):
+    for f in fs:
+        owned.add("/" + os.path.relpath(os.path.join(d, f), sf))
+for root in ("/usr/share/vertex", "/usr/share/facet", "/usr/libexec/facet", "/usr/share/icons/Facet"):
+    for d, _, fs in os.walk(root):
+        for f in fs:
+            owned.add(os.path.join(d, f))
+owned.add("/usr/share/facet/restart-after")      # written by the Containerfile after this
+owned.add("/usr/share/facet/live-files")
+owned.add("/usr/share/facet/live-env")
+owned = {p for p in owned if "/__pycache__/" not in p}
+with open("/usr/share/facet/live-files", "w") as f:
+    f.write("\n".join(sorted(owned)) + "\n")
+# The build recipe: if it changes, the update may add packages or change system
+# settings, so it waits for a restart.
+h = hashlib.sha256()
+bf = os.path.join(ctx, "build_files")
+for name in sorted(os.listdir(bf)):
+    if name == "awacy-games.json":
+        continue
+    h.update(name.encode() + b"\0" + open(os.path.join(bf, name), "rb").read())
+cf = os.path.join(ctx, "Containerfile")
+if os.path.exists(cf):
+    h.update(b"Containerfile\0" + open(cf, "rb").read())
+qs = subprocess.run(["rpm", "-q", "--qf", "%{NEVRA}", "quickshell"], capture_output=True, text=True).stdout.strip()
+with open("/usr/share/facet/live-env", "w") as f:
+    f.write("recipe=%s\nquickshell=%s\n" % (h.hexdigest(), qs or "unknown"))
+print("facet: %d Vertex files listed for live updates" % len(owned))
+PY
+
 # ---------------------------------------------------------------- sanity checks
-test -f /etc/xdg/quickshell/facet/shell.qml
-test -f /etc/xdg/quickshell/facet-media/Theme.qml
-test -f /etc/xdg/quickshell/facet-mail/Theme.qml
-test -f /etc/xdg/quickshell/facet-write/FButton.qml
+test -f /usr/share/vertex/quickshell/facet/shell.qml
+test ! -e /etc/xdg/quickshell/facet
+test -s /usr/share/facet/live-files && grep -q "^recipe=" /usr/share/facet/live-env
+test -f /usr/share/vertex/quickshell/facet-media/Theme.qml
+test -f /usr/share/vertex/quickshell/facet-mail/Theme.qml
+test -f /usr/share/vertex/quickshell/facet-write/FButton.qml
 python3 -m py_compile /usr/bin/facet-media /usr/bin/facet-anticheat /usr/bin/facet-drives /usr/bin/facet-phone \
     /usr/bin/facet-weather /usr/libexec/facet/write.py
 test -x /usr/bin/facet-net

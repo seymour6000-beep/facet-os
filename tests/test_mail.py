@@ -205,7 +205,7 @@ class Mail(unittest.TestCase):
 
     def test_mailto_wrapper_and_desktop(self):
         wrapper = open(os.path.join(ROOT, "system_files/usr/bin/facet-mail")).read()
-        self.assertIn("qs -c facet-mail", wrapper)
+        self.assertIn("qs -p /usr/share/vertex/quickshell/facet-mail/shell.qml", wrapper)
         d = open(os.path.join(ROOT, "system_files/usr/share/applications/facet-mail.desktop")).read()
         self.assertIn("x-scheme-handler/mailto", d)
         self.assertIn("x-scheme-handler/mailto=facet-mail.desktop",

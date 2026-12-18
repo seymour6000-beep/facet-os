@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 
 // First-login tour. Opens after the splash on the first login, and any time
-// from the launcher ("Facet Welcome") or: qs -c facet ipc call welcome open
+// from the launcher ("Facet Welcome") or: qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call welcome open
 PanelWindow {
     id: tour
 

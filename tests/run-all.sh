@@ -21,5 +21,6 @@ echo "== accounts";       python3 -W ignore tests/test_accounts.py 2>&1 | tail -
 echo "== windows (1.7.1)"; python3 -W ignore tests/test_windows.py 2>&1 | tail -1
 echo "== scripts";        bash tests/test_scripts.sh | tail -1
 echo "== updates";        bash tests/test_update.sh | tail -1
+echo "== live updates (1.8.0)"; python3 -W ignore tests/test_live_update.py 2>&1 | tail -1
 echo "== bug reports";    python3 -W ignore tests/test_report.py 2>&1 | tail -1
 echo "== gaming (1.4.0)"; python3 -W ignore tests/test_gaming_140.py 2>&1 | tail -1

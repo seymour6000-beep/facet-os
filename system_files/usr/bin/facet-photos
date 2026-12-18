@@ -3,4 +3,4 @@
 arg="${1:-}"
 case "$arg" in file://*) arg="$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1][7:]))' "$arg")" ;; esac
 [ -n "$arg" ] && arg="$(realpath -m -- "$arg")"
-FACET_MEDIA=photos FACET_OPEN="$arg" exec qs -c facet-media
+FACET_MEDIA=photos FACET_OPEN="$arg" exec qs -p /usr/share/vertex/quickshell/facet-media/shell.qml

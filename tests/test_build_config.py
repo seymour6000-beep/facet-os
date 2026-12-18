@@ -99,14 +99,14 @@ class Build(unittest.TestCase):
                     texts.append(fh.read())
         for t in texts:
             for ref in re.findall(r"(/usr/(?:bin|libexec/facet|share/facet|share/plymouth)/[\w./-]+[\w])", t):
-                if "*" in ref or ref.endswith("image-ref") or ref.endswith("facet/version") or ref.endswith("facet/anticheat.json") or ref.endswith("facet/restart-after") or ref.endswith("facet/CHANGELOG.md") or ref.endswith("__pycache__") or ref.endswith("/icons") or ref.endswith("/facet") or ref.endswith("/themes"):
+                if "*" in ref or ref.endswith("image-ref") or ref.endswith("facet/version") or ref.endswith("facet/anticheat.json") or ref.endswith("facet/restart-after") or ref.endswith("facet/live-files") or ref.endswith("facet/live-env") or ref.endswith("facet/CHANGELOG.md") or ref.endswith("__pycache__") or ref.endswith("/icons") or ref.endswith("/facet") or ref.endswith("/themes"):
                     continue
                 if ref.startswith("/usr/bin/") and not os.path.basename(ref).startswith("facet"):
                     continue
                 self.assertIn(ref, shipped, ref)
 
     def test_helpers_called_from_qml_exist(self):
-        qdir = os.path.join(SF, "etc/xdg/quickshell/facet")
+        qdir = os.path.join(SF, "usr/share/vertex/quickshell/facet")
         bins = set(os.listdir(os.path.join(SF, "usr/bin")))
         for f in os.listdir(qdir):
             if not f.endswith(".qml"):
@@ -117,10 +117,10 @@ class Build(unittest.TestCase):
 
     def test_open_targets_match(self):
         opener = read("system_files", "usr", "bin", "facet-open")
-        qml = read("system_files", "etc", "xdg", "quickshell", "facet", "Apps.qml")
+        qml = read("system_files", "usr", "share", "vertex", "quickshell", "facet", "Apps.qml")
         for pid in re.findall(r'id: "(\w+)"', qml):
             self.assertRegex(opener, rf"\n\s+{pid}[|)]", pid)
-        deck = read("system_files", "etc", "xdg", "quickshell", "facet", "ControlDeck.qml")
+        deck = read("system_files", "usr", "share", "vertex", "quickshell", "facet", "ControlDeck.qml")
         for qid in re.findall(r'\{ id: "([\w-]+)",\s+label: "[^"]+",\s+icons', deck):
             if qid in ("lock", "sleep", "logout", "restart", "windows", "shutdown"):
                 continue
@@ -168,7 +168,7 @@ class Version(unittest.TestCase):
         self.assertIn("## " + v + " ", read("CHANGELOG.md"))        # every version has notes
         self.assertIn("COPY VERSION /VERSION", read("Containerfile"))
         self.assertIn("/usr/share/facet/version", read("build_files", "build.sh"))
-        self.assertIn('/usr/share/facet/version', read("system_files", "etc", "xdg", "quickshell", "facet", "Ui.qml"))
+        self.assertIn('/usr/share/facet/version', read("system_files", "usr", "share", "vertex", "quickshell", "facet", "Ui.qml"))
         self.assertIn("steps.meta.outputs.version", read(".github", "workflows", "build.yml"))
 
 
@@ -354,7 +354,7 @@ class Release170(unittest.TestCase):
         n = configparser.ConfigParser(); n.optionxform = str
         n.read(os.path.join(SF, "etc/xdg/plasmanotifyrc"))
         self.assertEqual(n["Notifications"]["PopupPosition"], "TopRight")
-        self.assertIn("anchors {\n        top: true\n        right: true", read("system_files", "etc", "xdg", "quickshell", "facet", "UpdatePopup.qml"))
+        self.assertIn("anchors {\n        top: true\n        right: true", read("system_files", "usr", "share", "vertex", "quickshell", "facet", "UpdatePopup.qml"))
 
 
 class AutoRestart(unittest.TestCase):
@@ -369,7 +369,7 @@ class AutoRestart(unittest.TestCase):
         self.assertIn("RESTART_AFTER", wf)
         self.assertTrue(os.path.isfile(os.path.join(ROOT, "RESTART_AFTER")))
         self.assertIn("facet-auto-restart.timer", read("build_files", "build.sh"))
-        prompt = read("system_files", "etc", "xdg", "quickshell", "facet", "RestartPrompt.qml")
+        prompt = read("system_files", "usr", "share", "vertex", "quickshell", "facet", "RestartPrompt.qml")
         self.assertIn("Not now (1 hour)", prompt)
         self.assertIn("property int left: 60", prompt)
 
@@ -386,7 +386,7 @@ class TaskbarWindows(unittest.TestCase):
         self.assertNotIn("caption", qml.split("function snapshot")[1].split("}")[0])  # no titles leave KWin
         self.assertIn("SystemdService=facet-windows.service", read("system_files", "usr", "share", "dbus-1", "services", "org.facet.Windows.service"))
         self.assertIn("/t/smoke-windows.sh", read(".github", "workflows", "build.yml"))
-        menus = read("system_files", "etc", "xdg", "quickshell", "facet", "Menus.qml")
+        menus = read("system_files", "usr", "share", "vertex", "quickshell", "facet", "Menus.qml")
         self.assertIn("Close window", menus)
         self.assertIn("Close all windows", menus)
 
@@ -396,7 +396,7 @@ class FacetIcons(unittest.TestCase):
         icons = os.path.join(SF, "usr/share/facet/icons")
         used = set()
         for app in ("facet", "facet-media"):
-            qdir = os.path.join(SF, "etc/xdg/quickshell", app)
+            qdir = os.path.join(SF, "usr/share/vertex/quickshell", app)
             for f in os.listdir(qdir):
                 if f.endswith(".qml"):
                     used |= set(re.findall(r'"([a-z]+(?:-[a-z0-9]+)*)"', " ".join(re.findall(r"facet:[^\n]*", open(os.path.join(qdir, f)).read()))))
@@ -420,7 +420,7 @@ class MediaApps(unittest.TestCase):
             mime[app] = set(filter(None, re.search(r"^MimeType=(.*)$", txt, re.M).group(1).split(";")))
             path = os.path.join(SF, "usr/bin", app)
             self.assertTrue(os.access(path, os.X_OK), app)
-            self.assertIn("qs -c facet-media", open(path).read())
+            self.assertIn("qs -p /usr/share/vertex/quickshell/facet-media/shell.qml", open(path).read())
         self.assertIn("image/jpeg", mime["facet-photos"])
         self.assertIn("video/x-matroska", mime["facet-player"])
         self.assertIn("audio/mpeg", mime["facet-player"])
@@ -435,12 +435,12 @@ class MediaApps(unittest.TestCase):
 
     def test_shared_components_copied(self):
         build = read("build_files", "build.sh")
-        qdir = os.path.join(SF, "etc/xdg/quickshell/facet-media")
+        qdir = os.path.join(SF, "usr/share/vertex/quickshell/facet-media")
         used = set()
         for f in os.listdir(qdir):
             used |= set(re.findall(r"\b(Theme|Glass|Icon|IconButton|FSlider)\b", open(os.path.join(qdir, f)).read()))
         for comp in used:
-            self.assertIn(comp, re.search(r"for f in ([^;]+); do\n    cp /etc/xdg/quickshell/facet/", build).group(1))
+            self.assertIn(comp, re.search(r"for f in ([^;]+); do\n    cp /usr/share/vertex/quickshell/facet/", build).group(1))
 
 
 class FileSearch(unittest.TestCase):

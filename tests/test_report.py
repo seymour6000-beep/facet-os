@@ -42,7 +42,7 @@ class Redact(unittest.TestCase):
         "Facet OS 1.1.0 (Bazzite) on Plasma 6.8.4, Nvidia 620.85.02",
         "Dec 14 11:02:03 started at 11:02:03",
         "image ghcr.io/seymour6000-beep/facet-os@sha256:24ba92f50f2af27b11b772748ddf1a446165f5e4f831f369284fb85e8ab1bc6d",
-        "qml: file:///etc/xdg/quickshell/facet/ControlDeck.qml:120: TypeError: Cannot read property 'w' of null",
+        "qml: file:///usr/share/vertex/quickshell/facet/ControlDeck.qml:120: TypeError: Cannot read property 'w' of null",
         "fedora 45.20261207",
         "DP-2 3440x1440 @ 165 Hz",
         "RTX 3060 Lite Hash Rate [10de:2504]",
@@ -73,7 +73,7 @@ class Script(unittest.TestCase):
         fake = os.path.join(d, "bin"); os.makedirs(fake)
         def mk(name, body):
             p = os.path.join(fake, name); open(p, "w").write("#!/bin/sh\n" + body + "\n"); os.chmod(p, 0o755)
-        mk("journalctl", 'echo "[facet] shell exited with code 134 (failure 1 of 3)"; echo "qs: file:///etc/xdg/quickshell/facet/ControlDeck.qml:120: TypeError: Cannot read property w of null at 192.168.0.5"')
+        mk("journalctl", 'echo "[facet] shell exited with code 134 (failure 1 of 3)"; echo "qs: file:///usr/share/vertex/quickshell/facet/ControlDeck.qml:120: TypeError: Cannot read property w of null at 192.168.0.5"')
         mk("systemctl", 'case "$*" in *--failed*) echo "facet-scan.service loaded failed failed Weekly scan";; esac')
         for n in ("rpm-ostree", "lspci", "facet-display", "plasmashell", "nmcli", "hostname"): mk(n, "exit 0")
         env = {"PATH": fake + ":" + os.environ["PATH"], "FACET_REPORT_NO_NOTIFY": "1", "XDG_STATE_HOME": d, "FACET_NOW": "1000000"}

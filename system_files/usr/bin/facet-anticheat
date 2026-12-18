@@ -97,7 +97,7 @@ def my_processes():
 
 def ask(game):
     try:
-        r = subprocess.run(["qs", "-c", "facet", "ipc", "call", "anticheat", "ask", game["key"], game["name"]],
+        r = subprocess.run(["qs", "-p", "/usr/share/vertex/quickshell/facet/shell.qml", "ipc", "call", "anticheat", "ask", game["key"], game["name"]],
                            capture_output=True, timeout=10)
         if r.returncode == 0 and not r.stderr.strip():
             return

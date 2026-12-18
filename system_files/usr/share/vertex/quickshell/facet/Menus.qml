@@ -123,7 +123,7 @@ Singleton {
         ];
     }
 
-    // For the automatic test: qs -c facet ipc call taskbarmenu kind <kind>
+    // For the automatic test: qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu kind <kind>
     function byKind(s) {
         if (s === "facet") return facet();
         if (s === "status") return status();

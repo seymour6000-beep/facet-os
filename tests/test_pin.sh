@@ -51,8 +51,8 @@ rm -f "$CONF"; mk id 'case "$1" in -un) echo sam;; *) /usr/bin/id "$@";; esac'
 : > "$LOG"; facet-lock-at-login; check "auto sign-in off: no extra lock" '! grep -q loginctl "$LOG"'
 
 echo "PIN removed (1.3.2)"
-check "no PIN setup screen or lock-screen patch left" '[ ! -e "$SF/etc/xdg/quickshell/facet/Setup.qml" ] && [ ! -e "$SF/usr/libexec/facet/account-setup" ] && [ ! -e "$ROOT/build_files/patch-lockscreen.py" ] && ! grep -q patch-lockscreen "$ROOT/build_files/build.sh"'
-check "Settings changes the password with KDE's account page" 'grep -q "kcm_users" "$SF/etc/xdg/quickshell/facet/SettingsWindow.qml"'
+check "no PIN setup screen or lock-screen patch left" '[ ! -e "$SF/usr/share/vertex/quickshell/facet/Setup.qml" ] && [ ! -e "$SF/usr/libexec/facet/account-setup" ] && [ ! -e "$ROOT/build_files/patch-lockscreen.py" ] && ! grep -q patch-lockscreen "$ROOT/build_files/build.sh"'
+check "Settings changes the password with KDE's account page" 'grep -q "kcm_users" "$SF/usr/share/vertex/quickshell/facet/SettingsWindow.qml"'
 
 [ "${LINKED:-0}" = 1 ] && rm -f /usr/libexec/facet
 rm -rf "$T"
