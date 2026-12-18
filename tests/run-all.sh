@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
-echo "== shell syntax";   for f in system_files/usr/bin/facet-{chrome,open,power,session,plasma-panel,reboot-windows,game,scan,lock-at-login,update,report,wallpaper,mouse,taskbar,settings,clips,overlay,photos,player,files-look,write,look} system_files/usr/libexec/facet/* build_files/build.sh; do [ -f "$f" ] || continue; case "$f" in *.py) python3 -m py_compile "$f";; *) bash -n "$f";; esac; done; find system_files -name __pycache__ -exec rm -rf {} +; echo ok
+echo "== shell syntax";   for f in system_files/usr/bin/facet-{chrome,open,power,session,plasma-panel,reboot-windows,game,scan,lock-at-login,update,report,wallpaper,mouse,taskbar,settings,clips,overlay,photos,player,files-look,write,look,dnd} system_files/usr/libexec/facet/* build_files/build.sh; do [ -f "$f" ] || continue; case "$f" in *.py) python3 -m py_compile "$f";; *) bash -n "$f";; esac; done; find system_files -name __pycache__ -exec rm -rf {} +; echo ok
 echo "== facet-net";      python3 -W ignore tests/test_facet_net.py 2>&1 | tail -1
 echo "== facet-display";  python3 -W ignore tests/test_facet_display.py 2>&1 | tail -1
 echo "== fuzz";           python3 -W ignore tests/test_fuzz.py 2>&1 | tail -1
@@ -25,3 +25,4 @@ echo "== live updates (1.8.0)"; python3 -W ignore tests/test_live_update.py 2>&1
 echo "== bug reports";    python3 -W ignore tests/test_report.py 2>&1 | tail -1
 echo "== gaming (1.4.0)"; python3 -W ignore tests/test_gaming_140.py 2>&1 | tail -1
 echo "== start menu (2.0.0)"; python3 -W ignore tests/test_steam_recent.py 2>&1 | tail -1
+echo "== game mode bar (2.0.0)"; bash tests/test_gamebar.sh | tail -1

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# facet-dnd — Do not disturb (Vertex OS 2.0, game mode bar): hides notification pop-ups.
+#   on | off   switch it on (until you switch it off) or off; same switch as KDE's own
+#   status     prints "on" or "off"
+set -u
+RC="${XDG_CONFIG_HOME:-$HOME/.config}/plasmanotifyrc"
+
+# KDE keeps it as [DoNotDisturb] Until=YEAR,MONTH,DAY,HOUR,MIN,SEC (on while in the future).
+until_value() {
+    [ -f "$RC" ] || return 0
+    awk -F= '/^\[/ { g = ($0 == "[DoNotDisturb]") } g && $1 == "Until" { print $2; exit }' "$RC"
+}
+status() {
+    local u y mo d h mi s when
+    u="$(until_value)"
+    IFS=, read -r y mo d h mi s _ <<< "$u"
+    s="${s%%.*}"
+    for v in "$y" "$mo" "$d" "$h" "$mi" "$s"; do [[ "$v" =~ ^[0-9]{1,4}$ ]] || { echo off; return; }; done
+    when="$(date -d "$(printf '%04d-%02d-%02d %02d:%02d:%02d' "$((10#$y))" "$((10#$mo))" "$((10#$d))" "$((10#$h))" "$((10#$mi))" "$((10#$s))")" +%s 2>/dev/null)" \
+        || { echo off; return; }
+    [ "$when" -gt "$(date +%s)" ] && echo on || echo off
+}
+
+case "${1:-}" in
+    on)
+        kwriteconfig6 --notify --file plasmanotifyrc --group DoNotDisturb --key Until "2099,12,31,23,59,59" ;;
+    off)
+        kwriteconfig6 --notify --file plasmanotifyrc --group DoNotDisturb --key Until --delete ;;
+    status)
+        status ;;
+    *)
+        sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

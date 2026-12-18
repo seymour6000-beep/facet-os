@@ -49,6 +49,8 @@ Singleton {
     property real weatherRight: 0       // right edge of the taskbar item, to line the flyout up
     property real calendarRight: 0
     property var flyoutScreen: null
+    // Game mode bar (2.0.0): Super+G over a game
+    property bool gamebarOpen: false
 
     // Facet OS version (written into the image at build time).
     FileView {
@@ -153,6 +155,14 @@ Singleton {
         function close(): void { ui.launcherOpen = false; }
     }
 
+
+    // 2.0.0: game mode bar (Super+G runs "ipc call gamebar toggle")
+    IpcHandler {
+        target: "gamebar"
+        function toggle(): void { var want = !ui.gamebarOpen; ui.closeAll(); ui.gamebarOpen = want; }
+        function open(): void { ui.closeAll(); ui.gamebarOpen = true; }
+        function close(): void { ui.gamebarOpen = false; }
+    }
 
     IpcHandler {
         target: "welcome"

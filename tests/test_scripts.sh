@@ -232,6 +232,12 @@ check "Ctrl+Alt+Del moved from KDE's log-out screen to the Facet power menu" 'gr
 : > "$LOG"; /usr/libexec/facet/firstlogin
 check "only once" '! grep -q "facet-power.desktop" "$LOG"'
 
+echo "firstlogin Super+G game mode bar (2.0.0)"
+rm -f "$ST/keys-gamebar-v1"; : > "$LOG"; /usr/libexec/facet/firstlogin
+check "Super+G opens the game mode bar" 'grep -q "kwriteconfig6 --file kglobalshortcutsrc --group services --group facet-gamebar.desktop --key _launch Meta+G" "$LOG" && [ -f "$ST/keys-gamebar-v1" ]'
+: > "$LOG"; /usr/libexec/facet/firstlogin
+check "only once" '! grep -q "facet-gamebar.desktop" "$LOG"'
+
 echo "firstlogin Windows key opens the start menu (1.2.0)"
 rm -f "$ST/keys-v2"; : > "$LOG"; /usr/libexec/facet/firstlogin
 check "launcher shortcut not registered yet: tries again next sign-in" '[ ! -f "$ST/keys-v2" ]'
