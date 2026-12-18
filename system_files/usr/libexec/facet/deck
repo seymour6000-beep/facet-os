@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Control deck switches (2.0.0). Every command is best effort: a missing tool
+# leaves things as they are and never fails the deck.
+#   deck status                 -> key=value lines: bt, night, game, bright (0-100 or none)
+#   deck bt on|off              Bluetooth radio
+#   deck night on|off           KWin night light
+#   deck game on|off            game mode: do not disturb + performance power profile
+#   deck bright 0-100           screen brightness (Plasma's power manager, else brightnessctl)
+#   deck media                  one line: status<TAB>title<TAB>artist<TAB>player (empty if nothing plays)
+#   deck media prev|toggle|next
+set -u
+source /usr/libexec/facet/common.sh
+GAME="$FACET_STATE/game-mode"
+PROFILE="$FACET_STATE/game-mode-profile"
+has() { command -v "$1" >/dev/null 2>&1; }
+t() { timeout 4 "$@" 2>/dev/null; }
+
+BC=(org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/BrightnessControl org.kde.Solid.PowerManagement.Actions.BrightnessControl)
+
+bt_state() {
+    has bluetoothctl || { echo none; return; }
+    local out; out="$(t bluetoothctl show)" || { echo none; return; }
+    case "$out" in
+        *"Powered: yes"*) echo on ;;
+        *"Powered: no"*) echo off ;;
+        *) echo none ;;
+    esac
+}
+
+night_state() {
+    has kreadconfig6 || { echo none; return; }
+    [ "$(t kreadconfig6 --file kwinrc --group NightColor --key Active --default false)" = true ] && echo on || echo off
+}
+
+bright_get() {
+    local cur max
+    if has busctl; then
+        cur="$(t busctl --user call "${BC[@]}" brightness | awk '{print $2}')"
+        max="$(t busctl --user call "${BC[@]}" brightnessMax | awk '{print $2}')"
+        if [[ "$cur" =~ ^[0-9]+$ && "$max" =~ ^[0-9]+$ && "$max" -gt 0 ]]; then
+            echo $(( cur * 100 / max )); return
+        fi
+    fi
+    if has brightnessctl; then
+        cur="$(t brightnessctl -m | head -1 | cut -d, -f4 | tr -d '%')"
+        [[ "$cur" =~ ^[0-9]+$ ]] && { echo "$cur"; return; }
+    fi
+    echo none
+}
+
+bright_set() {
+    local pct="$1" max
+    if has busctl; then
+        max="$(t busctl --user call "${BC[@]}" brightnessMax | awk '{print $2}')"
+        if [[ "$max" =~ ^[0-9]+$ && "$max" -gt 0 ]]; then
+            t busctl --user call "${BC[@]}" setBrightness i $(( pct * max / 100 )) && return 0
+        fi
+    fi
+    has brightnessctl && t brightnessctl -q set "${pct}%"
+    return 0
+}
+
+dnd() {   # on|off — Plasma's "Do not disturb" (until a far date, or cleared)
+    has kwriteconfig6 || return 0
+    if [ "$1" = on ]; then
+        t kwriteconfig6 --notify --file plasmanotifyrc --group DoNotDisturb --key Until "2099,12,31,0,0,0"
+    else
+        t kwriteconfig6 --notify --file plasmanotifyrc --group DoNotDisturb --key Until --delete
+    fi
+    return 0
+}
+
+case "${1:-}:${2:-}" in
+    status:)
+        echo "bt=$(bt_state)"
+        echo "night=$(night_state)"
+        [ -f "$GAME" ] && echo "game=on" || echo "game=off"
+        echo "bright=$(bright_get)" ;;
+    bt:on|bt:off)
+        has bluetoothctl && t bluetoothctl power "$2" >/dev/null
+        exit 0 ;;
+    night:on|night:off)
+        if has kwriteconfig6; then
+            v=false; [ "$2" = on ] && v=true
+            t kwriteconfig6 --notify --file kwinrc --group NightColor --key Active "$v"
+            has busctl && t busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null
+        fi
+        exit 0 ;;
+    game:on)
+        touch "$GAME"
+        if has powerprofilesctl; then
+            [ -f "$PROFILE" ] || { t powerprofilesctl get > "$PROFILE" || rm -f "$PROFILE"; }
+            t powerprofilesctl set performance
+        fi
+        dnd on
+        exit 0 ;;
+    game:off)
+        rm -f "$GAME"
+        if has powerprofilesctl; then
+            prev="$(cat "$PROFILE" 2>/dev/null)"
+            case "$prev" in power-saver|balanced) ;; *) prev=balanced ;; esac
+            t powerprofilesctl set "$prev"
+        fi
+        rm -f "$PROFILE"
+        dnd off
+        exit 0 ;;
+    bright:*)
+        [[ "${2:-}" =~ ^[0-9]+$ ]] || { echo "usage: deck bright 0-100" >&2; exit 2; }
+        p="$2"; [ "$p" -gt 100 ] && p=100; [ "$p" -lt 1 ] && p=1
+        bright_set "$p"
+        exit 0 ;;
+    media:)
+        has playerctl || exit 0
+        st="$(t playerctl status)" || exit 0
+        case "$st" in Playing|Paused) ;; *) exit 0 ;; esac
+        meta="$(t playerctl metadata --format "{{title}}"$'\t'"{{artist}}"$'\t'"{{playerName}}")" || exit 0
+        printf '%s\t%s\n' "$st" "$meta" | tr -d '\r' | head -1
+        exit 0 ;;
+    media:prev)   has playerctl && t playerctl previous; exit 0 ;;
+    media:toggle) has playerctl && t playerctl play-pause; exit 0 ;;
+    media:next)   has playerctl && t playerctl next; exit 0 ;;
+    *)
+        echo "usage: deck status | bt on|off | night on|off | game on|off | bright 0-100 | media [prev|toggle|next]" >&2
+        exit 2 ;;
+esac
