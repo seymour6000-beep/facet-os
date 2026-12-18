@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -26,19 +27,21 @@ PanelWindow {
     property var cfg: ({ wallpaper: "on", mouse: "flat", search: "on", motion: "full", warm: "on",
                          clips: "off", cliplen: "30", overlay: "off", needswindows: "on" })
 
+    // 2.0.0: every page opens with a picture header ("hero"): `headline` is its big line.
     readonly property var pages: [
-        { id: "display",    label: "Display",        facet: "display",    blurb: "Screen, resolution and night light" },
-        { id: "sound",      label: "Sound",          facet: "sound",      blurb: "Volume and where sound plays" },
-        { id: "internet",   label: "Internet",       facet: "internet",   blurb: "Cable, Wi-Fi and connection details" },
-        { id: "appearance", label: "Appearance",     facet: "background", blurb: "Background, motion and taskbar" },
-        { id: "weather",    label: "Weather",        facet: "weather-partly", blurb: "Your town, °C or °F, on or off" },
-        { id: "gaming",     label: "Gaming",         facet: "controller", blurb: "Clips, FPS overlay, mouse and game boost" },
-        { id: "phone",      label: "Phone link",     facet: "phone",      blurb: "Your phones on this PC" },
-        { id: "files",      label: "Files & search", facet: "files",      blurb: "Fast file search" },
-        { id: "security",   label: "Security",       facet: "shield-ok",  blurb: "Firewall and protection" },
-        { id: "account",    label: "Account",        facet: "lock",       blurb: "Your name and password" },
-        { id: "updates",    label: "Updates",        facet: "update",     blurb: "Vertex OS version and automatic updates" },
-        { id: "about",      label: "About",          facet: "settings",   blurb: "This PC, bug reports and the tour" }
+        { id: "display",    label: "Display",        facet: "display",    headline: "Your screen",          blurb: "Screen, resolution and night light" },
+        { id: "sound",      label: "Sound",          facet: "sound",      headline: "Sound",                blurb: "Volume and where sound plays" },
+        { id: "internet",   label: "Internet",       facet: "internet",   headline: "Get online",           blurb: "Cable, Wi-Fi and connection details" },
+        { id: "look",       label: "Look & feel",    facet: "write",      headline: "Make Vertex yours",    blurb: "Corner style and motion" },
+        { id: "appearance", label: "Appearance",     facet: "background", headline: "Background and taskbar", blurb: "Background, taskbar and Chrome start-up" },
+        { id: "weather",    label: "Weather",        facet: "weather-partly", headline: "Weather",          blurb: "Your town, °C or °F, on or off" },
+        { id: "gaming",     label: "Gaming",         facet: "controller", headline: "Ready to play",        blurb: "Clips, FPS overlay, mouse and game boost" },
+        { id: "phone",      label: "Phone link",     facet: "phone",      headline: "Your phone and PC",    blurb: "Your phones on this PC" },
+        { id: "files",      label: "Files & search", facet: "files",      headline: "Find anything",        blurb: "Fast file search" },
+        { id: "security",   label: "Security",       facet: "shield-ok",  headline: "Stay protected",       blurb: "Firewall and protection" },
+        { id: "account",    label: "Account",        facet: "lock",       headline: "Your account",         blurb: "Your name and password" },
+        { id: "updates",    label: "Updates",        facet: "update",     headline: "Stay up to date",      blurb: "Vertex OS version and automatic updates" },
+        { id: "about",      label: "About",          facet: "settings",   headline: "This PC",              blurb: "This PC, bug reports and the tour" }
     ]
     readonly property var current: {
         for (var i = 0; i < pages.length; i++)
@@ -92,6 +95,14 @@ PanelWindow {
         cfg = s;
         Ui.run(["facet-settings", "set", key, value]);
         if (key === "motion") Theme.reduceMotion = value === "reduced";
+    }
+
+    // 2.0.0: Look & feel > Corner style. Changes the shell now and, through
+    // facet-look, keeps it for the next sign-in.
+    function setCorners(round) {
+        if (Theme.roundCorners === round) return;
+        Theme.roundCorners = round;
+        Ui.run(["facet-look", "corners", round ? "round" : "cut"]);
     }
 
     // 1.3.3: accounts on this PC (Settings > Account)
@@ -373,59 +384,213 @@ PanelWindow {
                     NumberAnimation { target: page; property: "y"; from: 14; to: 0; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
                 }
 
-                // Header: big crystal tile, page name and what's on it.
-                RowLayout {
+                // Hero (2.0.0): a short picture band at the top of every page — the
+                // page's icon, name and summary over a soft blue-violet faceted
+                // gradient. Drawn here, so no image files are needed.
+                Item {
+                    id: hero
                     Layout.fillWidth: true
-                    Layout.bottomMargin: 6
-                    spacing: 16
-                    Rectangle {
-                        implicitWidth: 54
-                        implicitHeight: 54
-                        radius: 16
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: Theme.accent }
-                            GradientStop { position: 1.0; color: Theme.accent2 }
-                        }
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: 1
-                            radius: 15
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.28) }
-                                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.0) }
+                    Layout.bottomMargin: 4
+                    implicitHeight: 150
+                    readonly property real w: width
+                    readonly property real h: height
+                    readonly property real c: Theme.roundCorners ? 0 : Theme.cut
+
+                    Shape {
+                        anchors.fill: parent
+                        antialiasing: true
+                        preferredRendererType: Shape.CurveRenderer
+                        // the band: deep navy into violet, cut at top-left and bottom-right
+                        ShapePath {
+                            strokeWidth: 1
+                            strokeColor: Theme.edge
+                            fillGradient: LinearGradient {
+                                x1: 0; y1: 0; x2: hero.w; y2: hero.h
+                                GradientStop { position: 0.0; color: "#121a38" }
+                                GradientStop { position: 0.55; color: "#1b1d48" }
+                                GradientStop { position: 1.0; color: "#2f2160" }
                             }
+                            PathPolyline { path: [Qt.point(hero.c, 0), Qt.point(hero.w, 0), Qt.point(hero.w, hero.h - hero.c), Qt.point(hero.w - hero.c, hero.h), Qt.point(0, hero.h), Qt.point(0, hero.c), Qt.point(hero.c, 0)] }
                         }
-                        Icon { anchors.centerIn: parent; facet: win.current.facet; size: 26; tint: "#ffffff" }
+                        // far ridges (violet)
+                        ShapePath {
+                            strokeWidth: 0
+                            strokeColor: "transparent"
+                            fillColor: Qt.rgba(0.55, 0.36, 0.96, 0.16)
+                            PathPolyline { path: [Qt.point(hero.w * 0.34, hero.h), Qt.point(hero.w * 0.50, hero.h * 0.22), Qt.point(hero.w * 0.58, hero.h * 0.40), Qt.point(hero.w * 0.72, hero.h * 0.08), Qt.point(hero.w * 0.86, hero.h * 0.34), Qt.point(hero.w, hero.h * 0.26), Qt.point(hero.w, hero.h - hero.c), Qt.point(hero.w - hero.c, hero.h), Qt.point(hero.w * 0.34, hero.h)] }
+                        }
+                        // near ridges (blue)
+                        ShapePath {
+                            strokeWidth: 0
+                            strokeColor: "transparent"
+                            fillColor: Qt.rgba(0.36, 0.55, 1, 0.13)
+                            PathPolyline { path: [Qt.point(hero.w * 0.46, hero.h), Qt.point(hero.w * 0.60, hero.h * 0.54), Qt.point(hero.w * 0.67, hero.h * 0.68), Qt.point(hero.w * 0.80, hero.h * 0.42), Qt.point(hero.w * 0.92, hero.h * 0.64), Qt.point(hero.w, hero.h * 0.58), Qt.point(hero.w, hero.h - hero.c), Qt.point(hero.w - hero.c, hero.h), Qt.point(hero.w * 0.46, hero.h)] }
+                        }
+                        // facet lines down from the peaks
+                        ShapePath {
+                            strokeWidth: 1
+                            strokeColor: Qt.rgba(0.70, 0.76, 1, 0.12)
+                            fillColor: "transparent"
+                            startX: hero.w * 0.72; startY: hero.h * 0.08
+                            PathLine { x: hero.w * 0.67; y: hero.h * 0.68 }
+                            PathMove { x: hero.w * 0.50; y: hero.h * 0.22 }
+                            PathLine { x: hero.w * 0.54; y: hero.h }
+                            PathMove { x: hero.w * 0.80; y: hero.h * 0.42 }
+                            PathLine { x: hero.w * 0.84; y: hero.h }
+                        }
+                        // darker on the left so the words read clearly
+                        ShapePath {
+                            strokeWidth: 0
+                            strokeColor: "transparent"
+                            fillGradient: LinearGradient {
+                                x1: 0; y1: 0; x2: hero.w * 0.65; y2: 0
+                                GradientStop { position: 0.0; color: Qt.rgba(0.03, 0.04, 0.10, 0.55) }
+                                GradientStop { position: 1.0; color: Qt.rgba(0.03, 0.04, 0.10, 0) }
+                            }
+                            PathPolyline { path: [Qt.point(hero.c, 0), Qt.point(hero.w * 0.65, 0), Qt.point(hero.w * 0.65, hero.h), Qt.point(0, hero.h), Qt.point(0, hero.c), Qt.point(hero.c, 0)] }
+                        }
+                        // lit edge at the top-left cut
+                        ShapePath {
+                            strokeWidth: 1.5
+                            strokeColor: Theme.edgeLit
+                            fillColor: "transparent"
+                            PathPolyline { path: [Qt.point(0, hero.c + hero.h * 0.3), Qt.point(0, hero.c), Qt.point(hero.c, 0), Qt.point(hero.c + hero.w * 0.15, 0)] }
+                        }
                     }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 2
-                        Text {
-                            Layout.fillWidth: true
-                            text: win.current.label
-                            color: Theme.text
-                            font.family: Theme.font
-                            font.pixelSize: 26
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 28
+                        anchors.rightMargin: 64
+                        spacing: 18
+                        Rectangle {
+                            implicitWidth: 58
+                            implicitHeight: 58
+                            radius: Theme.roundCorners ? 16 : 6
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: Theme.accent }
+                                GradientStop { position: 1.0; color: Theme.accent2 }
+                            }
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 1
+                                radius: Math.max(0, parent.radius - 1)
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.28) }
+                                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.0) }
+                                }
+                            }
+                            Icon { anchors.centerIn: parent; facet: win.current.facet; size: 28; tint: "#ffffff" }
                         }
-                        Text {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            text: win.current.blurb
-                            color: Theme.dim
-                            font.family: Theme.font
-                            font.pixelSize: 14
-                            elide: Text.ElideRight
+                            spacing: 3
+                            Text {
+                                Layout.fillWidth: true
+                                text: win.current.label.toUpperCase()
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: 1.6
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: win.current.headline
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: 30
+                                font.weight: Font.Bold
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: win.current.blurb
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 14
+                                elide: Text.ElideRight
+                            }
                         }
                     }
                     IconButton {
-                        Layout.alignment: Qt.AlignTop
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.topMargin: 12
+                        anchors.rightMargin: 12
                         implicitWidth: 38
                         implicitHeight: 38
                         facet: "close"
                         iconSize: 18
                         tint: Theme.text
                         onClicked: Ui.settingsOpen = false
+                    }
+                }
+
+                // Look & feel (2.0.0)
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.settingsPage === "look"
+                    spacing: 10
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: Math.max(60, cornerBody.implicitHeight + 24)
+                        radius: 16
+                        color: Theme.field
+                        border.width: 1
+                        border.color: Theme.edge
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 18
+                            anchors.rightMargin: 16
+                            spacing: 16
+                            ColumnLayout {
+                                id: cornerBody
+                                Layout.fillWidth: true
+                                spacing: 3
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "Corner style"
+                                    color: Theme.text
+                                    font.family: Theme.font
+                                    font.pixelSize: 15
+                                    font.weight: Font.DemiBold
+                                    wrapMode: Text.WordWrap
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "Cut corners (Vertex 2) or rounded (1.x) on panels, buttons and tiles."
+                                    color: Theme.dim
+                                    font.family: Theme.font
+                                    font.pixelSize: 13
+                                    wrapMode: Text.WordWrap
+                                }
+                            }
+                            FButton {
+                                text: "Cut"
+                                primary: !Theme.roundCorners
+                                onClicked: win.setCorners(false)
+                            }
+                            FButton {
+                                text: "Rounded"
+                                primary: Theme.roundCorners
+                                onClicked: win.setCorners(true)
+                            }
+                        }
+                    }
+                    SettingRow {
+                        title: "Reduce motion"
+                        detail: "Fewer animations in menus and windows."
+                        switchable: true
+                        checked: win.cfg.motion === "reduced"
+                        onToggled: on => win.set("motion", on ? "reduced" : "full")
+                    }
+                    SettingRow {
+                        title: "Background, taskbar and more"
+                        detail: "Animated background, auto-hide taskbar and the classic desktop."
+                        action: "Open"
+                        onActivated: Ui.settingsPage = "appearance"
                     }
                 }
 
@@ -465,13 +630,6 @@ PanelWindow {
                         switchable: true
                         checked: win.cfg.wallpaper === "on"
                         onToggled: on => win.set("wallpaper", on ? "on" : "off")
-                    }
-                    SettingRow {
-                        title: "Reduce motion"
-                        detail: "Fewer animations in menus and windows."
-                        switchable: true
-                        checked: win.cfg.motion === "reduced"
-                        onToggled: on => win.set("motion", on ? "reduced" : "full")
                     }
                     SettingRow {
                         title: "Faster first start"

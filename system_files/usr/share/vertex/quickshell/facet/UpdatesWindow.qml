@@ -1,9 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 
-// Facet Updates: your version and what's new, check / download / restart,
+// Vertex Updates (redrawn for Vertex 2 in 2.0.0): your version and what's new, check / download / restart,
 // app updates, automatic updates on or off, and going back a version.
 PanelWindow {
     id: win
@@ -53,12 +54,23 @@ PanelWindow {
         Keys.onEscapePressed: Ui.updatesOpen = false
     }
 
+    // 2.0.0: drawn in the Vertex 2 style. `cutPath` outlines a box with the
+    // logo-angle cuts at top-left and bottom-right (square when corners are rounded).
+    function cutPath(c, w, h) {
+        return [Qt.point(c, 0), Qt.point(w, 0), Qt.point(w, h - c), Qt.point(w - c, h),
+                Qt.point(0, h), Qt.point(0, c), Qt.point(c, 0)];
+    }
+    readonly property bool downloadingNow: (Updates.working && Updates.downloading) || Updates.busy
+    readonly property bool progressKnown: Updates.downloading && Updates.progress >= 0
+    readonly property string shownVersion: Updates.ready ? Updates.stagedVersion
+                                         : Updates.canDownload ? Updates.availableVersion : Ui.version
+
     Glass {
         id: card
         strong: true
         revealed: win.visible
-        width: Math.min(win.width - 40, 720)
-        height: Math.min(win.height - 60, 700)
+        width: Math.min(win.width - 40, 860)
+        height: Math.min(win.height - 60, 760)
         anchors.centerIn: parent
         radius: 26
 
@@ -66,16 +78,16 @@ PanelWindow {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 24
-            spacing: 18
+            anchors.margins: 28
+            spacing: 16
 
-            // Title
+            // Title bar
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 12
+                spacing: 10
                 Icon {
                     names: ["system-software-update-symbolic", "system-software-update"]
-                    size: 26
+                    size: 18
                     facet: "update"
                     tint: Theme.text
                 }
@@ -84,12 +96,12 @@ PanelWindow {
                     text: "Vertex Updates"
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 22
+                    font.pixelSize: 15
                     font.weight: Font.DemiBold
                 }
                 IconButton {
-                    implicitWidth: 38
-                    implicitHeight: 38
+                    implicitWidth: 36
+                    implicitHeight: 36
                     icons: ["window-close-symbolic", "window-close"]
                     facet: "close"
                     iconSize: 18
@@ -98,33 +110,126 @@ PanelWindow {
                 }
             }
 
-            // Status
-            Rectangle {
+            // Status: the progress chevron, then the version and what's happening.
+            RowLayout {
                 Layout.fillWidth: true
-                implicitHeight: statusCol.implicitHeight + 36
-                radius: 20
-                color: Updates.ready ? Qt.rgba(0.2, 0.83, 0.6, 0.12) : Theme.field
-                border.width: 1
-                border.color: Updates.ready ? Qt.rgba(0.2, 0.83, 0.6, 0.4) : Theme.edge
+                spacing: 22
 
-                ColumnLayout {
-                    id: statusCol
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 18
-                    spacing: 12
+                Item {
+                    id: tile
+                    implicitWidth: 108
+                    implicitHeight: 108
+                    readonly property real c: Theme.roundCorners ? 0 : Theme.cutSmall + 6
+                    // How much of the chevron is lit: the download's progress, a
+                    // moving band while the size isn't known yet, all of it when ready.
+                    property real sweep: 0
+                    readonly property bool sweeping: win.visible && win.downloadingNow && !win.progressKnown
+                    readonly property real fill: win.progressKnown ? Updates.progress
+                                               : Updates.ready ? 1 : 0
+                    function chevron(w, h) {
+                        return [Qt.point(w * 0.16, h * 0.50), Qt.point(w * 0.5, h * 0.14), Qt.point(w * 0.84, h * 0.50),
+                                Qt.point(w * 0.84, h * 0.68), Qt.point(w * 0.5, h * 0.32), Qt.point(w * 0.16, h * 0.68),
+                                Qt.point(w * 0.16, h * 0.50)];
+                    }
 
+                    NumberAnimation on sweep {
+                        from: 0
+                        to: 1
+                        duration: 1400
+                        loops: Animation.Infinite
+                        running: tile.sweeping
+                    }
+
+                    Shape {
+                        anchors.fill: parent
+                        antialiasing: true
+                        preferredRendererType: Shape.CurveRenderer
+                        ShapePath {
+                            strokeWidth: 1.5
+                            strokeColor: Updates.ready ? Qt.rgba(0.2, 0.83, 0.6, 0.5) : Theme.edgeLit
+                            fillColor: Theme.field
+                            PathPolyline { path: win.cutPath(tile.c, tile.width, tile.height) }
+                        }
+                        // the empty chevron
+                        ShapePath {
+                            strokeWidth: 1
+                            strokeColor: Qt.rgba(1, 1, 1, 0.14)
+                            fillColor: Qt.rgba(1, 1, 1, 0.07)
+                            PathPolyline { path: tile.chevron(tile.width, tile.height) }
+                        }
+                    }
+                    // the lit part, filling left to right
+                    Item {
+                        id: litClip
+                        clip: true
+                        height: tile.height
+                        x: tile.sweeping ? tile.sweep * (tile.width * 1.35) - tile.width * 0.35 : 0
+                        width: tile.sweeping ? tile.width * 0.35 : tile.width * tile.fill
+                        Behavior on width { enabled: win.progressKnown; NumberAnimation { duration: Theme.motionNormal } }
+                        Shape {
+                            x: -litClip.x
+                            width: tile.width
+                            height: tile.height
+                            antialiasing: true
+                            preferredRendererType: Shape.CurveRenderer
+                            ShapePath {
+                                strokeWidth: 0
+                                strokeColor: "transparent"
+                                fillGradient: LinearGradient {
+                                    x1: 0; y1: 0; x2: tile.width; y2: 0
+                                    GradientStop { position: 0; color: Updates.ready ? Theme.good : Theme.accent }
+                                    GradientStop { position: 1; color: Updates.ready ? Theme.good : Theme.accent2 }
+                                }
+                                PathPolyline { path: tile.chevron(tile.width, tile.height) }
+                            }
+                        }
+                    }
                     Text {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: Updates.ready ? "Vertex OS " + Updates.stagedVersion + " is ready"
-                            : Updates.canDownload ? "Vertex OS " + Updates.availableVersion + " is available"
-                            : "You're on Vertex OS " + Ui.version
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: tile.height * 0.72
+                        text: win.progressKnown ? Math.round(Updates.progress * 100) + "%"
+                            : win.downloadingNow ? "…"
+                            : Updates.ready ? "Ready" : ""
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 19
+                        font.pixelSize: 17
+                        font.weight: Font.Bold
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Text {
+                        Layout.fillWidth: true
+                        text: win.downloadingNow ? "DOWNLOADING"
+                            : Updates.ready ? "READY TO INSTALL"
+                            : Updates.canDownload ? "UPDATE AVAILABLE"
+                            : Updates.working ? "ONE MOMENT"
+                            : "YOU'RE ON"
+                        color: Updates.ready ? Theme.good : Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 11
                         font.weight: Font.DemiBold
+                        font.letterSpacing: 1.6
+                        elide: Text.ElideRight
+                    }
+                    Row {
+                        spacing: 10
+                        Text {
+                            text: "Vertex OS"
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 30
+                            font.weight: Font.Bold
+                        }
+                        Text {
+                            text: win.shownVersion
+                            color: Theme.accent
+                            font.family: Theme.font
+                            font.pixelSize: 30
+                            font.weight: Font.Bold
+                        }
                     }
                     Text {
                         Layout.fillWidth: true
@@ -138,90 +243,109 @@ PanelWindow {
                         font.family: Theme.font
                         font.pixelSize: 14
                     }
-                    // 1.3.3: download progress (a moving bar until the size is known)
-                    ColumnLayout {
+                    // 1.3.3: download progress in words
+                    Text {
                         Layout.fillWidth: true
-                        visible: (Updates.working && Updates.downloading) || Updates.busy
-                        spacing: 6
-                        Rectangle {
-                            id: track
-                            Layout.fillWidth: true
-                            implicitHeight: 8
-                            radius: 4
-                            clip: true
-                            color: Qt.rgba(1, 1, 1, 0.10)
-                            readonly property bool known: Updates.downloading && Updates.progress >= 0
-                            Rectangle {
-                                height: parent.height
-                                radius: 4
-                                width: track.known ? Math.max(8, track.width * Updates.progress) : track.width * 0.28
-                                x: track.known ? 0 : sweep.value * (track.width * 1.28) - track.width * 0.28
-                                Behavior on width { enabled: track.known; NumberAnimation { duration: Theme.motionNormal } }
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
-                                    GradientStop { position: 0; color: Theme.accent }
-                                    GradientStop { position: 1; color: Theme.accent2 }
-                                }
-                            }
-                            NumberAnimation {
-                                id: sweep
-                                property real value: 0
-                                target: sweep
-                                property: "value"
-                                from: 0
-                                to: 1
-                                duration: 1400
-                                loops: Animation.Infinite
-                                running: track.visible && !track.known
-                            }
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: track.known ? Math.round(Updates.progress * 100) + "%" + (Updates.progressText !== "" ? "  ·  " + Updates.progressText : "") : "Getting ready…"
-                            color: Theme.faint
-                            font.family: Theme.font
-                            font.pixelSize: 12
-                            elide: Text.ElideRight
-                        }
+                        visible: win.downloadingNow
+                        text: win.progressKnown ? Math.round(Updates.progress * 100) + "%" + (Updates.progressText !== "" ? "  ·  " + Updates.progressText : "") : "Getting ready…"
+                        color: Theme.faint
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
                     }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 10
-                        // 1.7.0: what's in the update that's downloaded or available
-                        FButton {
-                            visible: Updates.ready || Updates.canDownload
-                            implicitHeight: 42
-                            text: "What's in this update"
-                            onClicked: Updates.showWhatsNew()
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                // 1.7.0: what's in the update that's downloaded or available
+                FButton {
+                    visible: Updates.ready || Updates.canDownload
+                    implicitHeight: 40
+                    text: "What's in this update"
+                    onClicked: Updates.showWhatsNew()
+                }
+                FButton {
+                    visible: Updates.ready
+                    primary: true
+                    implicitHeight: 40
+                    text: "Restart and install"
+                    onClicked: Ui.restartForUpdate()
+                }
+                FButton {
+                    visible: !Updates.ready && Updates.canDownload
+                    primary: true
+                    implicitHeight: 40
+                    enabled2: !Updates.working && !Updates.busy
+                    text: "Download"
+                    onClicked: Updates.act("download")
+                }
+                FButton {
+                    visible: !Updates.ready
+                    implicitHeight: 40
+                    enabled2: !Updates.working && !Updates.busy
+                    text: "Check for updates"
+                    onClicked: { Updates.act("check"); Updates.checkServer(); }
+                }
+                FButton {
+                    implicitHeight: 40
+                    enabled2: !Updates.working && !Updates.busy
+                    text: "Update my apps"
+                    onClicked: Updates.act("apps")
+                }
+                Item { Layout.fillWidth: true }
+            }
+
+            // What's new
+            Text {
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+                text: (Updates.whatsNewOpen ? "What's in " + Updates.notesVersion + " (everything since " + Ui.version + ")"
+                                            : "What's new" + (Updates.notesVersion !== "" ? " in " + Updates.notesVersion : "")).toUpperCase()
+                color: Theme.dim
+                font.family: Theme.font
+                font.pixelSize: 11
+                font.weight: Font.DemiBold
+                font.letterSpacing: 1.6
+                elide: Text.ElideRight
+            }
+            Item {
+                id: notesBox
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                readonly property real c: Theme.roundCorners ? 0 : Theme.cutSmall
+                Shape {
+                    anchors.fill: parent
+                    antialiasing: true
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath {
+                        strokeWidth: 1
+                        strokeColor: Theme.edge
+                        fillGradient: LinearGradient {
+                            x1: 0; y1: 0; x2: notesBox.width; y2: notesBox.height
+                            GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.07) }
+                            GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0.035) }
                         }
-                        FButton {
-                            visible: Updates.ready
-                            primary: true
-                            implicitHeight: 42
-                            text: "Restart and install"
-                            onClicked: Ui.restartForUpdate()
-                        }
-                        FButton {
-                            visible: !Updates.ready && Updates.canDownload
-                            primary: true
-                            implicitHeight: 42
-                            enabled2: !Updates.working && !Updates.busy
-                            text: "Download"
-                            onClicked: Updates.act("download")
-                        }
-                        FButton {
-                            visible: !Updates.ready
-                            implicitHeight: 42
-                            enabled2: !Updates.working && !Updates.busy
-                            text: "Check for updates"
-                            onClicked: { Updates.act("check"); Updates.checkServer(); }
-                        }
-                        FButton {
-                            implicitHeight: 42
-                            enabled2: !Updates.working && !Updates.busy
-                            text: "Update my apps"
-                            onClicked: Updates.act("apps")
-                        }
+                        PathPolyline { path: win.cutPath(notesBox.c, notesBox.width, notesBox.height) }
+                    }
+                }
+                Flickable {
+                    id: notesFlick
+                    anchors.fill: parent
+                    anchors.margins: 18
+                    contentHeight: notesText.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    Text {
+                        id: notesText
+                        width: notesFlick.width
+                        wrapMode: Text.WordWrap
+                        textFormat: Text.MarkdownText
+                        text: Updates.notes !== "" ? Updates.notes : "Loading…"
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 14
                     }
                 }
             }
@@ -257,40 +381,6 @@ PanelWindow {
                     checked: Updates.autoOn
                     enabled2: !Updates.working
                     onToggled: checked => Updates.act(checked ? "auto-on" : "auto-off")
-                }
-            }
-
-            // What's new
-            Text {
-                text: Updates.whatsNewOpen ? "What's in " + Updates.notesVersion + " (everything since " + Ui.version + ")"
-                                           : "What's new" + (Updates.notesVersion !== "" ? " in " + Updates.notesVersion : "")
-                color: Theme.text
-                font.family: Theme.font
-                font.pixelSize: 15
-                font.weight: Font.DemiBold
-            }
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                radius: 16
-                color: Theme.field
-                Flickable {
-                    id: notesFlick
-                    anchors.fill: parent
-                    anchors.margins: 16
-                    contentHeight: notesText.implicitHeight
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-                    Text {
-                        id: notesText
-                        width: notesFlick.width
-                        wrapMode: Text.WordWrap
-                        textFormat: Text.MarkdownText
-                        text: Updates.notes !== "" ? Updates.notes : "Loading…"
-                        color: Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: 14
-                    }
                 }
             }
 
