@@ -1,11 +1,17 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 
-// Power menu: six big buttons. Lock and Sleep act straight away; Shut down,
-// Restart, Sign out and Restart into Windows count down 5 seconds first with a
-// Cancel button, so a misclick is harmless. Arrow keys + Enter work, Esc closes.
+// Power panel (Vertex 2, 2.0.0): Lock, Sleep, Sign out, Restart, Shut down and
+// Windows in one row, bottom-right above the taskbar. Lock and Sleep act straight
+// away. Shut down must be HELD for a second (the button fills up; letting go
+// early cancels), so it can't be clicked by accident. Restart, Sign out and
+// Restart into Windows still count down 5 seconds with a Cancel button.
+// Keyboard: arrows + Enter, Esc closes; Enter on Shut down is held too, or
+// pressed a second time.
 PanelWindow {
     id: pm
 
@@ -22,38 +28,61 @@ PanelWindow {
     WlrLayershell.namespace: "facet-power"
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+    // hold: true = must be held (Shut down); wait: true = 5-second countdown first
     readonly property var actions: [
-        { id: "shutdown", label: "Shut down",  icons: ["system-shutdown-symbolic", "system-shutdown"], facet: "power", wait: true,  doing: "Shutting down" },
-        { id: "restart",  label: "Restart",    icons: ["system-reboot-symbolic", "system-reboot"], facet: "restart",     wait: true,  doing: "Restarting" },
-        { id: "sleep",    label: "Sleep",      icons: ["system-suspend-symbolic", "system-suspend"], facet: "sleep",   wait: false, doing: "" },
-        { id: "lock",     label: "Lock",       icons: ["system-lock-screen-symbolic", "system-lock-screen"], facet: "lock", wait: false, doing: "" },
-        { id: "logout",   label: "Sign out",   icons: ["system-log-out-symbolic", "system-log-out"], facet: "logout",   wait: true,  doing: "Signing out" },
-        { id: "windows",  label: "Restart into Windows", icons: ["computer-symbolic", "computer"], facet: "windows",     wait: true,  doing: "Restarting into Windows" }
+        { id: "lock",     label: "Lock",      icons: ["system-lock-screen-symbolic", "system-lock-screen"], facet: "lock", hold: false, wait: false, doing: "" },
+        { id: "sleep",    label: "Sleep",     icons: ["system-suspend-symbolic", "system-suspend"], facet: "sleep",   hold: false, wait: false, doing: "" },
+        { id: "logout",   label: "Sign out",  icons: ["system-log-out-symbolic", "system-log-out"], facet: "logout",   hold: false, wait: true,  doing: "Signing out" },
+        { id: "restart",  label: "Restart",   icons: ["system-reboot-symbolic", "system-reboot"], facet: "restart",     hold: false, wait: true,  doing: "Restarting" },
+        { id: "shutdown", label: "Shut down", icons: ["system-shutdown-symbolic", "system-shutdown"], facet: "power", hold: true,  wait: true,  doing: "Shutting down" },
+        { id: "windows",  label: "Windows",   icons: ["computer-symbolic", "computer"], facet: "windows",     hold: false, wait: true,  doing: "Restarting into Windows" }
     ]
+    readonly property int shutdownIndex: 4
+    readonly property int holdMs: 1000
 
     property int selected: 0
     property var pending: null     // action counting down
     property int secondsLeft: 5
+    property real holdProgress: 0  // 0..1 while Shut down is held
+    property bool holding: false
+    property bool enterArmed: false   // Enter pressed once on Shut down; a second Enter confirms
+    property string hint: ""
+    property string uptime: ""
 
     onVisibleChanged: {
         pending = null;
         selected = 0;
+        stopHold();
+        enterArmed = false;
+        hint = "";
+        countdown.stop();
         if (visible) {
             keys.forceActiveFocus();
+            if (!uptimeProc.running) uptimeProc.running = true;
             if (Ui.powerPreset !== "") {
+                // Opened from elsewhere on one action (e.g. "Restart now" for an
+                // update): that was the choice, so start its countdown.
                 for (var i = 0; i < actions.length; i++)
-                    if (actions[i].id === Ui.powerPreset) choose(actions[i]);
+                    if (actions[i].id === Ui.powerPreset) { selected = i; start(actions[i]); }
             }
         }
         Ui.powerPreset = "";
     }
 
     function choose(it) {
+        if (it.hold) {
+            hint = "Hold Shut down for a second to turn off";
+            hintReset.restart();
+            return;
+        }
         if (!it.wait) {
             Ui.powerOpen = false;
             Ui.run(["facet-power", it.id]);
             return;
         }
+        start(it);
+    }
+    function start(it) {
         secondsLeft = 5;
         pending = it;
         countdown.restart();
@@ -69,6 +98,25 @@ PanelWindow {
         Ui.powerOpen = false;
         if (it) Ui.run(["facet-power", it.id]);
     }
+    function shutDownNow() {
+        stopHold();
+        enterArmed = false;
+        Ui.powerOpen = false;
+        Ui.run(["facet-power", "shutdown"]);
+    }
+    function startHold() {
+        if (pending !== null) return;
+        selected = shutdownIndex;
+        holding = true;
+        holdTimer.restart();
+        holdAnim.restart();
+    }
+    function stopHold() {
+        holdTimer.stop();
+        holdAnim.stop();
+        holding = false;
+        holdProgress = 0;
+    }
 
     Timer {
         id: countdown
@@ -80,10 +128,45 @@ PanelWindow {
         }
     }
 
+    // The real "held long enough" check; the animation is only the picture.
+    Timer {
+        id: holdTimer
+        interval: pm.holdMs
+        onTriggered: if (pm.holding) pm.shutDownNow()
+    }
+    NumberAnimation {
+        id: holdAnim
+        target: pm
+        property: "holdProgress"
+        from: 0
+        to: 1
+        duration: pm.holdMs
+    }
+
+    Timer {
+        id: hintReset
+        interval: 3000
+        onTriggered: { pm.hint = ""; pm.enterArmed = false; }
+    }
+
+    Process {
+        id: uptimeProc
+        command: ["cat", "/proc/uptime"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var secs = parseFloat(this.text);
+                if (isNaN(secs)) { pm.uptime = ""; return; }
+                var mins = Math.floor(secs / 60);
+                var hrs = Math.floor(mins / 60);
+                pm.uptime = "Up for " + (hrs > 0 ? hrs + " h " : "") + (mins % 60) + " min";
+            }
+        }
+    }
+
     // Invisible catcher (no darkening): click outside to close (and cancel).
     MouseArea {
         anchors.fill: parent
-        onClicked: { pm.cancel(); Ui.powerOpen = false; }
+        onClicked: { pm.cancel(); pm.stopHold(); Ui.powerOpen = false; }
     }
 
     Item {
@@ -91,35 +174,68 @@ PanelWindow {
         anchors.fill: parent
         focus: true
         Keys.onPressed: event => {
+            var enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space;
             if (event.key === Qt.Key_Escape) {
-                if (pm.pending) pm.cancel(); else Ui.powerOpen = false;
+                if (pm.pending) pm.cancel(); else { pm.stopHold(); Ui.powerOpen = false; }
                 event.accepted = true;
             } else if (pm.pending) {
-                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { pm.cancel(); event.accepted = true; }
-            } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab) {
+                if (enter) { pm.cancel(); event.accepted = true; }
+            } else if (enter) {
+                event.accepted = true;
+                if (event.isAutoRepeat) return;
+                if (pm.selected === pm.shutdownIndex) {
+                    if (pm.enterArmed) { pm.shutDownNow(); return; }
+                    pm.enterArmed = true;
+                    pm.hint = "Keep holding, or press Enter again to shut down";
+                    hintReset.restart();
+                    pm.startHold();
+                } else {
+                    pm.choose(pm.actions[pm.selected]);
+                }
+            } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab || event.key === Qt.Key_Down) {
+                pm.stopHold(); pm.enterArmed = false;
                 pm.selected = (pm.selected + 1) % pm.actions.length; event.accepted = true;
-            } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab) {
+            } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab || event.key === Qt.Key_Up) {
+                pm.stopHold(); pm.enterArmed = false;
                 pm.selected = (pm.selected + pm.actions.length - 1) % pm.actions.length; event.accepted = true;
-            } else if (event.key === Qt.Key_Down) {
-                pm.selected = Math.min(pm.actions.length - 1, pm.selected + 3); event.accepted = true;
-            } else if (event.key === Qt.Key_Up) {
-                pm.selected = Math.max(0, pm.selected - 3); event.accepted = true;
-            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                pm.choose(pm.actions[pm.selected]); event.accepted = true;
             }
         }
+        Keys.onReleased: event => {
+            var enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space;
+            if (enter && !event.isAutoRepeat && pm.holding) {
+                pm.stopHold();
+                event.accepted = true;
+            }
+        }
+    }
+
+    // Hint above the panel
+    Text {
+        anchors.bottom: card.top
+        anchors.bottomMargin: 10
+        anchors.horizontalCenter: card.horizontalCenter
+        width: card.width
+        horizontalAlignment: Text.AlignHCenter
+        visible: pm.pending === null
+        text: pm.hint !== "" ? pm.hint : "Hold Shut down for one second — no accidental clicks"
+        color: pm.hint !== "" ? Theme.text : Theme.faint
+        font.family: Theme.font
+        font.pixelSize: 13
+        elide: Text.ElideRight
     }
 
     Glass {
         id: card
         strong: true
         revealed: pm.visible
-        width: Math.min(pm.width - 40, 640)
-        height: body.implicitHeight + 48
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: -Math.round(Theme.barHeight / 2)
-        radius: 28
+        revealOrigin: Item.BottomRight
+        width: Math.min(pm.width - Theme.gap * 2, 640)
+        height: body.implicitHeight + 40
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        anchors.bottomMargin: Theme.barHeight + Theme.gap * 2
+        anchors.rightMargin: Theme.gap
+        radius: 24
 
         MouseArea { anchors.fill: parent }   // keep clicks inside
 
@@ -128,16 +244,28 @@ PanelWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: 24
-            spacing: 18
+            anchors.margins: 20
+            spacing: 14
 
-            Text {
+            RowLayout {
                 Layout.fillWidth: true
-                text: pm.pending ? pm.pending.doing + " in " + pm.secondsLeft + "…" : "Power"
-                color: Theme.text
-                font.family: Theme.font
-                font.pixelSize: 22
-                font.weight: Font.DemiBold
+                spacing: 10
+                Text {
+                    Layout.fillWidth: true
+                    text: pm.pending ? pm.pending.doing + " in " + pm.secondsLeft + "…" : "Power"
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: 18
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                }
+                Text {
+                    visible: pm.pending === null && pm.uptime !== ""
+                    text: pm.uptime
+                    color: Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 12
+                }
             }
 
             Text {
@@ -150,51 +278,94 @@ PanelWindow {
                 font.pixelSize: 14
             }
 
-            // Six big buttons
-            GridLayout {
+            // Six buttons in one row
+            RowLayout {
                 Layout.fillWidth: true
                 visible: pm.pending === null
-                columns: 3
-                rowSpacing: 12
-                columnSpacing: 12
+                spacing: 8
                 Repeater {
                     model: pm.actions
-                    delegate: Rectangle {
+                    delegate: Item {
                         id: big
                         required property var modelData
                         required property int index
                         readonly property bool sel: pm.selected === index
+                        readonly property bool isHold: modelData.hold === true
+                        readonly property int cutSize: Theme.roundCorners ? 0 : Theme.cutSmall
+                        readonly property color fillColor: bm.pressed && !isHold ? Theme.pressed
+                            : isHold ? (bm.containsMouse || sel ? Qt.rgba(0.36, 0.48, 1, 0.55) : Qt.rgba(0.36, 0.48, 1, 0.40))
+                            : (bm.containsMouse || sel ? Qt.rgba(0.36, 0.55, 1, 0.22) : Theme.field)
+                        readonly property color edgeColor: sel ? Qt.rgba(0.56, 0.69, 1, 0.8) : Theme.edge
                         Layout.fillWidth: true
-                        implicitHeight: 118
-                        radius: 20
-                        color: bm.pressed ? Theme.pressed
-                             : (bm.containsMouse || sel ? Qt.rgba(0.36, 0.55, 1, 0.22) : Theme.field)
-                        border.width: sel ? 2 : 1
-                        border.color: sel ? Qt.rgba(0.36, 0.55, 1, 0.7) : Theme.edge
-                        Behavior on color { ColorAnimation { duration: Theme.anim } }
+                        Layout.preferredWidth: 90
+                        implicitHeight: 96
                         scale: bm.pressed ? 0.97 : 1
                         Behavior on scale { NumberAnimation { duration: 90 } }
 
+                        Shape {
+                            anchors.fill: parent
+                            antialiasing: true
+                            visible: big.cutSize > 0
+                            ShapePath {
+                                strokeWidth: big.sel ? 2 : 1
+                                strokeColor: big.edgeColor
+                                fillColor: big.fillColor
+                                PathPolyline {
+                                    path: [Qt.point(big.cutSize, 0), Qt.point(big.width, 0), Qt.point(big.width, big.height - big.cutSize),
+                                           Qt.point(big.width - big.cutSize, big.height), Qt.point(0, big.height), Qt.point(0, big.cutSize),
+                                           Qt.point(big.cutSize, 0)]
+                                }
+                            }
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: big.cutSize === 0
+                            radius: 16
+                            color: big.fillColor
+                            border.width: big.sel ? 2 : 1
+                            border.color: big.edgeColor
+                        }
+
+                        // Hold progress: fills from the bottom while Shut down is held
+                        Item {
+                            anchors.fill: parent
+                            anchors.margins: 2
+                            clip: true
+                            visible: big.isHold && pm.holdProgress > 0
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                height: parent.height * pm.holdProgress
+                                radius: big.cutSize > 0 ? 2 : 14
+                                gradient: Gradient {
+                                    GradientStop { position: 0; color: Theme.accent }
+                                    GradientStop { position: 1; color: Theme.accent2 }
+                                }
+                                opacity: 0.85
+                            }
+                        }
+
                         Column {
                             anchors.centerIn: parent
-                            width: parent.width - 16
-                            spacing: 10
+                            width: parent.width - 10
+                            spacing: 8
                             Icon {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 names: big.modelData.icons
                                 facet: big.modelData.facet
-                                size: 34
+                                size: 24
                                 tint: Theme.text
                             }
                             Text {
                                 width: parent.width
                                 horizontalAlignment: Text.AlignHCenter
-                                wrapMode: Text.WordWrap
                                 text: big.modelData.label
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 15
+                                font.pixelSize: 13
                                 font.weight: Font.DemiBold
+                                elide: Text.ElideRight
                             }
                         }
                         MouseArea {
@@ -202,8 +373,15 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onEntered: pm.selected = big.index
-                            onClicked: pm.choose(big.modelData)
+                            onEntered: if (!pm.holding) pm.selected = big.index
+                            onPressed: if (big.isHold) pm.startHold()
+                            onReleased: if (big.isHold && pm.holding) {
+                                pm.stopHold();
+                                pm.hint = "Hold Shut down for a second to turn off";
+                                hintReset.restart();
+                            }
+                            onCanceled: if (big.isHold) pm.stopHold()
+                            onClicked: if (!big.isHold) pm.choose(big.modelData)
                         }
                     }
                 }
@@ -213,7 +391,7 @@ PanelWindow {
             ColumnLayout {
                 Layout.fillWidth: true
                 visible: pm.pending !== null
-                spacing: 16
+                spacing: 14
 
                 Rectangle {
                     Layout.fillWidth: true
@@ -242,14 +420,14 @@ PanelWindow {
                     spacing: 12
                     FButton {
                         Layout.fillWidth: true
-                        implicitHeight: 52
+                        implicitHeight: 48
                         primary: true
                         text: "Cancel"
                         onClicked: pm.cancel()
                     }
                     FButton {
                         Layout.fillWidth: true
-                        implicitHeight: 52
+                        implicitHeight: 48
                         text: "Do it now"
                         onClicked: pm.now()
                     }

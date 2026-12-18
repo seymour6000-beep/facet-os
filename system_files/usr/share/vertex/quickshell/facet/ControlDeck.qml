@@ -5,9 +5,14 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "lib/logic.js" as Logic
 
-// Control deck (bottom-right, above the taskbar). The main page stays short:
-// greeting, six quick tiles, volume, and one line each for display and
-// security. Details open as their own page inside the deck.
+// Control deck (bottom-right, above the taskbar). Vertex 2 (2.0.0): four big
+// switches (internet, Bluetooth, night light, game mode), sound and brightness
+// sliders and what's playing. Display and Security keep their one-line
+// summaries; everything else (Screenshot, Background, Updates, Files, sound and
+// controller settings, apps, Report a problem, classic desktop, auto-hide
+// taskbar) lives under More. Details open as their own page inside the deck.
+// The switches go through /usr/libexec/facet/deck, which does nothing harmful
+// when a tool is missing.
 PanelWindow {
     id: deck
 
@@ -28,15 +33,77 @@ PanelWindow {
     property bool animatedBg: true
     property string confirm: ""   // "classic" waiting for a second click
 
+    // Switch states from `deck status` ("none" = not on this PC).
+    property string btState: "none"
+    property string nightState: "none"
+    property bool gameMode: false
+    property int brightness: -1    // 0..100, -1 = can't be changed here
+    property int pendingBrightness: -1
+
+    // What's playing (from `deck media`); empty title = nothing, card hidden.
+    property string mediaStatus: ""
+    property string mediaTitle: ""
+    property string mediaArtist: ""
+    property string mediaPlayer: ""
+
+    readonly property string helper: "/usr/libexec/facet/deck"
+
     onVisibleChanged: {
         confirm = "";
         showWifi = false;
         if (visible) {
             if (!bgStatus.running) bgStatus.running = true;
+            deck.refreshSwitches();
+            deck.refreshMedia();
             Net.refresh();
             Display.refresh();
             Security.refresh();
         }
+    }
+
+    function refreshSwitches() {
+        if (!switchStatus.running) switchStatus.running = true;
+    }
+    function refreshMedia() {
+        if (!mediaStatusProc.running) mediaStatusProc.running = true;
+    }
+    function parseStatus(txt) {
+        var lines = (txt || "").split("\n");
+        for (var i = 0; i < lines.length; i++) {
+            var kv = lines[i].trim().split("=");
+            if (kv.length !== 2) continue;
+            if (kv[0] === "bt") deck.btState = kv[1];
+            else if (kv[0] === "night") deck.nightState = kv[1];
+            else if (kv[0] === "game") deck.gameMode = kv[1] === "on";
+            else if (kv[0] === "bright") {
+                var b = parseInt(kv[1]);
+                deck.brightness = isNaN(b) ? -1 : Math.max(0, Math.min(100, b));
+            }
+        }
+    }
+    function parseMedia(txt) {
+        var line = (txt || "").split("\n")[0];
+        var parts = line.split("\t");
+        if (parts.length < 2 || parts[1].trim() === "") {
+            deck.mediaStatus = "";
+            deck.mediaTitle = "";
+            deck.mediaArtist = "";
+            deck.mediaPlayer = "";
+            return;
+        }
+        deck.mediaStatus = parts[0];
+        deck.mediaTitle = parts[1];
+        deck.mediaArtist = parts.length > 2 ? parts[2] : "";
+        deck.mediaPlayer = parts.length > 3 ? parts[3] : "";
+    }
+    function flip(what, on) {
+        Ui.run([deck.helper, what, on ? "on" : "off"]);
+        recheck.restart();
+    }
+    function media(cmd) {
+        Ui.run([deck.helper, "media", cmd]);
+        if (cmd === "toggle") deck.mediaStatus = deck.mediaStatus === "Playing" ? "Paused" : "Playing";
+        mediaSoon.restart();
     }
 
     SystemClock {
@@ -59,10 +126,58 @@ PanelWindow {
         }
     }
 
+    Process {
+        id: switchStatus
+        command: [deck.helper, "status"]
+        stdout: StdioCollector {
+            onStreamFinished: deck.parseStatus(this.text)
+        }
+    }
+
+    Process {
+        id: mediaStatusProc
+        command: [deck.helper, "media"]
+        stdout: StdioCollector {
+            onStreamFinished: deck.parseMedia(this.text)
+        }
+    }
+
     Timer {
         id: confirmReset
         interval: 4000
         onTriggered: deck.confirm = ""
+    }
+
+    // Read the switches back a moment after flipping one (the tools are slow).
+    Timer {
+        id: recheck
+        interval: 1500
+        onTriggered: deck.refreshSwitches()
+    }
+
+    Timer {
+        id: mediaSoon
+        interval: 700
+        onTriggered: deck.refreshMedia()
+    }
+
+    Timer {
+        interval: 3000
+        repeat: true
+        running: deck.visible
+        onTriggered: deck.refreshMedia()
+    }
+
+    // Brightness: send at most a few times a second while dragging.
+    Timer {
+        id: brightSend
+        interval: 120
+        onTriggered: {
+            if (deck.pendingBrightness >= 0) {
+                Ui.run([deck.helper, "bright", String(deck.pendingBrightness)]);
+                deck.pendingBrightness = -1;
+            }
+        }
     }
 
     // Invisible catcher (no darkening): click outside to close.
@@ -85,7 +200,7 @@ PanelWindow {
         strong: true
         revealed: deck.visible
         revealOrigin: Item.BottomRight
-        width: Math.min(420, deck.width - Theme.gap * 2)
+        width: Math.min(440, deck.width - Theme.gap * 2)
         height: Math.min(deck.height - Theme.barHeight - Theme.gap * 4, flick.contentHeight + 36)
         anchors.bottom: parent.bottom
         anchors.right: parent.right
@@ -109,16 +224,16 @@ PanelWindow {
                 id: mainPage
                 visible: Ui.deckView === "main"
                 width: flick.width
-                spacing: 16
+                spacing: 14
 
-                // Greeting
+                // Greeting, settings and power
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 12
+                    spacing: 10
                     Rectangle {
-                        implicitWidth: 46
-                        implicitHeight: 46
-                        radius: 23
+                        implicitWidth: 42
+                        implicitHeight: 42
+                        radius: Theme.roundCorners ? 21 : 6
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
                             GradientStop { position: 0; color: Theme.accent }
@@ -129,7 +244,7 @@ PanelWindow {
                             text: deck.userName.charAt(0)
                             color: "white"
                             font.family: Theme.font
-                            font.pixelSize: 20
+                            font.pixelSize: 18
                             font.weight: Font.Bold
                         }
                     }
@@ -137,116 +252,285 @@ PanelWindow {
                         Layout.fillWidth: true
                         spacing: 1
                         Text {
+                            Layout.fillWidth: true
                             text: Logic.greeting(clock.date.getHours()) + ", " + deck.userName
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 17
+                            font.pixelSize: 16
                             font.weight: Font.DemiBold
+                            elide: Text.ElideRight
                         }
                         Text {
                             text: "Vertex OS " + Ui.version
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 12
                         }
                     }
                     IconButton {
-                        implicitWidth: 38
-                        implicitHeight: 38
+                        implicitWidth: 36
+                        implicitHeight: 36
                         icons: ["configure-symbolic", "preferences-system-symbolic", "preferences-system"]
                         facet: "settings"
-                        iconSize: 19
+                        iconSize: 18
                         tint: Theme.text
                         onClicked: { Ui.run(["facet-open", "settings"]); Ui.deckOpen = false; }
                     }
+                    IconButton {
+                        implicitWidth: 36
+                        implicitHeight: 36
+                        icons: ["system-shutdown-symbolic", "system-shutdown"]
+                        facet: "power"
+                        iconSize: 18
+                        tint: Theme.text
+                        onClicked: Ui.togglePower()
+                    }
                 }
 
-                // Quick tiles (two rows of three)
+                // Four big switches
                 GridLayout {
                     Layout.fillWidth: true
-                    columns: 3
-                    rowSpacing: 10
-                    columnSpacing: 10
+                    columns: 2
+                    rowSpacing: 8
+                    columnSpacing: 8
 
-                    DeckTile {
+                    DeckSwitch {
                         Layout.fillWidth: true
-                        label: "Internet"
-                        facet: Net.wired ? "net-wired" : "wifi-3"
-                        sub: Net.wired ? "Wired" : (Net.activeSsid !== "" ? Net.activeSsid : (Net.online ? "Connected" : "Offline"))
+                        label: Net.wired ? "Ethernet" : "Wi-Fi"
+                        facet: Net.wired ? "net-wired" : (Net.wifiEnabled ? "wifi-3" : "wifi-off")
                         icons: [Net.icon, "network-wired", "network-wireless"]
-                        lit: Net.online
-                        onClicked: { Ui.deckView = "internet"; if (!Net.wired) Net.scan(false); }
+                        sub: Net.wired ? (Net.online ? "Connected" : "Not connected")
+                           : !Net.wifiEnabled ? "Off"
+                           : (Net.activeSsid !== "" ? Net.activeSsid : (Net.online ? "Connected" : "Not connected"))
+                        active: Net.online
+                        onClicked: {
+                            // Wi-Fi flips on/off here; a cable just opens its page.
+                            if (!Net.wired && Net.hasWifi) Net.setWifi(!Net.wifiEnabled);
+                            else { Ui.deckView = "internet"; if (!Net.wired) Net.scan(false); }
+                        }
+                        onMore: { Ui.deckView = "internet"; if (!Net.wired) Net.scan(false); }
                     }
-                    DeckTile {
+                    DeckSwitch {
                         Layout.fillWidth: true
                         label: "Bluetooth"
                         facet: "bluetooth"
                         icons: ["preferences-system-bluetooth-symbolic", "preferences-system-bluetooth", "bluetooth"]
-                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "bluetooth"]); }
+                        sub: deck.btState === "on" ? "On" : deck.btState === "off" ? "Off" : "Settings"
+                        active: deck.btState === "on"
+                        onClicked: {
+                            if (deck.btState === "none") { Ui.deckOpen = false; Ui.run(["facet-open", "bluetooth"]); return; }
+                            deck.btState = deck.btState === "on" ? "off" : "on";
+                            deck.flip("bt", deck.btState === "on");
+                        }
+                        onMore: { Ui.deckOpen = false; Ui.run(["facet-open", "bluetooth"]); }
                     }
-                    DeckTile {
+                    DeckSwitch {
                         Layout.fillWidth: true
                         label: "Night light"
                         facet: "night"
                         icons: ["redshift-status-on", "weather-clear-night-symbolic", "weather-clear-night"]
-                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "nightlight"]); }
-                    }
-                    DeckTile {
-                        Layout.fillWidth: true
-                        label: "Screenshot"
-                        facet: "screenshot"
-                        icons: ["camera-photo-symbolic", "spectacle", "applets-screenshooter"]
-                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "screenshot"]); }
-                    }
-                    DeckTile {
-                        Layout.fillWidth: true
-                        label: "Background"
-                        facet: "background"
-                        sub: deck.animatedBg ? "Animated" : "Still"
-                        icons: ["preferences-desktop-wallpaper-symbolic", "preferences-desktop-wallpaper"]
-                        lit: deck.animatedBg
+                        sub: deck.nightState === "on" ? "On" : deck.nightState === "off" ? "Off" : "Settings"
+                        active: deck.nightState === "on"
                         onClicked: {
-                            deck.animatedBg = !deck.animatedBg;
-                            Ui.run(["facet-wallpaper", deck.animatedBg ? "on" : "off"]);
+                            if (deck.nightState === "none") { Ui.deckOpen = false; Ui.run(["facet-open", "nightlight"]); return; }
+                            deck.nightState = deck.nightState === "on" ? "off" : "on";
+                            deck.flip("night", deck.nightState === "on");
                         }
+                        onMore: { Ui.deckOpen = false; Ui.run(["facet-open", "nightlight"]); }
                     }
-                    DeckTile {
+                    DeckSwitch {
                         Layout.fillWidth: true
-                        label: "Updates"
-                        facet: "update"
-                        sub: Updates.ready ? Updates.stagedVersion + " ready" : ""
-                        icons: ["system-software-update-symbolic", "system-software-update"]
-                        lit: Updates.ready
-                        badge: Updates.ready
-                        onClicked: Ui.openUpdates()
+                        label: "Game mode"
+                        facet: "controller"
+                        icons: ["input-gaming-symbolic", "input-gaming"]
+                        sub: deck.gameMode ? "On · do not disturb" : "Off"
+                        active: deck.gameMode
+                        onClicked: {
+                            deck.gameMode = !deck.gameMode;
+                            deck.flip("game", deck.gameMode);
+                        }
+                        onMore: Ui.openSettings("gaming")
                     }
                 }
 
-                // Volume
-                RowLayout {
+                // Sound
+                ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 10
-                    IconButton {
-                        implicitWidth: 36
-                        implicitHeight: 36
-                        icon: Audio.icon
-                        icons: ["audio-volume-high"]
-                        iconSize: 19
-                        tint: Audio.muted ? Theme.bad : Theme.text
-                        onClicked: Audio.toggleMute()
+                    spacing: 2
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        IconButton {
+                            implicitWidth: 30
+                            implicitHeight: 30
+                            icon: Audio.icon
+                            icons: ["audio-volume-high"]
+                            iconSize: 17
+                            tint: Audio.muted ? Theme.bad : Theme.text
+                            onClicked: Audio.toggleMute()
+                        }
+                        Text {
+                            text: "Sound"
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: Audio.deviceName + " ›"
+                            color: soundLink.containsMouse ? Theme.text : Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                            MouseArea {
+                                id: soundLink
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "sound-settings"]); }
+                            }
+                        }
+                        Text {
+                            text: Math.round(Audio.volume * 100) + "%"
+                            color: Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 13
+                        }
                     }
                     FSlider {
                         Layout.fillWidth: true
                         value: Audio.volume
                         onMoved: v => Audio.setVolume(v)
                     }
-                    Text {
-                        text: Math.round(Audio.volume * 100) + "%"
-                        color: Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 13
-                        Layout.preferredWidth: 40
-                        horizontalAlignment: Text.AlignRight
+                }
+
+                // Brightness (hidden when this screen's brightness can't be set)
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: deck.brightness >= 0
+                    spacing: 2
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Item {
+                            implicitWidth: 30
+                            implicitHeight: 30
+                            Icon {
+                                anchors.centerIn: parent
+                                facet: "weather-clear"
+                                names: ["display-brightness-symbolic", "video-display-symbolic", "video-display"]
+                                size: 17
+                                tint: Theme.text
+                            }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Brightness"
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            text: Math.max(0, deck.brightness) + "%"
+                            color: Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 13
+                        }
+                    }
+                    FSlider {
+                        Layout.fillWidth: true
+                        value: Math.max(0, deck.brightness) / 100
+                        onMoved: v => {
+                            deck.brightness = Math.max(1, Math.round(v * 100));
+                            deck.pendingBrightness = deck.brightness;
+                            if (!brightSend.running) brightSend.start();
+                        }
+                    }
+                }
+
+                // What's playing (hidden when nothing is)
+                Rectangle {
+                    Layout.fillWidth: true
+                    visible: deck.mediaTitle !== ""
+                    implicitHeight: 64
+                    radius: Theme.roundCorners ? 14 : 4
+                    color: Theme.field
+                    border.width: 1
+                    border.color: Theme.edge
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 8
+                        spacing: 10
+                        Rectangle {
+                            implicitWidth: 44
+                            implicitHeight: 44
+                            radius: Theme.roundCorners ? 10 : 3
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0; color: Theme.accent2 }
+                                GradientStop { position: 1; color: Theme.accent }
+                            }
+                            Icon {
+                                anchors.centerIn: parent
+                                facet: "music"
+                                names: ["audio-x-generic-symbolic", "audio-x-generic"]
+                                size: 20
+                                tint: "white"
+                            }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+                            Text {
+                                Layout.fillWidth: true
+                                text: deck.mediaTitle
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: 14
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                visible: text !== ""
+                                text: [deck.mediaArtist, deck.mediaPlayer].filter(x => x !== "").join(" · ")
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                            }
+                        }
+                        IconButton {
+                            implicitWidth: 32
+                            implicitHeight: 32
+                            facet: "back"
+                            icons: ["media-skip-backward-symbolic", "media-skip-backward"]
+                            iconSize: 16
+                            tint: Theme.text
+                            onClicked: deck.media("prev")
+                        }
+                        IconButton {
+                            implicitWidth: 32
+                            implicitHeight: 32
+                            facet: deck.mediaStatus === "Playing" ? "pause" : "play"
+                            icons: deck.mediaStatus === "Playing" ? ["media-playback-pause-symbolic", "media-playback-pause"] : ["media-playback-start-symbolic", "media-playback-start"]
+                            iconSize: 16
+                            tint: Theme.text
+                            onClicked: deck.media("toggle")
+                        }
+                        IconButton {
+                            implicitWidth: 32
+                            implicitHeight: 32
+                            facet: "next"
+                            icons: ["media-skip-forward-symbolic", "media-skip-forward"]
+                            iconSize: 16
+                            tint: Theme.text
+                            onClicked: deck.media("next")
+                        }
                     }
                 }
 
@@ -254,6 +538,17 @@ PanelWindow {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 6
+                    DeckRow {
+                        Layout.fillWidth: true
+                        visible: Updates.ready
+                        icons: ["system-software-update-symbolic", "system-software-update"]
+                        iconTint: Theme.good
+                        label: "Updates"
+                        facet: "update"
+                        value: Updates.stagedVersion + " ready"
+                        valueColor: Theme.good
+                        onClicked: Ui.openUpdates()
+                    }
                     DeckRow {
                         Layout.fillWidth: true
                         icons: ["video-display-symbolic", "video-display"]
@@ -279,17 +574,9 @@ PanelWindow {
                         icons: ["view-more-horizontal-symbolic", "view-more-symbolic", "application-menu"]
                         label: "More"
                         facet: "more"
-                        value: ""
+                        value: "Screenshot, background, updates…"
                         onClicked: Ui.deckView = "more"
                     }
-                }
-
-                // Power
-                FButton {
-                    Layout.fillWidth: true
-                    implicitHeight: 44
-                    text: "Power  ›"
-                    onClicked: Ui.togglePower()
                 }
             }
 
@@ -346,11 +633,39 @@ PanelWindow {
                     visible: Ui.deckView === "security"
                 }
 
-                // More: rarely used options
+                // More: everything that used to be a tile, plus rarely used options
                 ColumnLayout {
                     Layout.fillWidth: true
                     visible: Ui.deckView === "more"
                     spacing: 6
+                    DeckRow {
+                        Layout.fillWidth: true
+                        icons: ["camera-photo-symbolic", "spectacle", "applets-screenshooter"]
+                        label: "Screenshot"
+                        facet: "screenshot"
+                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "screenshot"]); }
+                    }
+                    DeckRow {
+                        Layout.fillWidth: true
+                        icons: ["preferences-desktop-wallpaper-symbolic", "preferences-desktop-wallpaper"]
+                        label: "Background"
+                        facet: "background"
+                        value: deck.animatedBg ? "Animated" : "Still"
+                        valueColor: deck.animatedBg ? Theme.good : Theme.dim
+                        onClicked: {
+                            deck.animatedBg = !deck.animatedBg;
+                            Ui.run(["facet-wallpaper", deck.animatedBg ? "on" : "off"]);
+                        }
+                    }
+                    DeckRow {
+                        Layout.fillWidth: true
+                        icons: ["system-software-update-symbolic", "system-software-update"]
+                        label: "Updates"
+                        facet: "update"
+                        value: Updates.ready ? Updates.stagedVersion + " ready" : ""
+                        valueColor: Updates.ready ? Theme.good : Theme.dim
+                        onClicked: Ui.openUpdates()
+                    }
                     DeckRow {
                         Layout.fillWidth: true
                         icons: ["preferences-system-symbolic", "preferences-system"]

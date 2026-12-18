@@ -402,6 +402,32 @@ check "media: wallpaper refuses a missing file" '! M wallpaper "$MH/none.png" 2>
 check "media: unknown command exits 2" 'M rm -rf / 2>/dev/null; [ $? = 2 ]'
 check "facet-open: photos and player targets" 'grep -q "exec facet-photos" "$SF/usr/bin/facet-open" && grep -q "exec facet-player" "$SF/usr/bin/facet-open"'
 
+echo "control deck switches (2.0.0)"
+D="$SF/usr/libexec/facet/deck"
+# Nothing installed (no Bluetooth, no media player): harmless, nothing reported.
+out="$($D status)"; rc=$?
+check "status works without the tools" '[ $rc = 0 ] && echo "$out" | grep -qx "game=off" && echo "$out" | grep -q "^bright="'
+check "nothing playing without playerctl" '[ -z "$(command -v playerctl)" ] && [ -z "$($D media)" ] || command -v playerctl >/dev/null'
+mk bluetoothctl 'case "$1" in show) echo "Controller 00:11 (public)"; echo "	Powered: yes";; esac'
+mk kreadconfig6 'echo true'
+mk powerprofilesctl 'case "$1" in get) echo power-saver;; esac'
+mk playerctl 'case "$1" in status) echo Playing;; metadata) printf "Midnight City\tM83\tchromium\n";; esac'
+out="$($D status)"
+check "status reads Bluetooth and night light" 'echo "$out" | grep -qx "bt=on" && echo "$out" | grep -qx "night=on"'
+: > "$LOG"; $D game on
+check "game mode on: performance + do not disturb, remembered" 'grep -q "powerprofilesctl set performance" "$LOG" && grep -q "plasmanotifyrc --group DoNotDisturb" "$LOG" && [ -f "$ST/game-mode" ] && $D status | grep -qx "game=on"'
+: > "$LOG"; $D game off
+check "game mode off: previous power profile back, do not disturb cleared" 'grep -q "powerprofilesctl set power-saver" "$LOG" && grep -q "DoNotDisturb --key Until --delete" "$LOG" && [ ! -f "$ST/game-mode" ]'
+: > "$LOG"; $D night off
+check "night light goes through KWin's settings" 'grep -q "kwriteconfig6 --notify --file kwinrc --group NightColor --key Active false" "$LOG"'
+: > "$LOG"; $D bt off
+check "Bluetooth switch" 'grep -q "bluetoothctl power off" "$LOG"'
+check "what is playing" '[ "$($D media)" = "$(printf "Playing\tMidnight City\tM83\tchromium")" ]'
+check "brightness refuses junk" '$D bright "1;rm" 2>/dev/null; [ $? = 2 ]'
+check "unknown deck command exits 2" '$D bogus 2>/dev/null; [ $? = 2 ]'
+rm -f "$FAKE/bluetoothctl" "$FAKE/kreadconfig6" "$FAKE/powerprofilesctl" "$FAKE/playerctl"
+rm -f "$ST/game-mode" "$ST/game-mode-profile"
+
 [ "${LINKED:-0}" = 1 ] && rm -f /usr/libexec/facet
 rm -rf "$T"
 echo "scripts: $pass passed, $fail failed"
