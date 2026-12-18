@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 // Usage: node qml_lint.mjs [facet|facet-media]   (facet-media = Facet Photos/Player, 1.3.0)
 const target = process.argv[2] || "facet";
-const qsRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../system_files/etc/xdg/quickshell");
+const qsRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../system_files/usr/share/vertex/quickshell");
 const dir = path.join(qsRoot, "facet");
 const ownDir = path.join(qsRoot, target);
 // facet-media gets these copied from the shell at build time

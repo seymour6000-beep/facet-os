@@ -5,6 +5,7 @@
 #   download    download it now (it installs at the next restart)
 #   apps        update the apps (Flatpak)
 #   everything  download + apps
+#   live        1.8.0: put a downloaded update in place now if it needs no restart
 # Prints one JSON line: {"ok": true|false, "message": "...", "available": true|false}
 set -u
 export LC_ALL=C
@@ -29,8 +30,15 @@ system_download() {
     local pfd=()
     bootc upgrade --help 2>/dev/null | grep -q -- "--progress-fd" && pfd=(--progress-fd 3)
     if out="$(bootc upgrade "${pfd[@]}" 2>&1 3>>"$PROGRESS")"; then
-        if grep -qiE "no changes|already" <<<"$out"; then say true "Vertex OS is up to date."
-        else say true "Downloaded. Restart your PC to install it." true; fi
+        if grep -qiE "no changes|already" <<<"$out" && ! live_newer; then say true "Vertex OS is up to date."; return 0; fi
+        # 1.8.0: most updates go in right away, no restart needed
+        local l
+        l="$(live_apply)"
+        case "$l" in
+            *'"applied": true'*) say true "Installed. No restart needed." false ;;
+            *'"live": true'*)    say true "Downloaded. It installs by itself when your game is closed." true ;;
+            *)                   say true "Downloaded. Restart your PC to install it." true ;;
+        esac
         return 0
     fi
     if grep -qiE "network|resolve|connect|timed out|tls" <<<"$out"; then say false "Couldn’t reach the update server. Check your internet connection and try again."
@@ -38,7 +46,20 @@ system_download() {
     return 1
 }
 
+LIVE_UPDATE="${FACET_LIVE_UPDATE:-/usr/libexec/facet/live-update.py}"
+live_apply() { "$LIVE_UPDATE" apply 2>/dev/null; }
+# A downloaded update that's newer than what's running (and not yet put in place)?
+live_newer() { "$LIVE_UPDATE" check 2>/dev/null | grep -qE '"live": true|"restart": true'; }
+
 case "$1" in
+    live)
+        l="$(live_apply)"
+        case "$l" in
+            *'"applied": true'*) say true "Installed. No restart needed." false ;;
+            *'"live": true'*)    say true "It installs by itself when your game is closed." true ;;
+            *'"restart": true'*) say true "Downloaded. Restart your PC to install it." true ;;
+            *)                   say true "Vertex OS is up to date." false ;;
+        esac ;;
     check)
         locked && { say false "Another update is already running. Try again in a few minutes."; exit 1; }
         if out="$(bootc upgrade --check 2>&1)"; then

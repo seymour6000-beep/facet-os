@@ -1,6 +1,6 @@
 //@ pragma UseQApplication
 
-// Facet shell entry point (run with: qs -c facet).
+// Facet shell entry point (run with: qs -p /usr/share/vertex/quickshell/facet/shell.qml).
 import QtQuick
 import Quickshell
 

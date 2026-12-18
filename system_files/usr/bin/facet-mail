@@ -3,4 +3,4 @@
 to="${1:-}"
 to="${to#mailto:}"; to="${to%%\?*}"
 case "$to" in *[!A-Za-z0-9._%+@-]*) to="" ;; esac
-FACET_MAILTO="$to" exec qs -c facet-mail
+FACET_MAILTO="$to" exec qs -p /usr/share/vertex/quickshell/facet-mail/shell.qml

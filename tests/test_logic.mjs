@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const src = fs.readFileSync(path.join(here, "../system_files/etc/xdg/quickshell/facet/lib/logic.js"), "utf8")
+const src = fs.readFileSync(path.join(here, "../system_files/usr/share/vertex/quickshell/facet/lib/logic.js"), "utf8")
     .replace(/^\.pragma library\s*$/m, "");
 const L = {};
 const J = v => JSON.parse(JSON.stringify(v));

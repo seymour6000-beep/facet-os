@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 
 // Small "Facet hit a problem — report it?" card (top-right). facet-report asks
-// through `qs -c facet ipc call report ask FILE TITLE`. Never covers the screen.
+// through `qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report ask FILE TITLE`. Never covers the screen.
 PanelWindow {
     id: ask
 
