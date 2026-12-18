@@ -135,7 +135,8 @@ This repository, **github.com/seymour6000-beep/facet-os**, is Facet OS's free up
 - Every change pushed here (by you, or by Claude from chat) rebuilds the system image
   automatically on GitHub's free build servers (about 5–10 minutes).
 - It also rebuilds **every day**, so Bazzite's fixes and security updates flow in.
-- Your PC checks for a new image in the background and installs it; it's used from the next restart.
+- Your PC checks for a new image every 5 minutes and installs it; Vertex's own changes go in right
+  away (1.8.0), anything deeper is used from the next restart.
 - A bad update? Run `sudo bootc rollback` and restart to go back one version.
 
 ## Step 2 — Make the image public (once)
@@ -251,10 +252,14 @@ PC could be stolen.
   A new refresh rate asks you to click **Keep** within 15 seconds; otherwise it switches back by
   itself, so a mode your monitor can't show never leaves you with a blank screen.
 - **Meta+Space** — launcher. **Meta** on its own — Overview (all windows + search).
-- **Updates** install in the background and apply when you restart. To undo a bad update, run
-  `sudo bootc rollback` in a terminal and restart.
+- **Updates** install in the background. Since 1.8.0, an update that only changes Vertex's own
+  files (shell, apps, icons, scripts — everything listed in `/usr/share/facet/live-files`) goes in
+  right away without a restart: `/usr/libexec/facet/live-update.py` copies those files into a
+  temporary writable layer over `/usr` (`bootc usr-overlay`), and the downloaded system, which has
+  the same files, takes over at the next restart. Changes to Bazzite, packages, `/etc` defaults or
+  the build recipe wait for a restart. To undo a bad update, run `sudo bootc rollback` and restart.
 - **Classic desktop:** control deck → *Classic Plasma desktop*. Back to Facet: search "Facet Shell".
-- **Command line:** `qs -c facet ipc call launcher toggle`, `... deck toggle`, `... welcome open`.
+- **Command line:** `qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher toggle`, `... deck toggle`, `... welcome open`.
 
 ## Optional extras
 
@@ -283,7 +288,7 @@ PC could be stolen.
 Containerfile                 image recipe (starts FROM Bazzite)
 build_files/build.sh          installs Quickshell, Facet files, services, branding
 system_files/                 copied into the OS as-is
-  etc/xdg/quickshell/facet/   the Facet shell (QML)
+  usr/share/vertex/quickshell/facet/   the Facet shell (QML)
   usr/bin/facet-*             helpers: network, Chrome, power, session, Windows reboot
   usr/libexec/facet/          first-boot and first-login setup
 disk_config/iso.toml.in       installer settings (never partitions by itself)

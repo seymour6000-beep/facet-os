@@ -5,10 +5,10 @@ import Quickshell
 import Quickshell.Io
 
 // Which Facet panels are open, plus the command-line remote control:
-//   qs -c facet ipc call launcher toggle
-//   qs -c facet ipc call deck toggle
-//   qs -c facet ipc call power open
-//   qs -c facet ipc call updates open
+//   qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher toggle
+//   qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call deck toggle
+//   qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call power open
+//   qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call updates open
 Singleton {
     id: ui
 

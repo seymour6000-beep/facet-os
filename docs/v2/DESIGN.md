@@ -16,10 +16,13 @@ Branch: design/v2. Never merge to main or push a version image from here without
 - Theme.qml: v2 tokens (cut, cutSmall, ink, edgeLit, islandGap, barHeight2, roundCorners switch)
 - Prism.qml: the cut-corner glass panel (drop-in for Glass)
 - Ridgeline wallpaper at 3440x1440, 2560x1440, 3840x2160, 1920x1080
-- VERSION 2.0.0-design
+- VERSION stays 1.8.0 on this branch until release (2.0.0 set when Greg approves)
 
 ## Next, after approval
 Swap Glass -> Prism across the shell; rebuild Taskbar as islands; new Launcher with "Jump back in" (Steam recent games); simpler ControlDeck; Settings hero headers + Look & feel page; power menu strip with hold-to-shut-down; game mode bar (Super+G); real screenshots from a trial build; then a release time from Greg.
 
 ## Known
 - tests/test_update.sh "what's in this update" check fails on main too (pre-existing, not v2).
+
+## Merged in
+- 1.8.0 (PR #29, not yet released on main): updates that install without a restart. Shell files now live in /usr/share/vertex/quickshell.

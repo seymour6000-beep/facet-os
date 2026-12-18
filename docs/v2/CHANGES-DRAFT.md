@@ -9,3 +9,4 @@
 - **Game mode bar.** Super+G (or the controller's Home button) in a game: save a clip, overlay, do not disturb, sound, quit.
 - **New sign-in screen** with a big clock and the weather.
 - **New wallpaper: Ridgeline.**
+- **Includes everything from 1.8.0:** most updates now install in the background with no restart (Vertex's own changes go in right away; system and driver changes still wait for your next restart). A card says "Vertex OS X is installed. No restart needed."

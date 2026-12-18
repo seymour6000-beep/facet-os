@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 
 // "Needs Windows" card (1.4.0, top-right): facet-anticheat asks through
-// `qs -c facet ipc call anticheat ask KEY NAME` when a game whose anti-cheat only
+// `qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call anticheat ask KEY NAME` when a game whose anti-cheat only
 // works on Windows starts. Never covers the screen.
 PanelWindow {
     id: ask
