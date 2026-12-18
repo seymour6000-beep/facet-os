@@ -16,6 +16,7 @@ Branch: design/v2. Never merge to main or push a version image from here without
 - Theme.qml: v2 tokens (cut, cutSmall, ink, edgeLit, islandGap, barHeight2, roundCorners switch)
 - Prism.qml: the cut-corner glass panel (drop-in for Glass)
 - Ridgeline wallpaper at 3440x1440, 2560x1440, 3840x2160, 1920x1080
+- BandBox (Greg's backing-band app) built in: app in /usr/share/vertex/bandbox, Electron runtime in /usr/lib/vertex/electron (pinned and SHA-256 checked), sounds fetched at build time (build_files/bandbox-sounds.txt), launcher facet-bandbox, .bbox file type, crystal icon; Vertex colours and cut corners. Tests: tests/test_bandbox.py
 - VERSION stays 1.8.0 on this branch until release (2.0.0 set when Greg approves)
 
 ## Next, after approval

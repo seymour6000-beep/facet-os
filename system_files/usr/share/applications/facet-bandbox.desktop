@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=BandBox
+GenericName=Backing band
+Comment=Type chords, pick a style, and a band plays along
+Exec=facet-bandbox %f
+Icon=facet-bandbox
+Categories=AudioVideo;Audio;Music;Education;
+Keywords=band in a box;band;backing track;chords;jam;practice;accompaniment;jazz;blues;music;midi;
+MimeType=application/x-bandbox-song;
+StartupNotify=true
+StartupWMClass=BandBox

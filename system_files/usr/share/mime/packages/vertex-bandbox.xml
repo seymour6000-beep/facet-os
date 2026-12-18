@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-bandbox-song">
+    <sub-class-of type="application/json"/>
+    <comment>BandBox song</comment>
+    <icon name="application-x-bandbox-song"/>
+    <glob pattern="*.bbox"/>
+  </mime-type>
+</mime-info>

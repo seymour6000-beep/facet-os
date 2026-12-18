@@ -176,6 +176,28 @@ PY
 dnf5 -y install --skip-unavailable kdialog || true
 command -v kdialog >/dev/null || echo "facet: kdialog not available; Vertex Write's Open window needs it"
 
+# ---------------------------------------------------------------- BandBox (2.0.0)
+# Greg's backing-band app runs on Electron. The runtime and the instrument sounds
+# are downloaded from pinned versions and checked against their SHA-256 first;
+# a mismatch stops the build rather than shipping something unexpected.
+ELECTRON_V=45.8.2
+ELECTRON_SHA=fac4e412c83c71d4fe78c098aba46486db84e76e7511bce28dfe914ee2c737a3
+command -v unzip >/dev/null || dnf5 -y install unzip
+curl -fsSL --retry 3 -o /tmp/electron.zip \
+    "https://github.com/electron/electron/releases/download/v${ELECTRON_V}/electron-v${ELECTRON_V}-linux-x64.zip"
+echo "${ELECTRON_SHA}  /tmp/electron.zip" | sha256sum -c -
+rm -rf /usr/lib/vertex/electron
+mkdir -p /usr/lib/vertex/electron
+unzip -q /tmp/electron.zip -d /usr/lib/vertex/electron
+rm -f /tmp/electron.zip
+find /usr/lib/vertex/electron/locales -type f ! -name 'en-US.pak' -delete
+# Chromium's sandbox helper must be owned by root with the setuid bit to work.
+chown root:root /usr/lib/vertex/electron/chrome-sandbox
+chmod 4755 /usr/lib/vertex/electron/chrome-sandbox
+python3 -I "$CTX/build_files/fetch-bandbox-sounds.py" "$CTX/build_files/bandbox-sounds.txt" /usr/share/vertex/bandbox/app
+# .bbox songs: register the file type so they open in BandBox and show their icon.
+update-mime-database /usr/share/mime
+
 # ---------------------------------------------------------------- clip recorder (1.4.0)
 # GPU Screen Recorder (NVENC on Nvidia) for Alt+F10 clips. If the package isn't in
 # the repos today, facet-clips installs the Flatpak the first time clips are switched on.
@@ -231,13 +253,15 @@ test -s /usr/share/facet/live-files && grep -q "^recipe=" /usr/share/facet/live-
 test -f /usr/share/vertex/quickshell/facet-media/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-mail/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-write/FButton.qml
+test -x /usr/lib/vertex/electron/electron && test -u /usr/lib/vertex/electron/chrome-sandbox
+test -f /usr/share/vertex/bandbox/main.js && test -s /usr/share/vertex/bandbox/app/sf/acoustic_bass-mp3.js && test -s /usr/share/vertex/bandbox/app/drums/lm2/kick.ogg
 python3 -m py_compile /usr/bin/facet-media /usr/bin/facet-anticheat /usr/bin/facet-drives /usr/bin/facet-phone \
     /usr/bin/facet-weather /usr/libexec/facet/write.py
 test -x /usr/bin/facet-net
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login \
-         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-clips /usr/bin/facet-overlay /usr/libexec/facet/*; do
+         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-bandbox /usr/bin/facet-clips /usr/bin/facet-overlay /usr/libexec/facet/*; do
     [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac
     bash -n "$s"

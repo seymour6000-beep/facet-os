@@ -45,3 +45,5 @@ x-scheme-handler/mailto=facet-mail.desktop
 application/rtf=facet-write.desktop
 text/rtf=facet-write.desktop
 text/plain=facet-write.desktop
+# 2.0.0: BandBox songs (.bbox) open in BandBox.
+application/x-bandbox-song=facet-bandbox.desktop

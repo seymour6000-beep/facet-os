@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# facet-bandbox [SONG.bbox] — open BandBox (2.0.0): type chords, pick a style, a band plays along.
+arg="${1:-}"
+case "$arg" in file://*) arg="$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1][7:]))' "$arg")" ;; esac
+[ -n "$arg" ] && arg="$(realpath -m -- "$arg")"
+exec /usr/lib/vertex/electron/electron --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations \
+    /usr/share/vertex/bandbox ${arg:+"$arg"}

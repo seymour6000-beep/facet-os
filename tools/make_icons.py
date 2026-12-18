@@ -63,6 +63,8 @@ DISC = f'<circle cx="32" cy="33" r="12"/><circle cx="32" cy="33" r="3"/>'
 
 APPS = {
     # name: (glyph, [aliases])
+    # 2.0.0: BandBox (a little keyboard)
+    "facet-bandbox": ('<path d="M19 23h26v20H19z"/><path d="M25.5 33v10M32 33v10M38.5 33v10"/><path d="M23 23h5v10h-5zM36 23h5v10h-5z" fill="#ffffff" stroke="none"/>', ["bandbox"]),
     "system-file-manager": ('<path d="M19 24h9l3 3h14v16H19z"/><path d="M19 31h26"/>',
                             ["org.kde.dolphin", "dolphin", "file-manager"]),
     "utilities-terminal": ('<path d="M20 26l7 7-7 7M31 41h13"/>',
@@ -150,6 +152,8 @@ CATEGORIES = {
 
 # file types: (glyph, band colour or None, [names])
 MIMES = {
+    # 2.0.0: BandBox songs (.bbox): a page with a note on it
+    "application-x-bandbox-song": (NOTE, "#8b5cf6", []),
     "text-x-generic": (LINES, None, ["text-plain", "text-x-log", "text-markdown", "text-x-readme"]),
     "x-office-document": ('<path d="M21 24h18M21 30h22M21 35h22M21 40h16"/>', "#5b8cff",
                           ["application-vnd.openxmlformats-officedocument.wordprocessingml.document", "application-msword",

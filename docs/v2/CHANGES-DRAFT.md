@@ -9,4 +9,5 @@
 - **Game mode bar.** Super+G (or the controller's Home button) in a game: save a clip, overlay, do not disturb, sound, quit.
 - **New sign-in screen** with a big clock and the weather.
 - **New wallpaper: Ridgeline.**
+- **BandBox, built in.** Your backing band is now part of Vertex (start menu: type "BandBox" or "band"). Type chords like Dm7 G7, pick a style (17 of them, from jazz swing and bossa nova to blues shuffle, funk, country and reggae), and drums, bass, piano, guitar, strings and a soloist play along with real recorded instruments. It loops any bars you pick, changes tempo while it plays, transposes, and exports MIDI or WAV. It has Vertex's colours and cut corners, and .bbox song files open in it with a double-click.
 - **Includes everything from 1.8.0:** most updates now install in the background with no restart (Vertex's own changes go in right away; system and driver changes still wait for your next restart). A card says "Vertex OS X is installed. No restart needed."

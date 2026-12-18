@@ -126,6 +126,11 @@ run on their own; control deck → **Updates** runs them right now.
 Built in (1.3.0): **Facet Photos** (pictures and screenshots) and **Facet Player** (videos and
 music). Double-clicking a picture, video or song opens them.
 
+Built in (2.0.0): **BandBox**, a backing band. Type chords, pick one of 17 styles, and drums, bass,
+piano, guitar, strings and a soloist play along. It has looping, tempo, transpose, and MIDI/WAV export.
+The app is in `/usr/share/vertex/bandbox` and runs on the Electron runtime in `/usr/lib/vertex/electron`.
+Its sounds are downloaded at build time from pinned sources (`build_files/bandbox-sounds.txt`).
+
 ---
 
 ## Step 1 — The update server (already set up)

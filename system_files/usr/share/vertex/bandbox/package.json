@@ -1,0 +1,9 @@
+{
+  "name": "bandbox",
+  "productName": "BandBox",
+  "desktopName": "facet-bandbox.desktop",
+  "version": "1.0.0",
+  "description": "Type chords, pick a style, and a band plays along",
+  "main": "main.js",
+  "license": "MIT"
+}
