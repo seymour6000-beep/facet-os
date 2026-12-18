@@ -133,6 +133,18 @@ Singleton {
     function run(cmd) {
         Quickshell.execDetached(cmd);
     }
+    // 2.0.0: corner style (Settings > Look & feel). Remembered by facet-look.
+    function setCorners(round) {
+        Theme.roundCorners = round;
+        Quickshell.execDetached(["facet-look", "corners", round ? "round" : "cut"]);
+    }
+
+    IpcHandler {
+        target: "look"
+        function corners(style: string): void { if (style === "round" || style === "cut") ui.setCorners(style === "round"); }
+        function open(): void { ui.closeAll(); }
+        function close(): void { }
+    }
 
     IpcHandler {
         target: "launcher"

@@ -2,6 +2,7 @@
 # facet-wallpaper on|off|status — Facet's animated aurora background.
 #   on      animated Facet Aurora on every screen (pauses during games)
 #   off     the still Facet Aurora picture
+#   ridgeline  the Vertex 2 "Ridgeline" picture (2.0.0)
 #   status  prints "on" or "off"
 set -u
 source /usr/libexec/facet/common.sh
@@ -19,8 +20,12 @@ case "${1:-}" in
         facet_wait_plasma 20 || exit 1
         facet_plasma_script "var ds = desktops(); for (var i = 0; i < ds.length; i++) { ds[i].wallpaperPlugin = \"org.kde.image\"; ds[i].currentConfigGroup = [\"Wallpaper\", \"org.kde.image\", \"General\"]; ds[i].writeConfig(\"Image\", \"file://$STILL/\"); }" >/dev/null || exit 1
         touch "$FACET_STATE/wallpaper-still" ;;
+    ridgeline)
+        facet_wait_plasma 20 || exit 1
+        facet_plasma_script "var ds = desktops(); for (var i = 0; i < ds.length; i++) { ds[i].wallpaperPlugin = \"org.kde.image\"; ds[i].currentConfigGroup = [\"Wallpaper\", \"org.kde.image\", \"General\"]; ds[i].writeConfig(\"Image\", \"file:///usr/share/wallpapers/VertexRidgeline/\"); }" >/dev/null || exit 1
+        touch "$FACET_STATE/wallpaper-still" ;;
     status)
         if grep -q "^wallpaperplugin=$ANIM" "$RC" 2>/dev/null; then echo on; else echo off; fi ;;
     *)
-        echo "usage: facet-wallpaper on|off|status" >&2; exit 2 ;;
+        echo "usage: facet-wallpaper on|off|ridgeline|status" >&2; exit 2 ;;
 esac

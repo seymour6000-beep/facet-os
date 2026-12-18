@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# facet-look corners cut|round|status — Vertex 2 corner style (2.0.0).
+# Cut corners (the Vertex 2 look) unless you choose Rounded in Settings >
+# Look & feel. The shell switches straight away; this remembers it for sign-in.
+set -u
+source /usr/libexec/facet/common.sh
+F="$FACET_STATE/round-corners"
+case "${1:-}:${2:-}" in
+    corners:round)  touch "$F" ;;
+    corners:cut)    rm -f "$F" ;;
+    corners:status) [ -f "$F" ] && echo round || echo cut ;;
+    *) echo "usage: facet-look corners cut|round|status" >&2; exit 2 ;;
+esac
