@@ -187,7 +187,7 @@ PanelWindow {
         anchors.left: parent.left
         anchors.leftMargin: 24
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.barHeight2 + Theme.islandGap
+        anchors.bottomMargin: Theme.barHeight + Theme.gap * 2
 
         // Swallow clicks so they don't reach the backdrop.
         MouseArea { anchors.fill: parent }

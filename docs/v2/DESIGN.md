@@ -1,4 +1,4 @@
-# Vertex OS 2.0 — "Prism" design (NOT FOR RELEASE until Greg approves)
+# Vertex OS 2.0 — "Prism" design (Greg approved: release Fri Dec 18, 10:30 pm Halifax)
 
 Branch: design/v2. Never merge to main or push a version image from here without Greg's yes.
 

@@ -659,6 +659,16 @@ PanelWindow {
                     }
                     DeckRow {
                         Layout.fillWidth: true
+                        icons: ["preferences-desktop-wallpaper-symbolic", "preferences-desktop-wallpaper"]
+                        label: "Use the Ridgeline background"
+                        facet: "background"
+                        onClicked: {
+                            deck.animatedBg = false;
+                            Ui.run(["facet-wallpaper", "ridgeline"]);
+                        }
+                    }
+                    DeckRow {
+                        Layout.fillWidth: true
                         icons: ["system-software-update-symbolic", "system-software-update"]
                         label: "Updates"
                         facet: "update"

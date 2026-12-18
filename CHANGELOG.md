@@ -3,6 +3,19 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 2.0.0 — December 18, 2026
+- **A new look: Vertex 2.** Panels, menus and tiles have cut corners at the logo's angle, with a blue edge at the top left and violet at the bottom right. Prefer the old rounded look? Settings > Look & feel > Corner style.
+- **Taskbar in three pieces.** The Vertex button and search on the left, your apps next to it, and your phone, weather, sound/network and clock on the right, each floating just above the bottom of the screen. Open apps get a small chevron underneath.
+- **New start menu.** A big search box, your pinned apps, recent files, and "Jump back in" with your last Steam games and a Play button.
+- **Simpler control deck.** Four big switches (internet, Bluetooth, night light, game mode), sound and brightness sliders, and what's playing. Screenshot, Background and the rest are under More.
+- **Game mode** (switch in the control deck): turns on Do not disturb and full performance; off puts things back.
+- **Game mode bar.** Press Windows+G in a game: save a clip, FPS overlay, Do not disturb, sound, and quit the game (it asks first).
+- **Settings redesign.** Each page opens with a picture header, and there's a new Look & feel page for corner style and reduce motion.
+- **Updates redrawn**, with a chevron that fills up as an update downloads.
+- **New power panel.** Lock, Sleep, Sign out, Restart, Shut down and Windows in one row. Hold Shut down for a second so it can't be clicked by accident.
+- **New wallpaper: Ridgeline.** Control deck > More > Use the Ridgeline background. Your current background stays until you pick it.
+- Still to come in 2.0.1: the new sign-in screen, and Files and Phone link in the new style.
+
 ## 1.8.0 — December 18, 2026
 - **Updates without a restart.** Most Vertex OS updates now install in the background as soon as they're downloaded, with no restart. The taskbar blinks off and back on for a second, a small "Vertex OS … is installed, no restart needed" note pops in, and that's it. Your open apps and games aren't touched, and nothing happens while a game is running; it waits until you close it.
 - This works for everything that's Vertex: the taskbar, start menu, Settings, Updates, Photos, Player, Mail, Write, icons and wallpapers. Updates to Bazzite itself (the Linux kernel, graphics drivers, system programs) still go in the next time you restart, as they always have. The odd Vertex update that changes deeper system settings still shows the "update ready" pop-up and asks for a restart.
