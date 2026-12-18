@@ -26,7 +26,7 @@ const comps = new Set(files.map(f => f.replace(".qml", "")));
 const errors = [];
 const err = (f, m) => errors.push(`${f}: ${m}`);
 
-const known = new Set(`Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
+const known = new Set(`Shape ShapePath PathPolyline PathLine PathMove LinearGradient Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
 Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
 ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region
 PwObjectTracker QtObject Connections Flow SequentialAnimation FileView TextEdit HoverHandler ParallelAnimation PropertyAction PauseAnimation
