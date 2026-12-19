@@ -147,6 +147,24 @@ mkdir -p "$HOME/.local/state/facet"; XDG_STATE_HOME="$HOME/.local/state" facet-l
 grep -A2 "kdecoration" "$HOME/.config/kwinrc" >> /tmp/deco.log 2>&1
 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 timeout 360 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
     --exit-with-session /tmp/session.sh > /tmp/kwin.log 2>&1
+# 2.0.2: preview pictures with KWin's OpenGL renderer (software llvmpipe): Files in
+# the Vertex Prism frame and the Phone link window. Best effort, never fails the test.
+if [ -d /shots ]; then
+cat > /tmp/session2.sh <<'EOF2'
+#!/usr/bin/env bash
+qs -p /usr/share/vertex/quickshell/facet/shell.qml > /tmp/qs2.log 2>&1 &
+sleep 12
+dolphin --new-window "$HOME/Downloads" > /dev/null 2>&1 &
+sleep 10
+timeout 60 python3 /t/kwin-shot.py /shots/files-frame.png >> /tmp/shots2.log 2>&1; echo "shot files-frame rc=$?" >> /tmp/shots2.log
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call phone open >/dev/null 2>&1; sleep 4
+timeout 60 python3 /t/kwin-shot.py /shots/phone-link.png >> /tmp/shots2.log 2>&1; echo "shot phone-link rc=$?" >> /tmp/shots2.log
+EOF2
+chmod +x /tmp/session2.sh
+KWIN_COMPOSE=O KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 QT_QUICK_BACKEND= timeout 150 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+    --exit-with-session /tmp/session2.sh > /tmp/kwin2.log 2>&1
+echo "== preview shots (OpenGL)"; cat /tmp/shots2.log 2>/dev/null | tail -8; tail -3 /tmp/kwin2.log; ls -la /shots
+fi
 # 1.2.2 boot setup, for real inside the image (scratch root, a throwaway admin account).
 useradd -m -G wheel facetsmoke >/dev/null 2>&1
 bh="$(getent passwd facetsmoke | cut -d: -f6)"
