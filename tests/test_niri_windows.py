@@ -56,6 +56,8 @@ class T(unittest.TestCase):
         self.assertEqual(len(s.taskbar_list()), 2)
         s.apply({"WindowFocusChanged": {"id": 7}})
         self.assertEqual(s.focused, 7)
+        s.apply({"WindowFocusChanged": {"id": None}})     # the taskbar took the keyboard
+        self.assertEqual(s.focused, 7)
         s.apply({"WindowOpenedOrChanged": {"window": {"id": 11, "app_id": "x", "workspace_id": 1, "is_focused": True}}})
         self.assertEqual(s.focused, 11)
         self.assertFalse(s.apply({"Nonsense": {}}))

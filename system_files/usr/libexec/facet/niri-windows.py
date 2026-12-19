@@ -82,7 +82,11 @@ class State:
                 self.focused = None
             return True
         if kind == "WindowFocusChanged":
-            self.focused = body.get("id")
+            # Focus going to nothing (the taskbar, a pop-up or a notification
+            # took the keyboard) keeps the last window as the "front" one, as
+            # KDE's taskbar did: clicking that app on the taskbar minimises it.
+            if body.get("id") is not None:
+                self.focused = body.get("id")
             return True
         if kind == "WorkspacesChanged":
             self.workspaces = {w["id"]: w for w in body.get("workspaces", []) if isinstance(w, dict) and "id" in w}
