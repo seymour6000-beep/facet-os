@@ -256,7 +256,7 @@ with open("/usr/share/facet/live-env", "w") as f:
 print("facet: %d Vertex files listed for live updates" % len(owned))
 PY
 
-# ---------------------------------------------------------------- Vertex 3.0 on Niri (test branch v3/niri)
+# ---------------------------------------------------------------- Vertex 3.0 on Niri
 # Niri is the window manager; KDE Plasma stays installed as "Vertex (KDE)", a
 # safety net you can pick on the sign-in screen. greetd shows the Vertex sign-in
 # screen (Quickshell) instead of KDE's.

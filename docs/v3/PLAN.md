@@ -1,8 +1,6 @@
 # Vertex OS 3.0: from KDE Plasma to Niri (test branch `v3/niri`)
 
-Started Sat Dec 19, 2026, 3 pm (Greg's request). Nothing from this branch is
-merged, released or sent to Greg's PC until he has seen screenshots and said
-yes. The weekly bug check (Tuesdays 1 am) must not ship anything from here.
+Started Sat Dec 19, 2026, 3 pm (Greg's request). Released as 3.0.0 the same evening after Greg saw the screenshots.
 
 ## Greg's rules
 - Vertex looks **exactly** as it does on KDE: the same taskbar, start menu, control deck,
@@ -62,7 +60,7 @@ Minimise and restore through the taskbar checked on Niri.
 In CI screenshots only (not on a real PC): tinted icons are blank (software
 drawing), app icons show as magenta squares (no icon theme in the test
 container), Files is light (runs as root without your KDE colours).
-Waiting for Greg's go-ahead before any release.
+Greg approved the screenshots and asked for the release (Dec 19, 7:09 pm): shipped as 3.0.0.
 
 ## Order of work
 1. Foundation (done today): Niri config, session, wallpaper, windows bridge, sign-in screen, build changes.

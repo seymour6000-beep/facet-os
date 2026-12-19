@@ -1,4 +1,4 @@
-// Vertex OS 3.0 (test branch v3/niri): the window manager settings.
+// Vertex OS 3.0: the window manager settings (Niri).
 //
 // Goal: Vertex looks and behaves the way it did on KDE. Windows open floating
 // (overlapping, movable, like before), there are no gaps or tiling, and

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vertex OS 3.0 (test branch): starts Vertex on Niri. Chosen on the sign-in
+# Vertex OS 3.0: starts Vertex on Niri. Chosen on the sign-in
 # screen as "Vertex" (KDE stays installed as "Vertex (KDE)" in case of trouble).
 #
 # Niri reads one settings file. This puts together a private copy at each
