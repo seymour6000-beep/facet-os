@@ -199,6 +199,9 @@ rm -rf "$BB_HOME"
 # "browser" stage. Shares Prism (the cut-corner panel) with the shell.
 dnf5 -y install qt6-qtwebengine qt6-qtwebchannel
 cp /usr/share/vertex/quickshell/facet/Prism.qml /usr/share/vertex/browser/Prism.qml
+# 2.2.3: the ad blocker's list (StevenBlack's hosts, fetched by CI; built-in fallback)
+ab=-; [ -s "$CTX/build_files/adblock-hosts.txt" ] && ab="$CTX/build_files/adblock-hosts.txt"
+python3 -I "$CTX/build_files/make-adblock-list.py" "$ab" "$CTX/build_files/adblock-builtin.txt" /usr/share/vertex/browser/adblock-domains.txt
 chmod 0755 /usr/bin/vertex-browser
 command -v xdg-settings >/dev/null || dnf5 -y install --skip-unavailable xdg-utils || true
 
@@ -241,7 +244,7 @@ for dirpath, dirs, files in sorted(os.walk(bf)):   # 2.0.2: sub-folders too (ver
     dirs.sort()
     for fn in sorted(files):
         name = os.path.relpath(os.path.join(dirpath, fn), bf)
-        if name == "awacy-games.json":
+        if name in ("awacy-games.json", "adblock-hosts.txt"):   # downloaded lists change daily
             continue
         h.update(name.encode() + b"\0" + open(os.path.join(dirpath, fn), "rb").read())
 cf = os.path.join(ctx, "Containerfile")

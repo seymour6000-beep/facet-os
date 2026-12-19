@@ -21,6 +21,21 @@ QtObject {
 
     property var _calls: ({})
 
+    // ---- ad blocker (2.2.3): on by default; off everywhere or for single sites
+    property int adTick: 0
+    property bool adblock: Store.setting("adblock", true) !== false
+    property var adAllowed: Store.setting("adblockAllow", [])
+    onAdblockChanged: { Host.adblockSetEnabled(adblock); Store.setSetting("adblock", adblock); adTick++; }
+    function adAllowedOn(site) { return adAllowed.indexOf(site) >= 0; }
+    function setAdsAllowed(site, allow) {
+        var a = adAllowed.filter(x => x !== site);
+        if (allow) a.push(site);
+        adAllowed = a;
+        Store.setSetting("adblockAllow", a);
+        Host.adblockSetAllowed(a);
+        adTick++;
+    }
+
     // The profile that keeps cookies, sign-ins and the cache on disk. From Qt 6.9 a
     // profile declared straight in QML is always "off the record" (nothing kept), so
     // it has to come from a WebEngineProfilePrototype; older Qt takes the old way.
@@ -41,6 +56,7 @@ QtObject {
         p.spellCheckEnabled = true;
         p.downloadRequested.connect(function (d) { browser.startDownload(d); });
         p.presentNotification.connect(function (n) { browser.notify(n); });
+        Host.adblockAttach(p);
         return p;
     }
 
@@ -51,6 +67,7 @@ QtObject {
             httpCacheType: WebEngineProfile.MemoryHttpCache
             downloadPath: Host.downloadsDir
             onDownloadRequested: d => browser.startDownload(d)
+            Component.onCompleted: Host.adblockAttach(this)
         }
     }
 
@@ -63,6 +80,8 @@ QtObject {
             try { r = JSON.parse(output); } catch (e) { r = { ok: false, message: "Something went wrong." }; }
             if (cb) cb(r);
         }
+        // 2.2.3: the shield on the toolbar counts what the ad blocker stopped
+        function onAdBlocked(site, count) { browser.adTick++; }
         function onOpenRequested(urls, priv) {
             if (priv || browser.windows.length === 0) { browser.openWindow(urls, priv); return; }
             var w = browser.lastWindow();
@@ -108,21 +127,38 @@ QtObject {
         "check();var tm=0;new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(check,350)}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class','hidden','type']});" +
         "})();";
     }
+    // 2.2.3: YouTube serves its ads from its own servers, so the domain list can't
+    // stop them. This skips them instead: mutes and jumps to the end of an ad,
+    // presses "Skip", and hides ad boxes on the page.
+    function youtubeAdScript() {
+        return "(function(){if(!/(^|\.)youtube\.com$/.test(location.hostname))return;" +
+        "var css=document.createElement('style');css.textContent='#player-ads,#masthead-ad,ytd-ad-slot-renderer,ytd-in-feed-ad-layout-renderer,ytd-banner-promo-renderer,ytd-promoted-sparkles-web-renderer,ytd-display-ad-renderer,ytd-companion-slot-renderer,.ytd-merch-shelf-renderer,.ytp-ad-overlay-container{display:none!important}';" +
+        "(document.head||document.documentElement).appendChild(css);" +
+        "function tick(){var p=document.querySelector('.ad-showing');if(p){var v=p.querySelector('video');if(v){v.muted=true;if(isFinite(v.duration)&&v.duration>0)v.currentTime=v.duration;}}" +
+        "var b=document.querySelector('.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern');if(b)b.click();}" +
+        "setInterval(tick,300);})();";
+    }
     function addScripts(p) {
-        var s = {
+        var list = [{
             name: "vertex-sign-in",
             sourceCode: signInScript(),
             injectionPoint: WebEngineScript.DocumentReady,
             worldId: WebEngineScript.ApplicationWorld,
             runsOnSubFrames: false
-        };
+        }];
+        if (adblock && !adAllowedOn("youtube.com"))
+            list.push({ name: "vertex-youtube-ads", sourceCode: youtubeAdScript(), injectionPoint: WebEngineScript.DocumentReady,
+                        worldId: WebEngineScript.MainWorld, runsOnSubFrames: false });
         if (p.userScripts.insert && typeof WebEngine !== "undefined" && WebEngine.script) {
-            var o = WebEngine.script();
-            o.name = s.name; o.sourceCode = s.sourceCode; o.injectionPoint = s.injectionPoint;
-            o.worldId = s.worldId; o.runsOnSubFrames = s.runsOnSubFrames;
-            p.userScripts.insert(o);
+            for (var i = 0; i < list.length; i++) {
+                var s = list[i];
+                var o = WebEngine.script();
+                o.name = s.name; o.sourceCode = s.sourceCode; o.injectionPoint = s.injectionPoint;
+                o.worldId = s.worldId; o.runsOnSubFrames = s.runsOnSubFrames;
+                p.userScripts.insert(o);
+            }
         } else {
-            p.userScripts.collection = [s];
+            p.userScripts.collection = list;
         }
     }
     // Sites see an ordinary Chrome (some, like Google sign-in, turn away anything else).
@@ -258,8 +294,21 @@ QtObject {
         n.show();
     }
 
+    // 2.2.2: Chrome's bookmarks come across by themselves every time Vertex Browser
+    // opens (bookmarks only, quietly; Settings > "Bring bookmarks from Chrome").
+    function syncBookmarks() {
+        if (Store.setting("chromeBookmarks", true) === false) return;
+        call(["bookmarks"], "", function (r) {
+            if (r.ok && r.bookmarks > 0)
+                for (var k = 0; k < windows.length; k++) windows[k].reloadBookmarks();
+        });
+    }
+
     Component.onCompleted: {
         Store.db();
+        Host.adblockSetEnabled(adblock);
+        Host.adblockSetAllowed(adAllowed);
+        syncBookmarks();
         addScripts(profile);
         plainAgent(profile);
         refreshExtensions();

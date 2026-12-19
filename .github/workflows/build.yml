@@ -83,6 +83,14 @@ jobs:
             https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/HEAD/games.json \
             || echo "anti-cheat list download failed; using the built-in list"
 
+      - name: Fetch the ad blocker's list (Vertex Browser)
+        # Refreshed with every image build. Optional: the browser falls back to
+        # its built-in list if this download fails.
+        run: |
+          curl -fsSL --max-time 60 -o build_files/adblock-hosts.txt \
+            https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts \
+            || echo "ad blocker list download failed; using the built-in list"
+
       - name: Build image
         run: |
           sudo podman build --pull=newer \

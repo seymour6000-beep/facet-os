@@ -3,6 +3,15 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 2.2.3 — December 19, 2026
+- **Ad blocker built into Vertex Browser.** Ads and trackers from tens of thousands of known ad sites are stopped before they load, so pages are cleaner and faster. The list comes built in and refreshes with every update.
+- **YouTube ads are skipped.** YouTube serves ads from its own servers, so Vertex Browser skips them instead: the ad is muted and jumps to the end, "Skip" gets pressed for you, and ad boxes on the page are hidden.
+- **The shield next to the address bar** shows how many ads and trackers were blocked on the site you're on. Click it to turn the blocker off for just that site (handy if a site complains or breaks) or everywhere. It's also in Settings > Privacy > Block ads and trackers.
+- This update needs one restart (it changes the browser's engine).
+
+## 2.2.2 — December 19, 2026
+- **Your Chrome bookmarks come across by themselves.** Every time Vertex Browser opens, it brings over your Chrome bookmarks (the bookmarks bar and your folders) with nothing doubled. Bookmarks you add in Vertex Browser stay as they are. It's bookmarks only, so it never asks for your wallet password. Turn it off in Vertex Browser > Settings > "Bring bookmarks from Chrome". "Bring everything from Chrome" is still there for passwords, sign-ins, history and the rest.
+
 ## 2.2.1 — December 19, 2026
 - **Fixed: you couldn't click anything on the desktop.** The new desktop right-click menu from 2.1.1 used an invisible layer that blocked clicks on the desktop. It's switched off, so clicking the desktop works like before and right-click shows KDE's desktop menu again. A Vertex desktop menu will come back later in a way that can't block anything.
 

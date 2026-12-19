@@ -64,6 +64,11 @@ PageShell {
                 VSwitch { checked: sp.win ? sp.win.showBookmarks : true; onToggled: v => { if (sp.win.showBookmarks !== v) sp.win.toggleBookmarksBar(); } }
             }
             SettingRow {
+                title: "Bring bookmarks from Chrome"
+                sub: "Every time Vertex Browser opens, your Chrome bookmarks come across by themselves. Your own Vertex bookmarks stay as they are."
+                VSwitch { checked: Store.setting("chromeBookmarks", true) !== false; onToggled: v => { Store.setSetting("chromeBookmarks", v); if (v && sp.win) sp.win.browser.syncBookmarks(); } }
+            }
+            SettingRow {
                 title: "Bring everything from Chrome"
                 sub: {
                     if (!sp.lastImport) return "Bookmarks, passwords, sign-ins, history, open tabs, search engine and extensions.";
@@ -81,6 +86,11 @@ PageShell {
             }
 
             Text { topPadding: 34; bottomPadding: 4; text: "PRIVACY"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.3 }
+            SettingRow {
+                title: "Block ads and trackers"
+                sub: sp.win ? (Host.adblockListSize() + " known ad and tracker sites are blocked. Turn it off for one site with the shield next to the address bar.") : ""
+                VSwitch { checked: sp.win ? sp.win.browser.adblock : true; onToggled: v => { if (sp.win) sp.win.browser.adblock = v; } }
+            }
             SettingRow {
                 title: "Clear browsing history"
                 sub: "The list of pages you've visited."

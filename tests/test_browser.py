@@ -121,6 +121,33 @@ class BrowserHelper(unittest.TestCase):
         self.assertEqual(db.execute("SELECT COUNT(*) FROM logins").fetchone()[0], 3)
         self.assertEqual(db.execute("SELECT COUNT(*) FROM history").fetchone()[0], 9)
 
+    def test_bookmarks_come_across_by_themselves(self):
+        """2.2.2: bookmarks only, every start; no doubles, your own kept, no keyring."""
+        env = dict(self.env, FAKE_KEYRING="/nonexistent/keyring.json", FAKE_CHROME_KEY="")
+        r = self.run_helper("bookmarks", env=env)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["bookmarks"], 10)
+        db = self.db()
+        db.execute("INSERT INTO bookmarks(parent, folder, title, url, pos, source) VALUES(1, 0, 'Mine', 'https://example.org/', 99, 'user')")
+        db.commit()
+        r = self.run_helper("bookmarks", env=env)
+        self.assertEqual(r["bookmarks"], 10)
+        db = self.db()
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM bookmarks WHERE source = 'chrome' AND folder = 0").fetchone()[0], 10)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM bookmarks WHERE title = 'Mine'").fetchone()[0], 1)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM logins").fetchone()[0], 0)   # never touches passwords
+
+    def test_bookmarks_without_chrome_is_quiet(self):
+        env = dict(self.env, VERTEX_CHROME_DIR=os.path.join(self.tmp, "nochrome"))
+        r = self.run_helper("bookmarks", env=env)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["bookmarks"], 0)
+
+    def test_browser_syncs_bookmarks_at_start(self):
+        q = open(os.path.join(ROOT, "system_files/usr/share/vertex/browser/Browser.qml")).read()
+        self.assertIn('call(["bookmarks"]', q)
+        self.assertIn("syncBookmarks();", q.split("Component.onCompleted:", 1)[1])
+
     def test_wrong_wallet_key_imports_the_rest(self):
         env = dict(self.env, FAKE_CHROME_KEY="not-the-key")
         r = self.run_helper("import", env=env)
@@ -168,6 +195,58 @@ class BrowserHelper(unittest.TestCase):
                 fh.write(b"SNSS\x03\x00\x00\x00" + os.urandom(3000))
         r = self.run_helper("import")
         self.assertTrue(r["ok"])
+
+
+class AdBlocker(unittest.TestCase):
+    """2.2.3: ad blocker list builder and wiring."""
+
+    def run_maker(self, hosts_text):
+        import tempfile
+        d = tempfile.mkdtemp()
+        src = os.path.join(d, "hosts")
+        if hosts_text is not None:
+            open(src, "w").write(hosts_text)
+        out = os.path.join(d, "out.txt")
+        p = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "build_files/make-adblock-list.py"),
+                            src if hosts_text is not None else "-",
+                            os.path.join(ROOT, "build_files/adblock-builtin.txt"), out], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        return [l.strip() for l in open(out) if l.strip() and not l.startswith("#")]
+
+    def test_builtin_only_when_download_missing(self):
+        got = self.run_maker(None)
+        self.assertIn("doubleclick.net", got)
+        self.assertIn("googlesyndication.com", got)
+        self.assertNotIn("youtube.com", got)
+
+    def test_hosts_file_parsed(self):
+        lines = ["# comment", "127.0.0.1 localhost", "0.0.0.0 0.0.0.0", "::1 ip6-localhost"]
+        lines += ["0.0.0.0 ads%d.example-ads.com" % i for i in range(6000)]
+        lines += ["0.0.0.0 tracker.example.net # trailing note", "0.0.0.0 bad_name!.com"]
+        got = self.run_maker("\n".join(lines))
+        self.assertIn("ads5999.example-ads.com", got)
+        self.assertIn("tracker.example.net", got)
+        self.assertIn("doubleclick.net", got)          # built-in always kept
+        self.assertNotIn("localhost", got)
+        self.assertNotIn("0.0.0.0", got)
+        self.assertFalse(any("!" in d for d in got))
+
+    def test_small_download_ignored(self):
+        got = self.run_maker("0.0.0.0 evil.example.com\n")
+        self.assertNotIn("evil.example.com", got)       # too small to trust
+
+    def test_wiring(self):
+        cpp = open(os.path.join(ROOT, "build_files/vertex-browser/main.cpp")).read()
+        self.assertIn("class AdBlock : public QWebEngineUrlRequestInterceptor", cpp)
+        self.assertIn("ResourceTypeMainFrame) return;", cpp)          # never blocks the page itself
+        self.assertIn("allowed.contains(first)", cpp)
+        q = open(os.path.join(ROOT, "system_files/usr/share/vertex/browser/Browser.qml")).read()
+        self.assertEqual(q.count("Host.adblockAttach("), 2)          # normal and private windows
+        w = open(os.path.join(ROOT, "system_files/usr/share/vertex/browser/BrowserWindow.qml")).read()
+        self.assertIn("id: adBtn", w)
+        b = open(os.path.join(ROOT, "build_files/build.sh")).read()
+        self.assertIn("make-adblock-list.py", b)
+        self.assertIn('"adblock-hosts.txt"', b)                       # downloaded list never changes the recipe
 
 
 if __name__ == "__main__":
