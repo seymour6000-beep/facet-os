@@ -40,9 +40,10 @@ done
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings close >> /tmp/ipc.log 2>&1; sleep 1
 # Every taskbar right-click menu (1.4.0).
 echo "== taskbar menus" >> /tmp/ipc.log
-for k in bar facet status clock weather power pin-browser pin-files pin-steam pin-terminal pin-store pin-settings; do
+for k in bar facet status clock weather power update pin-browser pin-files pin-steam pin-terminal pin-store pin-settings; do
     qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu kind "$k" >> /tmp/ipc.log 2>&1; sleep 1
 done
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu tray >> /tmp/ipc.log 2>&1; sleep 2   # 2.0.3: a tray app menu, Vertex style
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu close >> /tmp/ipc.log 2>&1; sleep 1
 echo "== taskbar autohide" >> /tmp/ipc.log
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbar autohide on >> /tmp/ipc.log 2>&1; sleep 2

@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.SystemTray
 
 // Which Facet panels are open, plus the command-line remote control:
 //   qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher toggle
@@ -43,6 +44,8 @@ Singleton {
     property var menuItems: []
     property real menuX: 0
     property var menuScreen: null      // the screen whose taskbar was right-clicked
+    property var menuTray: null        // 2.0.3: a tray app's own menu, drawn in the Vertex style
+    property string menuTitle: ""      // 2.0.3: small heading at the top of the menu
     // Weather and calendar flyouts on the taskbar (1.6.0)
     property bool weatherOpen: false
     property bool calendarOpen: false
@@ -118,7 +121,21 @@ Singleton {
     // Right-click menu: items as in TaskbarMenu.qml, x = where to centre it.
     function openMenu(items, x, scr) {
         closeAll();
+        menuTray = null;
+        var t = "";
+        if (items.length > 0 && items[0].title !== undefined) { t = items[0].title; items = items.slice(1); }
+        menuTitle = t;
         menuItems = items;
+        menuX = x;
+        if (scr) menuScreen = scr;
+        menuOpen = true;
+    }
+    // 2.0.3: a tray icon's menu (Steam, Discord...) in the same Vertex style.
+    function openTrayMenu(handle, title, x, scr) {
+        closeAll();
+        menuItems = [];
+        menuTray = handle;
+        menuTitle = title || "";
         menuX = x;
         if (scr) menuScreen = scr;
         menuOpen = true;
@@ -215,6 +232,7 @@ Singleton {
         target: "taskbarmenu"
         function open(): void { ui.openMenu(Menus.bar(), 600); }
         function kind(name: string): void { ui.openMenu(Menus.byKind(name), 600); }
+        function tray(): void { if (SystemTray.items.values.length > 0) ui.openTrayMenu(SystemTray.items.values[0].menu, "Test", 1400); }
         function close(): void { ui.menuOpen = false; }
     }
 

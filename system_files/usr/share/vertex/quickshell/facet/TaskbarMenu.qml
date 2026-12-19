@@ -3,9 +3,13 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 
-// Right-click menu for the taskbar (1.4.0): a small Facet glass card that
-// springs up from where you right-clicked. Ui.openMenu(items, x) fills it;
-// items are { label, facet, checked, action } or { sep: true }.
+// Right-click menus for the taskbar (1.4.0), Vertex 2 style (2.0.3): a cut-corner
+// Prism card that rises from where you right-clicked, with a small heading, rows
+// that light up with a blue-to-violet bar, and arrow keys + Enter to pick.
+// Ui.openMenu(items, x) fills it; items are { label, facet, checked, action },
+// { sep: true }, and optionally a first { title } for the heading.
+// Ui.openTrayMenu(handle, title, x) shows a tray app's own menu (Steam, Discord...)
+// the same way; its sub-menus open in place with a "Back" row.
 PanelWindow {
     id: win
 
@@ -23,11 +27,53 @@ PanelWindow {
     WlrLayershell.namespace: "facet-taskbar-menu"
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-    onVisibleChanged: if (visible) keys.forceActiveFocus()
+    // tray menus: the stack of sub-menus opened so far
+    property var trayStack: []
+    readonly property var trayHandle: trayStack.length > 0 ? trayStack[trayStack.length - 1] : Ui.menuTray
+    readonly property bool tray: Ui.menuTray !== null
+    property int current: -1      // row picked with the arrow keys
+
+    QsMenuOpener {
+        id: opener
+        menu: win.tray ? win.trayHandle : null
+    }
+
+    // One list for both kinds: our own items, or the tray app's entries.
+    readonly property var rows: {
+        if (!tray) return Ui.menuItems;
+        var out = [];
+        if (trayStack.length > 0) out.push({ label: "Back", facet: "back", back: true });
+        var v = opener.children ? opener.children.values : [];
+        for (var i = 0; i < v.length; i++) {
+            var e = v[i];
+            if (e.isSeparator) { out.push({ sep: true }); continue; }
+            out.push({ label: String(e.text).replace(/&(?!&)/g, ""), image: e.icon || "", enabled: e.enabled,
+                       checked: e.checkState === Qt.Checked, sub: e.hasChildren, entry: e });
+        }
+        if (out.length === 0) out.push({ label: "No options", enabled: false });
+        return out;
+    }
+
+    onVisibleChanged: {
+        trayStack = [];
+        current = -1;
+        if (visible) keys.forceActiveFocus();
+    }
 
     function activate(it) {
+        if (!it || it.sep || it.enabled === false) return;
+        if (it.back) { var s = trayStack.slice(); s.pop(); trayStack = s; current = -1; return; }
+        if (it.sub && it.entry) { trayStack = trayStack.concat([it.entry]); current = -1; return; }
         Ui.menuOpen = false;
-        if (it && it.action) it.action();
+        if (it.entry) it.entry.triggered();
+        else if (it.action) it.action();
+    }
+    function step(d) {
+        var n = rows.length;
+        for (var k = 1; k <= n; k++) {
+            var i = ((current < 0 ? (d > 0 ? -1 : n) : current) + d * k + n * 4) % n;
+            if (!rows[i].sep && rows[i].enabled !== false) { current = i; return; }
+        }
     }
 
     // Clicking anywhere else closes it (no darkening).
@@ -41,6 +87,11 @@ PanelWindow {
         anchors.fill: parent
         focus: true
         Keys.onEscapePressed: Ui.menuOpen = false
+        Keys.onUpPressed: win.step(-1)
+        Keys.onDownPressed: win.step(1)
+        Keys.onReturnPressed: if (win.current >= 0) win.activate(win.rows[win.current])
+        Keys.onEnterPressed: if (win.current >= 0) win.activate(win.rows[win.current])
+        Keys.onLeftPressed: if (win.trayStack.length > 0) win.activate({ back: true })
     }
 
     Glass {
@@ -49,7 +100,7 @@ PanelWindow {
         revealed: win.visible
         revealOrigin: Item.Bottom
         radius: 16
-        width: 260
+        width: 280
         height: list.implicitHeight + 16
         x: Math.max(Theme.gap, Math.min(win.width - width - Theme.gap, Ui.menuX - width / 2))
         y: win.height - Theme.barHeight - Theme.gap - height - 10
@@ -64,13 +115,31 @@ PanelWindow {
             anchors.margins: 8
             spacing: 2
 
+            // heading (app name, "Taskbar", ...)
+            Text {
+                visible: Ui.menuTitle !== ""
+                Layout.fillWidth: true
+                Layout.leftMargin: 14
+                Layout.topMargin: 6
+                Layout.bottomMargin: 4
+                text: Ui.menuTitle.toUpperCase()
+                color: Theme.faint
+                font.family: Theme.font
+                font.pixelSize: 11
+                font.weight: Font.DemiBold
+                font.letterSpacing: 1.3
+                elide: Text.ElideRight
+            }
+
             Repeater {
-                model: Ui.menuItems
+                model: win.rows
                 delegate: Item {
                     id: row
                     required property var modelData
                     required property int index
                     readonly property bool sep: modelData.sep === true
+                    readonly property bool off: modelData.enabled === false
+                    readonly property bool lit: !off && (rm.containsMouse || win.current === index)
                     Layout.fillWidth: true
                     implicitHeight: sep ? 11 : 38
 
@@ -79,29 +148,56 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
                         height: 1
                         color: Theme.edge
                     }
                     Rectangle {
                         visible: !row.sep
                         anchors.fill: parent
-                        radius: 10
-                        color: rm.pressed ? Theme.pressed : (rm.containsMouse ? Theme.hover : "transparent")
+                        radius: Theme.roundCorners ? 10 : 2
+                        color: rm.pressed ? Theme.pressed : (row.lit ? Theme.hover : "transparent")
                         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                        // Vertex 2: a lit bar on the left of the row you're on
+                        Rectangle {
+                            visible: !Theme.roundCorners
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 3
+                            height: row.lit ? parent.height - 12 : 0
+                            Behavior on height { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
+                            gradient: Gradient {
+                                GradientStop { position: 0; color: "#8fb0ff" }
+                                GradientStop { position: 1; color: "#a48dfb" }
+                            }
+                        }
                     }
                     RowLayout {
                         visible: !row.sep
                         anchors.fill: parent
-                        anchors.leftMargin: 12
+                        anchors.leftMargin: 14
                         anchors.rightMargin: 12
                         spacing: 12
-                        Icon {
-                            facet: row.modelData.facet || ""
-                            size: 17
-                            tint: Theme.text
-                            opacity: row.modelData.facet ? 1 : 0
+                        opacity: row.off ? 0.4 : 1
+                        Item {
+                            implicitWidth: 17
+                            implicitHeight: 17
+                            Icon {
+                                anchors.centerIn: parent
+                                visible: !row.modelData.image
+                                facet: row.modelData.facet || ""
+                                size: 17
+                                tint: Theme.text
+                                opacity: row.modelData.facet ? 1 : 0
+                            }
+                            Image {
+                                anchors.fill: parent
+                                visible: !!row.modelData.image
+                                source: row.modelData.image || ""
+                                sourceSize: Qt.size(34, 34)
+                                smooth: true
+                            }
                         }
                         Text {
                             Layout.fillWidth: true
@@ -119,14 +215,21 @@ PanelWindow {
                             font.pixelSize: 15
                             font.weight: Font.DemiBold
                         }
+                        Icon {
+                            visible: row.modelData.sub === true
+                            facet: "next"
+                            size: 14
+                            tint: Theme.dim
+                        }
                     }
                     MouseArea {
                         id: rm
                         visible: !row.sep
                         anchors.fill: parent
                         hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: win.activate(Ui.menuItems[row.index])   // the original item, with its action
+                        cursorShape: row.off ? Qt.ArrowCursor : Qt.PointingHandCursor
+                        onEntered: win.current = -1
+                        onClicked: win.activate(win.rows[row.index])   // the original item, with its action
                     }
                 }
             }

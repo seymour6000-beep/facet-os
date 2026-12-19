@@ -4,7 +4,8 @@ import QtQuick
 import Quickshell
 
 // What's in each taskbar right-click menu (1.4.0). Items: { label, facet,
-// checked, action } or { sep: true }; TaskbarMenu.qml shows them. Keep `facet:`
+// checked, action } or { sep: true }, and (2.0.3) a first { title } for the
+// menu's heading; TaskbarMenu.qml shows them. Keep `facet:`
 // last on each line: the icon test reads the names that follow it.
 Singleton {
     id: menus
@@ -14,6 +15,7 @@ Singleton {
 
     function facet() {
         return [
+            { title: "Vertex OS" },
             { label: "Search apps", action: () => Ui.toggleLauncher(), facet: "search" },
             { label: "Files", action: () => Apps.open("files"), facet: "files" },
             { label: "Terminal", action: () => Apps.open("terminal"), facet: "apps" },
@@ -26,6 +28,8 @@ Singleton {
     }
     function pin(id) {
         var m;
+        var at0 = Apps.pinIndex(id);
+        var title = at0 >= 0 ? Apps.orderedPins[at0].name : "";
         if (id === "browser") m = [
             { label: "New window", action: () => Apps.open("browser"), facet: "internet" },
             { label: "New private window", action: () => Ui.run(["facet-open", "browser", "--incognito"]), facet: "lock" }
@@ -73,10 +77,11 @@ Singleton {
             else
                 m.push({ label: "Close all windows", action: () => Windows.closeAll(id), facet: "close" });
         }
-        return m;
+        return title ? [{ title: title }].concat(m) : m;
     }
     function bar() {
         return [
+            { title: "Taskbar" },
             { label: "Task manager", action: () => Ui.run(["facet-open", "taskmanager"]), facet: "overview" },
             { label: "Show desktop", action: () => Ui.run(["facet-open", "show-desktop"]), facet: "display" },
             { label: "Overview", action: () => Ui.run(["facet-open", "overview"]), facet: "overview" },
@@ -88,6 +93,7 @@ Singleton {
     }
     function status() {
         return [
+            { title: "Sound & internet" },
             { label: Audio.muted ? "Unmute" : "Mute", action: () => Audio.toggleMute(), facet: Audio.muted ? "vol-2" : "vol-muted" },
             { label: "Sound settings", action: () => Ui.openSettings("sound"), facet: "sound" },
             { label: "Internet settings", action: () => Ui.openSettings("internet"), facet: "internet" },
@@ -97,6 +103,7 @@ Singleton {
     }
     function clock() {
         return [
+            { title: Qt.formatDate(new Date(), "dddd, MMMM d") },
             { label: "Open calendar", action: () => Ui.toggleCalendar(), facet: "calendar" },
             { label: "Date & time settings", action: () => Ui.run(["facet-open", "datetime-settings"]), facet: "settings" },
             { label: "Open control deck", action: () => Ui.openDeck("main"), facet: "more" }
@@ -104,6 +111,7 @@ Singleton {
     }
     function weather() {
         return [
+            { title: Weather.has && Weather.data.place ? Weather.data.place : "Weather" },
             { label: "Open forecast", action: () => Ui.toggleWeather(), facet: "weather-partly" },
             { label: "Refresh now", action: () => Weather.refresh(true), facet: "restart" },
             { label: "Weather settings…", action: () => Ui.openSettings("weather"), facet: "settings" },
@@ -113,6 +121,7 @@ Singleton {
     }
     function power() {
         return [
+            { title: "Power" },
             { label: "Lock", action: () => Ui.run(["facet-power", "lock"]), facet: "lock" },
             { label: "Sleep", action: () => Ui.run(["facet-power", "sleep"]), facet: "sleep" },
             sep,
@@ -123,6 +132,20 @@ Singleton {
         ];
     }
 
+    // 2.0.3: the update icon on the taskbar
+    function update() {
+        var m = [{ title: Updates.ready ? "Update ready" : "Update" }];
+        if (Updates.ready)
+            m.push({ label: "Restart to finish…", action: () => Ui.powerAction("restart"), facet: "restart" });
+        else if (Updates.canDownload && !Updates.busy)
+            m.push({ label: "Download now", action: () => Updates.act("download"), facet: "update" });
+        m.push({ label: "What's new", action: () => { Ui.openUpdates(); Updates.showWhatsNew(); }, facet: "list-bullet" });
+        m.push({ label: "Open Updates", action: () => Ui.openUpdates(), facet: "update" });
+        if (Updates.ready || Updates.canDownload)
+            m.push(sep, { label: "Remind me later", action: () => Updates.later(), facet: "close" });
+        return m;
+    }
+
     // For the automatic test: qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu kind <kind>
     function byKind(s) {
         if (s === "facet") return facet();
@@ -130,6 +153,7 @@ Singleton {
         if (s === "clock") return clock();
         if (s === "power") return power();
         if (s === "weather") return weather();
+        if (s === "update") return update();
         if (s.indexOf("pin-") === 0) return pin(s.substring(4));
         return bar();
     }
