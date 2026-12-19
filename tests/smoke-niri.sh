@@ -34,7 +34,10 @@ cat > /tmp/inside.sh <<'IN'
 #!/usr/bin/env bash
 # runs inside Niri (WAYLAND_DISPLAY and NIRI_SOCKET are Niri's)
 export QT_QPA_PLATFORM=wayland VERTEX_COMPOSITOR=niri FACET_SMOKE=1 FACET_SPLASH=0 FACET_WELCOME=0 FACET_SETUP=0 FACET_LIVE=0
-export QT_WAYLAND_DECORATION=vertex
+export QT_WAYLAND_DECORATION=vertex vblank_mode=0
+# software drawing for the test PC (no GPU) and the still background, to keep it light
+export QT_QUICK_BACKEND=software
+mkdir -p "$HOME/.local/state/facet"; echo off > "$HOME/.local/state/facet/wallpaper"
 Q="qs -p /usr/share/vertex/quickshell/facet/shell.qml"
 L=/tmp/nout/steps.log
 step() { echo "== $*" >> $L; }
@@ -120,7 +123,8 @@ EOF
 cat > /tmp/host.sh <<'EOF'
 #!/usr/bin/env bash
 unset DISPLAY
-RUST_LOG=niri=debug,smithay=warn timeout 300 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
+# vblank_mode=0: nested Niri mustn't wait on KWin's frame callbacks (it hangs otherwise)
+vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 300 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
 EOF
 chmod +x /tmp/host.sh /tmp/inside.sh
 for compose in O Q; do
