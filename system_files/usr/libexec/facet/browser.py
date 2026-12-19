@@ -717,6 +717,45 @@ def login_key(origin, username):
 
 
 # ---------------------------------------------------------------- import
+def import_bookmarks(con, prof):
+    """Mirror Chrome's bookmarks (bar, other, mobile) into ours; your own stay put.
+    Chrome's are replaced as a whole each time, so nothing is ever doubled."""
+    items = read_bookmarks(prof)
+    con.execute("DELETE FROM bookmarks WHERE source = 'chrome'")
+    idmap = {}
+    n = 0
+    base = con.execute("SELECT COALESCE(MAX(pos), 0) FROM bookmarks").fetchone()[0] + 1
+    for k, (rid, parents, i, node) in enumerate(items):
+        parent = idmap[parents[-1]] if parents else rid
+        is_folder = node.get("type") == "folder"
+        cur = con.execute("INSERT INTO bookmarks(parent, folder, title, url, pos, source) VALUES(?, ?, ?, ?, ?, 'chrome')",
+                          (parent, 1 if is_folder else 0, node.get("name", ""), "" if is_folder else node.get("url", ""),
+                           base + i))
+        idmap[k] = cur.lastrowid
+        if not is_folder:
+            n += 1
+    return n
+
+
+def cmd_bookmarks(profile=None):
+    """2.2.2: bookmarks only, quietly, every time Vertex Browser opens.
+    No passwords or sign-ins, so it never asks KDE Wallet for anything."""
+    root = chrome_root()
+    if not root:
+        return out({"ok": True, "skipped": "no-chrome", "bookmarks": 0})
+    found, last = profiles(root)
+    prof = os.path.join(root, profile or last)
+    if not os.path.isfile(os.path.join(prof, "Bookmarks")):
+        return out({"ok": True, "skipped": "no-bookmarks", "bookmarks": 0})
+    con = db_open()
+    try:
+        n = import_bookmarks(con, prof)
+        con.commit()
+    finally:
+        con.close()
+    return out({"ok": True, "bookmarks": n})
+
+
 def cmd_import(profile=None):
     root = chrome_root()
     if not root:
@@ -735,21 +774,7 @@ def cmd_import(profile=None):
     tabs, cookies, engine, extensions = [], [], None, []
     try:
         # bookmarks
-        items = read_bookmarks(prof)
-        con.execute("DELETE FROM bookmarks WHERE source = 'chrome'")
-        idmap = {}
-        n = 0
-        base = con.execute("SELECT COALESCE(MAX(pos), 0) FROM bookmarks").fetchone()[0] + 1
-        for k, (rid, parents, i, node) in enumerate(items):
-            parent = idmap[parents[-1]] if parents else rid
-            is_folder = node.get("type") == "folder"
-            cur = con.execute("INSERT INTO bookmarks(parent, folder, title, url, pos, source) VALUES(?, ?, ?, ?, ?, 'chrome')",
-                              (parent, 1 if is_folder else 0, node.get("name", ""), "" if is_folder else node.get("url", ""),
-                               base + i))
-            idmap[k] = cur.lastrowid
-            if not is_folder:
-                n += 1
-        counts["bookmarks"] = n
+        counts["bookmarks"] = import_bookmarks(con, prof)
 
         # history
         hcon = copy_db(os.path.join(prof, "History"), tmp)
@@ -914,6 +939,8 @@ def main(argv):
             return cmd_find()
         if cmd == "import":
             return cmd_import(args[0] if args else None)
+        if cmd == "bookmarks":
+            return cmd_bookmarks(args[0] if args else None)
         if cmd == "db-init":
             db_open().close()
             return out({"ok": True, "path": db_path()})

@@ -258,8 +258,19 @@ QtObject {
         n.show();
     }
 
+    // 2.2.2: Chrome's bookmarks come across by themselves every time Vertex Browser
+    // opens (bookmarks only, quietly; Settings > "Bring bookmarks from Chrome").
+    function syncBookmarks() {
+        if (Store.setting("chromeBookmarks", true) === false) return;
+        call(["bookmarks"], "", function (r) {
+            if (r.ok && r.bookmarks > 0)
+                for (var k = 0; k < windows.length; k++) windows[k].reloadBookmarks();
+        });
+    }
+
     Component.onCompleted: {
         Store.db();
+        syncBookmarks();
         addScripts(profile);
         plainAgent(profile);
         refreshExtensions();

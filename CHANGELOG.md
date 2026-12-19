@@ -3,6 +3,9 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 2.2.2 — December 19, 2026
+- **Your Chrome bookmarks come across by themselves.** Every time Vertex Browser opens, it brings over your Chrome bookmarks (the bookmarks bar and your folders) with nothing doubled. Bookmarks you add in Vertex Browser stay as they are. It's bookmarks only, so it never asks for your wallet password. Turn it off in Vertex Browser > Settings > "Bring bookmarks from Chrome". "Bring everything from Chrome" is still there for passwords, sign-ins, history and the rest.
+
 ## 2.2.1 — December 19, 2026
 - **Fixed: you couldn't click anything on the desktop.** The new desktop right-click menu from 2.1.1 used an invisible layer that blocked clicks on the desktop. It's switched off, so clicking the desktop works like before and right-click shows KDE's desktop menu again. A Vertex desktop menu will come back later in a way that can't block anything.
 
