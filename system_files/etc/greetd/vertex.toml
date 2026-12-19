@@ -1,0 +1,9 @@
+# Vertex OS 3.0: greetd shows the Vertex sign-in screen (see
+# /usr/share/vertex/greeter). build.sh copies this over /etc/greetd/config.toml
+# and fills in the greeter account the greetd package created.
+[terminal]
+vt = 1
+
+[default_session]
+command = "niri -c /usr/share/vertex/greeter/niri.kdl"
+user = "@GREETER@"

@@ -3,8 +3,8 @@
 set -e
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
-echo "== shell syntax";   for f in system_files/usr/bin/facet-{chrome,open,power,session,plasma-panel,reboot-windows,game,scan,lock-at-login,update,report,wallpaper,mouse,taskbar,settings,clips,overlay,photos,player,files-look,write,bandbox,look,dnd} system_files/usr/libexec/facet/* build_files/build.sh; do [ -f "$f" ] || continue; case "$f" in *.py) python3 -m py_compile "$f";; *) bash -n "$f";; esac; done; find system_files -name __pycache__ -exec rm -rf {} +; echo ok
-echo "== facet-net";      python3 -W ignore tests/test_facet_net.py 2>&1 | tail -1
+echo "== shell syntax";   for f in system_files/usr/bin/facet-{chrome,open,power,session,plasma-panel,reboot-windows,game,scan,lock-at-login,update,report,wallpaper,mouse,taskbar,settings,clips,overlay,photos,player,files-look,write,bandbox,look,dnd} system_files/usr/bin/vertex-niri-session system_files/usr/libexec/facet/* build_files/build.sh; do [ -f "$f" ] || continue; case "$f" in *.py) python3 -m py_compile "$f";; *) bash -n "$f";; esac; done; find system_files -name __pycache__ -exec rm -rf {} +; echo ok
+python3 -m py_compile system_files/usr/bin/vertex-niri-display; find system_files -name __pycache__ -exec rm -rf {} + 2>/dev/null; echo "== facet-net";      python3 -W ignore tests/test_facet_net.py 2>&1 | tail -1
 echo "== facet-display";  python3 -W ignore tests/test_facet_display.py 2>&1 | tail -1
 echo "== fuzz";           python3 -W ignore tests/test_fuzz.py 2>&1 | tail -1
 echo "== logic.js";       node tests/test_logic.mjs
@@ -22,6 +22,8 @@ echo "== browser QML";    bash tests/smoke-browser.sh | tail -1
 echo "== mail";           python3 -W ignore tests/test_mail.py 2>&1 | tail -1
 echo "== accounts";       python3 -W ignore tests/test_accounts.py 2>&1 | tail -1
 echo "== windows (1.7.1)"; python3 -W ignore tests/test_windows.py 2>&1 | tail -1
+echo "== niri windows (3.0)"; python3 -W ignore tests/test_niri_windows.py 2>&1 | tail -1
+echo "== niri screens (3.0)"; python3 -W ignore tests/test_niri_display.py 2>&1 | tail -1
 echo "== scripts";        bash tests/test_scripts.sh | tail -1
 echo "== updates";        bash tests/test_update.sh | tail -1
 echo "== live updates (1.8.0)"; python3 -W ignore tests/test_live_update.py 2>&1 | tail -1

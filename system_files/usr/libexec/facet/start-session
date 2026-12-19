@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# 3.0: what the sign-in screen starts after your password is accepted.
+#   start-session vertex   Vertex on Niri (the 3.0 desktop)
+#   start-session kde      Vertex on KDE Plasma, as in 2.x (kept as a safety net)
+set -u
+case "${1:-vertex}" in
+    kde)
+        printf 'kde\n' > "${XDG_STATE_HOME:-$HOME/.local/state}/facet/desktop" 2>/dev/null
+        exec /usr/libexec/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland ;;
+    *)
+        mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+        printf 'vertex\n' > "${XDG_STATE_HOME:-$HOME/.local/state}/facet/desktop"
+        exec /usr/bin/vertex-niri-session ;;
+esac

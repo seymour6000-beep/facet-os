@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Vertex OS</vendor>
+  <!-- 3.0: "Restart into Windows" on the sign-in screen. Anyone at the PC can
+       already restart it; this only picks Windows for that one restart. The
+       helper takes no input and does nothing else. -->
+  <action id="org.vertex.os.restart-windows">
+    <description>Restart into Windows</description>
+    <message>Restart the PC into Windows.</message>
+    <icon_name>system-reboot</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/facet/restart-windows</annotate>
+  </action>
+</policyconfig>

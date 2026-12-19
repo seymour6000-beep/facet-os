@@ -31,10 +31,10 @@ const known = new Set(`Shape ShapePath PathPolyline PathLine PathMove LinearGrad
 Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
 ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region QsMenuOpener
 PwObjectTracker QtObject Connections Flow SequentialAnimation FileView TextEdit HoverHandler ParallelAnimation PropertyAction PauseAnimation
-FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader ListView Grid Shortcut Translate DragHandler NotificationServer`.split(/\s+/));
+FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader ListView Grid Shortcut Translate DragHandler NotificationServer LazyLoader`.split(/\s+/));
 const enums = new Set(`Qt Font Text TextInput Image GridView Flickable Easing Gradient WlrLayershell WlrLayer WlrKeyboardFocus ExclusionMode
 SystemClock UPowerDeviceState Math JSON Quickshell Pipewire UPower SystemTray DesktopEntries Logic Layout TextEdit ListView
-MediaPlayer VideoOutput FolderListModel`.split(/\s+/));
+MediaPlayer VideoOutput FolderListModel ToplevelManager Greetd`.split(/\s+/));
 
 const logicSrc = fs.readFileSync(path.join(dir, "lib/logic.js"), "utf8");
 const logicFns = new Set([...logicSrc.matchAll(/^function (\w+)/gm)].map(m => m[1]));

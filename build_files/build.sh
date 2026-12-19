@@ -256,6 +256,41 @@ with open("/usr/share/facet/live-env", "w") as f:
 print("facet: %d Vertex files listed for live updates" % len(owned))
 PY
 
+# ---------------------------------------------------------------- Vertex 3.0 on Niri (test branch v3/niri)
+# Niri is the window manager; KDE Plasma stays installed as "Vertex (KDE)", a
+# safety net you can pick on the sign-in screen. greetd shows the Vertex sign-in
+# screen (Quickshell) instead of KDE's.
+dnf5 -y install niri xwayland-satellite greetd
+command -v niri >/dev/null && command -v xwayland-satellite >/dev/null && command -v greetd >/dev/null
+niri --version
+# Niri 25.11 or newer: true maximise (maximize-window-to-edges) and the rest of
+# Vertex's settings need it.
+nv="$(niri --version | grep -oE '[0-9]+\.[0-9]+' | head -1)"
+python3 -I -c 'import sys; v = tuple(int(x) for x in sys.argv[1].split(".")); sys.exit(0 if v >= (25, 11) else 1)' "$nv"
+chmod 0755 /usr/bin/vertex-niri-session /usr/bin/vertex-niri-display /usr/libexec/facet/niri-windows.py \
+    /usr/libexec/facet/start-session /usr/libexec/facet/restart-windows
+# Both settings files must be valid, or the build stops here (never on the PC).
+niri validate -c /usr/share/vertex/niri/config.kdl
+niri validate -c /usr/share/vertex/greeter/niri.kdl
+# The sign-in screen shares the shell's look.
+for f in Theme Prism Icon FacetLogo; do
+    cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/greeter/$f.qml
+done
+# greetd's account for the sign-in screen (the package makes "greetd" or "greeter").
+GREETER="$(getent passwd greetd >/dev/null && echo greetd || echo greeter)"
+getent passwd "$GREETER" >/dev/null
+sed "s/@GREETER@/$GREETER/" /etc/greetd/vertex.toml > /etc/greetd/config.toml
+sed -i "s/@GREETER@/$GREETER/g" /usr/lib/tmpfiles.d/vertex-greeter.conf
+# KDE's sign-in program off, greetd on.
+for dm in plasmalogin sddm; do systemctl disable "$dm.service" 2>/dev/null || true; done
+systemctl enable greetd.service
+ln -sf /usr/lib/systemd/system/greetd.service /etc/systemd/system/display-manager.service
+# Only "Vertex" and "Vertex (KDE)" are offered; KDE's own entry is renamed.
+if [ -f /usr/share/wayland-sessions/plasma.desktop ]; then
+    sed -i 's/^Name=.*/Name=Vertex (KDE)/' /usr/share/wayland-sessions/plasma.desktop
+fi
+test -x /usr/libexec/plasma-dbus-run-session-if-needed || echo "facet: KDE session starter moved; check start-session kde"
+
 # ---------------------------------------------------------------- sanity checks
 test -f /usr/share/vertex/quickshell/facet/shell.qml
 test ! -e /etc/xdg/quickshell/facet
@@ -265,14 +300,16 @@ test -f /usr/share/vertex/quickshell/facet-mail/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-write/FButton.qml
 test -f /usr/share/vertex/quickshell/facet-bandbox/FSwitch.qml
 test -f /usr/share/vertex/browser/Browser.qml && test -f /usr/share/vertex/browser/Prism.qml
+test -f /usr/share/vertex/greeter/Prism.qml && test -s /etc/greetd/config.toml && ! grep -q @GREETER@ /etc/greetd/config.toml
 python3 -m py_compile /usr/bin/facet-media /usr/bin/facet-anticheat /usr/bin/facet-drives /usr/bin/facet-phone \
     /usr/bin/facet-weather /usr/bin/facet-steam-recent /usr/bin/facet-recent-files /usr/libexec/facet/write.py \
     /usr/libexec/facet/bandbox.py /usr/libexec/facet/browser.py
 test -x /usr/bin/facet-net
+python3 -m py_compile /usr/libexec/facet/niri-windows.py /usr/bin/vertex-niri-display
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login \
-         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-bandbox /usr/bin/facet-clips /usr/bin/facet-overlay /usr/bin/vertex-browser /usr/libexec/facet/*; do
+         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-bandbox /usr/bin/facet-clips /usr/bin/facet-overlay /usr/bin/vertex-browser /usr/bin/vertex-niri-session /usr/libexec/facet/*; do
     [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac
     bash -n "$s"

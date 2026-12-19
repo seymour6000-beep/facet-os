@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Vertex OS 3.0 (test branch): starts Vertex on Niri. Chosen on the sign-in
+# screen as "Vertex" (KDE stays installed as "Vertex (KDE)" in case of trouble).
+#
+# Niri reads one settings file. This puts together a private copy at each
+# sign-in: Vertex's settings (/usr/share/vertex/niri/config.kdl), your screens
+# (saved by vertex-niri-display) and the Corner style from Settings.
+set -u
+SYS=/usr/share/vertex/niri/config.kdl
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/vertex"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+mkdir -p "$CONF" "$STATE"
+OUT="$CONF/niri.kdl"
+
+{
+    cat "$SYS"
+    echo
+    [ -s "$CONF/niri-outputs.kdl" ] && cat "$CONF/niri-outputs.kdl"
+    if [ -f "$STATE/round-corners" ]; then
+        echo 'window-rule { geometry-corner-radius 12; }'
+    fi
+} > "$OUT.tmp"
+
+# A broken saved screen file must never stop you signing in: check, and if the
+# copy doesn't pass, start with Vertex's settings alone.
+if niri validate -c "$OUT.tmp" >/dev/null 2>&1; then
+    mv -f "$OUT.tmp" "$OUT"
+else
+    rm -f "$OUT.tmp"
+    cp -f "$SYS" "$OUT"
+fi
+
+# The background you had on KDE, the first time you sign in on Niri.
+if [ ! -f "$STATE/wallpaper" ]; then
+    rc="${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc"
+    if grep -q '^wallpaperplugin=org.facet.aurora' "$rc" 2>/dev/null; then echo on
+    elif grep -q 'VertexRidgeline' "$rc" 2>/dev/null; then echo ridgeline
+    elif [ -f "$STATE/wallpaper-still" ]; then echo off
+    else echo on; fi > "$STATE/wallpaper"
+fi
+
+export VERTEX_COMPOSITOR=niri
+export XDG_CURRENT_DESKTOP=niri:Vertex
+export XDG_SESSION_DESKTOP=vertex
+# First sign-in on Niri: pick the best mode for each screen once Niri is up.
+( sleep 3; vertex-niri-display auto >/dev/null 2>&1 ) &
+exec niri --session -c "$OUT"
