@@ -154,6 +154,19 @@ if [ ! -f "$FACET_STATE/lockbg-v1" ] && command -v kwriteconfig6 >/dev/null; the
     touch "$FACET_STATE/lockbg-v1"
 fi
 
+# 2g2. 2.0.1: the lock screen gets the Vertex 2 Ridgeline background (once), unless
+#      you picked your own lock-screen picture.
+if [ ! -f "$FACET_STATE/lockbg-v2" ] && command -v kwriteconfig6 >/dev/null; then
+    cur=$(kreadconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image 2>/dev/null)
+    case "$cur" in
+        ""|*FacetSignIn*)
+            kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.image
+            kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General \
+                --key Image "file:///usr/share/wallpapers/VertexRidgeline/" ;;
+    esac
+    touch "$FACET_STATE/lockbg-v2"
+fi
+
 # 2h. 1.2.0: window animations that match Facet (once): windows scale in and
 #     out gently; no Windows-style "squash into the taskbar" when minimising.
 if [ ! -f "$FACET_STATE/motion-v1" ] && command -v kwriteconfig6 >/dev/null; then

@@ -35,7 +35,7 @@ ShellRoot {
     CalendarFlyout {}
     GameBar {}
 
-    // Phone link (1.4.0): each paired phone can sit on the desktop as a phone.
+    // Phone link (2.0.1): one Vertex 2 window per paired phone.
     Variants {
         model: Phone.list
         delegate: Component {

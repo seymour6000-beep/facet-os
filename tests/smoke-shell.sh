@@ -134,13 +134,14 @@ kill $wp 2>/dev/null
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher open >/dev/null 2>&1; sleep 2; shot "start-menu"; qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher close >/dev/null 2>&1
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page gaming >/dev/null 2>&1; sleep 2; shot "settings-gaming"; qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings close >/dev/null 2>&1
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu kind pin-browser >/dev/null 2>&1; sleep 2; shot "taskbar-menu-chrome"; qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu close >/dev/null 2>&1
+qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call phone open >/dev/null 2>&1; sleep 3; shot "phone-link"; qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call phone close >/dev/null 2>&1
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu kind bar >/dev/null 2>&1; sleep 2; shot "taskbar-menu"; qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu close >/dev/null 2>&1
 
 kill $pid 2>/dev/null; sleep 1
 EOF
 chmod +x /tmp/session.sh
 
-timeout 360 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 timeout 360 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
     --exit-with-session /tmp/session.sh > /tmp/kwin.log 2>&1
 # 1.2.2 boot setup, for real inside the image (scratch root, a throwaway admin account).
 useradd -m -G wheel facetsmoke >/dev/null 2>&1

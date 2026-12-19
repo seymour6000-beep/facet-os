@@ -3,256 +3,403 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 
-// Phone link (1.4.0): your phone, as a phone on the desktop. One per paired
-// phone; drag it by its frame. Shows battery, quick actions and its latest
-// notifications. Opened from the phone's chip on the taskbar.
+// Phone link, Vertex 2 (2.0.1): a Prism window in the middle of the screen with
+// your phone on the left (its lock screen with the latest notifications) and,
+// on the right, its name and battery, six big actions and "Latest from your
+// phone". One per paired phone; opened from the phone's island on the taskbar
+// or from Settings > Phone link. Esc or × closes it.
 PanelWindow {
     id: win
 
     required property var modelData
     readonly property var ph: modelData
-    property int offsetX: 40
-    property int offsetY: 60
+    readonly property var notes: ph.notifications || []
+    readonly property bool iphone: String(ph.name).toLowerCase().indexOf("iphone") >= 0
+    readonly property var others: {
+        var o = [];
+        for (var i = 0; i < Phone.list.length; i++)
+            if (Phone.list[i].id !== ph.id) o.push(Phone.list[i]);
+        return o;
+    }
+    readonly property int sw: win.screen ? win.screen.width : 1920
+    readonly property int sh: win.screen ? win.screen.height : 1080
 
     visible: Phone.isShown(ph.id)
-    anchors {
-        top: true
-        right: true
-    }
-    margins.top: offsetY
-    margins.right: offsetX
-    implicitWidth: 372
-    implicitHeight: 772
+    // No anchors: the compositor puts the window in the middle of the screen.
+    implicitWidth: Math.min(1560, sw - 80)
+    implicitHeight: Math.min(860, sh - 160)
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "facet-phone"
+    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+    onVisibleChanged: if (visible) { frame.revealed = false; frame.revealed = true; keys.forceActiveFocus(); }
+
+    function act(cmd) { if (win.ph.reachable) Phone.act([cmd, win.ph.id]); }
+    function appFacet(app) {
+        var a = String(app).toLowerCase();
+        if (a.indexOf("mail") >= 0 || a.indexOf("outlook") >= 0) return "mail";
+        if (a.indexOf("steam") >= 0) return "store";
+        if (a.indexOf("phone") >= 0 || a.indexOf("call") >= 0 || a.indexOf("dialer") >= 0) return "phone";
+        if (a.indexOf("photo") >= 0 || a.indexOf("camera") >= 0) return "photo";
+        if (a.indexOf("music") >= 0 || a.indexOf("spotify") >= 0) return "music";
+        if (a.indexOf("calendar") >= 0) return "calendar";
+        return "compose";   // texts and everything else: a speech bubble
+    }
 
     SystemClock {
         id: sysclock
         precision: SystemClock.Minutes
     }
 
-    // the phone body
-    Rectangle {
-        id: body
+    Item {
+        id: keys
         anchors.fill: parent
-        anchors.margins: 6
-        radius: 52
-        color: "#05070d"
-        border.width: 8
-        border.color: "#1c2233"
-        scale: Phone.isShown(win.ph.id) ? 1 : 0.94
-        Behavior on scale { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutBack } }
+        focus: true
+        Keys.onEscapePressed: Phone.toggle(win.ph.id)
+    }
 
-        // drag the phone around by its frame
-        MouseArea {
-            anchors.fill: parent
-            property real px: 0
-            property real py: 0
-            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-            onPressed: mouse => { px = mouse.x; py = mouse.y; }
-            onPositionChanged: mouse => {
-                if (!pressed) return;
-                win.offsetX = Math.max(0, win.offsetX - (mouse.x - px));
-                win.offsetY = Math.max(0, win.offsetY + (mouse.y - py));
-            }
-        }
+    Prism {
+        id: frame
+        anchors.fill: parent
+        anchors.margins: 4
+        strong: true
+        facets: true
+        revealOrigin: Item.TopLeft
 
-        // the screen
-        Rectangle {
-            id: screen
-            anchors.fill: parent
-            anchors.margins: 12
-            radius: 42
-            clip: true
-            gradient: Gradient {
-                GradientStop { position: 0; color: "#141c38" }
-                GradientStop { position: 1; color: "#0a0d17" }
-            }
-
-            // camera notch
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 12
-                width: 92
-                height: 26
-                radius: 13
-                color: "#000000"
-            }
-
-            // status bar
-            Item {
-                x: 26
-                y: 16
-                width: parent.width - 52
-                height: 20
+        // ---- title bar
+        Item {
+            id: titleBar
+            x: Theme.cut
+            width: parent.width - Theme.cut - 14
+            height: 54
+            RowLayout {
+                anchors.fill: parent
+                spacing: 10
+                Icon { facet: "phone"; size: 18 }
                 Text {
-                    text: Qt.formatDateTime(sysclock.date, "h:mm")
+                    text: "Phone link"
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                     font.weight: Font.DemiBold
                 }
-                Text {
-                    anchors.right: parent.right
-                    text: win.ph.battery >= 0 ? (win.ph.charging ? "⚡ " : "") + win.ph.battery + "%" : ""
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: 13
+                Item { Layout.fillWidth: true }
+                IconButton {
+                    facet: "close"
+                    iconSize: 16
+                    implicitWidth: 36
+                    implicitHeight: 36
+                    onClicked: Phone.toggle(win.ph.id)
                 }
             }
+        }
+        Rectangle {
+            y: titleBar.height
+            x: 1
+            width: parent.width - 2
+            height: 1
+            color: Theme.edge
+        }
 
-            ColumnLayout {
-                x: 20
-                y: 58
-                width: parent.width - 40
-                height: parent.height - 78
-                spacing: 12
+        // ---- left: the phone itself
+        Rectangle {
+            id: side
+            y: titleBar.height + 1
+            x: 1
+            width: Math.round(parent.width * 0.26)
+            height: parent.height - y - Theme.cut
+            color: Qt.rgba(0, 0, 0, 0.18)
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    ColumnLayout {
-                        Layout.fillWidth: true
+            Rectangle {
+                id: body
+                anchors.centerIn: parent
+                height: Math.min(parent.height - 80, 500)
+                width: Math.round(height * 0.48)
+                radius: 36
+                color: "#05070d"
+                border.width: 6
+                border.color: "#1c2233"
+
+                Rectangle {
+                    id: screenArea
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    radius: 28
+                    clip: true
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: "#1a2150" }
+                        GradientStop { position: 0.55; color: "#2a2266" }
+                        GradientStop { position: 1; color: "#0b0e1c" }
+                    }
+                    // the Ridgeline mountains, small
+                    Image {
+                        anchors.bottom: parent.bottom
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: parent.width * 2.2
+                        height: parent.height * 0.55
+                        fillMode: Image.PreserveAspectCrop
+                        source: "file:///usr/share/wallpapers/VertexRidgeline/contents/images/1920x1080.jpg"
+                        opacity: 0.55
+                        asynchronous: true
+                    }
+                    Column {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: parent.height * 0.10
                         spacing: 2
                         Text {
-                            text: win.ph.name
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: Qt.formatDateTime(sysclock.date, "h:mm")
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 24
-                            font.weight: Font.Bold
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
+                            font.pixelSize: Math.round(screenArea.width * 0.25)
+                            font.weight: Font.Light
                         }
                         Text {
-                            text: win.ph.reachable ? "Connected to this PC" : "Not nearby"
-                            color: win.ph.reachable ? Theme.good : Theme.dim
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: Qt.formatDateTime(sysclock.date, "ddd, MMM d")
+                            color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                         }
                     }
-                    IconButton {
-                        facet: "close"
-                        onClicked: Phone.toggle(win.ph.id)
-                    }
-                }
-
-                // quick actions
-                GridLayout {
-                    Layout.fillWidth: true
-                    columns: 3
-                    columnSpacing: 8
-                    rowSpacing: 8
-                    Repeater {
-                        model: [
-                            { label: "Send file", args: ["send-pick"], facet: "files" },
-                            { label: "Ring", args: ["ring"], facet: "sound" },
-                            { label: "Clipboard", args: ["clipboard"], facet: "screenshot" },
-                            { label: "Texts", args: ["texts"], facet: "more" },
-                            { label: "Phone files", args: ["browse"], facet: "folder" },
-                            { label: "Photos", args: ["browse"], facet: "photo" }
-                        ]
-                        Rectangle {
-                            required property var modelData
-                            Layout.fillWidth: true
-                            implicitHeight: 74
-                            radius: 18
-                            opacity: win.ph.reachable ? 1 : 0.4
-                            color: tileMouse.pressed ? Theme.pressed : (tileMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.06))
-                            border.width: 1
-                            border.color: Theme.edge
-                            Column {
-                                anchors.centerIn: parent
-                                spacing: 6
-                                Icon { facet: modelData.facet; size: 22; anchors.horizontalCenter: parent.horizontalCenter }
+                    Column {
+                        x: 10
+                        y: parent.height * 0.38
+                        width: parent.width - 20
+                        spacing: 8
+                        Repeater {
+                            model: win.notes.slice(0, 2)
+                            Rectangle {
+                                required property var modelData
+                                width: parent.width
+                                height: noteText.implicitHeight + 16
+                                radius: 10
+                                color: Qt.rgba(0.04, 0.05, 0.10, 0.82)
                                 Text {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    text: modelData.label
+                                    id: noteText
+                                    x: 8
+                                    y: 8
+                                    width: parent.width - 16
+                                    text: modelData.app + " · " + modelData.text
                                     color: Theme.text
                                     font.family: Theme.font
                                     font.pixelSize: 11
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: 2
+                                    elide: Text.ElideRight
                                 }
-                            }
-                            MouseArea {
-                                id: tileMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                enabled: win.ph.reachable
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Phone.act([modelData.args[0], win.ph.id])
                             }
                         }
                     }
                 }
+            }
+        }
+        Rectangle {
+            x: side.width + 1
+            y: side.y
+            width: 1
+            height: side.height
+            color: Theme.edge
+        }
 
-                Text {
-                    text: "Notifications"
-                    color: Theme.dim
-                    font.family: Theme.font
-                    font.pixelSize: 12
-                    topPadding: 6
-                }
+        // ---- right: name, actions, latest
+        ColumnLayout {
+            x: side.width + 48
+            y: titleBar.height + 34
+            width: parent.width - x - 48
+            height: parent.height - y - 34
+            spacing: 0
 
-                ListView {
+            RowLayout {
+                Layout.fillWidth: true
+                ColumnLayout {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    spacing: 8
-                    model: win.ph.notifications || []
-                    delegate: Rectangle {
+                    spacing: 4
+                    Text {
+                        text: win.ph.name
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 32
+                        font.weight: Font.Bold
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                    Text {
+                        text: !win.ph.reachable ? "Paired · not nearby right now"
+                              : "Connected" + (win.ph.battery >= 0 ? " · " + win.ph.battery + "%" : "")
+                                + (win.ph.charging ? " · charging" : "")
+                        color: win.ph.reachable ? Theme.good : Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 15
+                    }
+                }
+                // more than one phone: hop to the next one
+                Repeater {
+                    model: win.others.slice(0, 1)
+                    Rectangle {
                         required property var modelData
-                        width: ListView.view ? ListView.view.width : 0
-                        height: noteCol.implicitHeight + 22
-                        radius: 16
-                        color: Qt.rgba(1, 1, 1, 0.06)
+                        implicitWidth: swText.implicitWidth + 32
+                        implicitHeight: 40
+                        radius: 4
+                        color: swMouse.pressed ? Theme.pressed : (swMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.06))
                         border.width: 1
                         border.color: Theme.edge
-                        Column {
-                            id: noteCol
-                            x: 12
-                            y: 11
-                            width: parent.width - 24
-                            spacing: 3
-                            Text {
-                                text: modelData.app
-                                color: Theme.dim
-                                font.family: Theme.font
-                                font.pixelSize: 11
+                        Text {
+                            id: swText
+                            anchors.centerIn: parent
+                            text: "Switch to " + modelData.name
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                        }
+                        MouseArea {
+                            id: swMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: { var o = modelData.id; Phone.toggle(win.ph.id); Phone.toggle(o); }
+                        }
+                    }
+                }
+            }
+
+            Item { implicitHeight: 30 }
+
+            // six big actions, two rows of three
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 3
+                columnSpacing: 14
+                rowSpacing: 14
+                Repeater {
+                    model: [
+                        { label: "Texts",         cmd: "texts",     facet: "compose" },
+                        { label: "Phone files",   cmd: "browse",    facet: "folder" },
+                        { label: "Send a file",   cmd: "send-pick", facet: "send" },
+                        { label: "Ring it",       cmd: "ring",      facet: "sound" },
+                        { label: "Clipboard",     cmd: "clipboard", facet: "screenshot" },
+                        { label: "Recent photos", cmd: "browse",    facet: "photo" }
+                    ]
+                    Prism {
+                        id: tile
+                        required property var modelData
+                        Layout.fillWidth: true
+                        implicitHeight: 86
+                        cut: Theme.cutSmall
+                        fill: tileMouse.pressed ? Theme.pressed
+                              : (tileMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.05))
+                        opacity: win.ph.reachable ? 1 : 0.4
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 20
+                            anchors.rightMargin: 16
+                            spacing: 14
+                            Rectangle {
+                                implicitWidth: 40
+                                implicitHeight: 40
+                                radius: 4
+                                color: Qt.rgba(0.36, 0.55, 1, 0.14)
+                                border.width: 1
+                                border.color: Qt.rgba(0.56, 0.69, 1, 0.25)
+                                Icon { anchors.centerIn: parent; facet: tile.modelData.facet; size: 20 }
                             }
                             Text {
-                                width: parent.width
-                                text: modelData.text
+                                Layout.fillWidth: true
+                                text: tile.modelData.label
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 13
-                                wrapMode: Text.Wrap
-                                maximumLineCount: 3
+                                font.pixelSize: 16
+                                font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
                         }
-                    }
-                    Text {
-                        anchors.centerIn: parent
-                        visible: parent.count === 0
-                        width: parent.width - 20
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.Wrap
-                        text: String(win.ph.name).toLowerCase().indexOf("iphone") >= 0
-                              ? "iPhones don't share notifications with PCs."
-                              : "No notifications"
-                        color: Theme.faint
-                        font.family: Theme.font
-                        font.pixelSize: 12
+                        MouseArea {
+                            id: tileMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: win.ph.reachable
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: win.act(tile.modelData.cmd)
+                        }
                     }
                 }
+            }
 
-                // home indicator
-                Rectangle {
-                    Layout.alignment: Qt.AlignHCenter
-                    width: 120
-                    height: 5
-                    radius: 3
-                    color: Qt.rgba(1, 1, 1, 0.5)
+            Item { implicitHeight: 34 }
+
+            Text {
+                text: "LATEST FROM YOUR PHONE"
+                color: Theme.faint
+                font.family: Theme.font
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+                font.letterSpacing: 1.4
+            }
+            Item { implicitHeight: 10 }
+
+            ListView {
+                id: latest
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: win.notes
+                delegate: Item {
+                    required property var modelData
+                    width: ListView.view ? ListView.view.width : 0
+                    height: 60
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 4
+                        spacing: 16
+                        Rectangle {
+                            implicitWidth: 32
+                            implicitHeight: 32
+                            radius: 4
+                            color: Qt.rgba(1, 1, 1, 0.05)
+                            border.width: 1
+                            border.color: Theme.edge
+                            Icon { anchors.centerIn: parent; facet: win.appFacet(modelData.app); size: 16 }
+                        }
+                        Text {
+                            text: modelData.app
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 15
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                            Layout.preferredWidth: 150
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: modelData.text
+                            color: Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 15
+                            elide: Text.ElideRight
+                        }
+                    }
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        height: 1
+                        color: Theme.edge
+                    }
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 24
+                    visible: latest.count === 0
+                    width: parent.width - 40
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    text: win.iphone ? "iPhones don't share notifications with PCs."
+                          : (win.ph.reachable ? "Nothing new on your phone." : "Bring your phone near this PC to see what's new.")
+                    color: Theme.faint
+                    font.family: Theme.font
+                    font.pixelSize: 14
                 }
             }
         }
