@@ -3,6 +3,9 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 2.2.1 — December 19, 2026
+- **Fixed: you couldn't click anything on the desktop.** The new desktop right-click menu from 2.1.1 used an invisible layer that blocked clicks on the desktop. It's switched off, so clicking the desktop works like before and right-click shows KDE's desktop menu again. A Vertex desktop menu will come back later in a way that can't block anything.
+
 ## 2.2.0 — December 19, 2026
 - **Vertex Browser**, a web browser in the Vertex 2 look: tabs in a cut-corner title bar, an address bar that searches too, a bookmarks bar, and Vertex's own new tab page on the Ridgeline background with your most visited sites. It runs on Chromium (Qt WebEngine), so websites work like they do in Chrome. Find it in the start menu by typing "browser", "web" or "Vertex Browser".
 - **Bring everything from Chrome** in one go: bookmarks and the bookmarks bar, saved passwords, sign-ins (so you stay signed in to websites), history and most visited sites, the tabs you had open, your search engine and search shortcuts, "never save a password here" sites, and your extensions. Chrome keeps its own copy. Do it again any time to top up; nothing is doubled. It's on the new tab page, in the menu and in Settings.

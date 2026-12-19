@@ -636,14 +636,12 @@ class Release211(unittest.TestCase):
     """2.1.1: Vertex desktop right-click menu."""
     Q = ("system_files", "usr", "share", "vertex", "quickshell", "facet")
 
-    def test_desktop_layer(self):
-        d = read(*self.Q, "DesktopLayer.qml")
-        self.assertIn("WlrLayer.Bottom", d)            # under every window, over KDE's desktop
-        self.assertIn("acceptedButtons: Qt.RightButton", d)
-        self.assertIn("WlrKeyboardFocus.None", d)      # never takes the keyboard
-        self.assertIn("Ui.openMenu(Menus.desktop(), mouse.x, layer.screen, mouse.y)", d)
+    def test_desktop_layer_switched_off(self):
+        """2.2.1: the desktop layer blocked every click on the desktop; it must not run."""
         shell = read(*self.Q, "shell.qml")
-        self.assertIn("DesktopLayer {", shell.split("model: Quickshell.screens", 1)[1].split("Launcher {}", 1)[0])
+        code = "
+".join(l for l in shell.splitlines() if not l.strip().startswith("//"))
+        self.assertNotIn("DesktopLayer", code)
 
     def test_menu_at_pointer(self):
         menus = read(*self.Q, "Menus.qml")

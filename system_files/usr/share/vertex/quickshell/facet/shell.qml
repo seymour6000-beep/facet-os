@@ -15,10 +15,10 @@ ShellRoot {
                 Taskbar {
                     screen: perScreen.modelData
                 }
-                // 2.1.1: the desktop's right-click menu
-                DesktopLayer {
-                    screen: perScreen.modelData
-                }
+                // 2.2.1: the 2.1.1 desktop layer is switched off. It sat over KDE's
+                // desktop and blocked clicks there (icons, files). DesktopLayer.qml
+                // stays for a later, safer version; don't add it back without a
+                // way to let left-clicks through.
             }
         }
     }
