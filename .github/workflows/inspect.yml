@@ -16,9 +16,12 @@ jobs:
           img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
           sudo podman pull -q "$img" >/dev/null
           sudo podman run --rm --entrypoint bash "$img" -c '
-            echo "== plm files"; rpm -ql plasma-login-manager | grep -vE "locale|\.mo$|/doc/|icons/" | head -120
-            echo "== plm conf"; cat /usr/lib/plasmalogin/defaults.conf 2>/dev/null | head -80
-            echo "== lnf"; ls /usr/share/plasma/look-and-feel/; ls /usr/share/plasma/look-and-feel/*/contents/ 2>/dev/null | head -40
-            echo "== notif"; ls /usr/share/plasma/plasmoids | grep -i notif; grep -rl "org.freedesktop.Notifications" /usr/share/dbus-1/services/ 2>/dev/null; cat $(grep -rl "org.freedesktop.Notifications" /usr/share/dbus-1/services/ 2>/dev/null | head -1) 2>/dev/null
-            echo "== qs notif"; ls /usr/lib64/qt6/qml/Quickshell/Services/ 2>/dev/null
+            echo "== plm files"; rpm -ql plasma-login-manager | grep -vE "locale|\.mo$|/doc/|icons/" | grep -iE "qml|greeter|theme|lnf|look" | head -80
+            echo "== plm defaults"; grep -iE "theme|greeter|lookandfeel|Current" /usr/lib/plasmalogin/defaults.conf 2>/dev/null | head -20
+            echo "== plm etc"; ls /etc/plasmalogin.conf.d/ 2>/dev/null; cat /etc/plasmalogin.conf 2>/dev/null | head
+            echo "== lnf"; ls /usr/share/plasma/look-and-feel/; ls -R /usr/share/plasma/look-and-feel/org.kde.breezedark.desktop/contents/ 2>/dev/null | head -60
+            echo "== greeter strings"; for b in $(rpm -ql plasma-login-manager | grep -E "bin/|libexec/"); do echo "-- $b"; strings "$b" | grep -iE "lookandfeel|LookAndFeel|lockscreen|\.qml|Theme" | head -15; done
+            echo "== kscreenlocker"; ls /usr/libexec/kscreenlocker_greet; /usr/libexec/kscreenlocker_greet --help 2>&1 | head -30
+            echo "== aurorae"; rpm -qa | grep -iE "aurorae|kdecoration|breeze" ; ls /usr/share/aurorae/themes 2>/dev/null; ls /usr/lib64/qt6/plugins/org.kde.kdecoration3/ 2>/dev/null
+            echo "== dolphin"; rpm -q dolphin; dolphin --version 2>&1 | head -2
           '
