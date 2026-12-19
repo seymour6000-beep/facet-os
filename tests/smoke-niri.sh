@@ -146,6 +146,10 @@ def load(p):
 for name in ("windows", "windows-min", "windows-back"):
     w = load("/tmp/nout/%s.json" % name)
     print(name, [(x.get("app_id"), x.get("workspace_id"), x.get("is_floating")) for x in (w or [])])
+a, b, c = (load("/tmp/nout/%s.json" % n) or [] for n in ("windows", "windows-min", "windows-back"))
+if a and b and c:
+    ws = lambda l: l[0].get("workspace_id")
+    print("MINIMISE-OK" if ws(b) != ws(a) and ws(c) == ws(a) else "MINIMISE-BAD")
 PY
 echo "== quickshell (niri) problems"; grep -iE "error|warn|failed" /tmp/nout/qs.log | grep -v "^$" | head -40
 echo "== sign-in screen problems"; grep -iE "error|warn|failed" /tmp/nout/greeter.log | head -20
@@ -164,6 +168,16 @@ for f in /tmp/nshots/*.png; do
 done
 
 fail=0
+python3 - > /tmp/nout/min.txt 2>&1 <<'PY'
+import json
+def load(p):
+    try: return json.load(open(p))
+    except Exception: return []
+a, b, c = (load("/tmp/nout/%s.json" % n) for n in ("windows", "windows-min", "windows-back"))
+ok = a and b and c and b[0].get("workspace_id") != a[0].get("workspace_id") and c[0].get("workspace_id") == a[0].get("workspace_id")
+print("ok" if ok else "bad")
+PY
+grep -qx ok /tmp/nout/min.txt || { echo "SMOKE FAIL: minimise/restore through the taskbar didn't work on Niri"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }
 grep -q GREETER-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the sign-in screen stopped"; fail=1; }

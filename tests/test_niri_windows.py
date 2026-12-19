@@ -24,7 +24,7 @@ def state():
     s = nw.State()
     s.apply({"WorkspacesChanged": {"workspaces": [
         {"id": 1, "idx": 1, "name": None, "is_focused": True, "is_active": True},
-        {"id": 9, "idx": 2, "name": nw.HIDDEN, "is_focused": False, "is_active": False}]}})
+        {"id": 9, "idx": 2, "name": None, "is_focused": False, "is_active": False}]}})
     s.apply({"WindowsChanged": {"windows": [
         {"id": 3, "app_id": "google-chrome", "workspace_id": 1, "is_focused": True},
         {"id": 7, "app_id": "steam", "workspace_id": 9, "is_focused": False},

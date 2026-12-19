@@ -68,15 +68,10 @@ layer-rule {
     match namespace="^quickshell"
     shadow { off; }
 }
-// The wallpaper stays put in the overview, like a desktop.
-layer-rule {
-    match namespace="^vertex-wallpaper$"
-    place-within-backdrop true
-}
 
-// Minimised windows live here (see /usr/libexec/facet/niri-windows.py). It is
-// never switched to: there are no workspace keys or gestures in Vertex.
-workspace "vertex-minimised"
+// Minimised windows go to the empty workspace below the one you use (see
+// /usr/libexec/facet/niri-windows.py). It is never shown: Vertex has no
+// workspace keys or gestures.
 
 // Vertex motion (Theme.qml): quick ease-out, nothing bouncy, nothing like Windows.
 animations {

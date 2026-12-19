@@ -52,7 +52,8 @@ Item {
         id: clock
         anchors.horizontalCenter: parent.horizontalCenter
         y: 225 * view.s
-        text: Qt.formatTime(now.date, "h:mm")
+        // 12-hour clock without AM/PM, as in the design ("3:48")
+        text: ((now.date.getHours() + 11) % 12 + 1) + ":" + ("0" + now.date.getMinutes()).slice(-2)
         color: "#f4f6ff"
         font.family: Theme.font
         font.weight: Font.Light

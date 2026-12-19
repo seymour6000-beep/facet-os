@@ -8,7 +8,8 @@
 // drops the cut too.
 //
 // Niri has no "minimise": the minimise button asks Niri to move the window to
-// Vertex's hidden workspace (the taskbar brings it back), see niri-windows.py.
+// the empty workspace below (never shown; the taskbar brings it back), see
+// niri-windows.py.
 #include <QtWaylandClient/private/qwaylandabstractdecoration_p.h>
 #include <QtWaylandClient/private/qwaylanddecorationplugin_p.h>
 #include <QtWaylandClient/private/qwaylandwindow_p.h>
@@ -276,7 +277,7 @@ private:
                 // this window has focus (it was just clicked): hide it like the taskbar does
                 QProcess::startDetached(QStringLiteral("niri"),
                                         {QStringLiteral("msg"), QStringLiteral("action"), QStringLiteral("move-window-to-workspace"),
-                                         QStringLiteral("--focus"), QStringLiteral("false"), QStringLiteral("vertex-minimised")});
+                                         QStringLiteral("--focus"), QStringLiteral("false"), QStringLiteral("99")});
             } else {
                 window()->setWindowState(Qt::WindowMinimized);
             }

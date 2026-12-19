@@ -12,9 +12,11 @@ windows service (windows.py) and facet-windows stay exactly the same:
 Niri window ids are numbers; the taskbar expects KWin-style ids, so a window
 with Niri id 42 is shown as {00000000-0000-4000-8000-000000000042}.
 
-Niri has no "minimise". Vertex minimises a window by moving it to a named,
-never-shown workspace (HIDDEN) and brings it back to the workspace you are on
-when you click it on the taskbar.
+Niri has no "minimise". Vertex never switches workspaces, so a window on any
+workspace other than the one you are looking at counts as minimised: the
+minimise moves it to the empty workspace Niri always keeps below (index 99 is
+taken as "the last one"), and clicking it on the taskbar brings it back to the
+workspace you are on.
 """
 import json
 import os
@@ -24,7 +26,7 @@ import sys
 import threading
 import time
 
-HIDDEN = "vertex-minimised"
+HIDDEN = "99"     # Niri clamps a too-big index to its last (empty) workspace
 NIRI = os.environ.get("VERTEX_NIRI", "niri")
 UUID_RE = re.compile(r"^\{00000000-0000-4000-8000-([0-9]{12})\}$")
 APP_RE = re.compile(r"[^A-Za-z0-9 ._+-]")
@@ -86,24 +88,34 @@ class State:
             self.workspaces = {w["id"]: w for w in body.get("workspaces", []) if isinstance(w, dict) and "id" in w}
             return True
         if kind == "WorkspaceActivated":
+            wid = body.get("id")
+            if body.get("focused"):
+                for w in self.workspaces.values():
+                    w["is_focused"] = w["id"] == wid
             return True
         return False
 
-    def hidden_ids(self):
-        return {wid for wid, w in self.workspaces.items() if w.get("name") == HIDDEN}
+    def active_id(self):
+        """The workspace you are looking at."""
+        for w in self.workspaces.values():
+            if w.get("is_focused"):
+                return w["id"]
+        for w in self.workspaces.values():
+            if w.get("is_active"):
+                return w["id"]
+        return None
 
     def active_workspace(self):
-        """Name or index of the workspace you are looking at (for un-minimising)."""
-        for w in self.workspaces.values():
-            if w.get("is_focused") and w.get("name") != HIDDEN:
-                return str(w.get("name") or w.get("idx") or 1)
-        for w in self.workspaces.values():
-            if w.get("is_active") and w.get("name") != HIDDEN:
-                return str(w.get("name") or w.get("idx") or 1)
-        return "1"
+        """The workspace you are looking at, as a reference for niri msg (its index)."""
+        a = self.active_id()
+        w = self.workspaces.get(a) if a is not None else None
+        return str((w or {}).get("idx") or 1)
+
+    def _minimised(self, w):
+        a = self.active_id()
+        return a is not None and w.get("workspace_id") is not None and w.get("workspace_id") != a
 
     def taskbar_list(self):
-        hidden = self.hidden_ids()
         out = []
         for wid in sorted(self.windows):
             w = self.windows[wid]
@@ -112,14 +124,14 @@ class State:
                 "id": to_uuid(wid),
                 "app": app,
                 "cls": app,
-                "min": w.get("workspace_id") in hidden,
+                "min": self._minimised(w),
                 "active": wid == self.focused,
             })
         return out
 
     def is_minimised(self, wid):
         w = self.windows.get(wid)
-        return bool(w) and w.get("workspace_id") in self.hidden_ids()
+        return bool(w) and self._minimised(w)
 
 
 def actions_for(cmd, state):
