@@ -28,6 +28,7 @@ Windows.
 | **Control deck** | Short and calm: greeting, six tiles (**Internet**, Bluetooth, Night light, Screenshot, **Background**, **Updates**), the volume slider, and one line each for **Display** and **Security** that open their details (Wi-Fi list and passwords, hidden networks, hotel/café sign-in pages; size, refresh rate and HDR per monitor; firewall, scans, game hosting). **More** has Files, sound and controller settings, apps, **Report a problem** and the classic Plasma desktop. |
 | **Every screen size** | Native resolution, the fastest refresh rate, and a scale picked from each screen's real pixel density, so nothing looks zoomed in: 1080p, 1440p, 4K, 21:9 and 32:9 ultrawides, laptops, TVs and portrait screens. New monitors get the same treatment when plugged in. The taskbar, launcher and panels reshape to fit, and the wallpaper has a version for every screen shape. |
 | **Restart into Windows** | One click (plus your password) restarts once straight into Windows. |
+| **BandBox** (2.1.0) | Your own backing band: type chords, pick one of 17 styles and a six-piece band with a soloist plays along. Loop bars, change tempo or key, save .bbox songs, export MIDI or WAV. Search "BandBox". |
 | **Welcome tour** | Opens on your first login. Open it again any time: search "Facet Welcome". |
 | **Splash** | Facet logo animation while the desktop starts. (An optional boot-time splash is described below.) |
 | **Chrome** | Installed automatically from Flathub the first time the PC is online, and set as your default browser. |

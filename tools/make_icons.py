@@ -61,7 +61,23 @@ PAD = (f'<path d="M18 28h28l3 14-6 3-5-6H26l-5 6-6-3z"/><path d="M24 31v6M21 34h
 SHIELD = '<path d="M32 19l12 4v9c0 7-5 12-12 14-7-2-12-7-12-14v-9z"/><path d="M26 33l4 4 8-8"/>'
 DISC = f'<circle cx="32" cy="33" r="12"/><circle cx="32" cy="33" r="3"/>'
 
+# 2.1.0 BandBox: two beamed notes over a little keyboard
+KEYS = ('<g stroke="none">'
+        + "".join(f'<rect x="{15 + i * 8.75:.2f}" y="34" width="7.75" height="16" rx="0.8" fill="{W}"/>' for i in range(4))
+        + "".join(f'<rect x="{15 + i * 8.75 - 2.6:.2f}" y="34" width="4.2" height="9.5" rx="0.6" fill="#0b1124"/>' for i in (1, 2, 3))
+        + '</g>')
+BANDBOX = (f'<g stroke="none" fill="{W}"><path d="M24 13l16-3v3.2l-16 3z"/><rect x="22.6" y="14.6" width="2.2" height="12"/>'
+           '<rect x="38.6" y="11.6" width="2.2" height="12"/><ellipse cx="20.6" cy="27" rx="3.6" ry="2.7" transform="rotate(-18 20.6 27)"/>'
+           '<ellipse cx="36.6" cy="24" rx="3.6" ry="2.7" transform="rotate(-18 36.6 24)"/></g>' + KEYS)
+BBOX = (f'<g stroke="none" fill="{W}"><rect x="20" y="22" width="11" height="8" rx="1"/><rect x="33" y="22" width="11" height="8" rx="1" fill-opacity="0.55"/>'
+        '<rect x="20" y="32" width="11" height="8" rx="1" fill-opacity="0.55"/><rect x="33" y="32" width="11" height="8" rx="1"/>'
+        + "".join(f'<rect x="{20 + i * 6.25:.2f}" y="44" width="5.5" height="10" rx="0.6"/>' for i in range(4))
+        + '</g><g stroke="none" fill="#0b1124">'
+        + "".join(f'<rect x="{20 + i * 6.25 - 1.75:.2f}" y="44" width="3" height="6" rx="0.4"/>' for i in (1, 2, 3))
+        + '</g>')
+
 APPS = {
+    "facet-bandbox": (BANDBOX, []),
     # name: (glyph, [aliases])
     "system-file-manager": ('<path d="M19 24h9l3 3h14v16H19z"/><path d="M19 31h26"/>',
                             ["org.kde.dolphin", "dolphin", "file-manager"]),
@@ -150,6 +166,7 @@ CATEGORIES = {
 
 # file types: (glyph, band colour or None, [names])
 MIMES = {
+    "application-x-bandbox": (BBOX, None, []),
     "text-x-generic": (LINES, None, ["text-plain", "text-x-log", "text-markdown", "text-x-readme"]),
     "x-office-document": ('<path d="M21 24h18M21 30h22M21 35h22M21 40h16"/>', "#5b8cff",
                           ["application-vnd.openxmlformats-officedocument.wordprocessingml.document", "application-msword",
