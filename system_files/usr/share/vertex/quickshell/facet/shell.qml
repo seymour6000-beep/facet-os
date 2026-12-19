@@ -15,6 +15,10 @@ ShellRoot {
                 Taskbar {
                     screen: perScreen.modelData
                 }
+                // 2.1.1: the desktop's right-click menu
+                DesktopLayer {
+                    screen: perScreen.modelData
+                }
             }
         }
     }

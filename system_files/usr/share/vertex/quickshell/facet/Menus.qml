@@ -146,6 +146,26 @@ Singleton {
         return m;
     }
 
+    // 2.1.1: right-click on the desktop background
+    function desktop() {
+        return [
+            { title: "Desktop" },
+            { label: "Change background…", action: () => Ui.openSettings("appearance"), facet: "background" },
+            { label: "Display settings…", action: () => Ui.openSettings("display"), facet: "display" },
+            sep,
+            { label: "Open Files", action: () => Apps.open("files"), facet: "files" },
+            { label: "Open Desktop folder", action: () => Ui.run(["facet-open", "files", menus.home + "/Desktop"]), facet: "folder" },
+            { label: "Terminal", action: () => Apps.open("terminal"), facet: "apps" },
+            sep,
+            { label: "Overview", action: () => Ui.run(["facet-open", "overview"]), facet: "overview" },
+            { label: "Task manager", action: () => Ui.run(["facet-open", "taskmanager"]), facet: "overview" },
+            { label: "Settings", action: () => Ui.openSettings(""), facet: "settings" },
+            sep,
+            { label: "Lock", action: () => Ui.run(["facet-power", "lock"]), facet: "lock" },
+            { label: "Power options…", action: () => Ui.togglePower(), facet: "power" }
+        ];
+    }
+
     // For the automatic test: qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call taskbarmenu kind <kind>
     function byKind(s) {
         if (s === "facet") return facet();
@@ -154,6 +174,7 @@ Singleton {
         if (s === "power") return power();
         if (s === "weather") return weather();
         if (s === "update") return update();
+        if (s === "desktop") return desktop();
         if (s.indexOf("pin-") === 0) return pin(s.substring(4));
         return bar();
     }

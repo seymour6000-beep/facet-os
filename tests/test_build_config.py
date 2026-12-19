@@ -629,7 +629,32 @@ class Release203(unittest.TestCase):
             self.assertIn(t, menus)
         smoke = read("tests", "smoke-shell.sh")
         self.assertIn("ipc call taskbarmenu tray", smoke)
-        self.assertIn(" update pin-browser", smoke)
+        self.assertIn(" update ", smoke.split("for k in", 1)[1].split("\n", 1)[0])
+
+
+class Release211(unittest.TestCase):
+    """2.1.1: Vertex desktop right-click menu."""
+    Q = ("system_files", "usr", "share", "vertex", "quickshell", "facet")
+
+    def test_desktop_layer(self):
+        d = read(*self.Q, "DesktopLayer.qml")
+        self.assertIn("WlrLayer.Bottom", d)            # under every window, over KDE's desktop
+        self.assertIn("acceptedButtons: Qt.RightButton", d)
+        self.assertIn("WlrKeyboardFocus.None", d)      # never takes the keyboard
+        self.assertIn("Ui.openMenu(Menus.desktop(), mouse.x, layer.screen, mouse.y)", d)
+        shell = read(*self.Q, "shell.qml")
+        self.assertIn("DesktopLayer {", shell.split("model: Quickshell.screens", 1)[1].split("Launcher {}", 1)[0])
+
+    def test_menu_at_pointer(self):
+        menus = read(*self.Q, "Menus.qml")
+        self.assertIn("function desktop()", menus)
+        self.assertIn('"Open Desktop folder"', menus)
+        m = read(*self.Q, "TaskbarMenu.qml")
+        self.assertIn("Ui.menuY >= 0", m)
+        ui = read(*self.Q, "Ui.qml")
+        self.assertIn("function openMenu(items, x, scr, y)", ui)
+        smoke = read("tests", "smoke-shell.sh")
+        self.assertIn("ipc call taskbarmenu desktop", smoke)
 
 
 if __name__ == "__main__":

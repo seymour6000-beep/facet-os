@@ -98,12 +98,15 @@ PanelWindow {
         id: card
         strong: true
         revealed: win.visible
-        revealOrigin: Item.Bottom
+        revealOrigin: atPointer ? Item.TopLeft : Item.Bottom
         radius: 16
         width: 280
         height: list.implicitHeight + 16
-        x: Math.max(Theme.gap, Math.min(win.width - width - Theme.gap, Ui.menuX - width / 2))
-        y: win.height - Theme.barHeight - Theme.gap - height - 10
+        // taskbar menus rise from the taskbar; the desktop menu (2.1.1) opens at the pointer
+        readonly property bool atPointer: Ui.menuY >= 0
+        x: Math.max(Theme.gap, Math.min(win.width - width - Theme.gap, atPointer ? Ui.menuX + 2 : Ui.menuX - width / 2))
+        y: atPointer ? Math.max(Theme.gap, Math.min(win.height - Theme.barHeight - Theme.gap - height - 6, Ui.menuY + 2))
+                     : win.height - Theme.barHeight - Theme.gap - height - 10
 
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton }
 
