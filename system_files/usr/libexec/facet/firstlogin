@@ -178,6 +178,13 @@ if [ ! -f "$FACET_STATE/motion-v1" ] && command -v kwriteconfig6 >/dev/null; the
     touch "$FACET_STATE/motion-v1"
 fi
 
+# 2h2. 2.0.2: app windows get the Vertex Prism frame (cut corner, blue and violet
+#      edges), once. Follows Settings > Look & feel > Corner style.
+if [ ! -f "$FACET_STATE/frames-v1" ] && [ -f /usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so ]; then
+    facet-look frames >/dev/null 2>&1
+    touch "$FACET_STATE/frames-v1"
+fi
+
 # 2i. 1.7.1: window previews and Close on the taskbar (KWin's facetwindows
 #     script, every sign-in so it can't stay off by accident), and no screen
 #     corners or edges that switch desktops or open the overview (once; Overview
