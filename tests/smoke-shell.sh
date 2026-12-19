@@ -132,6 +132,14 @@ kill $dp 2>/dev/null
 
 kill $wp 2>/dev/null
 
+# BandBox (2.1.0): plays the first example song for real (FluidSynth), follows the bars.
+FACET_BANDBOX_TEST=1 facet-bandbox > /tmp/bandbox.log 2>&1 &
+bbp=$!
+sleep 18
+kill -0 $bbp 2>/dev/null && echo BANDBOX-ALIVE >> /tmp/bandbox.log
+shot "bandbox"
+kill $bbp 2>/dev/null
+
 # Screenshots last (best effort; never blocks the test).
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher open >/dev/null 2>&1; sleep 2; shot "start-menu"; qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher close >/dev/null 2>&1
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page gaming >/dev/null 2>&1; sleep 2; shot "settings-gaming"; qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings close >/dev/null 2>&1
@@ -220,6 +228,13 @@ if [ -f /usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so ]; then
 fi
 echo "== files look (1.3.4)"; cat /tmp/fileslook.log 2>/dev/null | grep -vE "^\s*$" | tail -15; cat /tmp/shots.log 2>/dev/null | tail -20; ls -la /shots 2>/dev/null
 for w in FILES-LOOK-OK ICONS-OK DOLPHIN-OK DOLPHIN-ALIVE; do grep -q "$w" /tmp/fileslook.log || { echo "SMOKE FAIL: Files look: $w missing"; fail=1; }; done
+echo "== bandbox (2.1.0)"; grep -vE "^\s*$" /tmp/bandbox.log 2>/dev/null | tail -15
+grep -q BANDBOX-ALIVE /tmp/bandbox.log || { echo "SMOKE FAIL: BandBox didn't stay open"; fail=1; }
+grep -qE "FACET-BANDBOX loaded=true sound=true playing=true bar=[1-9][0-9]* bars=[1-9][0-9]* styles=17 demos=18 error=0 " /tmp/bandbox.log \
+    || { echo "SMOKE FAIL: BandBox didn't play the example song"; fail=1; }
+grep -E "(ERROR|WARN)" /tmp/bandbox.log | grep -E "facet-bandbox/|ReferenceError|TypeError|is not a type|Cannot assign" && { echo "SMOKE FAIL: QML problems in BandBox"; fail=1; }
+command -v fluidsynth >/dev/null && ls /usr/share/soundfonts/FluidR3_GM.sf2 >/dev/null || { echo "SMOKE FAIL: BandBox's sound engine or soundfont is missing"; fail=1; }
+printf '{}' > /tmp/x.bbox; [ "$(xdg-mime query filetype /tmp/x.bbox 2>/dev/null)" = "application/x-bandbox" ] || echo "note: .bbox file type: $(xdg-mime query filetype /tmp/x.bbox 2>&1)"
 echo "== 1.4.0 helpers"
 python3 -c 'import json; g=json.load(open("/usr/share/facet/anticheat.json")); print("anticheat games:", len(g["games"]), g["source"])' || { echo "SMOKE FAIL: anti-cheat list missing"; fail=1; }
 facet-anticheat match reaper SteamLaunch AppId=578080 -- x || { echo "SMOKE FAIL: Needs Windows check doesn't know PUBG"; fail=1; }

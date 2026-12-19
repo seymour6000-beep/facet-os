@@ -3,6 +3,15 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 2.1.0 — December 19, 2026
+- **BandBox, your own backing band.** Type chords into the bars, pick a style and press Play: a six-piece band (drums, bass, keys, guitar, strings and a soloist) plays along with real recorded instruments, and the bar it's on lights up as it goes. Find it in the start menu by typing "BandBox" or "band in a box".
+- **17 styles:** Jazz Swing, Jazz Ballad, Bebop, Jazz Waltz, Bossa Nova, Salsa, Pop Ballad, Pop Rock, Hard Rock, Blues Shuffle, Slow Blues, Funk, Disco, R&B / Neo Soul, Reggae, Country and Folk Waltz. Each player plays its part the way that style would: walking bass, bossa guitar, salsa piano, funk slap bass, reggae off-beats and so on.
+- **A soloist** plays a melody, then solos, then the melody again (or only one of them), anywhere from calm to fiery.
+- **Practice tools:** change the tempo while it plays, transpose (and rewrite the chart in the new key), loop any bars by clicking their numbers, count-in, click, intro and ending, ▶ on any bar to play from there, turn each player on or off, solo them, change their volume or instrument, and **New take** for a fresh performance of the same song.
+- **Songs:** 18 example songs under **Songs**, from a jazz blues to a reggae groove. Save your own as .bbox files (they open in BandBox with a double-click), or export them as MIDI or WAV. BandBox remembers the song you had open.
+- Type chords the way musicians write them: C, Am7, F#m7b5, Bb13, G7#9, Ebmaj7, C/E. A chord it can't read gets a red outline.
+- This update needs one restart, to add the sound engine.
+
 ## 2.0.3 — December 19, 2026
 - **The taskbar is one piece again.** It runs edge to edge and sits right on the bottom of the screen, so there's no strip of background showing under or beside it when a window or Chrome is open. The left, apps and right groups are split by thin lines, and the top edge is lit blue on the left and violet on the right.
 - **Update icon on the taskbar.** When there's an update, an update icon shows up next to sound and internet: with a dot when one is ready or waiting, and gently pulsing while it downloads. Point at it to see which version and how far along it is; click it to open Updates. Right-click for Restart to finish, Download now, What's new, or Remind me later. It goes away when there's nothing to do.

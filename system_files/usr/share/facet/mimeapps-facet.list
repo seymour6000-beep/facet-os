@@ -2,7 +2,9 @@
 # Other apps stay available under Open With; your own choices still win.
 # 1.6.0: rich text and plain text open in Vertex Write (Word and OpenDocument files
 # offer it under Open With, your choice).
+# 2.1.0: BandBox songs (.bbox) open in BandBox.
 [Default Applications]
+application/x-bandbox=facet-bandbox.desktop
 image/jpeg=facet-photos.desktop
 image/png=facet-photos.desktop
 image/webp=facet-photos.desktop

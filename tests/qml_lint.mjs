@@ -17,6 +17,7 @@ const ownDir = path.join(qsRoot, target);
 // facet-media gets these copied from the shell at build time
 const shared = target === "facet-mail" ? ["Theme", "Glass", "Icon", "IconButton"]
     : target === "facet-write" ? ["Theme", "Glass", "Icon", "IconButton", "FButton"]
+    : target === "facet-bandbox" ? ["Theme", "Glass", "Icon", "IconButton", "FButton", "FSlider", "FSwitch"]
     : ["Theme", "Glass", "Icon", "IconButton", "FSlider"];
 const where = {};
 for (const f of fs.readdirSync(ownDir).filter(f => f.endsWith(".qml"))) where[f] = path.join(ownDir, f);
