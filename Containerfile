@@ -16,6 +16,18 @@ COPY VERSION /VERSION
 COPY CHANGELOG.md /CHANGELOG.md
 COPY Containerfile /Containerfile
 
+# 2.0.2: Vertex Prism window frames (a small KDE plugin), compiled against the
+# exact KDE version of the base image in a throwaway stage: no compilers or
+# -devel packages end up in Vertex OS, only the finished plugin.
+FROM ${BASE_IMAGE} AS prism
+COPY build_files/vertex-prism /src
+RUN --mount=type=cache,dst=/var/cache \
+    dnf5 -y install --setopt=install_weak_deps=False cmake gcc-c++ \
+        kdecoration-devel kf6-kcoreaddons-devel qt6-qtbase-devel && \
+    cmake -S /src -B /tmp/prism -DCMAKE_BUILD_TYPE=Release && \
+    cmake --build /tmp/prism -j"$(nproc)" && \
+    install -D -m 0755 /tmp/prism/org.vertex.prism.so /out/org.vertex.prism.so
+
 FROM ${BASE_IMAGE}
 
 ARG IMAGE_REF=ghcr.io/example/facet-os:stable
@@ -38,6 +50,9 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp \
     IMAGE_REF="${IMAGE_REF}" ENABLE_PLYMOUTH="${ENABLE_PLYMOUTH}" \
     bash /ctx/build_files/build.sh
+
+# 2.0.2: the Vertex Prism window frame plugin (built in the "prism" stage above)
+COPY --from=prism /out/org.vertex.prism.so /usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so
 
 # 1.7.1: this update asks to be installed with a restart (true/false)
 RUN printf '%s\n' "${FACET_RESTART}" > /usr/share/facet/restart-after

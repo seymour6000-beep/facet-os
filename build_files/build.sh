@@ -211,10 +211,13 @@ with open("/usr/share/facet/live-files", "w") as f:
 # settings, so it waits for a restart.
 h = hashlib.sha256()
 bf = os.path.join(ctx, "build_files")
-for name in sorted(os.listdir(bf)):
-    if name == "awacy-games.json":
-        continue
-    h.update(name.encode() + b"\0" + open(os.path.join(bf, name), "rb").read())
+for dirpath, dirs, files in sorted(os.walk(bf)):   # 2.0.2: sub-folders too (vertex-prism)
+    dirs.sort()
+    for fn in sorted(files):
+        name = os.path.relpath(os.path.join(dirpath, fn), bf)
+        if name == "awacy-games.json":
+            continue
+        h.update(name.encode() + b"\0" + open(os.path.join(dirpath, fn), "rb").read())
 cf = os.path.join(ctx, "Containerfile")
 if os.path.exists(cf):
     h.update(b"Containerfile\0" + open(cf, "rb").read())

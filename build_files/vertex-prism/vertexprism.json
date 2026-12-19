@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Id": "org.vertex.prism",
+        "Name": "Vertex Prism",
+        "Description": "Vertex 2 window frames: a cut corner at the logo's angle, blue and violet edges",
+        "License": "GPL-2.0-or-later",
+        "Authors": [ { "Name": "Vertex OS" } ]
+    },
+    "org.kde.kdecoration3": {
+        "blur": false,
+        "kcmodule": false,
+        "recommendedBorderSize": "None"
+    }
+}

@@ -125,6 +125,7 @@ dolphin --new-window "$HOME" >> /tmp/fileslook.log 2>&1 &
 dp=$!
 sleep 10
 kill -0 $dp 2>/dev/null && echo DOLPHIN-ALIVE >> /tmp/fileslook.log
+busctl --user --json=short call org.kde.KWin /KWin org.kde.KWin supportInformation 2>/dev/null | python3 -c 'import json,sys; t=json.load(sys.stdin)["data"][0]; i=t.find("Decoration"); print(t[i:i+400])' > /tmp/deco-kwin.log 2>&1
 shot "files"
 kill $dp 2>/dev/null
 
@@ -141,6 +142,9 @@ kill $pid 2>/dev/null; sleep 1
 EOF
 chmod +x /tmp/session.sh
 
+# 2.0.2: app windows use the Vertex Prism frame in this session (as on a real PC).
+mkdir -p "$HOME/.local/state/facet"; XDG_STATE_HOME="$HOME/.local/state" facet-look frames > /tmp/deco.log 2>&1
+grep -A2 "kdecoration" "$HOME/.config/kwinrc" >> /tmp/deco.log 2>&1
 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 timeout 360 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
     --exit-with-session /tmp/session.sh > /tmp/kwin.log 2>&1
 # 1.2.2 boot setup, for real inside the image (scratch root, a throwaway admin account).
@@ -190,6 +194,11 @@ if cat /tmp/photos.log /tmp/player.log | grep -E "(ERROR|WARN)" | grep -E "facet
     echo "SMOKE FAIL: QML problems in Facet Photos/Player"; fail=1
 fi
 /usr/libexec/facet/accounts.py list | python3 -c 'import json,sys; json.load(sys.stdin)' || { echo "SMOKE FAIL: accounts list"; fail=1; }
+echo "== window frames (2.0.2)"; cat /tmp/deco.log /tmp/deco-kwin.log 2>/dev/null | head -30
+if [ -f /usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so ]; then
+    grep -q "org.vertex.prism" /tmp/deco-kwin.log || { echo "SMOKE FAIL: KWin didn't load the Vertex Prism window frame"; fail=1; }
+    grep -q DOLPHIN-ALIVE /tmp/fileslook.log || { echo "SMOKE FAIL: Files didn't stay open with the Vertex Prism frame"; fail=1; }
+fi
 echo "== files look (1.3.4)"; cat /tmp/fileslook.log 2>/dev/null | grep -vE "^\s*$" | tail -15; cat /tmp/shots.log 2>/dev/null | tail -20; ls -la /shots 2>/dev/null
 for w in FILES-LOOK-OK ICONS-OK DOLPHIN-OK DOLPHIN-ALIVE; do grep -q "$w" /tmp/fileslook.log || { echo "SMOKE FAIL: Files look: $w missing"; fail=1; }; done
 echo "== 1.4.0 helpers"

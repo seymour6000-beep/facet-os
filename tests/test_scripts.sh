@@ -112,6 +112,18 @@ check "your own lock picture is kept" '! grep -q "VertexRidgeline" "$LOG"'
 : > "$LOG"; LOCK_IMG="file:///usr/share/wallpapers/FacetSignIn/" /usr/libexec/facet/firstlogin >/dev/null 2>&1
 check "only once" '! grep -q "VertexRidgeline" "$LOG"'
 
+echo "window frames (2.0.2)"
+mkdir -p "$T/prismroot/usr/lib64/qt6/plugins/org.kde.kdecoration3"; : > "$T/prismroot/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so"
+rm -f "$ST/round-corners"; : > "$LOG"; FACET_ROOT="$T/prismroot" facet-look frames
+check "cut corners: Vertex Prism frame" 'grep -q "kwinrc --group org.kde.kdecoration2 --key library org.vertex.prism" "$LOG" && grep -q "reconfigure" "$LOG"'
+: > "$LOG"; FACET_ROOT="$T/prismroot" facet-look corners round
+check "rounded: back to Breeze" 'grep -q "kdecoration2 --key library org.kde.breeze" "$LOG" && grep -q "kdecoration2 --key theme Breeze" "$LOG" && [ "$(facet-look corners status)" = round ]'
+: > "$LOG"; FACET_ROOT="$T/prismroot" facet-look corners cut
+check "cut again: Vertex Prism frame" 'grep -q "kdecoration2 --key library org.vertex.prism" "$LOG"'
+: > "$LOG"; FACET_ROOT="$T/noprism" facet-look frames
+check "plugin missing: stays on Breeze" '! grep -q "org.vertex.prism" "$LOG"'
+rm -f "$ST/round-corners"
+
 echo "taskbar windows and screen corners (1.7.1)"
 rm -f "$ST/edges-v1"; : > "$LOG"; /usr/libexec/facet/firstlogin >/dev/null 2>&1
 check "KWin's previews script switched on" 'grep -q "kwriteconfig6 --file kwinrc --group Plugins --key facetwindowsEnabled --type bool true" "$LOG"'

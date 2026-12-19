@@ -2,12 +2,29 @@
 # facet-look corners cut|round|status — Vertex 2 corner style (2.0.0).
 # Cut corners (the Vertex 2 look) unless you choose Rounded in Settings >
 # Look & feel. The shell switches straight away; this remembers it for sign-in.
+# facet-look frames — 2.0.2: app windows (Files, Settings, Konsole...) get the
+#   Vertex Prism frame with cut corners, or KDE's Breeze frame when Rounded.
+#   Only if the Vertex Prism plugin is installed; otherwise nothing changes.
 set -u
 source /usr/libexec/facet/common.sh
 F="$FACET_STATE/round-corners"
+PLUGIN="${FACET_ROOT:-}/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so"
+
+frames() {
+    command -v kwriteconfig6 >/dev/null || return 0
+    local lib=org.kde.breeze theme=Breeze
+    if [ ! -f "$F" ] && [ -f "$PLUGIN" ]; then lib=org.vertex.prism; theme=""; fi
+    for g in org.kde.kdecoration2 org.kde.kdecoration3; do
+        kwriteconfig6 --file kwinrc --group "$g" --key library "$lib"
+        kwriteconfig6 --file kwinrc --group "$g" --key theme "$theme"
+    done
+    busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
+}
+
 case "${1:-}:${2:-}" in
-    corners:round)  touch "$F" ;;
-    corners:cut)    rm -f "$F" ;;
+    corners:round)  touch "$F"; frames ;;
+    corners:cut)    rm -f "$F"; frames ;;
     corners:status) [ -f "$F" ] && echo round || echo cut ;;
-    *) echo "usage: facet-look corners cut|round|status" >&2; exit 2 ;;
+    frames:)        frames ;;
+    *) echo "usage: facet-look corners cut|round|status | facet-look frames" >&2; exit 2 ;;
 esac

@@ -74,7 +74,7 @@ class Build(unittest.TestCase):
 
     def test_containerfile_sources(self):
         cf = read("Containerfile")
-        for src in re.findall(r"^COPY (\S+) ", cf, re.M):
+        for src in re.findall(r"^COPY (?!--from=)(\S+) ", cf, re.M):
             self.assertTrue(os.path.exists(os.path.join(ROOT, src)), src)
         self.assertIn("bootc container lint", cf)
 
@@ -557,6 +557,39 @@ class Release201(unittest.TestCase):
             self.assertIn('"' + cmd + '"', helper, cmd)
         pic = re.search(r'source: "file:///(usr/share/wallpapers/[^"]+)"', q).group(1)
         self.assertTrue(os.path.isfile(os.path.join(SF, pic)), pic)
+
+
+class Release202(unittest.TestCase):
+    """2.0.2: Vertex Prism window frames (KDecoration3 plugin)."""
+
+    def test_plugin_sources(self):
+        import json
+        base = os.path.join(SF, "..", "build_files", "vertex-prism")
+        meta = json.load(open(os.path.join(base, "vertexprism.json")))
+        self.assertEqual(meta["KPlugin"]["Id"], "org.vertex.prism")
+        self.assertIn("org.kde.kdecoration3", meta)
+        cpp = open(os.path.join(base, "vertexprism.cpp")).read()
+        self.assertIn('K_PLUGIN_FACTORY_WITH_JSON(VertexPrismFactory, "vertexprism.json"', cpp)
+        for t in ("Minimize", "Maximize", "Close"):
+            self.assertIn("DecorationButtonType::" + t, cpp)
+        cm = open(os.path.join(base, "CMakeLists.txt")).read()
+        self.assertIn("add_library(org.vertex.prism MODULE", cm)
+
+    def test_built_in_its_own_stage(self):
+        c = read("Containerfile")
+        self.assertIn("FROM ${BASE_IMAGE} AS prism", c)
+        self.assertIn("COPY --from=prism /out/org.vertex.prism.so /usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so", c)
+        # compilers stay in the throwaway stage
+        final = c[c.index("FROM ${BASE_IMAGE}\n"):]
+        self.assertNotIn("gcc-c++", final)
+        self.assertLess(c.index("COPY --from=prism"), c.index("bootc container lint"))
+
+    def test_applied_once_and_follows_corner_style(self):
+        fl = read("system_files", "usr", "libexec", "facet", "firstlogin")
+        self.assertIn("frames-v1", fl)
+        look = read("system_files", "usr", "bin", "facet-look")
+        self.assertIn("org.vertex.prism", look)
+        self.assertIn("org.kde.breeze", look)
 
 
 if __name__ == "__main__":

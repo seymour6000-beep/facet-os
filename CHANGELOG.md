@@ -3,6 +3,10 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 2.0.2 — December 18, 2026
+- **App windows in the Vertex 2 look.** Files, Settings, Konsole and your other KDE apps get a new window frame: a deep-navy title bar with the top-left corner cut at the logo's angle, a thin edge lit blue at the top left and violet at the bottom right, the app's icon and name on the left, and flat minimise, maximise and close buttons (close turns red when you point at it). Maximised windows fill the screen with no cut.
+- Settings > Look & feel > Corner style > Rounded puts KDE's usual frames back. Chrome and Steam draw their own title bars, so they look the same as before.
+
 ## 2.0.1 — December 18, 2026
 - **New Phone link.** Phone link is now a Vertex 2 window in the middle of the screen: your phone on the left showing its lock screen and newest notifications, and on the right its name, battery and six big buttons (Texts, Phone files, Send a file, Ring it, Clipboard, Recent photos), with "Latest from your phone" underneath. With more than one phone paired, "Switch to …" hops between them. Open it from your phone on the taskbar or Settings > Phone link; Esc or × closes it.
 - **Sign-in and lock screens in the Vertex 2 look.** Both now show the Ridgeline background (the blue-violet crystal mountains). If you picked your own lock-screen picture, it stays.
