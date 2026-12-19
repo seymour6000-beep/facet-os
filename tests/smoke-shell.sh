@@ -80,6 +80,14 @@ sleep 6
 kill -0 $mlp 2>/dev/null && echo MAIL-ALIVE >> /tmp/mail.log
 kill $mlp 2>/dev/null
 
+# BandBox (2.1.0): plays the first example song for real (FluidSynth), follows the bars.
+FACET_BANDBOX_TEST=1 facet-bandbox > /tmp/bandbox.log 2>&1 &
+bbp=$!
+sleep 18
+kill -0 $bbp 2>/dev/null && echo BANDBOX-ALIVE >> /tmp/bandbox.log
+[ -d /shots ] && command -v spectacle >/dev/null && timeout 20 spectacle -b -n -f -o /shots/bandbox.png >/dev/null 2>&1
+kill $bbp 2>/dev/null
+
 # Facet Photos and Facet Player (1.3.0) on real files.
 mkdir -p "$HOME/Pictures" "$HOME/Videos"
 for f in $(ls /usr/share/wallpapers/FacetAurora/contents/images/*.png | head -3); do cp "$f" "$HOME/Pictures/"; done
@@ -131,14 +139,6 @@ shot "files"
 kill $dp 2>/dev/null
 
 kill $wp 2>/dev/null
-
-# BandBox (2.1.0): plays the first example song for real (FluidSynth), follows the bars.
-FACET_BANDBOX_TEST=1 facet-bandbox > /tmp/bandbox.log 2>&1 &
-bbp=$!
-sleep 18
-kill -0 $bbp 2>/dev/null && echo BANDBOX-ALIVE >> /tmp/bandbox.log
-shot "bandbox"
-kill $bbp 2>/dev/null
 
 # Screenshots last (best effort; never blocks the test).
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher open >/dev/null 2>&1; sleep 2; shot "start-menu"; qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher close >/dev/null 2>&1
@@ -234,7 +234,7 @@ grep -qE "FACET-BANDBOX loaded=true sound=true playing=true bar=[1-9][0-9]* bars
     || { echo "SMOKE FAIL: BandBox didn't play the example song"; fail=1; }
 grep -E "(ERROR|WARN)" /tmp/bandbox.log | grep -E "facet-bandbox/|ReferenceError|TypeError|is not a type|Cannot assign" && { echo "SMOKE FAIL: QML problems in BandBox"; fail=1; }
 command -v fluidsynth >/dev/null && ls /usr/share/soundfonts/FluidR3_GM.sf2 >/dev/null || { echo "SMOKE FAIL: BandBox's sound engine or soundfont is missing"; fail=1; }
-printf '{}' > /tmp/x.bbox; [ "$(xdg-mime query filetype /tmp/x.bbox 2>/dev/null)" = "application/x-bandbox" ] || echo "note: .bbox file type: $(xdg-mime query filetype /tmp/x.bbox 2>&1)"
+grep -q "application/x-bandbox:\*\.bbox" /usr/share/mime/globs2 || { echo "SMOKE FAIL: the .bbox file type isn't registered"; fail=1; }
 echo "== 1.4.0 helpers"
 python3 -c 'import json; g=json.load(open("/usr/share/facet/anticheat.json")); print("anticheat games:", len(g["games"]), g["source"])' || { echo "SMOKE FAIL: anti-cheat list missing"; fail=1; }
 facet-anticheat match reaper SteamLaunch AppId=578080 -- x || { echo "SMOKE FAIL: Needs Windows check doesn't know PUBG"; fail=1; }
