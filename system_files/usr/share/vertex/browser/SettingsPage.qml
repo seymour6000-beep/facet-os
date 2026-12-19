@@ -87,6 +87,11 @@ PageShell {
 
             Text { topPadding: 34; bottomPadding: 4; text: "PRIVACY"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.3 }
             SettingRow {
+                title: "Block ads and trackers"
+                sub: sp.win ? (Host.adblockListSize() + " known ad and tracker sites are blocked. Turn it off for one site with the shield next to the address bar.") : ""
+                VSwitch { checked: sp.win ? sp.win.browser.adblock : true; onToggled: v => { if (sp.win) sp.win.browser.adblock = v; } }
+            }
+            SettingRow {
                 title: "Clear browsing history"
                 sub: "The list of pages you've visited."
                 VButton { text: "Clear history"; danger: true; onClicked: sp.confirmWhat = "history" }

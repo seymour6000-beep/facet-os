@@ -639,6 +639,39 @@ Window {
                 anchors.rightMargin: 10
                 y: 7
                 spacing: 2
+                // 2.2.3: ad blocker shield, with how many ads it stopped on this site
+                IconBtn {
+                    id: adBtn
+                    readonly property string url: bw.tab && !bw.tab.page ? bw.tab.url : ""
+                    readonly property bool web: url.indexOf("http") === 0
+                    readonly property string site: web ? Host.adblockSite(url) : ""
+                    readonly property bool on: bw.browser.adblock && site !== "" && !bw.browser.adAllowedOn(site)
+                    readonly property int count: { bw.browser.adTick; return web ? Host.adblockCount(url) : 0; }
+                    visible: web
+                    icon: on ? "shield-ok" : "shield-warn"
+                    tip: on ? (count > 0 ? count + " ads and trackers blocked on this site" : "Ad blocker is on") : "Ad blocker is off for this site"
+                    Rectangle {
+                        visible: adBtn.on && adBtn.count > 0
+                        anchors.right: parent.right; anchors.rightMargin: 1
+                        anchors.top: parent.top; anchors.topMargin: 2
+                        width: Math.max(16, adCount.implicitWidth + 8); height: 15; radius: 3
+                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accent } GradientStop { position: 1; color: Theme.accent2 } }
+                        Text { id: adCount; anchors.centerIn: parent; text: adBtn.count > 99 ? "99+" : adBtn.count; color: "white"; font.family: Theme.font; font.pixelSize: 9; font.weight: Font.DemiBold }
+                    }
+                    onClicked: {
+                        var p = adBtn.mapToItem(bw.contentItem, adBtn.width - 300, adBtn.height + 6);
+                        var site = adBtn.site;
+                        var items = [
+                            { text: adBtn.on ? (adBtn.count + " ads and trackers blocked here") : "Not blocking ads on this site", icon: "shield-ok", on: false },
+                            { sep: true },
+                            { text: "Block ads on " + site, icon: "shield-ok", checked: !bw.browser.adAllowedOn(site),
+                              action: function () { bw.browser.setAdsAllowed(site, !bw.browser.adAllowedOn(site)); if (bw.tab) bw.tab.reload(); } },
+                            { text: "Block ads everywhere", icon: "shield-ok", checked: bw.browser.adblock,
+                              action: function () { bw.browser.adblock = !bw.browser.adblock; if (bw.tab) bw.tab.reload(); } }
+                        ];
+                        bw.menu.open(items, "Ad blocker", p.x, p.y);
+                    }
+                }
                 IconBtn {
                     id: extBtn
                     visible: bw.browser.extensions.length > 0

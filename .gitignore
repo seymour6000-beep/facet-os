@@ -5,3 +5,4 @@ __pycache__/
 *.iso
 build_files/awacy-games.json
 system_files/usr/share/vertex/browser/Prism.qml
+build_files/adblock-hosts.txt

@@ -24,6 +24,11 @@
 #include <QStandardPaths>
 #include <QUrl>
 #include <QWebEngineCookieStore>
+#include <QWebEngineUrlRequestInfo>
+#include <QWebEngineUrlRequestInterceptor>
+#include <QFile>
+#include <QHash>
+#include <QSet>
 #include <QtWebEngineQuick/QQuickWebEngineProfile>
 #include <QtWebEngineQuick/qtwebenginequickglobal.h>
 
@@ -46,6 +51,68 @@ static QString socketName()
     return QStringLiteral("vertex-browser-") + qEnvironmentVariable("USER", "user");
 }
 
+
+// Ad blocker (2.2.3). Blocks requests to known ad and tracker domains before
+// they leave the PC, for the pages you open (never the page itself). The list
+// is built into Vertex OS (/usr/share/vertex/browser/adblock-domains.txt, from
+// StevenBlack's hosts list, refreshed with every image build). You can switch
+// it off everywhere, or just for one site, from the shield on the toolbar.
+class AdBlock : public QWebEngineUrlRequestInterceptor
+{
+    Q_OBJECT
+public:
+    explicit AdBlock(QObject *parent = nullptr) : QWebEngineUrlRequestInterceptor(parent)
+    {
+        QFile f(qEnvironmentVariable("VERTEX_ADBLOCK_LIST", "/usr/share/vertex/browser/adblock-domains.txt"));
+        if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            while (!f.atEnd()) {
+                const QByteArray line = f.readLine().trimmed();
+                if (line.isEmpty() || line.startsWith('#')) continue;
+                m_domains.insert(QString::fromLatin1(line).toLower());
+            }
+        }
+    }
+    int size() const { return m_domains.size(); }
+    bool enabled = true;
+    QSet<QString> allowed;          // sites where you switched it off
+    QHash<QString, int> counts;     // site -> requests blocked since the browser opened
+
+    static QString site(const QUrl &u) {
+        QString h = u.host().toLower();
+        if (h.startsWith("www.")) h = h.mid(4);
+        return h;
+    }
+    bool listed(QString host) const {
+        // the host itself or any parent domain (ads.example.com -> example.com)
+        while (true) {
+            if (m_domains.contains(host)) return true;
+            const int dot = host.indexOf('.');
+            if (dot < 0 || host.indexOf('.', dot + 1) < 0) return false;
+            host = host.mid(dot + 1);
+        }
+    }
+
+    void interceptRequest(QWebEngineUrlRequestInfo &info) override
+    {
+        if (!enabled) return;
+        if (info.resourceType() == QWebEngineUrlRequestInfo::ResourceTypeMainFrame) return;   // never the page you asked for
+        const QString first = site(info.firstPartyUrl());
+        if (first.isEmpty() || allowed.contains(first)) return;
+        const QString host = info.requestUrl().host().toLower();
+        if (host.isEmpty() || host == first || host.endsWith("." + first)) return;           // the site's own files
+        if (!listed(host)) return;
+        info.block(true);
+        const int n = ++counts[first];
+        emit blocked(first, n);
+    }
+
+signals:
+    void blocked(const QString &site, int count);
+
+private:
+    QSet<QString> m_domains;
+};
+
 class Host : public QObject
 {
     Q_OBJECT
@@ -55,12 +122,28 @@ class Host : public QObject
     Q_PROPERTY(QStringList startUrls READ startUrls CONSTANT)
     Q_PROPERTY(bool startPrivate READ startPrivate CONSTANT)
 public:
-    Host(QStringList urls, bool priv) : m_urls(urls), m_private(priv) {}
+    Host(QStringList urls, bool priv) : m_urls(urls), m_private(priv)
+    {
+        connect(&m_adblock, &AdBlock::blocked, this, &Host::adBlocked);
+    }
     QString dataDir() const { return dataHome(); }
     QString cacheDir() const { return cacheHome(); }
     QString downloadsDir() const { return QStandardPaths::writableLocation(QStandardPaths::DownloadLocation); }
     QStringList startUrls() const { return m_urls; }
     bool startPrivate() const { return m_private; }
+
+    // ---- ad blocker (2.2.3)
+    Q_INVOKABLE void adblockAttach(QObject *profileObject)
+    {
+        if (auto *profile = qobject_cast<QQuickWebEngineProfile *>(profileObject))
+            profile->setUrlRequestInterceptor(&m_adblock);
+    }
+    Q_INVOKABLE void adblockSetEnabled(bool on) { m_adblock.enabled = on; }
+    Q_INVOKABLE bool adblockEnabled() const { return m_adblock.enabled; }
+    Q_INVOKABLE void adblockSetAllowed(const QStringList &sites) { m_adblock.allowed = QSet<QString>(sites.begin(), sites.end()); }
+    Q_INVOKABLE int adblockCount(const QString &url) const { return m_adblock.counts.value(AdBlock::site(QUrl(url)), 0); }
+    Q_INVOKABLE QString adblockSite(const QString &url) const { return AdBlock::site(QUrl(url)); }
+    Q_INVOKABLE int adblockListSize() const { return m_adblock.size(); }
 
     Q_INVOKABLE QString env(const QString &name) const { return qEnvironmentVariable(name.toUtf8().constData()); }
 
@@ -137,10 +220,12 @@ public:
     void deliver(const QStringList &urls, bool priv) { emit openRequested(urls, priv); }
 
 signals:
+    void adBlocked(const QString &site, int count);
     void finished(int id, const QString &output);
     void openRequested(const QStringList &urls, bool privateWindow);
 
 private:
+    AdBlock m_adblock;
     QStringList m_urls;
     bool m_private = false;
     int m_next = 0;

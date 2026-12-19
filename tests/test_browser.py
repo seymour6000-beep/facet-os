@@ -197,5 +197,57 @@ class BrowserHelper(unittest.TestCase):
         self.assertTrue(r["ok"])
 
 
+class AdBlocker(unittest.TestCase):
+    """2.2.3: ad blocker list builder and wiring."""
+
+    def run_maker(self, hosts_text):
+        import tempfile
+        d = tempfile.mkdtemp()
+        src = os.path.join(d, "hosts")
+        if hosts_text is not None:
+            open(src, "w").write(hosts_text)
+        out = os.path.join(d, "out.txt")
+        p = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "build_files/make-adblock-list.py"),
+                            src if hosts_text is not None else "-",
+                            os.path.join(ROOT, "build_files/adblock-builtin.txt"), out], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        return [l.strip() for l in open(out) if l.strip() and not l.startswith("#")]
+
+    def test_builtin_only_when_download_missing(self):
+        got = self.run_maker(None)
+        self.assertIn("doubleclick.net", got)
+        self.assertIn("googlesyndication.com", got)
+        self.assertNotIn("youtube.com", got)
+
+    def test_hosts_file_parsed(self):
+        lines = ["# comment", "127.0.0.1 localhost", "0.0.0.0 0.0.0.0", "::1 ip6-localhost"]
+        lines += ["0.0.0.0 ads%d.example-ads.com" % i for i in range(6000)]
+        lines += ["0.0.0.0 tracker.example.net # trailing note", "0.0.0.0 bad_name!.com"]
+        got = self.run_maker("\n".join(lines))
+        self.assertIn("ads5999.example-ads.com", got)
+        self.assertIn("tracker.example.net", got)
+        self.assertIn("doubleclick.net", got)          # built-in always kept
+        self.assertNotIn("localhost", got)
+        self.assertNotIn("0.0.0.0", got)
+        self.assertFalse(any("!" in d for d in got))
+
+    def test_small_download_ignored(self):
+        got = self.run_maker("0.0.0.0 evil.example.com\n")
+        self.assertNotIn("evil.example.com", got)       # too small to trust
+
+    def test_wiring(self):
+        cpp = open(os.path.join(ROOT, "build_files/vertex-browser/main.cpp")).read()
+        self.assertIn("class AdBlock : public QWebEngineUrlRequestInterceptor", cpp)
+        self.assertIn("ResourceTypeMainFrame) return;", cpp)          # never blocks the page itself
+        self.assertIn("allowed.contains(first)", cpp)
+        q = open(os.path.join(ROOT, "system_files/usr/share/vertex/browser/Browser.qml")).read()
+        self.assertEqual(q.count("Host.adblockAttach("), 2)          # normal and private windows
+        w = open(os.path.join(ROOT, "system_files/usr/share/vertex/browser/BrowserWindow.qml")).read()
+        self.assertIn("id: adBtn", w)
+        b = open(os.path.join(ROOT, "build_files/build.sh")).read()
+        self.assertIn("make-adblock-list.py", b)
+        self.assertIn('"adblock-hosts.txt"', b)                       # downloaded list never changes the recipe
+
+
 if __name__ == "__main__":
     unittest.main()
