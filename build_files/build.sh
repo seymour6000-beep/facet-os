@@ -194,6 +194,14 @@ HOME="$BB_HOME" XDG_CACHE_HOME="$BB_HOME/cache" XDG_CONFIG_HOME="$BB_HOME/config
 python3 -I -c 'import json, sys; r = json.load(open(sys.argv[1])); assert r["ok"] and r["duration"] > 30, r' "$BB_HOME/take.json"
 rm -rf "$BB_HOME"
 
+# ---------------------------------------------------------------- Vertex Browser
+# Qt WebEngine (Chromium) for the browser; its program is built in the Containerfile's
+# "browser" stage. Shares Prism (the cut-corner panel) with the shell.
+dnf5 -y install qt6-qtwebengine qt6-qtwebchannel
+cp /usr/share/vertex/quickshell/facet/Prism.qml /usr/share/vertex/browser/Prism.qml
+chmod 0755 /usr/bin/vertex-browser
+command -v xdg-settings >/dev/null || dnf5 -y install --skip-unavailable xdg-utils || true
+
 # ---------------------------------------------------------------- clip recorder (1.4.0)
 # GPU Screen Recorder (NVENC on Nvidia) for Alt+F10 clips. If the package isn't in
 # the repos today, facet-clips installs the Flatpak the first time clips are switched on.
@@ -253,14 +261,15 @@ test -f /usr/share/vertex/quickshell/facet-media/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-mail/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-write/FButton.qml
 test -f /usr/share/vertex/quickshell/facet-bandbox/FSwitch.qml
+test -f /usr/share/vertex/browser/Browser.qml && test -f /usr/share/vertex/browser/Prism.qml
 python3 -m py_compile /usr/bin/facet-media /usr/bin/facet-anticheat /usr/bin/facet-drives /usr/bin/facet-phone \
     /usr/bin/facet-weather /usr/bin/facet-steam-recent /usr/bin/facet-recent-files /usr/libexec/facet/write.py \
-    /usr/libexec/facet/bandbox.py
+    /usr/libexec/facet/bandbox.py /usr/libexec/facet/browser.py
 test -x /usr/bin/facet-net
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login \
-         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-bandbox /usr/bin/facet-clips /usr/bin/facet-overlay /usr/libexec/facet/*; do
+         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-bandbox /usr/bin/facet-clips /usr/bin/facet-overlay /usr/bin/vertex-browser /usr/libexec/facet/*; do
     [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac
     bash -n "$s"

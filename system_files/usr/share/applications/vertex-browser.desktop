@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=Vertex Browser
+GenericName=Web browser
+Comment=Browse the web in Vertex's look, with everything from Chrome brought over
+Exec=vertex-browser %U
+Icon=vertex-browser
+Categories=Network;WebBrowser;
+Keywords=browser;web;internet;chrome;google;www;
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+StartupWMClass=vertex-browser
+Actions=new-window;private-window;
+
+[Desktop Action new-window]
+Name=New window
+Exec=vertex-browser --new-window
+
+[Desktop Action private-window]
+Name=New private window
+Exec=vertex-browser --private

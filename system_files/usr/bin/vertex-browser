@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# vertex-browser [URL...] [--private] — open Vertex Browser. If it's already
+# running, the address opens as a new tab in it straight away.
+first="$(getent passwd "${USER:-$(id -un)}" | cut -d: -f5 | cut -d, -f1 | awk '{print $1}')"
+export VERTEX_USER_NAME="${first:-}"
+export VERTEX_VERSION="$(cat /usr/share/facet/version 2>/dev/null || echo 1.0)"
+# Settings > Look & feel: corner style and reduce motion, same as the shell
+state="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+[ -f "$state/round-corners" ] && export VERTEX_ROUND_CORNERS=1
+[ -f "$state/reduce-motion" ] && export FACET_REDUCE_MOTION=1
+exec /usr/libexec/vertex-browser-host "$@"
