@@ -3,6 +3,12 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 2.0.3 — December 19, 2026
+- **The taskbar is one piece again.** It runs edge to edge and sits right on the bottom of the screen, so there's no strip of background showing under or beside it when a window or Chrome is open. The left, apps and right groups are split by thin lines, and the top edge is lit blue on the left and violet on the right.
+- **Update icon on the taskbar.** When there's an update, an update icon shows up next to sound and internet: with a dot when one is ready or waiting, and gently pulsing while it downloads. Point at it to see which version and how far along it is; click it to open Updates. Right-click for Restart to finish, Download now, What's new, or Remind me later. It goes away when there's nothing to do.
+- **Right-click menus in the Vertex 2 look.** Every taskbar right-click menu now has a small heading (the app's name, Taskbar, Power…), and the row you're on lights up with a blue-to-violet bar. Arrow keys and Enter work too.
+- **Tray apps' menus match.** Right-clicking Steam, Discord and other tray icons opens their menu in the same Vertex style instead of KDE's; sub-menus open in place with a Back row.
+
 ## 2.0.2 — December 18, 2026
 - **App windows in the Vertex 2 look.** Files, Settings, Konsole and your other KDE apps get a new window frame: a deep-navy title bar with the top-left corner cut at the logo's angle, a thin edge lit blue at the top left and violet at the bottom right, the app's icon and name on the left, and flat minimise, maximise and close buttons (close turns red when you point at it). Maximised windows fill the screen with no cut.
 - Settings > Look & feel > Corner style > Rounded puts KDE's usual frames back. Chrome and Steam draw their own title bars, so they look the same as before.

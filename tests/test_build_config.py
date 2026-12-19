@@ -592,5 +592,45 @@ class Release202(unittest.TestCase):
         self.assertIn("org.kde.breeze", look)
 
 
+class Release203(unittest.TestCase):
+    """2.0.3: one-piece taskbar, update icon, Vertex 2 right-click menus."""
+    Q = ("system_files", "usr", "share", "vertex", "quickshell", "facet")
+
+    def test_one_piece_taskbar(self):
+        tb = read(*self.Q, "Taskbar.qml")
+        self.assertIn("id: rail", tb)
+        panel = tb.split("id: panel", 1)[1].split("HoverHandler", 1)[0]
+        self.assertNotIn("leftMargin", panel)       # edge to edge
+        self.assertIn("height: bar.implicitHeight", panel)   # no gap under it
+        # the old islands no longer draw their own backgrounds
+        self.assertEqual(tb.count("visible: !Theme.roundCorners\n                cut: bar.islandCut"), 0)
+        self.assertIn("exclusiveZone: Ui.taskbarAutoHide ? 0 : implicitHeight", tb)
+
+    def test_update_icon(self):
+        tb = read(*self.Q, "Taskbar.qml")
+        u = tb.split("id: updateBtn", 1)[1].split("id: statusBtn", 1)[0]
+        for w in ("Updates.ready", "Updates.canDownload", "Updates.busy", "Ui.openUpdates()", "Menus.update()", 'visible: state2 !== ""'):
+            self.assertIn(w, u)
+        menus = read(*self.Q, "Menus.qml")
+        self.assertIn("function update()", menus)
+        self.assertIn('if (s === "update") return update();', menus)
+
+    def test_menus(self):
+        m = read(*self.Q, "TaskbarMenu.qml")
+        for w in ("QsMenuOpener", "Ui.menuTitle", "Keys.onDownPressed", "entry.triggered()", '"Back"'):
+            self.assertIn(w, m)
+        ui = read(*self.Q, "Ui.qml")
+        self.assertIn("function openTrayMenu(", ui)
+        tb = read(*self.Q, "Taskbar.qml")
+        self.assertNotIn("modelData.display(", tb)    # no more KDE-style tray menus
+        self.assertIn("Ui.openTrayMenu(modelData.menu", tb)
+        menus = read(*self.Q, "Menus.qml")
+        for t in ('{ title: "Taskbar" }', '{ title: "Power" }', '{ title: "Vertex OS" }'):
+            self.assertIn(t, menus)
+        smoke = read("tests", "smoke-shell.sh")
+        self.assertIn("ipc call taskbarmenu tray", smoke)
+        self.assertIn(" update pin-browser", smoke)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -28,7 +28,7 @@ const err = (f, m) => errors.push(`${f}: ${m}`);
 
 const known = new Set(`Shape ShapePath PathPolyline PathLine PathMove LinearGradient Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
 Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
-ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region
+ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region QsMenuOpener
 PwObjectTracker QtObject Connections Flow SequentialAnimation FileView TextEdit HoverHandler ParallelAnimation PropertyAction PauseAnimation
 FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader ListView Grid Shortcut Translate DragHandler NotificationServer`.split(/\s+/));
 const enums = new Set(`Qt Font Text TextInput Image GridView Flickable Easing Gradient WlrLayershell WlrLayer WlrKeyboardFocus ExclusionMode

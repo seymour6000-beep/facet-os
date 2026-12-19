@@ -6,7 +6,9 @@ import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 import QtQuick.Effects
 
-// Vertex 2 taskbar (2.0.0): three floating "Prism" islands along the bottom.
+// Vertex 2 taskbar (2.0.0): three groups along the bottom. 2.0.3: one piece that
+// runs edge to edge and sits on the bottom of the screen, so there's no strip of
+// background showing below or beside it when a window or Chrome is open.
 //   left:        Vertex button + search (opens the start menu)
 //   middle-left: pinned / open apps (open ones get a small chevron) + overview
 //   right:       tray, phone, weather, status (opens the control deck), clock, power
@@ -84,13 +86,62 @@ PanelWindow {
         id: panel
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: Theme.gap
-        anchors.rightMargin: Theme.gap
-        height: Theme.barHeight
+        height: bar.implicitHeight
         y: bar.shown ? 0 : bar.implicitHeight + 2
         Behavior on y { NumberAnimation { duration: Theme.anim + 60; easing.type: Easing.OutCubic } }
 
         HoverHandler { id: panelHover }
+
+        // ── 2.0.3: one bar, edge to edge, flush with the bottom of the screen ──
+        Rectangle {
+            id: rail
+            anchors.fill: parent
+            color: Theme.panelStrong
+            // soft sheen and the faint crystal lines from the 1.4.0 texture
+            Prism {
+                anchors.fill: parent
+                visible: !Theme.roundCorners
+                cut: 0
+                facets: true
+                fill: "transparent"
+            }
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.06) }
+                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.0) }
+                }
+            }
+            // top edge lit blue on the left, fading to violet on the right
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: 1.5
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Qt.rgba(0.56, 0.69, 1, 0.75) }
+                    GradientStop { position: 0.3; color: Qt.rgba(1, 1, 1, 0.10) }
+                    GradientStop { position: 0.7; color: Qt.rgba(1, 1, 1, 0.10) }
+                    GradientStop { position: 1.0; color: Qt.rgba(0.64, 0.55, 0.98, 0.75) }
+                }
+            }
+        }
+        // thin dividers where the islands used to end
+        Rectangle {
+            x: startIsland.x + startIsland.width + Math.round(Theme.islandGap / 2)
+            anchors.verticalCenter: parent.verticalCenter
+            width: 1
+            height: Math.round(parent.height * 0.5)
+            color: Theme.edge
+        }
+        Rectangle {
+            x: statusIsland.x - Math.round(Theme.islandGap / 2)
+            anchors.verticalCenter: parent.verticalCenter
+            width: 1
+            height: Math.round(parent.height * 0.5)
+            color: Theme.edge
+        }
 
         // Right-click on an empty part of the taskbar (between or inside the islands).
         MouseArea {
@@ -102,19 +153,19 @@ PanelWindow {
         // ── Left island: Vertex button + search ────────────────────────────
         Item {
             id: startIsland
-            x: 0
+            x: 6
             width: startRow.implicitWidth + bar.islandPad * 2
             height: parent.height
 
             Prism {
                 anchors.fill: parent
-                visible: !Theme.roundCorners
+                visible: false   // 2.0.3: the one-piece bar draws the background
                 cut: bar.islandCut
                 facets: true
             }
             Rectangle {
                 anchors.fill: parent
-                visible: Theme.roundCorners
+                visible: false
                 radius: bar.islandRadius
                 color: Theme.panel
                 border.width: 1
@@ -208,13 +259,13 @@ PanelWindow {
 
             Prism {
                 anchors.fill: parent
-                visible: !Theme.roundCorners
+                visible: false   // 2.0.3: the one-piece bar draws the background
                 cut: bar.islandCut
                 facets: true
             }
             Rectangle {
                 anchors.fill: parent
-                visible: Theme.roundCorners
+                visible: false
                 radius: bar.islandRadius
                 color: Theme.panel
                 border.width: 1
@@ -375,18 +426,19 @@ PanelWindow {
         Item {
             id: statusIsland
             anchors.right: parent.right
+            anchors.rightMargin: 6
             width: rightRow.implicitWidth + bar.islandPad * 2
             height: parent.height
 
             Prism {
                 anchors.fill: parent
-                visible: !Theme.roundCorners
+                visible: false   // 2.0.3: the one-piece bar draws the background
                 cut: bar.islandCut
                 facets: true
             }
             Rectangle {
                 anchors.fill: parent
-                visible: Theme.roundCorners
+                visible: false
                 radius: bar.islandRadius
                 color: Theme.panel
                 border.width: 1
@@ -415,21 +467,19 @@ PanelWindow {
                         required property var modelData
                         implicitWidth: 32
                         implicitHeight: 32
+                        id: trayBtn
+                        // 2.0.3: tray apps' menus open in the Vertex style, like every taskbar menu
+                        function openMenu() {
+                            var p = trayBtn.mapToItem(null, trayBtn.width / 2, 0);
+                            Ui.openTrayMenu(modelData.menu, modelData.tooltipTitle || modelData.title || modelData.id, p.x, bar.screen);
+                        }
                         onClicked: {
-                            if (modelData.onlyMenu && modelData.hasMenu) {
-                                var p = mapToItem(null, 0, 0);
-                                modelData.display(bar, p.x, p.y - 4);
-                            } else {
-                                modelData.activate();
-                            }
+                            if (modelData.onlyMenu && modelData.hasMenu) openMenu();
+                            else modelData.activate();
                         }
                         onRightClicked: {
-                            if (modelData.hasMenu) {
-                                var p = mapToItem(null, 0, 0);
-                                modelData.display(bar, p.x, p.y - 4);
-                            } else {
-                                modelData.secondaryActivate();
-                            }
+                            if (modelData.hasMenu) openMenu();
+                            else modelData.secondaryActivate();
                         }
                         Image {
                             id: trayImg
@@ -592,13 +642,63 @@ PanelWindow {
                     }
                 }
 
+                // 2.0.3: update icon, shown only while there's an update to get or finish.
+                // Click opens Updates; right-click has the update options.
+                IconButton {
+                    id: updateBtn
+                    readonly property string state2: Updates.ready ? "ready"
+                        : (Updates.busy || Updates.downloading) ? "downloading"
+                        : Updates.canDownload ? "available" : ""
+                    visible: state2 !== ""
+                    implicitWidth: bar.btn - 4
+                    implicitHeight: bar.btn
+                    active: Ui.updatesOpen
+                    facet: "update"
+                    iconSize: 18
+                    tint: state2 === "downloading" ? Theme.dim : Theme.text
+                    dot: state2 !== "downloading"
+                    onClicked: Ui.openUpdates()
+                    onRightClicked: bar.menuAt(updateBtn, Menus.update())
+                    // slow pulse while it downloads
+                    SequentialAnimation on opacity {
+                        running: updateBtn.state2 === "downloading"
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 0.45; duration: 700; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 1.0; duration: 700; easing.type: Easing.InOutSine }
+                        onRunningChanged: if (!running) updateBtn.opacity = 1
+                    }
+                    Rectangle {
+                        // hover card
+                        visible: updateHover.hovered && !Ui.updatesOpen && !Ui.menuOpen
+                        anchors.bottom: parent.top
+                        anchors.bottomMargin: 12
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: updTip.implicitWidth + 24
+                        height: 32
+                        radius: Theme.roundCorners ? 10 : 2
+                        color: Theme.panelStrong
+                        border.width: 1
+                        border.color: Theme.edge
+                        Text {
+                            id: updTip
+                            anchors.centerIn: parent
+                            text: updateBtn.state2 === "ready" ? "Vertex OS " + Updates.stagedVersion + " is ready · restart to finish"
+                                : updateBtn.state2 === "downloading" ? (Updates.progress >= 0 ? "Downloading update · " + Math.round(Updates.progress * 100) + "%" : "Downloading update…")
+                                : "Update available" + (Updates.availableVersion !== "" ? " · Vertex OS " + Updates.availableVersion : "")
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 12
+                        }
+                    }
+                    HoverHandler { id: updateHover }
+                }
+
                 // Status: one button opens the control deck. Scroll to change volume.
                 IconButton {
                     id: statusBtn
                     implicitWidth: statusRow.implicitWidth + 22
                     implicitHeight: bar.btn
                     active: Ui.deckOpen
-                    dot: Updates.ready
                     onClicked: Ui.toggleDeck()
                     onRightClicked: bar.menuAt(statusBtn, Menus.status())
                     onWheeled: delta => Audio.nudge(delta > 0 ? 0.05 : -0.05)
