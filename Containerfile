@@ -28,6 +28,17 @@ RUN --mount=type=cache,dst=/var/cache \
     cmake --build /tmp/prism -j"$(nproc)" && \
     install -D -m 0755 /tmp/prism/org.vertex.prism.so /out/org.vertex.prism.so
 
+# 3.0: the Vertex Prism frame for Qt apps on Niri (a Qt Wayland decoration plugin).
+FROM ${BASE_IMAGE} AS qtdeco
+COPY build_files/vertex-qtdeco /src
+RUN --mount=type=cache,dst=/var/cache \
+    dnf5 -y install --setopt=install_weak_deps=False cmake gcc-c++ \
+        qt6-qtbase-devel qt6-qtwayland-devel && \
+    dnf5 -y install --setopt=install_weak_deps=False --skip-unavailable qt6-qtbase-private-devel qt6-qtwayland-private-devel && \
+    cmake -S /src -B /tmp/qtdeco -DCMAKE_BUILD_TYPE=Release && \
+    cmake --build /tmp/qtdeco -j"$(nproc)" && \
+    install -D -m 0755 /tmp/qtdeco/vertex.so /out/vertex.so
+
 # Vertex Browser: the small program that starts Qt WebEngine (Chromium) and loads
 # the browser's QML. Built the same way, so no compilers end up in Vertex OS.
 FROM ${BASE_IMAGE} AS browser
@@ -64,6 +75,9 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 
 # 2.0.2: the Vertex Prism window frame plugin (built in the "prism" stage above)
 COPY --from=prism /out/org.vertex.prism.so /usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so
+
+# 3.0: Vertex Prism frame for Qt apps on Niri (built in the "qtdeco" stage above)
+COPY --from=qtdeco /out/vertex.so /usr/lib64/qt6/plugins/wayland-decoration-client/vertex.so
 
 # Vertex Browser host (built in the "browser" stage above)
 COPY --from=browser /out/vertex-browser-host /usr/libexec/vertex-browser-host

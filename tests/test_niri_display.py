@@ -40,5 +40,58 @@ class T(unittest.TestCase):
         self.assertEqual(nd.kdl_for({}), "")
 
 
+
+class FacetDisplayOnNiri(unittest.TestCase):
+    """facet-display (Settings > Display) talks to Niri instead of kscreen-doctor."""
+
+    def setUp(self):
+        import json
+        import tempfile
+        self.tmp = tempfile.mkdtemp()
+        self.log = os.path.join(self.tmp, "log")
+        outs = {"DP-1": {"modes": ULTRAWIDE["modes"], "current_mode": 0, "physical_size": [800, 335],
+                         "logical": {"scale": 1.0}}}
+        fake = os.path.join(self.tmp, "niri")
+        with open(fake, "w") as f:
+            f.write("#!/bin/sh\necho \"$@\" >> %s\n" % self.log)
+            f.write("case \"$*\" in *--json*) cat <<'J'\n%s\nJ\n;; esac\n" % json.dumps(outs))
+        os.chmod(fake, 0o755)
+        os.environ.update(VERTEX_COMPOSITOR="niri", VERTEX_NIRI=fake, XDG_CONFIG_HOME=self.tmp,
+                          XDG_STATE_HOME=self.tmp)
+        src = os.path.join(HERE, "..", "system_files", "usr", "bin", "facet-display")
+        ld = importlib.machinery.SourceFileLoader("fdn", src)
+        self.fd = importlib.util.module_from_spec(importlib.util.spec_from_loader("fdn", ld))
+        ld.exec_module(self.fd)
+
+    def tearDown(self):
+        for k in ("VERTEX_COMPOSITOR", "VERTEX_NIRI"):
+            os.environ.pop(k, None)
+
+    def test_list_and_best(self):
+        outs, err = self.fd.outputs()
+        self.assertEqual(err, "")
+        o = outs[0]
+        self.assertEqual(o["name"], "DP-1")
+        self.assertEqual((o["best"]["w"], o["best"]["h"], round(o["best"]["hz"])), (3440, 1440, 165))
+        self.assertIsNone(o["hdr"])          # no HDR switch shown on Niri
+
+    def test_mode_and_scale_go_to_niri_and_are_saved(self):
+        ok, _ = self.fd.apply(["output.DP-1.mode.1"])
+        self.assertTrue(ok)
+        ok, _ = self.fd.apply(["output.DP-1.scale.1.25"])
+        self.assertTrue(ok)
+        log = open(self.log).read()
+        self.assertIn("msg output DP-1 mode 3440x1440@164.900", log)
+        self.assertIn("msg output DP-1 scale 1.25", log)
+        saved = open(os.path.join(self.tmp, "vertex", "niri-outputs.kdl")).read()
+        self.assertIn('output "DP-1"', saved)
+
+    def test_refuses_bad_input(self):
+        self.assertFalse(self.fd.apply(["output.HDMI-9.mode.0"])[0])
+        self.assertFalse(self.fd.apply(["output.DP-1.mode.99"])[0])
+        self.assertFalse(self.fd.apply(["output.DP-1.scale.9"])[0])
+        self.assertFalse(self.fd.apply(["output.DP-1.hdr.enable"])[0])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

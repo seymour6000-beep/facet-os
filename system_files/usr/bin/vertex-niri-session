@@ -17,7 +17,7 @@ OUT="$CONF/niri.kdl"
     echo
     [ -s "$CONF/niri-outputs.kdl" ] && cat "$CONF/niri-outputs.kdl"
     if [ -f "$STATE/round-corners" ]; then
-        echo 'window-rule { geometry-corner-radius 12; }'
+        echo 'window-rule { geometry-corner-radius 12; clip-to-geometry true; }'
     fi
 } > "$OUT.tmp"
 
@@ -40,6 +40,7 @@ if [ ! -f "$STATE/wallpaper" ]; then
 fi
 
 export VERTEX_COMPOSITOR=niri
+[ -f "$STATE/round-corners" ] && export VERTEX_ROUND_CORNERS=1
 export XDG_CURRENT_DESKTOP=niri:Vertex
 export XDG_SESSION_DESKTOP=vertex
 # First sign-in on Niri: pick the best mode for each screen once Niri is up.

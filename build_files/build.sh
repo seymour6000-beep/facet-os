@@ -261,6 +261,8 @@ PY
 # safety net you can pick on the sign-in screen. greetd shows the Vertex sign-in
 # screen (Quickshell) instead of KDE's.
 dnf5 -y install niri xwayland-satellite greetd
+# Screen sharing/screenshots on Niri go through GNOME's portal; Open/Save windows stay KDE's.
+dnf5 -y install --setopt=install_weak_deps=False xdg-desktop-portal-gnome xdg-desktop-portal-gtk
 command -v niri >/dev/null && command -v xwayland-satellite >/dev/null && command -v greetd >/dev/null
 niri --version
 # Niri 25.11 or newer: true maximise (maximize-window-to-edges) and the rest of
@@ -268,12 +270,13 @@ niri --version
 nv="$(niri --version | grep -oE '[0-9]+\.[0-9]+' | head -1)"
 python3 -I -c 'import sys; v = tuple(int(x) for x in sys.argv[1].split(".")); sys.exit(0 if v >= (25, 11) else 1)' "$nv"
 chmod 0755 /usr/bin/vertex-niri-session /usr/bin/vertex-niri-display /usr/libexec/facet/niri-windows.py \
+    /usr/libexec/facet/niri-lock-watch.py /usr/libexec/facet/niri-startup \
     /usr/libexec/facet/start-session /usr/libexec/facet/restart-windows
 # Both settings files must be valid, or the build stops here (never on the PC).
 niri validate -c /usr/share/vertex/niri/config.kdl
 niri validate -c /usr/share/vertex/greeter/niri.kdl
 # The sign-in screen shares the shell's look.
-for f in Theme Prism Icon FacetLogo; do
+for f in Theme Prism Icon FacetLogo SignInView; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/greeter/$f.qml
 done
 # greetd's account for the sign-in screen (the package makes "greetd" or "greeter").
@@ -281,6 +284,12 @@ GREETER="$(getent passwd greetd >/dev/null && echo greetd || echo greeter)"
 getent passwd "$GREETER" >/dev/null
 sed "s/@GREETER@/$GREETER/" /etc/greetd/vertex.toml > /etc/greetd/config.toml
 sed -i "s/@GREETER@/$GREETER/g" /usr/lib/tmpfiles.d/vertex-greeter.conf
+# KDE Wallet opens with your sign-in password (no extra wallet prompt), as with KDE's sign-in.
+if [ -f /etc/pam.d/greetd ] && ls /usr/lib64/security/pam_kwallet5.so >/dev/null 2>&1 && ! grep -q pam_kwallet5 /etc/pam.d/greetd; then
+    sed -i '0,/^auth/s//-auth       optional     pam_kwallet5.so\nauth/' /etc/pam.d/greetd
+    printf '%s\n' '-session    optional     pam_kwallet5.so auto_start' >> /etc/pam.d/greetd
+fi
+cat /etc/pam.d/greetd 2>/dev/null || true
 # KDE's sign-in program off, greetd on.
 for dm in plasmalogin sddm; do systemctl disable "$dm.service" 2>/dev/null || true; done
 systemctl enable greetd.service
@@ -305,7 +314,7 @@ python3 -m py_compile /usr/bin/facet-media /usr/bin/facet-anticheat /usr/bin/fac
     /usr/bin/facet-weather /usr/bin/facet-steam-recent /usr/bin/facet-recent-files /usr/libexec/facet/write.py \
     /usr/libexec/facet/bandbox.py /usr/libexec/facet/browser.py
 test -x /usr/bin/facet-net
-python3 -m py_compile /usr/libexec/facet/niri-windows.py /usr/bin/vertex-niri-display
+python3 -m py_compile /usr/libexec/facet/niri-windows.py /usr/bin/vertex-niri-display /usr/libexec/facet/niri-lock-watch.py
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login \

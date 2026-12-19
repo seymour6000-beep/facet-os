@@ -1,0 +1,60 @@
+#!/usr/bin/python3
+"""Vertex 3.0 (Niri): shows the Vertex lock screen whenever the system asks
+for the screen to be locked: "loginctl lock-session", your phone's "Lock PC",
+and just before the PC goes to sleep (so it is locked when it wakes, like
+KDE's "lock on resume"). KDE did this itself; on Niri the shell draws the lock.
+"""
+import os
+import subprocess
+import sys
+
+import dbus
+import dbus.mainloop.glib
+from gi.repository import GLib
+
+LOCK = ["qs", "-p", "/usr/share/vertex/quickshell/facet/shell.qml", "ipc", "call", "lock", "lock"]
+
+
+def lock(*_):
+    subprocess.run(LOCK, timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+STATE = {"mgr": None, "fd": None}
+
+
+def take_inhibitor():
+    """Hold the PC from sleeping for a moment, until the lock is up."""
+    if STATE["fd"] is None and STATE["mgr"] is not None:
+        try:
+            STATE["fd"] = STATE["mgr"].Inhibit("sleep", "Vertex", "Locking the screen first", "delay")
+        except dbus.DBusException:
+            STATE["fd"] = None
+
+
+def before_sleep(going):
+    if going:
+        lock()
+        if STATE["fd"] is not None:
+            os.close(STATE["fd"].take())
+            STATE["fd"] = None
+    else:
+        take_inhibitor()     # awake again: ready for the next sleep
+
+
+def main():
+    dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+    bus = dbus.SystemBus()
+    mgr = dbus.Interface(bus.get_object("org.freedesktop.login1", "/org/freedesktop/login1"),
+                         "org.freedesktop.login1.Manager")
+    STATE["mgr"] = mgr
+    take_inhibitor()
+    sid = os.environ.get("XDG_SESSION_ID", "")
+    path = mgr.GetSession(sid) if sid else mgr.GetSessionByPID(os.getpid())
+    bus.add_signal_receiver(lock, signal_name="Lock", dbus_interface="org.freedesktop.login1.Session", path=path)
+    bus.add_signal_receiver(before_sleep, signal_name="PrepareForSleep",
+                            dbus_interface="org.freedesktop.login1.Manager", path="/org/freedesktop/login1")
+    GLib.MainLoop().run()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

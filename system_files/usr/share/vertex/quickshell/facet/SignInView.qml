@@ -1,0 +1,344 @@
+import QtQuick
+import Quickshell
+
+// Vertex 3.0: the sign-in screen's layout (Vertex 2 design,
+// docs/v2/screens/01-signin.jpg), shared by the sign-in screen
+// (/usr/share/vertex/greeter) and the lock screen (LockScreen.qml).
+// Big clock with date and weather, the Prism card with your initial, name and
+// password, the Vertex mark and version bottom-left, and network, power and
+// "Restart into Windows" bottom-right.
+Item {
+    id: view
+
+    property string userName: ""
+    property bool busy: false
+    property bool failed: false
+    property string message: ""
+    property string version: ""
+    property var weather: null            // facet-weather "now" result, or null
+    property bool main: true              // the screen with the card and buttons
+    property string desktopNote: ""       // e.g. "on KDE" (sign-in screen only)
+    property bool showPower: true
+    property bool canSwitchUser: false
+
+    signal submit(string password)
+    signal switchUser()
+    signal versionClicked()
+    signal shutDown()
+    signal restart()
+    signal restartWindows()
+
+    function clear() { pw.text = ""; }
+    function focusPassword() { pw.forceActiveFocus(); }
+
+    readonly property real s: Math.max(0.5, height / 1440)
+
+    Rectangle { anchors.fill: parent; color: Theme.ink }
+    Image {
+        anchors.fill: parent
+        source: "file:///usr/share/wallpapers/VertexRidgeline/contents/images/"
+            + (view.width / Math.max(1, view.height) > 2.1 ? "3440x1440"
+               : (view.height > 1800 ? "3840x2160" : (view.height > 1200 ? "2560x1440" : "1920x1080"))) + ".jpg"
+        fillMode: Image.PreserveAspectCrop
+        sourceSize: Qt.size(view.width, view.height)
+        asynchronous: true
+        smooth: true
+        opacity: status === Image.Ready ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.motionSlow; easing.type: Easing.OutCubic } }
+    }
+
+    SystemClock { id: now; precision: SystemClock.Minutes }
+    Text {
+        id: clock
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 225 * view.s
+        text: Qt.formatTime(now.date, "h:mm")
+        color: "#f4f6ff"
+        font.family: Theme.font
+        font.weight: Font.Light
+        font.pixelSize: 222 * view.s
+    }
+    Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: clock.y + clock.height + 6 * view.s
+        spacing: 10 * view.s
+        Text {
+            text: Qt.formatDate(now.date, "dddd, MMMM d")
+            color: Theme.dim
+            font.family: Theme.font
+            font.pixelSize: 31 * view.s
+        }
+        Text {
+            visible: view.weather !== null
+            text: "·"
+            color: Theme.dim
+            font.family: Theme.font
+            font.pixelSize: 31 * view.s
+        }
+        Text {
+            visible: view.weather !== null
+            text: view.weather ? (view.weather.current.temp + "° " + view.weather.place) : ""
+            color: "#e6ebff"
+            font.family: Theme.font
+            font.pixelSize: 31 * view.s
+        }
+    }
+
+    Prism {
+        id: card
+        visible: view.main
+        width: 600 * view.s
+        height: 320 * view.s
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 763 * view.s
+        strong: true
+        cut: 22 * view.s
+
+        Column {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 40 * view.s
+            spacing: 0
+
+            Item {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 96 * view.s
+                height: 96 * view.s
+                Canvas {
+                    anchors.fill: parent
+                    onWidthChanged: requestPaint()
+                    onPaint: {
+                        var c = getContext("2d"), w = width, h = height, k = 18 * view.s;
+                        c.reset();
+                        var g = c.createLinearGradient(0, 0, w, h);
+                        g.addColorStop(0, "#2a3a8f");
+                        g.addColorStop(1, "#2d1b6b");
+                        c.fillStyle = g;
+                        c.beginPath();
+                        c.moveTo(k, 0); c.lineTo(w, 0); c.lineTo(w, h - k);
+                        c.lineTo(w - k, h); c.lineTo(0, h); c.lineTo(0, k); c.closePath();
+                        c.fill();
+                    }
+                }
+                Text {
+                    anchors.centerIn: parent
+                    text: (view.userName || "?").charAt(0).toUpperCase()
+                    color: "#f4f6ff"
+                    font.family: Theme.font
+                    font.weight: Font.DemiBold
+                    font.pixelSize: 40 * view.s
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: view.canSwitchUser && !view.busy
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: { pw.text = ""; view.switchUser(); }
+                }
+            }
+            Item { width: 1; height: 18 * view.s }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: view.userName
+                color: "#f4f6ff"
+                font.family: Theme.font
+                font.weight: Font.DemiBold
+                font.pixelSize: 30 * view.s
+            }
+            Item { width: 1; height: 26 * view.s }
+
+            Rectangle {
+                width: 500 * view.s
+                height: 60 * view.s
+                color: Qt.rgba(1, 1, 1, 0.06)
+                border.width: pw.activeFocus || view.failed ? 1 : 0
+                border.color: view.failed ? Theme.bad : Theme.edgeLit
+
+                TextInput {
+                    id: pw
+                    anchors.left: parent.left
+                    anchors.right: go.left
+                    anchors.leftMargin: 22 * view.s
+                    anchors.rightMargin: 12 * view.s
+                    anchors.verticalCenter: parent.verticalCenter
+                    echoMode: TextInput.Password
+                    passwordCharacter: "•"
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: 22 * view.s
+                    font.letterSpacing: 6 * view.s
+                    focus: view.main
+                    enabled: !view.busy
+                    onAccepted: { view.submit(text); text = ""; }
+                    Component.onCompleted: if (view.main) forceActiveFocus()
+                }
+                Text {
+                    anchors.left: pw.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: pw.text === "" && !view.busy
+                    text: "Password"
+                    color: Theme.faint
+                    font.family: Theme.font
+                    font.pixelSize: 20 * view.s
+                }
+                Rectangle {
+                    id: go
+                    anchors.right: parent.right
+                    anchors.rightMargin: 10 * view.s
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 44 * view.s
+                    height: 44 * view.s
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: Theme.accent }
+                        GradientStop { position: 1; color: Theme.accent2 }
+                    }
+                    opacity: view.busy ? 0.5 : 1
+                    Icon {
+                        anchors.centerIn: parent
+                        facet: "chevron-right"
+                        size: 20 * view.s
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { view.submit(pw.text); pw.text = ""; }
+                    }
+                }
+            }
+            Item { width: 1; height: 12 * view.s }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: view.busy ? "Signing in…" : view.message
+                color: view.failed ? "#fca5a5" : Theme.dim
+                font.family: Theme.font
+                font.pixelSize: 17 * view.s
+            }
+        }
+    }
+
+    // bottom-left: the Vertex mark and version
+    Row {
+        visible: view.main
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 62 * view.s
+        anchors.bottomMargin: 50 * view.s
+        spacing: 14 * view.s
+        FacetLogo {
+            width: 38 * view.s
+            height: 38 * view.s
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Vertex"
+            color: "#f4f6ff"
+            font.family: Theme.font
+            font.weight: Font.DemiBold
+            font.pixelSize: 24 * view.s
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: view.version + (view.desktopNote !== "" ? "  ·  " + view.desktopNote : "")
+            color: view.desktopNote !== "" ? Theme.warn : Theme.faint
+            font.family: Theme.font
+            font.pixelSize: 19 * view.s
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -10
+                onClicked: view.versionClicked()
+            }
+        }
+    }
+
+    // bottom-right: network, power, Restart into Windows
+    Row {
+        visible: view.main
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: 60 * view.s
+        anchors.bottomMargin: 50 * view.s
+        spacing: 30 * view.s
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            facet: "net-wired"
+            size: 22 * view.s
+            tint: Theme.dim
+        }
+        Item {
+            visible: view.showPower
+            width: 24 * view.s
+            height: 24 * view.s
+            anchors.verticalCenter: parent.verticalCenter
+            Icon { anchors.centerIn: parent; facet: "power"; size: 22 * view.s; tint: Theme.dim }
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -10
+                cursorShape: Qt.PointingHandCursor
+                onClicked: powerMenu.visible = !powerMenu.visible
+            }
+            Prism {
+                id: powerMenu
+                visible: false
+                strong: true
+                cut: 10 * view.s
+                width: 220 * view.s
+                height: 112 * view.s
+                anchors.bottom: parent.top
+                anchors.bottomMargin: 18 * view.s
+                anchors.right: parent.right
+                Column {
+                    anchors.fill: parent
+                    anchors.margins: 8 * view.s
+                    Repeater {
+                        model: [["Shut down", "power"], ["Restart", "restart"]]
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: parent.width
+                            height: 48 * view.s
+                            color: ma.containsMouse ? Theme.hover : "transparent"
+                            Row {
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: 14 * view.s
+                                spacing: 12 * view.s
+                                Icon { facet: modelData[1]; size: 18 * view.s; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: modelData[0]; color: Theme.text; font.family: Theme.font; font.pixelSize: 18 * view.s; anchors.verticalCenter: parent.verticalCenter }
+                            }
+                            MouseArea {
+                                id: ma
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onClicked: { powerMenu.visible = false; if (modelData[1] === "power") view.shutDown(); else view.restart(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Item {
+            anchors.verticalCenter: parent.verticalCenter
+            width: wrow.width
+            height: wrow.height
+            Row {
+                id: wrow
+                spacing: 10 * view.s
+                Icon { facet: "windows"; size: 20 * view.s; tint: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
+                Text {
+                    text: "Restart into Windows"
+                    color: wma.containsMouse ? Theme.text : Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 19 * view.s
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+            MouseArea {
+                id: wma
+                anchors.fill: parent
+                anchors.margins: -8
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: view.restartWindows()
+            }
+        }
+    }
+}

@@ -1,0 +1,226 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Services.Notifications
+
+// Vertex 3.0 (Niri): notification pop-ups at the top right, in the Vertex 2
+// design (docs/v2/screens/08-notify.jpg). On KDE, Plasma showed them; on Niri
+// the shell is the notification service. Cards stack down from the top right,
+// go away by themselves after a few seconds (not urgent ones, or ones with
+// buttons, which wait a little longer), pause while the pointer is on them,
+// and never show during a game (Do not disturb is respected too).
+Scope {
+    id: root
+
+    property var cards: []          // newest first, at most 4 shown
+
+    function add(n) {
+        n.tracked = true;
+        var list = cards.slice();
+        list.unshift(n);
+        while (list.length > 6) {
+            var old = list.pop();
+            if (old) old.dismiss();
+        }
+        cards = list;
+        n.closed.connect(function () { root.remove(n); });
+    }
+    function remove(n) {
+        var list = cards.filter(function (c) { return c !== n; });
+        if (list.length !== cards.length) cards = list;
+    }
+
+    // Do not disturb (Settings / control deck) and game mode keep pop-ups away.
+    property bool quiet: false
+    FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/dnd"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.quiet = true
+        onLoadFailed: root.quiet = false
+    }
+
+    NotificationServer {
+        id: server
+        keepOnReload: false
+        actionsSupported: true
+        bodySupported: true
+        bodyMarkupSupported: false
+        imageSupported: true
+        persistenceSupported: false
+        onNotification: n => root.add(n)
+    }
+
+    PanelWindow {
+        id: win
+        visible: root.cards.length > 0 && !root.quiet && Ui.splashDone
+        anchors {
+            top: true
+            right: true
+        }
+        implicitWidth: 560
+        implicitHeight: stack.implicitHeight + 40
+        color: "transparent"
+        exclusionMode: ExclusionMode.Normal
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "vertex-notifications"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+        Column {
+            id: stack
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.rightMargin: 24
+            anchors.topMargin: 24
+            spacing: 14
+
+            Repeater {
+                model: root.cards.slice(0, 4)
+                delegate: Prism {
+                    id: card
+                    required property var modelData
+                    readonly property var n: modelData
+                    readonly property bool urgent: n && n.urgency === NotificationUrgency.Critical
+                    readonly property var acts: n ? n.actions.filter(function (a) { return a.identifier !== "default"; }) : []
+                    width: 520
+                    height: body.implicitHeight + 44
+                    strong: true
+                    revealOrigin: Item.TopRight
+
+                    // the coloured edge: blue-violet, amber for urgent ones
+                    Rectangle {
+                        x: 0
+                        y: Theme.cut
+                        width: 3
+                        height: parent.height - Theme.cut
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: card.urgent ? Theme.warn : Theme.accent }
+                            GradientStop { position: 1; color: card.urgent ? Theme.warn : Theme.accent2 }
+                        }
+                    }
+
+                    Timer {
+                        // urgent ones stay until you close them
+                        running: !card.urgent && !hover.hovered
+                        interval: card.acts.length > 0 ? 10000 : 6000
+                        onTriggered: if (card.n) card.n.expire()
+                    }
+                    HoverHandler { id: hover }
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: mouse => {
+                            if (!card.n) return;
+                            if (mouse.button === Qt.LeftButton) {
+                                var d = card.n.actions.filter(function (a) { return a.identifier === "default"; });
+                                if (d.length > 0) d[0].invoke();
+                            }
+                            card.n.dismiss();
+                        }
+                    }
+
+                    Row {
+                        id: body
+                        x: 26
+                        y: 22
+                        width: parent.width - 52
+                        spacing: 16
+
+                        // the app's picture or icon in a small dark tile
+                        Rectangle {
+                            width: 44
+                            height: 44
+                            color: Qt.rgba(1, 1, 1, 0.06)
+                            border.width: 1
+                            border.color: Theme.edge
+                            Image {
+                                anchors.centerIn: parent
+                                width: 24
+                                height: 24
+                                sourceSize: Qt.size(48, 48)
+                                visible: status === Image.Ready
+                                source: card.n ? (card.n.image || (card.n.appIcon ? Quickshell.iconPath(card.n.appIcon, true) : "")) : ""
+                            }
+                            Icon {
+                                anchors.centerIn: parent
+                                visible: !card.n || (!card.n.image && !card.n.appIcon)
+                                facet: "bell"
+                                size: 20
+                            }
+                        }
+
+                        Column {
+                            width: parent.width - 60
+                            spacing: 6
+
+                            Item {
+                                width: parent.width
+                                height: title.implicitHeight
+                                Text {
+                                    id: title
+                                    width: parent.width - 50
+                                    text: card.n ? (card.n.summary || card.n.appName) : ""
+                                    color: Theme.text
+                                    font.family: Theme.font
+                                    font.pixelSize: 16
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: title.verticalCenter
+                                    text: "now"
+                                    color: Theme.faint
+                                    font.family: Theme.font
+                                    font.pixelSize: 12
+                                }
+                            }
+                            Text {
+                                width: parent.width
+                                visible: text !== ""
+                                text: card.n ? card.n.body : ""
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 14
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 3
+                                elide: Text.ElideRight
+                                textFormat: Text.PlainText
+                            }
+                            Item { width: 1; height: card.acts.length > 0 ? 6 : 0 }
+                            Row {
+                                visible: card.acts.length > 0
+                                spacing: 8
+                                Repeater {
+                                    model: card.acts.slice(0, 3)
+                                    delegate: FButton {
+                                        required property var modelData
+                                        required property int index
+                                        text: modelData.text
+                                        primary: index === 0
+                                        onClicked: { modelData.invoke(); if (card.n) card.n.dismiss(); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    IpcHandler {
+        target: "notify"
+        // smoke test: shows the design's sample cards without a real app
+        function open(): void {
+            Quickshell.execDetached(["notify-send", "-a", "Vertex", "-i", "phone", "Pixel", "Battery at 20% — charge your phone"]);
+            Quickshell.execDetached(["notify-send", "-a", "Gmail", "-i", "mail", "New email · Gmail", "Home Depot — Your order is ready for pickup"]);
+            Quickshell.execDetached(["notify-send", "-a", "Vertex", "-i", "camera-photo", "-A", "open=Open", "-A", "show=Show in Files", "Clip saved", "Last 30 seconds of Forza Horizon 5 → Videos › Clips"]);
+        }
+        function close(): void {
+            var list = root.cards.slice();
+            for (var i = 0; i < list.length; i++) list[i].dismiss();
+        }
+    }
+}

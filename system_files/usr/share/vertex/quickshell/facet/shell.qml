@@ -56,4 +56,14 @@ ShellRoot {
     }
     Welcome {}
     Splash {}
+
+    // 3.0 (Niri): things Plasma did on KDE that the shell does on Niri.
+    LazyLoader {
+        active: Quickshell.env("VERTEX_COMPOSITOR") === "niri"
+        Scope {
+            LockScreen {}
+            Notifications {}
+            VolumeOsd {}
+        }
+    }
 }
