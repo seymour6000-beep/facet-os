@@ -171,7 +171,7 @@ protected:
             if (local.y() < fr.top() + 2) e |= Qt::TopEdge;
             if (local.y() > fr.bottom() - 2) e |= Qt::BottomEdge;
             if (e) {
-                waylandWindow()->setMouseCursor(dev, cursorFor(e));
+                waylandWindow()->applyCursor(dev, cursorFor(e));
                 startResize(dev, e, b);
                 return true;
             }
