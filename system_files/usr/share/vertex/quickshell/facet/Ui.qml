@@ -43,6 +43,7 @@ Singleton {
     property bool menuOpen: false
     property var menuItems: []
     property real menuX: 0
+    property real menuY: -1            // 2.1.1: >= 0 opens the menu at the pointer (desktop)
     property var menuScreen: null      // the screen whose taskbar was right-clicked
     property var menuTray: null        // 2.0.3: a tray app's own menu, drawn in the Vertex style
     property string menuTitle: ""      // 2.0.3: small heading at the top of the menu
@@ -119,9 +120,10 @@ Singleton {
         calendarOpen = open;
     }
     // Right-click menu: items as in TaskbarMenu.qml, x = where to centre it.
-    function openMenu(items, x, scr) {
+    function openMenu(items, x, scr, y) {
         closeAll();
         menuTray = null;
+        menuY = (y === undefined || y === null) ? -1 : y;
         var t = "";
         if (items.length > 0 && items[0].title !== undefined) { t = items[0].title; items = items.slice(1); }
         menuTitle = t;
@@ -135,6 +137,7 @@ Singleton {
         closeAll();
         menuItems = [];
         menuTray = handle;
+        menuY = -1;
         menuTitle = title || "";
         menuX = x;
         if (scr) menuScreen = scr;
@@ -232,6 +235,7 @@ Singleton {
         target: "taskbarmenu"
         function open(): void { ui.openMenu(Menus.bar(), 600); }
         function kind(name: string): void { ui.openMenu(Menus.byKind(name), 600); }
+        function desktop(): void { ui.openMenu(Menus.desktop(), 900, null, 300); }
         function tray(): void { if (SystemTray.items.values.length > 0) ui.openTrayMenu(SystemTray.items.values[0].menu, "Test", 1400); }
         function close(): void { ui.menuOpen = false; }
     }

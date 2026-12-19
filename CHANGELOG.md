@@ -3,6 +3,9 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 2.1.1 — December 19, 2026
+- **New desktop right-click menu.** Right-clicking the background now opens a Vertex menu right where you clicked, in the same style as the taskbar menus: Change background, Display settings, Open Files, Open Desktop folder, Terminal, Overview, Task manager, Settings, Lock and Power options. Arrow keys and Enter work too.
+- KDE's old desktop menu is gone, along with desktop icons and dragging files onto the background. Anything in your Desktop folder is one click away with "Open Desktop folder".
 ## 2.1.0 — December 19, 2026
 - **BandBox, your own backing band.** Type chords into the bars, pick a style and press Play: a six-piece band (drums, bass, keys, guitar, strings and a soloist) plays along with real recorded instruments, and the bar it's on lights up as it goes. Find it in the start menu by typing "BandBox" or "band in a box".
 - **17 styles:** Jazz Swing, Jazz Ballad, Bebop, Jazz Waltz, Bossa Nova, Salsa, Pop Ballad, Pop Rock, Hard Rock, Blues Shuffle, Slow Blues, Funk, Disco, R&B / Neo Soul, Reggae, Country and Folk Waltz. Each player plays its part the way that style would: walking bass, bossa guitar, salsa piano, funk slap bass, reggae off-beats and so on.
