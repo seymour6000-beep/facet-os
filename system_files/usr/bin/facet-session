@@ -11,6 +11,8 @@ set -u
 source /usr/libexec/facet/common.sh
 
 QS="${FACET_QS:-qs}"
+# 3.0: Vertex on Niri (no Plasma underneath: no Plasma panel to hide or bring back)
+NIRI=0; [ "${VERTEX_COMPOSITOR:-}" = niri ] && NIRI=1
 MAX_FAILS=3
 
 case "${1:-}" in
@@ -45,7 +47,7 @@ screen_locked() {
         | grep -q "^b true"
 }
 auto_conf="${FACET_ROOT:-}/etc/plasmalogin.conf.d/zz-facet-autologin.conf"
-if [ "$LIVE" = 0 ] && [ -f "$auto_conf" ] && grep -qx "User=$(id -un)" "$auto_conf"; then
+if [ "$NIRI" = 0 ] && [ "$LIVE" = 0 ] && [ -f "$auto_conf" ] && grep -qx "User=$(id -un)" "$auto_conf"; then
     for _ in $(seq 1 "${FACET_LOCK_WAIT:-30}"); do screen_locked && break; sleep 0.2; done   # lock appears
     for _ in $(seq 1 18000); do screen_locked || break; sleep 0.2; done                      # you unlock
 fi
@@ -80,7 +82,7 @@ while :; do
     # Hide Plasma's panel only once the shell has stayed up for a few seconds.
     (
         sleep 4
-        if kill -0 "$pid" 2>/dev/null && [ ! -f "$FACET_STATE/keep-plasma-panel" ]; then
+        if [ "$NIRI" = 0 ] && kill -0 "$pid" 2>/dev/null && [ ! -f "$FACET_STATE/keep-plasma-panel" ]; then
             facet-plasma-panel hide
         fi
     ) 9>&- &
@@ -92,6 +94,11 @@ while :; do
 
     if [ $(( $(date +%s) - started )) -gt 60 ]; then fails=1; else fails=$((fails + 1)); fi
     facet_log "shell exited with code $rc (failure $fails of $MAX_FAILS)"
+    if [ "$fails" -ge "$MAX_FAILS" ] && [ "$NIRI" = 1 ]; then
+        # No Plasma to fall back to inside a Niri session: keep trying, more slowly.
+        facet_notify "Vertex shell restarting" "The taskbar stopped; trying again. Sign out and pick \"Vertex (KDE)\" if it keeps happening."
+        fails=0; sleep 10; continue
+    fi
     if [ "$fails" -ge "$MAX_FAILS" ]; then
         facet-plasma-panel show
         facet_notify "Vertex shell stopped" "Plasma's panel is back. Run 'facet-session --facet' to try again."

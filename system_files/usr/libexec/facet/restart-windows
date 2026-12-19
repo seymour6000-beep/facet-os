@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# 3.0: run as root through pkexec (org.vertex.os.restart-windows) by the
+# sign-in screen's "Restart into Windows". Takes no input: sets the firmware's
+# "BootNext" to Windows Boot Manager for one boot and restarts.
+set -u
+[ "$(id -u)" = 0 ] || exit 1
+entry="$(efibootmgr 2>/dev/null | awk '
+    /^Boot[0-9A-Fa-f]{4}/ && /Windows Boot Manager/ { print substr($1, 5, 4); exit }')"
+[ -n "$entry" ] || exit 1
+efibootmgr --bootnext "$entry" >/dev/null || exit 1
+exec systemctl reboot

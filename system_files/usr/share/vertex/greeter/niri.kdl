@@ -1,0 +1,26 @@
+// Vertex OS 3.0: the small Niri that only shows the sign-in screen
+// (greeter.qml). greetd starts it; the sign-in screen closes it once your
+// password is accepted, and then your desktop starts.
+hotkey-overlay { skip-at-startup; }
+prefer-no-csd
+cursor {
+    xcursor-theme "breeze_cursors"
+    xcursor-size 24
+}
+input {
+    keyboard { numlock; }
+    disable-power-key-handling
+}
+layout {
+    background-color "#070a16"
+    focus-ring { off; }
+    border { off; }
+}
+animations { off; }
+environment {
+    QT_QPA_PLATFORM "wayland"
+    VERTEX_COMPOSITOR "niri"
+}
+spawn-at-startup "qs" "-p" "/usr/share/vertex/greeter/greeter.qml"
+// no keys: nothing to open or close here
+binds { }

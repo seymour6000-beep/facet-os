@@ -1,0 +1,161 @@
+// Vertex OS 3.0 (test branch v3/niri): the window manager settings.
+//
+// Goal: Vertex looks and behaves the way it did on KDE. Windows open floating
+// (overlapping, movable, like before), there are no gaps or tiling, and
+// everything you see (taskbar, start menu, control deck, wallpaper) is drawn by
+// the Vertex shell. vertex-niri-session adds your screen's settings (3440x1440
+// at its highest refresh rate) to a copy of this file at sign-in.
+
+input {
+    keyboard {
+        xkb { }
+        numlock
+    }
+    // KDE behaviour: clicking a window brings it to the front (no focus-follows-mouse).
+    disable-power-key-handling          // Vertex's power menu handles the power button
+}
+
+cursor {
+    xcursor-theme "breeze_cursors"
+    xcursor-size 24
+    hide-when-typing
+}
+
+layout {
+    gaps 0
+    center-focused-column "never"
+    always-center-single-column
+    default-column-width { proportion 1.0; }
+    focus-ring { off; }
+    border { off; }
+    shadow {
+        on
+        softness 40
+        spread 4
+        offset x=0 y=8
+        color "#00000070"
+    }
+    background-color "#070a16"          // Theme.ink, only seen for a moment while the wallpaper loads
+    struts { }
+}
+
+// Floating everywhere: windows overlap and keep their own size, as on KDE.
+window-rule {
+    open-floating true
+}
+// Games and anything that asks for full screen still fill the screen.
+window-rule {
+    match app-id=r#"^steam_app_"#
+    match app-id=r#"^gamescope$"#
+    open-floating false
+    open-fullscreen true
+}
+// Steam's Big Picture
+window-rule {
+    match title="^Steam Big Picture Mode$"
+    open-floating false
+    open-fullscreen true
+}
+
+// Vertex 2 window corners: square by default (the Prism cut is drawn by the
+// apps' own frames); Settings > Look & feel > Corner style > Rounded switches
+// this (vertex-niri-session writes the rounded version).
+window-rule {
+    geometry-corner-radius 0
+    clip-to-geometry true
+}
+
+// The Vertex shell's own layers: no shadows from Niri, they draw their own.
+layer-rule {
+    match namespace="^vertex-"
+    match namespace="^quickshell"
+    shadow { off; }
+}
+// The wallpaper stays put in the overview, like a desktop.
+layer-rule {
+    match namespace="^vertex-wallpaper$"
+    place-within-backdrop true
+}
+
+// Minimised windows live here (see /usr/libexec/facet/niri-windows.py). It is
+// never switched to: there are no workspace keys or gestures in Vertex.
+workspace "vertex-minimised"
+
+// Vertex motion (Theme.qml): quick ease-out, nothing bouncy, nothing like Windows.
+animations {
+    window-open {
+        duration-ms 220
+        curve "ease-out-cubic"
+    }
+    window-close {
+        duration-ms 120
+        curve "ease-out-quad"
+    }
+    window-movement {
+        spring damping-ratio=1.0 stiffness=900 epsilon=0.0001
+    }
+    window-resize {
+        spring damping-ratio=1.0 stiffness=900 epsilon=0.0001
+    }
+    horizontal-view-movement {
+        spring damping-ratio=1.0 stiffness=900 epsilon=0.0001
+    }
+    workspace-switch { off; }
+    overview-open-close {
+        duration-ms 220
+        curve "ease-out-cubic"
+    }
+}
+
+prefer-no-csd false
+screenshot-path "~/Pictures/Screenshots/Screenshot %Y-%m-%d %H-%M-%S.png"
+hotkey-overlay { skip-at-startup; }
+
+environment {
+    QT_QPA_PLATFORM "wayland;xcb"
+    ELECTRON_OZONE_PLATFORM_HINT "auto"
+    XDG_CURRENT_DESKTOP "niri:Vertex"
+    VERTEX_COMPOSITOR "niri"
+}
+
+// Started once at sign-in, in this order. facet-session starts the shell (with
+// its splash) and restarts it if it ever stops, same as on KDE.
+spawn-at-startup "xwayland-satellite"
+spawn-at-startup "/usr/bin/facet-session"
+spawn-sh-at-startup "systemctl --user start facet-windows.service && exec /usr/libexec/facet/niri-windows.py"
+
+// Keys: the same as Vertex on KDE.
+binds {
+    Mod+Space        hotkey-overlay-title="Start menu"   { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "launcher" "toggle"; }
+    Mod+G            hotkey-overlay-title="Game bar"     { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "gamebar" "toggle"; }
+    Mod+A            hotkey-overlay-title="Control deck" { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "deck" "toggle"; }
+    Ctrl+Alt+Delete  hotkey-overlay-title="Power menu"   { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "power" "open"; }
+    Alt+F10          hotkey-overlay-title="Save clip"    { spawn "facet-clips" "save"; }
+    Mod+L            hotkey-overlay-title="Lock"         { spawn "loginctl" "lock-session"; }
+    Mod+E            hotkey-overlay-title="Files"        { spawn "facet-open" "files"; }
+    Mod+W            hotkey-overlay-title="All windows"  { toggle-overview; }
+    Mod+D            hotkey-overlay-title="Show desktop" { spawn "facet-open" "show-desktop"; }
+
+    Alt+F4           { close-window; }
+    Alt+Tab          { focus-window-previous; }
+    Mod+Up           { maximize-window-to-edges; }
+    Mod+Down         { toggle-window-floating; }
+    F11              { fullscreen-window; }
+
+    Print            { screenshot; }
+    Mod+Shift+S      { screenshot; }
+    Alt+Print        { screenshot-window; }
+
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ -l 1.0"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"; }
+    XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
+    XF86AudioPlay        allow-when-locked=true { spawn "playerctl" "play-pause"; }
+    XF86AudioNext        allow-when-locked=true { spawn "playerctl" "next"; }
+    XF86AudioPrev        allow-when-locked=true { spawn "playerctl" "previous"; }
+
+    // Mouse: Alt+drag moves any window, Alt+right-drag resizes (as on KDE).
+    // (Niri does this by default with Mod; these are listed so they show in Settings.)
+}
+
+// Vertex's own pieces decide what to show; the "Important hotkeys" pop-up and
+// the exit confirmation are not used.

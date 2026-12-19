@@ -1,0 +1,71 @@
+#!/usr/bin/python3
+"""vertex-niri-display auto — Vertex 3.0 on Niri: each screen at its largest
+size and highest refresh rate (Greg's 3440x1440 ultrawide: 3440x1440 @ 165 Hz),
+saved so the next sign-in starts that way. Only runs once per screen unless
+"auto --again"."""
+import json
+import os
+import re
+import subprocess
+import sys
+
+NIRI = os.environ.get("VERTEX_NIRI", "niri")
+NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+
+def best_mode(modes):
+    """Largest size, then highest refresh. Niri gives refresh in mHz."""
+    ok = [m for m in modes if isinstance(m, dict) and m.get("width") and m.get("height") and m.get("refresh_rate")]
+    if not ok:
+        return None
+    return max(ok, key=lambda m: (m["width"] * m["height"], m["refresh_rate"]))
+
+
+def mode_text(m):
+    return "%dx%d@%.3f" % (m["width"], m["height"], m["refresh_rate"] / 1000.0)
+
+
+def kdl_for(outputs):
+    """The saved screen settings: one output block per connected screen."""
+    lines = []
+    for name in sorted(outputs):
+        o = outputs[name]
+        if not NAME_RE.match(name):
+            continue
+        m = best_mode(o.get("modes") or [])
+        if m is None:
+            continue
+        lines.append('output "%s" {\n    mode "%s"\n    variable-refresh-rate on-demand=true\n}' % (name, mode_text(m)))
+    return "\n".join(lines) + ("\n" if lines else "")
+
+
+def main(argv):
+    if not argv or argv[0] != "auto":
+        print("usage: vertex-niri-display auto [--again]", file=sys.stderr)
+        return 2
+    conf = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "vertex")
+    saved = os.path.join(conf, "niri-outputs.kdl")
+    if os.path.exists(saved) and "--again" not in argv:
+        return 0
+    try:
+        outs = json.loads(subprocess.run([NIRI, "msg", "--json", "outputs"], capture_output=True,
+                                         text=True, timeout=10).stdout or "{}")
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return 1
+    if not isinstance(outs, dict) or not outs:
+        return 1
+    text = kdl_for(outs)
+    for name in sorted(outs):
+        m = best_mode(outs[name].get("modes") or [])
+        if m and NAME_RE.match(name):
+            subprocess.run([NIRI, "msg", "output", name, "mode", mode_text(m)], timeout=10,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    os.makedirs(conf, exist_ok=True)
+    with open(saved + ".tmp", "w") as f:
+        f.write(text)
+    os.replace(saved + ".tmp", saved)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
