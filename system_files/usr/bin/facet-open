@@ -24,6 +24,11 @@ case "${1:-}" in
     steam)
         # Optional steam:// page (taskbar right-click, 1.4.0); anything else is ignored.
         url=""; case "${2:-}" in steam://open/games|steam://open/downloads|steam://store) url="$2" ;; esac
+        # 2.0.0: "Jump back in" Play button — steam://rungameid/<digits> only.
+        case "${2:-}" in steam://rungameid/*)
+            gid="${2#steam://rungameid/}"
+            case "$gid" in ''|*[!0-9]*) ;; *) url="steam://rungameid/$gid" ;; esac ;;
+        esac
         have steam && exec steam ${url:+"$url"}
         flat com.valvesoftware.Steam && exec flatpak run com.valvesoftware.Steam ${url:+"$url"} ;;
     files)

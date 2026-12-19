@@ -23,6 +23,17 @@ Singleton {
     readonly property string font: "Inter"
     readonly property string mono: "JetBrains Mono"
 
+    // Vertex 2 (2.0.0, design branch): cut corners at the logo's angle instead of
+    // rounded ones. `cut` is the panel corner, `cutSmall` buttons and tiles.
+    // Settings > Look & feel > Corner style can switch back to rounded (1.x).
+    property bool roundCorners: Quickshell.env("VERTEX_ROUND_CORNERS") === "1"
+    readonly property int cut: roundCorners ? 0 : 22
+    readonly property int cutSmall: roundCorners ? 0 : 10
+    readonly property color ink: "#070a16"          // deepest navy (sign-in, game mode)
+    readonly property color edgeLit: Qt.rgba(0.56, 0.69, 1, 0.55)
+    readonly property int islandGap: 16             // space between the taskbar's three islands
+    readonly property int barHeight2: 80
+
     readonly property int radius: 18
     readonly property int smallRadius: 12
     readonly property int gap: 10

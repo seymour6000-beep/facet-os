@@ -77,7 +77,7 @@ done
 removed=0
 for w in /usr/share/wallpapers/*; do
     n="$(basename "$w")"
-    case "$n" in FacetAurora|FacetSignIn|Default) continue ;; esac
+    case "$n" in FacetAurora|FacetSignIn|VertexRidgeline|Default) continue ;; esac
     stem="${n%.*}"
     rc=0
     # shellcheck disable=SC2086
@@ -90,7 +90,7 @@ for w in /usr/share/wallpapers/*; do
 done
 echo "facet: removed $removed unused stock wallpapers"
 set -x
-test -d /usr/share/wallpapers/FacetAurora && test -d /usr/share/wallpapers/FacetSignIn
+test -d /usr/share/wallpapers/FacetAurora && test -d /usr/share/wallpapers/FacetSignIn && test -d /usr/share/wallpapers/VertexRidgeline
 
 # 1.0.3: don't pop up the "Bazzite Portal" welcome app for new accounts (Facet has
 # its own welcome). The app itself stays available in the launcher.
@@ -232,12 +232,12 @@ test -f /usr/share/vertex/quickshell/facet-media/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-mail/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-write/FButton.qml
 python3 -m py_compile /usr/bin/facet-media /usr/bin/facet-anticheat /usr/bin/facet-drives /usr/bin/facet-phone \
-    /usr/bin/facet-weather /usr/libexec/facet/write.py
+    /usr/bin/facet-weather /usr/bin/facet-steam-recent /usr/bin/facet-recent-files /usr/libexec/facet/write.py
 test -x /usr/bin/facet-net
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login \
-         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-clips /usr/bin/facet-overlay /usr/libexec/facet/*; do
+         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-clips /usr/bin/facet-overlay /usr/libexec/facet/*; do
     [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac
     bash -n "$s"

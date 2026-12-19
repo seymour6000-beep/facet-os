@@ -1,6 +1,10 @@
 import QtQuick
+import QtQuick.Shapes
 
 // A frosted-glass panel: translucent navy, soft edge, light sheen at the top.
+// Vertex 2 (2.0.0): unless Settings > Look & feel > Corner style is "Rounded",
+// every Glass panel is drawn as a Prism: cut corners at the logo's angle with a
+// blue lit edge at the top left and violet at the bottom right.
 Rectangle {
     id: glass
     property bool strong: false
@@ -21,12 +25,50 @@ Rectangle {
         NumberAnimation { target: glass; property: "sweepX"; from: -0.4; to: 1.4; duration: Theme.motionSlow; easing.type: Easing.OutCubic }
     }
 
-    color: strong ? Theme.panelStrong : Theme.panel
+    readonly property bool prism: !Theme.roundCorners
+    readonly property real cutSize: Math.min(Theme.cut, width / 4, height / 4)
+    color: prism ? "transparent" : (strong ? Theme.panelStrong : Theme.panel)
     radius: Theme.radius
-    border.width: 1
+    border.width: prism ? 0 : 1
     border.color: Theme.edge
 
+    // Vertex 2 cut-corner glass
+    Shape {
+        visible: glass.prism
+        anchors.fill: parent
+        antialiasing: true
+        ShapePath {
+            strokeWidth: 1.5
+            strokeColor: Theme.edge
+            fillColor: glass.strong ? Theme.panelStrong : Theme.panel
+            PathPolyline { path: [Qt.point(glass.cutSize, 0), Qt.point(glass.width, 0), Qt.point(glass.width, glass.height - glass.cutSize), Qt.point(glass.width - glass.cutSize, glass.height), Qt.point(0, glass.height), Qt.point(0, glass.cutSize), Qt.point(glass.cutSize, 0)] }
+        }
+        ShapePath {
+            strokeWidth: 1.5
+            strokeColor: Qt.rgba(0.56, 0.69, 1, 0.6)
+            fillColor: "transparent"
+            PathPolyline { path: [Qt.point(0, glass.cutSize + glass.height * 0.25), Qt.point(0, glass.cutSize), Qt.point(glass.cutSize, 0), Qt.point(glass.cutSize + glass.width * 0.2, 0)] }
+        }
+        ShapePath {
+            strokeWidth: 1.5
+            strokeColor: Qt.rgba(0.64, 0.55, 0.98, 0.6)
+            fillColor: "transparent"
+            PathPolyline { path: [Qt.point(glass.width, glass.height - glass.cutSize - glass.height * 0.25), Qt.point(glass.width, glass.height - glass.cutSize), Qt.point(glass.width - glass.cutSize, glass.height), Qt.point(glass.width - glass.cutSize - glass.width * 0.2, glass.height)] }
+        }
+        ShapePath {
+            strokeWidth: 0
+            strokeColor: "transparent"
+            fillGradient: LinearGradient {
+                x1: 0; y1: 0; x2: 0; y2: glass.height * 0.45
+                GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.06) }
+                GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+            }
+            PathPolyline { path: [Qt.point(glass.cutSize, 1), Qt.point(glass.width - 1, 1), Qt.point(glass.width - 1, glass.height * 0.45), Qt.point(1, glass.height * 0.45), Qt.point(1, glass.cutSize), Qt.point(glass.cutSize, 1)] }
+        }
+    }
+
     Rectangle {
+        visible: !glass.prism
         anchors.fill: parent
         anchors.margins: 1
         radius: glass.radius - 1

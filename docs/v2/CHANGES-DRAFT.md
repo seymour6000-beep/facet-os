@@ -1,0 +1,12 @@
+## 2.0.0 — (date when Greg approves)  DRAFT
+- **A new look: Vertex 2.** Panels, buttons and tiles have cut corners at the logo's angle, with a blue edge at the top left and violet at the bottom right. Prefer rounded? Settings > Look & feel > Corner style.
+- **Taskbar in three pieces.** The Vertex button and search on the left, your apps in the middle-left, and your phone, weather, sound/network and clock on the right, each floating just above the bottom of the screen. Open apps get a small chevron underneath.
+- **New start menu.** A big search box, your pinned apps, recent files, and "Jump back in" with your last Steam games and a Play button.
+- **Simpler control deck.** Four big switches (internet, Bluetooth, night light, game mode), sound and brightness sliders and what's playing.
+- **Settings redesign.** Each page opens with a picture header; new Look & feel page for accent colour, glass, corner style and motion.
+- **Files, Updates and Phone link** redrawn in the new style; Updates shows a progress chevron.
+- **New power panel.** Lock, Sleep, Sign out, Restart, Shut down and Windows in one row; hold Shut down for a second so it can't be clicked by accident.
+- **Game mode bar.** Super+G in a game: save a clip, overlay, do not disturb, sound, quit.
+- **New sign-in screen** with a big clock and the weather.
+- **New wallpaper: Ridgeline.**
+- **Includes everything from 1.8.0:** most updates now install in the background with no restart (Vertex's own changes go in right away; system and driver changes still wait for your next restart). A card says "Vertex OS X is installed. No restart needed."
