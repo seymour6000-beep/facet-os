@@ -530,5 +530,34 @@ class Security(unittest.TestCase):
         self.assertIn("facet-scan.timer", read("build_files", "build.sh"))
 
 
+class Release201(unittest.TestCase):
+    """2.0.1: Vertex 2 Phone link window, Ridgeline sign-in and lock screens."""
+
+    def test_signin_and_lock_ridgeline(self):
+        g = read("system_files", "etc", "plasmalogin.conf.d", "50-facet-greeter.conf")
+        self.assertIn("/usr/share/wallpapers/VertexRidgeline/contents/images/3440x1440.jpg", g)
+        for line in g.splitlines():
+            if line.startswith(("Image=", "PreviewImage=")):
+                self.assertTrue(os.path.isfile(os.path.join(SF, line.split("file:///", 1)[1])), line)
+        lock = read("system_files", "etc", "xdg", "kscreenlockerrc")
+        self.assertIn("Image=file:///usr/share/wallpapers/VertexRidgeline/", lock)
+        self.assertIn("Autolock=false", lock)   # 1.0.1 setting kept
+
+    def test_phone_link_window(self):
+        q = read("system_files", "usr", "share", "vertex", "quickshell", "facet", "PhoneWindow.qml")
+        self.assertIn("Prism {", q)
+        self.assertIn("LATEST FROM YOUR PHONE", q)
+        for label in ("Texts", "Phone files", "Send a file", "Ring it", "Clipboard", "Recent photos"):
+            self.assertIn('"' + label + '"', q)
+        self.assertIn("Keys.onEscapePressed", q)
+        self.assertIn("Switch to", q)
+        # the actions are only the ones facet-phone accepts
+        helper = read("system_files", "usr", "bin", "facet-phone")
+        for cmd in set(re.findall(r'cmd: "([a-z-]+)"', q)):
+            self.assertIn('"' + cmd + '"', helper, cmd)
+        pic = re.search(r'source: "file:///(usr/share/wallpapers/[^"]+)"', q).group(1)
+        self.assertTrue(os.path.isfile(os.path.join(SF, pic)), pic)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

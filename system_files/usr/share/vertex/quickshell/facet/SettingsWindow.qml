@@ -793,7 +793,7 @@ PanelWindow {
                             title: modelData.name
                             detail: (modelData.reachable ? "Connected" : "Paired — not nearby right now")
                                     + (modelData.battery >= 0 ? " · " + modelData.battery + "%" : "")
-                            action: Phone.isShown(modelData.id) ? "Hide" : "Show on desktop"
+                            action: Phone.isShown(modelData.id) ? "Close" : "Open"
                             onActivated: Phone.toggle(modelData.id)
                         }
                     }

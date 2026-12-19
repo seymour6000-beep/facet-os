@@ -11,7 +11,7 @@ Singleton {
     property var list: []          // [{id, name, type, reachable, battery, charging, notifications}]
     property bool home: false
     property string network: ""
-    property var shown: ({})       // phone id -> true while its phone is on the desktop
+    property var shown: ({})       // phone id -> true while its Phone link window is open
 
     function refresh() { if (!proc.running) proc.running = true; }
     function isShown(pid) { return shown[pid] === true; }

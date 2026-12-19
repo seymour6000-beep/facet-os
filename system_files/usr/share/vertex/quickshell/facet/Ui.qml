@@ -199,7 +199,7 @@ Singleton {
     }
     IpcHandler {
         target: "phone"
-        function open(): void { Phone.list = [{ id: "smoke", name: "Test phone", type: "phone", reachable: true, battery: 82, charging: true, notifications: [{ app: "Messages", text: "Dinner at 6?" }] }]; Phone.toggle("smoke"); }
+        function open(): void { Phone.list = [{ id: "smoke", name: "Test phone", type: "phone", reachable: true, battery: 82, charging: true, notifications: [{ app: "Messages", text: "Dinner at 6?" }, { app: "Steam", text: "Steam Guard code requested" }, { app: "Gmail", text: "Your order is ready" }] }, { id: "smoke2", name: "iPhone", type: "phone", reachable: false, battery: -1, charging: false, notifications: [] }]; Phone.toggle("smoke"); }
         function close(): void { Phone.shown = ({}); }
         function toggle(): void { Phone.refresh(); }
     }

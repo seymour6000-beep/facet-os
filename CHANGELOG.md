@@ -3,6 +3,11 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 2.0.1 — December 18, 2026
+- **New Phone link.** Phone link is now a Vertex 2 window in the middle of the screen: your phone on the left showing its lock screen and newest notifications, and on the right its name, battery and six big buttons (Texts, Phone files, Send a file, Ring it, Clipboard, Recent photos), with "Latest from your phone" underneath. With more than one phone paired, "Switch to …" hops between them. Open it from your phone on the taskbar or Settings > Phone link; Esc or × closes it.
+- **Sign-in and lock screens in the Vertex 2 look.** Both now show the Ridgeline background (the blue-violet crystal mountains). If you picked your own lock-screen picture, it stays.
+- The sign-in screen's layout (clock, name and password box) is built into KDE's sign-in program, so only its background can change.
+
 ## 2.0.0 — December 18, 2026
 - **A new look: Vertex 2.** Panels, menus and tiles have cut corners at the logo's angle, with a blue edge at the top left and violet at the bottom right. Prefer the old rounded look? Settings > Look & feel > Corner style.
 - **Taskbar in three pieces.** The Vertex button and search on the left, your apps next to it, and your phone, weather, sound/network and clock on the right, each floating just above the bottom of the screen. Open apps get a small chevron underneath.

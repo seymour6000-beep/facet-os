@@ -461,7 +461,7 @@ PanelWindow {
                     Layout.rightMargin: 4
                 }
 
-                // Phone link (1.4.0): a chip per paired phone; click to put the phone on the desktop.
+                // Phone link (1.4.0): a chip per paired phone; click to open Phone link (2.0.1: a Vertex 2 window).
                 Repeater {
                     model: Phone.list
                     delegate: Rectangle {

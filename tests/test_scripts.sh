@@ -103,6 +103,15 @@ echo old > "$HOME/.cache/icon-cache.kcache"; /usr/libexec/facet/firstlogin >/dev
 check "not cleared again at the next sign-in" '[ -f "$HOME/.cache/icon-cache.kcache" ]'
 check "the icon theme is not forced back on" '! grep -q "^kwriteconfig6.*Icons --key Theme" "$LOG"'
 
+echo "lock screen background (2.0.1)"
+mk kreadconfig6 'case "$*" in *"--key Image"*) echo "${LOCK_IMG:-}";; *) echo "${ICON_THEME:-Facet}";; esac'
+rm -f "$ST/lockbg-v2"; : > "$LOG"; LOCK_IMG="file:///usr/share/wallpapers/FacetSignIn/" /usr/libexec/facet/firstlogin >/dev/null 2>&1
+check "1.x lock picture swapped for Ridgeline" 'grep -q "kscreenlockerrc.*--key Image file:///usr/share/wallpapers/VertexRidgeline/" "$LOG" && [ -f "$ST/lockbg-v2" ]'
+rm -f "$ST/lockbg-v2"; : > "$LOG"; LOCK_IMG="file:///home/me/cat.jpg" /usr/libexec/facet/firstlogin >/dev/null 2>&1
+check "your own lock picture is kept" '! grep -q "VertexRidgeline" "$LOG"'
+: > "$LOG"; LOCK_IMG="file:///usr/share/wallpapers/FacetSignIn/" /usr/libexec/facet/firstlogin >/dev/null 2>&1
+check "only once" '! grep -q "VertexRidgeline" "$LOG"'
+
 echo "taskbar windows and screen corners (1.7.1)"
 rm -f "$ST/edges-v1"; : > "$LOG"; /usr/libexec/facet/firstlogin >/dev/null 2>&1
 check "KWin's previews script switched on" 'grep -q "kwriteconfig6 --file kwinrc --group Plugins --key facetwindowsEnabled --type bool true" "$LOG"'
