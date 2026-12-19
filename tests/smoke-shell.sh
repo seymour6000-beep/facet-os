@@ -85,7 +85,6 @@ FACET_BANDBOX_TEST=1 facet-bandbox > /tmp/bandbox.log 2>&1 &
 bbp=$!
 sleep 18
 kill -0 $bbp 2>/dev/null && echo BANDBOX-ALIVE >> /tmp/bandbox.log
-[ -d /shots ] && timeout 30 python3 /t/kwin-shot.py /shots/bandbox.png >> /tmp/bandbox.log 2>&1
 kill $bbp 2>/dev/null
 
 # Facet Photos and Facet Player (1.3.0) on real files.
