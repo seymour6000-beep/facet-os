@@ -11,19 +11,30 @@ ANIM=org.facet.aurora
 STILL=/usr/share/wallpapers/FacetAurora
 RC="${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc"
 
+# 3.0: the choice is also kept here; on Niri the shell draws the background
+# from it (Wallpaper.qml) and Plasma isn't there to ask.
+remember() { printf '%s\n' "$1" > "$FACET_STATE/wallpaper"; }
+if [ "${VERTEX_COMPOSITOR:-}" = niri ]; then
+    case "${1:-}" in
+        on) remember on; rm -f "$FACET_STATE/wallpaper-still"; exit 0 ;;
+        off|ridgeline) remember "$1"; touch "$FACET_STATE/wallpaper-still"; exit 0 ;;
+        status) if [ "$(cat "$FACET_STATE/wallpaper" 2>/dev/null)" = on ] || [ ! -f "$FACET_STATE/wallpaper-still" ]; then echo on; else echo off; fi; exit 0 ;;
+    esac
+fi
+
 case "${1:-}" in
     on)
         facet_wait_plasma 20 || exit 1
         facet_plasma_script "var ds = desktops(); for (var i = 0; i < ds.length; i++) { ds[i].wallpaperPlugin = \"$ANIM\"; }" >/dev/null || exit 1
-        rm -f "$FACET_STATE/wallpaper-still" ;;
+        rm -f "$FACET_STATE/wallpaper-still"; remember on ;;
     off)
         facet_wait_plasma 20 || exit 1
         facet_plasma_script "var ds = desktops(); for (var i = 0; i < ds.length; i++) { ds[i].wallpaperPlugin = \"org.kde.image\"; ds[i].currentConfigGroup = [\"Wallpaper\", \"org.kde.image\", \"General\"]; ds[i].writeConfig(\"Image\", \"file://$STILL/\"); }" >/dev/null || exit 1
-        touch "$FACET_STATE/wallpaper-still" ;;
+        touch "$FACET_STATE/wallpaper-still"; remember off ;;
     ridgeline)
         facet_wait_plasma 20 || exit 1
         facet_plasma_script "var ds = desktops(); for (var i = 0; i < ds.length; i++) { ds[i].wallpaperPlugin = \"org.kde.image\"; ds[i].currentConfigGroup = [\"Wallpaper\", \"org.kde.image\", \"General\"]; ds[i].writeConfig(\"Image\", \"file:///usr/share/wallpapers/VertexRidgeline/\"); }" >/dev/null || exit 1
-        touch "$FACET_STATE/wallpaper-still" ;;
+        touch "$FACET_STATE/wallpaper-still"; remember ridgeline ;;
     status)
         if grep -q "^wallpaperplugin=$ANIM" "$RC" 2>/dev/null; then echo on; else echo off; fi ;;
     *)

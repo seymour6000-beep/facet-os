@@ -122,6 +122,15 @@ jobs:
           sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" --entrypoint bash \
             "${{ steps.meta.outputs.image }}:stable" /t/smoke-windows.sh
 
+      # 3.0: the desktop on Niri (sign-in, lock screen, pop-ups, window frames),
+      # with screenshots printed into the log.
+      - name: Smoke-test Vertex on Niri
+        if: matrix.name == 'facet-os' && hashFiles('system_files/usr/share/vertex/niri/config.kdl') != ''
+        run: |
+          mkdir -p shots
+          sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash \
+            "${{ steps.meta.outputs.image }}:stable" /t/smoke-niri.sh
+
       # Real screenshots from the smoke test (the desktop on a virtual 3440x1440 screen).
       - name: Keep the smoke-test screenshots
         if: always() && matrix.name == 'facet-os'

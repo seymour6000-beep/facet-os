@@ -1,0 +1,4 @@
+# Vertex OS 3.0: checks your password on the lock screen (Niri). Same checks as
+# signing in, nothing else.
+auth     include  system-auth
+account  include  system-auth

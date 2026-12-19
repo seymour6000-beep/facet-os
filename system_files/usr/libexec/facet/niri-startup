@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Vertex 3.0 (Niri): the background helpers that Plasma used to start for you.
+# Run once by Niri at sign-in (config.kdl). Each one is optional: a missing
+# helper is skipped, never stops the desktop.
+set -u
+source /usr/libexec/facet/common.sh
+first() { for p in "$@"; do [ -x "$p" ] && { echo "$p"; return 0; }; done; return 1; }
+start() { setsid "$@" >/dev/null 2>&1 < /dev/null & }
+
+# Make the session's settings visible to systemd services (portals, KDE Connect).
+systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP VERTEX_COMPOSITOR NIRI_SOCKET 2>/dev/null
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP VERTEX_COMPOSITOR NIRI_SOCKET 2>/dev/null
+
+# Taskbar windows: the windows service plus the Niri bridge.
+systemctl --user start facet-windows.service 2>/dev/null
+start /usr/libexec/facet/niri-windows.py
+
+# The Vertex lock screen when the PC is locked or goes to sleep.
+start /usr/libexec/facet/niri-lock-watch.py
+
+# Password prompts: the same KDE prompt as before (looks the same as on 2.x).
+if a="$(first /usr/libexec/kf6/polkit-kde-authentication-agent-1 /usr/libexec/polkit-kde-authentication-agent-1)"; then
+    start "$a"
+fi
+
+# KDE Connect (Phone link) and the KDE Wallet service, as on KDE.
+if a="$(first /usr/bin/kdeconnectd /usr/libexec/kdeconnectd)"; then
+    pgrep -u "$(id -u)" -x kdeconnectd >/dev/null || start "$a"
+fi
+
+# Apps you set to start at sign-in (Steam and so on). KDE-only entries are skipped.
+systemctl --user start xdg-desktop-autostart.target 2>/dev/null
+
+facet_log "niri helpers started"

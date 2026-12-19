@@ -19,7 +19,8 @@ cat > /tmp/session.sh <<'EOF'
 qs -p /usr/share/vertex/quickshell/facet/shell.qml > /tmp/qs.log 2>&1 &
 pid=$!
 sleep 12
-for t in $(grep -rhoE 'target: "[a-z]+"' /usr/share/vertex/quickshell/facet | cut -d\" -f2 | sort -u); do
+# (3.0: lock, notify and osd only exist on Niri; tests/smoke-niri.sh covers them)
+for t in $(grep -rhoE 'target: "[a-z]+"' /usr/share/vertex/quickshell/facet | cut -d\" -f2 | sort -u | grep -vxE 'lock|notify|osd'); do
     echo "== open $t" >> /tmp/ipc.log
     qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call "$t" open >> /tmp/ipc.log 2>&1
     sleep 3

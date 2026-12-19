@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+# Vertex 3.0 (Niri): real test of the desktop on Niri, run INSIDE the built image
+# by CI. KWin gives a virtual 3440x1440 screen; Niri runs inside it (its window
+# made to fill the screen) with Vertex's own settings; the Vertex shell runs in
+# Niri. Every 3.0 piece is opened and a screenshot is taken with Niri's own
+# screenshot (the only reliable way in CI). Fails on any QML error from Vertex's
+# files or if Niri/the shell don't start.
+#
+# The screenshots are printed into the log between "VERTEX-SHOT-BEGIN name" and
+# "VERTEX-SHOT-END" lines (base64 JPEG), because trial builds can't hand files
+# back any other way.
+# Usage (CI): podman run --rm -v ./tests:/t:ro IMAGE bash /t/smoke-niri.sh
+set -u
+export XDG_RUNTIME_DIR=/tmp/xdgn; mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+export LIBGL_ALWAYS_SOFTWARE=1 USER=greg HOME=/tmp/hn
+mkdir -p "$HOME" /tmp/nshots /tmp/nout
+python3 -m http.server 8766 --bind 127.0.0.1 --directory /t/fixtures > /tmp/fakeweather-n.log 2>&1 &
+export FACET_WEATHER_URL=http://127.0.0.1:8766/open-meteo-amherst.json
+export FACET_GEO_URL=http://127.0.0.1:8766/open-meteo-geocode-amherst.json
+printf 'greg:x:1000:1000:Greg:/home/greg:/bin/bash\n' > /tmp/passwd-greg
+
+# Niri: Vertex's settings, but without the sign-in helpers (no real session here)
+# and with screenshots going to /tmp/nshots.
+grep -vE '^spawn-at-startup|^screenshot-path' /usr/share/vertex/niri/config.kdl > /tmp/niri-test.kdl
+cat >> /tmp/niri-test.kdl <<'EOF'
+screenshot-path "/tmp/nshots/shot-%H%M%S.png"
+spawn-at-startup "bash" "/tmp/inside.sh"
+EOF
+# grim for a second way to take screenshots (test only, never in Vertex itself)
+timeout 120 dnf5 -y -q install --setopt=install_weak_deps=False grim > /tmp/nout/grim-install.log 2>&1 || echo "(grim not installed)"
+niri validate -c /tmp/niri-test.kdl || { echo "SMOKE FAIL: test niri config invalid"; exit 1; }
+
+cat > /tmp/inside.sh <<'IN'
+#!/usr/bin/env bash
+# runs inside Niri (WAYLAND_DISPLAY and NIRI_SOCKET are Niri's)
+export QT_QPA_PLATFORM=wayland VERTEX_COMPOSITOR=niri FACET_SMOKE=1 FACET_SPLASH=0 FACET_WELCOME=0 FACET_SETUP=0 FACET_LIVE=0
+export QT_WAYLAND_DECORATION=vertex vblank_mode=0
+# software drawing for the test PC (no GPU) and the still background, to keep it light
+export QT_QUICK_BACKEND=software
+mkdir -p "$HOME/.local/state/facet"; echo off > "$HOME/.local/state/facet/wallpaper"
+Q="qs -p /usr/share/vertex/quickshell/facet/shell.qml"
+L=/tmp/nout/steps.log
+step() { echo "== $*" >> $L; }
+shot() {
+    sleep "${2:-2}"
+    before=$(ls /tmp/nshots | wc -l)
+    timeout 15 niri msg action screenshot-screen --write-to-disk true --show-pointer false >> $L 2>&1 || echo "screenshot command rc=$?" >> $L
+    for _ in $(seq 1 40); do [ "$(ls /tmp/nshots | wc -l)" -gt "$before" ] && break; sleep 0.25; done
+    f=$(ls -t /tmp/nshots/shot-*.png 2>/dev/null | head -1)
+    # second way: wlr-screencopy with grim (if it could be installed for the test)
+    if [ -z "$f" ] && command -v grim >/dev/null; then
+        timeout 15 grim "/tmp/nshots/shot-grim.png" >> $L 2>&1 && f=/tmp/nshots/shot-grim.png
+    fi
+    [ -n "$f" ] && mv "$f" "/tmp/nshots/$1.png" && echo "shot $1 ok" >> $L || echo "shot $1 MISSING" >> $L
+}
+step "outputs"; timeout 10 niri msg outputs >> $L 2>&1
+step "version"; timeout 10 niri msg version >> $L 2>&1
+$Q > /tmp/nout/qs.log 2>&1 &
+qpid=$!
+/usr/libexec/facet/windows.py > /tmp/nout/winsvc.log 2>&1 &
+sleep 2
+/usr/libexec/facet/niri-windows.py > /tmp/nout/niriwin.log 2>&1 &
+sleep 12
+step "ipc alive"; timeout 10 niri msg --json focused-output >> $L 2>&1; echo "rc=$?" >> $L
+shot desktop 1
+step "start menu"; $Q ipc call launcher open >> $L 2>&1; shot start-menu; $Q ipc call launcher close >> $L 2>&1
+step "control deck"; $Q ipc call deck open >> $L 2>&1; shot control-deck; $Q ipc call deck close >> $L 2>&1
+step "settings display"; $Q ipc call settings page display >> $L 2>&1; shot settings-display 3; $Q ipc call settings close >> $L 2>&1
+step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 3; $Q ipc call notify close >> $L 2>&1
+step "volume"; $Q ipc call osd open >> $L 2>&1; shot volume 1; $Q ipc call osd close >> $L 2>&1
+step "power"; $Q ipc call power open >> $L 2>&1; shot power-menu; $Q ipc call power close >> $L 2>&1
+
+step "files with the Vertex frame"
+dolphin "$HOME" > /tmp/nout/dolphin.log 2>&1 &
+sleep 8
+timeout 10 niri msg --json windows > /tmp/nout/windows.json 2>&1
+cat "$XDG_RUNTIME_DIR/facet/windows.json" > /tmp/nout/taskbar-windows.json 2>&1
+shot files 2
+# minimise through the taskbar path, then bring it back
+id=$(python3 -c 'import json; w=json.load(open("/tmp/nout/taskbar-windows.json")); print(w[0]["id"] if w else "")' 2>/dev/null)
+if [ -n "$id" ]; then
+    facet-windows activate "$id" 0 0 >> $L 2>&1; sleep 2
+    niri msg --json windows > /tmp/nout/windows-min.json 2>&1
+    facet-windows activate "$id" 0 0 >> $L 2>&1; sleep 2
+    niri msg --json windows > /tmp/nout/windows-back.json 2>&1
+fi
+pkill dolphin
+
+step "lock"; $Q ipc call lock lock >> $L 2>&1; shot lock-screen 3; $Q ipc call lock close >> $L 2>&1; sleep 2
+
+step "sign-in screen"
+VERTEX_GREETER_TEST=1 VERTEX_GREETER_PASSWD=/tmp/passwd-greg VERTEX_GREETER_STATE=/tmp/gstate \
+    qs -p /usr/share/vertex/greeter/greeter.qml > /tmp/nout/greeter.log 2>&1 &
+gpid=$!
+shot sign-in 10
+kill -0 $gpid 2>/dev/null && echo GREETER-ALIVE >> $L
+kill $gpid 2>/dev/null
+kill -0 $qpid 2>/dev/null && echo SHELL-ALIVE >> $L
+kill $qpid 2>/dev/null
+echo DONE >> $L
+timeout 10 niri msg action quit --skip-confirmation
+IN
+mkdir -p /tmp/gstate/config /tmp/gstate/cache
+
+# KWin: make Niri's window fill the virtual screen, no frame.
+mkdir -p "$HOME/.config"
+cat > "$HOME/.config/kwinrulesrc" <<'EOF'
+[General]
+count=1
+rules=1
+
+[1]
+Description=niri fills the screen
+title=niri
+titlematch=2
+types=1
+fullscreen=true
+fullscreenrule=2
+noborder=true
+noborderrule=2
+EOF
+
+cat > /tmp/host.sh <<'EOF'
+#!/usr/bin/env bash
+unset DISPLAY
+# vblank_mode=0: nested Niri mustn't wait on KWin's frame callbacks (it hangs otherwise)
+vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 300 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
+EOF
+chmod +x /tmp/host.sh /tmp/inside.sh
+for compose in O Q; do
+    rm -f /tmp/nout/steps.log
+    KWIN_COMPOSE=$compose timeout 360 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+        --exit-with-session /tmp/host.sh > /tmp/nout/kwin-$compose.log 2>&1
+    grep -q DONE /tmp/nout/steps.log 2>/dev/null && break
+    echo "== niri under KWin ($compose) didn't finish; niri log:"; tail -15 /tmp/nout/niri.log
+done
+
+echo "== niri smoke steps"; cat /tmp/nout/steps.log 2>/dev/null
+echo "== niri log (tail)"; grep -vE "login1|locale1|os error 2|^$|Caused by" /tmp/nout/niri.log 2>/dev/null | tail -40
+echo "== taskbar windows on niri"; cat /tmp/nout/taskbar-windows.json 2>/dev/null; echo
+python3 - <<'PY' 2>&1
+import json
+def load(p):
+    try: return json.load(open(p))
+    except Exception: return None
+for name in ("windows", "windows-min", "windows-back"):
+    w = load("/tmp/nout/%s.json" % name)
+    print(name, [(x.get("app_id"), x.get("workspace_id"), x.get("is_floating")) for x in (w or [])])
+a, b, c = (load("/tmp/nout/%s.json" % n) or [] for n in ("windows", "windows-min", "windows-back"))
+if a and b and c:
+    ws = lambda l: l[0].get("workspace_id")
+    print("MINIMISE-OK" if ws(b) != ws(a) and ws(c) == ws(a) else "MINIMISE-BAD")
+PY
+echo "== quickshell (niri) problems"; grep -iE "error|warn|failed" /tmp/nout/qs.log | grep -v "^$" | head -40
+echo "== sign-in screen problems"; grep -iE "error|warn|failed" /tmp/nout/greeter.log | head -20
+echo "== dolphin (frame plugin)"; grep -iE "decoration|vertex|error" /tmp/nout/dolphin.log | head -10
+
+# screenshots into the log (JPEG, base64)
+for f in /tmp/nshots/*.png; do
+    [ -f "$f" ] || continue
+    n=$(basename "$f" .png); j=/tmp/nshots/$n.jpg
+    if command -v ffmpeg >/dev/null; then ffmpeg -loglevel error -y -i "$f" -q:v 4 "$j"
+    elif command -v magick >/dev/null; then magick "$f" -quality 85 "$j"
+    elif python3 -c 'import PIL' 2>/dev/null; then python3 -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2], quality=85)' "$f" "$j"
+    else j="$f"; fi
+    echo "VERTEX-SHOT-BEGIN $n"; base64 -w 0 "$j"; echo; echo "VERTEX-SHOT-END"
+    [ -d /shots ] && cp "$j" /shots/ 2>/dev/null
+done
+
+fail=0
+python3 - > /tmp/nout/min.txt 2>&1 <<'PY'
+import json
+def load(p):
+    try: return json.load(open(p))
+    except Exception: return []
+a, b, c = (load("/tmp/nout/%s.json" % n) for n in ("windows", "windows-min", "windows-back"))
+ok = a and b and c and b[0].get("workspace_id") != a[0].get("workspace_id") and c[0].get("workspace_id") == a[0].get("workspace_id")
+print("ok" if ok else "bad")
+PY
+grep -qx ok /tmp/nout/min.txt || { echo "SMOKE FAIL: minimise/restore through the taskbar didn't work on Niri"; fail=1; }
+grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
+grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }
+grep -q GREETER-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the sign-in screen stopped"; fail=1; }
+if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/greeter.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
+    echo "SMOKE FAIL: QML problems on Niri:"
+    grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/greeter.log | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
+    fail=1
+fi
+[ "$fail" = 0 ] && echo "SMOKE OK: Vertex on Niri"
+exit $fail

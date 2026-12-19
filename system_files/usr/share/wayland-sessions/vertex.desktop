@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Vertex
+Comment=Vertex OS 3 (Niri)
+Exec=/usr/bin/vertex-niri-session
+Type=Application
+DesktopNames=niri;Vertex

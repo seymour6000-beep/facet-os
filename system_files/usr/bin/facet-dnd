@@ -21,6 +21,16 @@ status() {
     [ "$when" -gt "$(date +%s)" ] && echo on || echo off
 }
 
+# 3.0: on Niri the Vertex shell shows notifications and watches this file.
+ST="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+case "${1:-}" in on) mkdir -p "$ST"; touch "$ST/dnd" ;; off) rm -f "$ST/dnd" ;; esac
+if [ "${VERTEX_COMPOSITOR:-}" = niri ]; then
+    case "${1:-}" in
+        on|off) exit 0 ;;
+        status) [ -f "$ST/dnd" ] && echo on || echo off; exit 0 ;;
+    esac
+fi
+
 case "${1:-}" in
     on)
         kwriteconfig6 --notify --file plasmanotifyrc --group DoNotDisturb --key Until "2099,12,31,23,59,59" ;;

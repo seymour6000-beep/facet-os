@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""facet-display: monitor size, refresh rate and scaling for Facet (wraps kscreen-doctor).
+"""facet-display: monitor size, refresh rate and scaling for Facet (wraps kscreen-doctor;
+on Vertex 3.0 with Niri, the same commands go to "niri msg output").
 
   facet-display list                     JSON: every connected monitor + recommendations
   facet-display auto [--scale] [--refresh] [--only-new]
@@ -20,6 +21,7 @@ Scale is chosen from pixels-per-inch: a 27" 1440p or 34" 3440x1440 ultrawide sta
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 
@@ -28,7 +30,102 @@ STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.loc
 SCALES = [1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
 
 
+NIRI = os.environ.get("VERTEX_NIRI", "niri")
+ON_NIRI = os.environ.get("VERTEX_COMPOSITOR") == "niri"
+SAFE_NAME = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+
+def niri_json():
+    p = subprocess.run([NIRI, "msg", "--json", "outputs"], capture_output=True, text=True, timeout=10)
+    if p.returncode != 0:
+        raise OSError(p.stderr.strip() or "niri msg failed")
+    return json.loads(p.stdout or "{}")
+
+
+def niri_as_kscreen(outs):
+    """Vertex 3.0: Niri's screen list in kscreen-doctor's shape, so the rest of
+    facet-display (and the Settings > Display page) works unchanged. Mode ids
+    are Niri's mode numbers."""
+    result = []
+    for name, o in sorted(outs.items()):
+        modes = []
+        for i, m in enumerate(o.get("modes") or []):
+            modes.append({"id": str(i), "size": {"width": m.get("width", 0), "height": m.get("height", 0)},
+                          "refreshRate": num(m.get("refresh_rate")) / 1000.0})
+        cur = o.get("current_mode")
+        logical = o.get("logical") or {}
+        phys = o.get("physical_size") or [0, 0]
+        result.append({
+            "name": name,
+            "connected": True,
+            "enabled": cur is not None,
+            "scale": num(logical.get("scale"), 1.0),
+            "currentModeId": "" if cur is None else str(cur),
+            "preferredModes": [str(i) for i, m in enumerate(o.get("modes") or []) if m.get("is_preferred")],
+            "modes": modes,
+            "sizeMM": {"width": phys[0] if len(phys) > 0 else 0, "height": phys[1] if len(phys) > 1 else 0},
+        })
+    return {"outputs": result}
+
+
+def niri_save(outs):
+    """Remember the screens' modes and scales for the next sign-in."""
+    conf = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "vertex")
+    os.makedirs(conf, exist_ok=True)
+    lines = []
+    for name, o in sorted(outs.items()):
+        cur = o.get("current_mode")
+        if cur is None or not SAFE_NAME.match(name):
+            continue
+        m = o["modes"][cur]
+        scale = num((o.get("logical") or {}).get("scale"), 1.0)
+        lines.append('output "%s" {\n    mode "%dx%d@%.3f"\n    scale %g\n    variable-refresh-rate on-demand=true\n}'
+                     % (name, m["width"], m["height"], m["refresh_rate"] / 1000.0, scale))
+    path = os.path.join(conf, "niri-outputs.kdl")
+    with open(path + ".tmp", "w") as f:
+        f.write("\n".join(lines) + "\n")
+    os.replace(path + ".tmp", path)
+
+
+def niri_ksd(args):
+    """kscreen-doctor's arguments, carried out by Niri."""
+    try:
+        outs = niri_json()
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+        return 1, "", str(e)
+    if args == ["-j"]:
+        return 0, json.dumps(niri_as_kscreen(outs)), ""
+    for a in args:
+        parts = a.split(".", 3)
+        if len(parts) < 4 or parts[0] != "output" or parts[1] not in outs:
+            return 1, "", "Unknown display"
+        name, what, val = parts[1], parts[2], parts[3]
+        if what == "mode":
+            try:
+                m = outs[name]["modes"][int(val)]
+            except (ValueError, IndexError):
+                return 1, "", "Unknown mode"
+            cmd = ["output", name, "mode", "%dx%d@%.3f" % (m["width"], m["height"], m["refresh_rate"] / 1000.0)]
+        elif what == "scale":
+            v = num(val)
+            if not 0.5 <= v <= 3.0:
+                return 1, "", "Bad scale"
+            cmd = ["output", name, "scale", "%g" % v]
+        else:
+            return 1, "", "HDR isn't available with Niri yet"
+        p = subprocess.run([NIRI, "msg"] + cmd, capture_output=True, text=True, timeout=10)
+        if p.returncode != 0:
+            return 1, "", p.stderr.strip() or "Niri refused the change"
+    try:
+        niri_save(niri_json())
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        pass
+    return 0, "", ""
+
+
 def ksd(args, timeout=20):
+    if ON_NIRI:
+        return niri_ksd(args)
     try:
         p = subprocess.run([KSD] + args, capture_output=True, text=True, timeout=timeout)
         return p.returncode, p.stdout, p.stderr

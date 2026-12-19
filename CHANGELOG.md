@@ -3,6 +3,17 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.0.0 — December 19, 2026
+- **Vertex now runs on Niri instead of KDE.** Everything you see looks the same: the taskbar, start menu, control deck, apps, icons, wallpaper and Vertex window frames. Underneath, Vertex now controls its own windows and animations.
+- **A new sign-in screen** in the Vertex 2 design: a big clock with the date and Amherst's weather, your card with the password box, and Restart into Windows at the bottom right. KDE never let us change this layout.
+- **The lock screen** now uses the same layout as the sign-in screen. Super+L locks it, and so do Lock in the power menu and your phone. It also locks before the PC goes to sleep.
+- **Vertex's own notification pop-ups** at the top right, plus a Vertex volume pop-up.
+- **Files and other KDE apps** keep the Vertex frame with the cut corner.
+- **Settings > Display** works as before, and your screen starts at 3440×1440 at its highest refresh rate.
+- **Safety net:** KDE is still installed. On the sign-in screen, click the version number (bottom left) to switch to "on KDE" and sign in to the desktop you had before.
+- Not the same as on KDE: no live preview when you hover an app on the taskbar, the Windows key alone doesn't open Start (use Super+Space), "show desktop" opens the all-windows view, and there's no HDR switch yet.
+- This update needs one restart.
+
 ## 2.2.3 — December 19, 2026
 - **Ad blocker built into Vertex Browser.** Ads and trackers from tens of thousands of known ad sites are stopped before they load, so pages are cleaner and faster. The list comes built in and refreshes with every update.
 - **YouTube ads are skipped.** YouTube serves ads from its own servers, so Vertex Browser skips them instead: the ad is muted and jumps to the end, "Skip" gets pressed for you, and ad boxes on the page are hidden.
