@@ -54,6 +54,16 @@ the same kind of screen. Ask Greg if he'd rather have the old layout.
 KWin screen, the Vertex shell on Niri, every 3.0 piece opened, screenshots
 printed into the log (VERTEX-SHOT-BEGIN … END, base64 JPEG).
 
+## Status (Dec 19, evening)
+All pieces built; the Niri smoke test passes and real screenshots came out of
+the trial build (sign-in, desktop + Files with the Vertex frame, start menu,
+control deck, notifications, volume, Settings > Display, lock screen).
+Minimise and restore through the taskbar checked on Niri.
+In CI screenshots only (not on a real PC): tinted icons are blank (software
+drawing), app icons show as magenta squares (no icon theme in the test
+container), Files is light (runs as root without your KDE colours).
+Waiting for Greg's go-ahead before any release.
+
 ## Order of work
 1. Foundation (done today): Niri config, session, wallpaper, windows bridge, sign-in screen, build changes.
 2. Trial build on the branch (draft PR, never merged) and fix whatever Niri/greetd reject.
