@@ -28,6 +28,17 @@ RUN --mount=type=cache,dst=/var/cache \
     cmake --build /tmp/prism -j"$(nproc)" && \
     install -D -m 0755 /tmp/prism/org.vertex.prism.so /out/org.vertex.prism.so
 
+# Vertex Browser: the small program that starts Qt WebEngine (Chromium) and loads
+# the browser's QML. Built the same way, so no compilers end up in Vertex OS.
+FROM ${BASE_IMAGE} AS browser
+COPY build_files/vertex-browser /src
+RUN --mount=type=cache,dst=/var/cache \
+    dnf5 -y install --setopt=install_weak_deps=False cmake gcc-c++ \
+        qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwebengine-devel && \
+    cmake -S /src -B /tmp/browser -DCMAKE_BUILD_TYPE=Release && \
+    cmake --build /tmp/browser -j"$(nproc)" && \
+    install -D -m 0755 /tmp/browser/vertex-browser-host /out/vertex-browser-host
+
 FROM ${BASE_IMAGE}
 
 ARG IMAGE_REF=ghcr.io/example/facet-os:stable
@@ -53,6 +64,9 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 
 # 2.0.2: the Vertex Prism window frame plugin (built in the "prism" stage above)
 COPY --from=prism /out/org.vertex.prism.so /usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so
+
+# Vertex Browser host (built in the "browser" stage above)
+COPY --from=browser /out/vertex-browser-host /usr/libexec/vertex-browser-host
 
 # 1.7.1: this update asks to be installed with a restart (true/false)
 RUN printf '%s\n' "${FACET_RESTART}" > /usr/share/facet/restart-after

@@ -111,6 +111,8 @@ APPS = {
     "internet-mail": ('<path d="M17 23h30v21H17z"/><path d="M17 23l15 12 15-12"/>',
                       ["mail-client", "org.kde.kmail2", "kmail", "evolution", "org.gnome.Evolution", "thunderbird-mail"]),
     "internet-web-browser": (GLOBE, ["web-browser", "browser"]),
+    # Vertex Browser: the globe's orbit with the Vertex chevron inside
+    "vertex-browser": ('<circle cx="32" cy="33" r="13"/><path d="M24 27l8 13 8-13"/><path d="M28.5 27h7"/>', []),
     "help-about": (f'<circle cx="32" cy="22" r="2.2" fill="{W}" stroke="none"/><path d="M28 29h5v15M28 44h9"/>',
                    ["org.kde.kinfocenter", "kinfocenter", "hwinfo", "system-help"]),
     "help-browser": ('<path d="M25 25c0-4 3-6 7-6s7 2 7 6c0 5-7 5-7 11"/>'

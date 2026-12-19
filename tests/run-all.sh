@@ -17,6 +17,8 @@ echo "== weather (1.6.0)"; python3 -W ignore tests/test_weather.py 2>&1 | tail -
 echo "== bandbox (2.1.0)"; python3 -W ignore tests/test_bandbox.py 2>&1 | tail -1
 echo "== write (1.6.0)";  python3 -W ignore tests/test_write.py 2>&1 | tail -1
 echo "== rename (1.6.0)"; python3 -W ignore tests/test_vertex_160.py 2>&1 | tail -1
+echo "== browser";        python3 -W ignore tests/test_browser.py 2>&1 | tail -1
+echo "== browser QML";    bash tests/smoke-browser.sh | tail -1
 echo "== mail";           python3 -W ignore tests/test_mail.py 2>&1 | tail -1
 echo "== accounts";       python3 -W ignore tests/test_accounts.py 2>&1 | tail -1
 echo "== windows (1.7.1)"; python3 -W ignore tests/test_windows.py 2>&1 | tail -1

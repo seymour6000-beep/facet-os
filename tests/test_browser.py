@@ -1,0 +1,174 @@
+"""Tests for Vertex Browser's helper (browser.py): bringing everything over from
+a (fake) Google Chrome, and saved passwords in the (fake) keyring."""
+import hashlib
+import importlib.machinery
+import importlib.util
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.dont_write_bytecode = True
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HELPER = os.path.join(ROOT, "system_files/usr/libexec/facet/browser.py")
+FAKE = os.path.join(ROOT, "tests/fake")
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+import fake_chrome  # noqa: E402
+
+
+def load():
+    loader = importlib.machinery.SourceFileLoader("vertex_browser", HELPER)
+    spec = importlib.util.spec_from_loader("vertex_browser", loader)
+    m = importlib.util.module_from_spec(spec)
+    loader.exec_module(m)
+    return m
+
+
+class BrowserHelper(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.home = os.path.join(self.tmp, "home")
+        os.makedirs(self.home)
+        self.chrome = os.path.join(self.home, ".var/app/com.google.Chrome/config/google-chrome")
+        fake_chrome.make(self.chrome, "kde-wallet-key")
+        self.env = dict(os.environ, HOME=self.home, XDG_DATA_HOME=os.path.join(self.home, ".local/share"),
+                        XDG_CONFIG_HOME=os.path.join(self.home, ".config"),
+                        PATH=FAKE + ":" + os.environ["PATH"], FAKE_KEYRING=os.path.join(self.tmp, "keyring.json"),
+                        FAKE_CHROME_KEY="kde-wallet-key")
+        self.env.pop("VERTEX_CHROME_DIR", None)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def run_helper(self, *args, stdin="", env=None):
+        p = subprocess.run([sys.executable, "-I", HELPER] + list(args), input=stdin, capture_output=True, text=True,
+                           env=env or self.env, timeout=120)
+        self.assertEqual(p.stderr, "", p.stderr)
+        return json.loads(p.stdout)
+
+    def db(self):
+        dbid = hashlib.md5(b"VertexBrowser").hexdigest()
+        return sqlite3.connect(os.path.join(self.home, ".local/share/facet/browser/Databases", dbid + ".sqlite"))
+
+    def test_aes_roundtrip_and_wrong_key(self):
+        vb = load()
+        k = vb.derive(b"peanuts")
+        for msg in (b"", b"a", b"x" * 16, bytes(range(200))):
+            self.assertEqual(vb.aes_cbc_decrypt(k, vb.aes_cbc_encrypt(k, msg)), msg)
+        # known answer: FIPS-197 appendix C.1 (AES-128)
+        rk = vb._expand(bytes(range(16)))
+        ct = bytes(vb._enc_block(rk, bytes.fromhex("00112233445566778899aabbccddeeff")))
+        self.assertEqual(ct.hex(), "69c4e0d86a7b0430d8cdb78070b4c55a")
+        self.assertEqual(bytes(vb._dec_block(rk, ct)).hex(), "00112233445566778899aabbccddeeff")
+
+    def test_find(self):
+        r = self.run_helper("find")
+        self.assertTrue(r["found"])
+        self.assertEqual(r["last"], "Default")
+        self.assertEqual(r["profiles"], [{"dir": "Default", "name": "Greg"}])
+
+    def test_find_without_chrome(self):
+        shutil.rmtree(os.path.join(self.home, ".var"))
+        r = self.run_helper("find")
+        self.assertFalse(r["found"])
+
+    def test_import_everything(self):
+        r = self.run_helper("import")
+        self.assertTrue(r["ok"], r)
+        c = r["counts"]
+        self.assertEqual(c["bookmarks"], 10)
+        self.assertEqual(c["history"], 9)            # chrome:// pages are left out
+        self.assertEqual(c["passwords"], 3)          # the "never save" site isn't a password
+        self.assertEqual(c["cookies"], 4)            # the expired one is dropped
+        self.assertEqual(c["tabs"], 3)               # the closed tab isn't reopened
+        self.assertEqual(c["extensions"], 1)
+        # cookies decrypted, with Chrome 130's domain hash taken off
+        vals = {k["name"]: k["value"] for k in r["cookies"]}
+        self.assertEqual(vals, {"SID": "sid-value-123", "LOGIN_INFO": "yt-login", "user_session": "gh-sess",
+                                "token_v2": "rd-token"})
+        self.assertEqual([t["url"] for t in r["tabs"]], ["https://www.youtube.com/watch?v=abc",
+                                                         "https://github.com/seymour6000-beep/facet-os", "https://claude.ai/"])
+        self.assertTrue(r["tabs"][2]["pinned"])
+        self.assertEqual(r["engine"]["url"], "https://www.google.com/search?q=%s")
+        self.assertEqual(r["extensions"][0]["name"], "Page Marker")
+        db = self.db()
+        bar = [row[0] for row in db.execute("SELECT title FROM bookmarks WHERE parent = 1 ORDER BY pos")]
+        self.assertEqual(bar, ["YouTube", "Gmail", "Amherst weather", "Gaming", "Reddit", "Kijiji Nova Scotia", "GitHub"])
+        gaming = db.execute("SELECT id FROM bookmarks WHERE title = 'Gaming'").fetchone()[0]
+        inner = [row[0] for row in db.execute("SELECT title FROM bookmarks WHERE parent = ? ORDER BY pos", (gaming,))]
+        self.assertEqual(inner, ["Steam store", "ProtonDB", "House Flipper"])
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM never").fetchone()[0], 1)
+        # passwords: only site + user name in the database, the passwords in the keyring
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM logins").fetchone()[0], 3)
+        dump = open(os.path.join(self.home, ".local/share/facet/browser/Databases",
+                                 hashlib.md5(b"VertexBrowser").hexdigest() + ".sqlite"), "rb").read()
+        self.assertNotIn(b"steam-secret-42", dump)
+        lid = db.execute("SELECT id FROM logins WHERE username = 'flappy'").fetchone()[0]
+        self.assertEqual(self.run_helper("password-get", str(lid))["password"], "steam-secret-42")
+        lid10 = db.execute("SELECT id FROM logins WHERE username = 'flappy_ns'").fetchone()[0]
+        self.assertEqual(self.run_helper("password-get", str(lid10))["password"], "old-v10-pass")
+        db.close()
+
+    def test_import_twice_doesnt_duplicate(self):
+        self.run_helper("import")
+        self.run_helper("import")
+        db = self.db()
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM bookmarks WHERE source = 'chrome' AND folder = 0").fetchone()[0], 10)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM logins").fetchone()[0], 3)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM history").fetchone()[0], 9)
+
+    def test_wrong_wallet_key_imports_the_rest(self):
+        env = dict(self.env, FAKE_CHROME_KEY="not-the-key")
+        r = self.run_helper("import", env=env)
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["counts"]["bookmarks"], 10)
+        self.assertEqual(r["counts"]["passwords"], 1)       # only the old v10 one
+        self.assertEqual(r["counts"]["cookies"], 0)
+        self.assertTrue(any("couldn't be unlocked" in n for n in r["notes"]))
+
+    def test_keyring_down_never_writes_passwords_to_disk(self):
+        env = dict(self.env, FAKE_KEYRING_DOWN="1")
+        r = self.run_helper("import", env=env)
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["counts"]["passwords"], 0)
+        for d, _, fs in os.walk(os.path.join(self.home, ".local/share/facet")):
+            for f in fs:
+                self.assertNotIn(b"old-v10-pass", open(os.path.join(d, f), "rb").read())
+
+    def test_password_save_get_delete(self):
+        r = self.run_helper("password-save", stdin=json.dumps({"origin": "https://Example.com/login?x=1",
+                                                              "username": "greg", "password": "pw1"}))
+        self.assertTrue(r["ok"])
+        self.assertEqual(self.run_helper("password-get", str(r["id"]))["password"], "pw1")
+        db = self.db()
+        self.assertEqual(db.execute("SELECT origin, host FROM logins").fetchone(), ("https://example.com", "example.com"))
+        db.close()
+        self.run_helper("password-delete", str(r["id"]))
+        self.assertFalse(self.run_helper("password-get", str(r["id"]))["ok"])
+
+    def test_bad_requests(self):
+        self.assertFalse(self.run_helper("password-save", stdin="nope")["ok"])
+        self.assertFalse(self.run_helper("password-save", stdin=json.dumps({"origin": "javascript:x", "password": "a"}))["ok"])
+        self.assertFalse(self.run_helper("bogus")["ok"])
+
+    def test_search_templates(self):
+        vb = load()
+        self.assertEqual(vb.fix_template("https://duckduckgo.com/?q={searchTerms}&t={google:x}"), "https://duckduckgo.com/?q=%s&t=")
+        self.assertEqual(vb.fix_template("{google:baseURL}search?q={searchTerms}"), "https://www.google.com/search?q=%s")
+        self.assertEqual(vb.fix_template("javascript:{searchTerms}"), "")
+
+    def test_garbage_session_file(self):
+        prof = os.path.join(self.chrome, "Default", "Sessions")
+        for f in os.listdir(prof):
+            with open(os.path.join(prof, f), "wb") as fh:
+                fh.write(b"SNSS\x03\x00\x00\x00" + os.urandom(3000))
+        r = self.run_helper("import")
+        self.assertTrue(r["ok"])
+
+
+if __name__ == "__main__":
+    unittest.main()
