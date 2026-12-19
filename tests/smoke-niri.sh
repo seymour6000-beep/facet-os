@@ -26,6 +26,8 @@ cat >> /tmp/niri-test.kdl <<'EOF'
 screenshot-path "/tmp/nshots/shot-%H%M%S.png"
 spawn-at-startup "bash" "/tmp/inside.sh"
 EOF
+# grim for a second way to take screenshots (test only, never in Vertex itself)
+timeout 120 dnf5 -y -q install --setopt=install_weak_deps=False grim > /tmp/nout/grim-install.log 2>&1 || echo "(grim not installed)"
 niri validate -c /tmp/niri-test.kdl || { echo "SMOKE FAIL: test niri config invalid"; exit 1; }
 
 cat > /tmp/inside.sh <<'IN'
@@ -39,18 +41,24 @@ step() { echo "== $*" >> $L; }
 shot() {
     sleep "${2:-2}"
     before=$(ls /tmp/nshots | wc -l)
-    niri msg action screenshot-screen --show-pointer false >> $L 2>&1
+    timeout 15 niri msg action screenshot-screen --write-to-disk true --show-pointer false >> $L 2>&1 || echo "screenshot command rc=$?" >> $L
     for _ in $(seq 1 40); do [ "$(ls /tmp/nshots | wc -l)" -gt "$before" ] && break; sleep 0.25; done
     f=$(ls -t /tmp/nshots/shot-*.png 2>/dev/null | head -1)
+    # second way: wlr-screencopy with grim (if it could be installed for the test)
+    if [ -z "$f" ] && command -v grim >/dev/null; then
+        timeout 15 grim "/tmp/nshots/shot-grim.png" >> $L 2>&1 && f=/tmp/nshots/shot-grim.png
+    fi
     [ -n "$f" ] && mv "$f" "/tmp/nshots/$1.png" && echo "shot $1 ok" >> $L || echo "shot $1 MISSING" >> $L
 }
-step "outputs"; niri msg outputs >> $L 2>&1
+step "outputs"; timeout 10 niri msg outputs >> $L 2>&1
+step "version"; timeout 10 niri msg version >> $L 2>&1
 $Q > /tmp/nout/qs.log 2>&1 &
 qpid=$!
 /usr/libexec/facet/windows.py > /tmp/nout/winsvc.log 2>&1 &
 sleep 2
 /usr/libexec/facet/niri-windows.py > /tmp/nout/niriwin.log 2>&1 &
 sleep 12
+step "ipc alive"; timeout 10 niri msg --json focused-output >> $L 2>&1; echo "rc=$?" >> $L
 shot desktop 1
 step "start menu"; $Q ipc call launcher open >> $L 2>&1; shot start-menu; $Q ipc call launcher close >> $L 2>&1
 step "control deck"; $Q ipc call deck open >> $L 2>&1; shot control-deck; $Q ipc call deck close >> $L 2>&1
@@ -62,7 +70,7 @@ step "power"; $Q ipc call power open >> $L 2>&1; shot power-menu; $Q ipc call po
 step "files with the Vertex frame"
 dolphin "$HOME" > /tmp/nout/dolphin.log 2>&1 &
 sleep 8
-niri msg --json windows > /tmp/nout/windows.json 2>&1
+timeout 10 niri msg --json windows > /tmp/nout/windows.json 2>&1
 cat "$XDG_RUNTIME_DIR/facet/windows.json" > /tmp/nout/taskbar-windows.json 2>&1
 shot files 2
 # minimise through the taskbar path, then bring it back
@@ -87,7 +95,7 @@ kill $gpid 2>/dev/null
 kill -0 $qpid 2>/dev/null && echo SHELL-ALIVE >> $L
 kill $qpid 2>/dev/null
 echo DONE >> $L
-niri msg action quit --skip-confirmation
+timeout 10 niri msg action quit --skip-confirmation
 IN
 mkdir -p /tmp/gstate/config /tmp/gstate/cache
 
@@ -112,7 +120,7 @@ EOF
 cat > /tmp/host.sh <<'EOF'
 #!/usr/bin/env bash
 unset DISPLAY
-timeout 300 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
+RUST_LOG=niri=debug,smithay=warn timeout 300 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
 EOF
 chmod +x /tmp/host.sh /tmp/inside.sh
 for compose in O Q; do
@@ -124,7 +132,7 @@ for compose in O Q; do
 done
 
 echo "== niri smoke steps"; cat /tmp/nout/steps.log 2>/dev/null
-echo "== niri log (tail)"; tail -20 /tmp/nout/niri.log 2>/dev/null
+echo "== niri log (tail)"; grep -vE "login1|locale1|os error 2|^$|Caused by" /tmp/nout/niri.log 2>/dev/null | tail -40
 echo "== taskbar windows on niri"; cat /tmp/nout/taskbar-windows.json 2>/dev/null; echo
 python3 - <<'PY' 2>&1
 import json

@@ -28,21 +28,31 @@ number (bottom-left) switches between **Vertex** (Niri) and **Vertex on KDE**
 | Taskbar window list, Close, Close all | KWin script `facetwindows` | `niri-windows.py` feeds the same windows service | **Built** (tests pass) |
 | Minimise | KWin | Niri has none: windows move to a hidden workspace and come back on click | **Built**, needs a real-PC check |
 | Taskbar hover previews | KWin effect | Niri has no live thumbnails for other apps | **Gap**: tell Greg |
-| Window frames (Vertex 2 Prism frame) | KDE decoration plugin | Qt/KDE apps: a Qt Wayland decoration plugin drawing the same frame. Chrome/Steam draw their own (unchanged) | To do |
+| Window frames (Vertex 2 Prism frame) | KDE decoration plugin | Qt/KDE apps: a Qt Wayland decoration plugin drawing the same frame (`build_files/vertex-qtdeco`). Chrome/Steam draw their own (unchanged) | **Built** |
 | Window open/close animations | KWin effects | Niri animations, tuned to Vertex timings | First pass in config |
-| Lock screen | kscreenlocker (Ridgeline) | Quickshell `WlSessionLock` with the same look | To do |
-| Display settings (size, 165 Hz, scale, HDR) | kscreen-doctor | `niri msg output`; first sign-in picks the best mode (`vertex-niri-display`) | Best mode **built**; Settings page to do |
+| Lock screen | kscreenlocker (Ridgeline) | Quickshell `WlSessionLock` + PAM, sign-in screen layout (`LockScreen.qml`); locks on Super+L, loginctl, phone, before sleep (`niri-lock-watch.py`) | **Built** |
+| Display settings (size, 165 Hz, scale, HDR) | kscreen-doctor | `facet-display` talks to `niri msg output` and remembers the choice | **Built** (HDR switch hidden) |
 | HDR | KDE | Niri's HDR is not finished | **Gap**: tell Greg |
-| Notifications | Plasma's pop-ups at top right | Vertex-drawn pop-ups (shell already has the design, 08-notify) | To do |
-| Files | Dolphin | Keep Dolphin (a Qt app; runs fine on Niri, same look) | Check on test PC |
-| Phone link | KDE Connect | KDE Connect daemon runs without Plasma | Check on test PC |
-| KDE Wallet prompt | kwallet | Keep kwallet; unlocked at sign-in through PAM | To do |
+| Notifications | Plasma's pop-ups at top right | Vertex 2 pop-ups (`Notifications.qml`), Do not disturb respected | **Built** |
+| Files | Dolphin | Keep Dolphin, with the Vertex frame | Checked in CI smoke test |
+| Phone link | KDE Connect | KDE Connect daemon started by `niri-startup` | **Built** |
+| KDE Wallet prompt | kwallet | Keep kwallet; unlocked at sign-in through PAM (greetd) | **Built** |
 | Global keys (Super, Super+G, Ctrl+Alt+Del, Alt+F10…) | kglobalaccel | Niri binds | **Built**, except Super key alone (Niri can't bind a lone modifier: Super+Space opens Start) |
 | Show desktop | KWin | Niri has none; overview instead | **Gap** |
-| Volume/brightness pop-ups | Plasma OSD | Vertex OSD in the shell | To do |
-| Screen sharing / screenshots | KDE portal | xdg-desktop-portal-gnome (Niri's recommended) | To do |
+| Volume pop-up | Plasma OSD | Vertex OSD in the shell (`VolumeOsd.qml`) | **Built** |
+| Screen sharing / screenshots | KDE portal | GNOME portal for sharing; KDE's Open/Save windows kept | **Built** |
 | Power: no idle dim/sleep | powerdevil | Nothing dims on Niri by default | Matches |
-| Polkit password prompts | KDE agent | Quickshell polkit agent in Vertex style | To do |
+| Polkit password prompts | KDE agent | Same KDE agent, started by `niri-startup` (looks the same) | **Built** |
+
+## Lock screen note
+KDE's lock screen used KDE's layout over the Ridgeline picture. On Niri the
+lock screen uses the new sign-in screen's layout (same picture), since it is
+the same kind of screen. Ask Greg if he'd rather have the old layout.
+
+## Testing
+`tests/smoke-niri.sh` (CI, every trial build): Niri inside a virtual 3440x1440
+KWin screen, the Vertex shell on Niri, every 3.0 piece opened, screenshots
+printed into the log (VERTEX-SHOT-BEGIN … END, base64 JPEG).
 
 ## Order of work
 1. Foundation (done today): Niri config, session, wallpaper, windows bridge, sign-in screen, build changes.
