@@ -121,6 +121,33 @@ class BrowserHelper(unittest.TestCase):
         self.assertEqual(db.execute("SELECT COUNT(*) FROM logins").fetchone()[0], 3)
         self.assertEqual(db.execute("SELECT COUNT(*) FROM history").fetchone()[0], 9)
 
+    def test_bookmarks_come_across_by_themselves(self):
+        """2.2.2: bookmarks only, every start; no doubles, your own kept, no keyring."""
+        env = dict(self.env, FAKE_KEYRING="/nonexistent/keyring.json", FAKE_CHROME_KEY="")
+        r = self.run_helper("bookmarks", env=env)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["bookmarks"], 10)
+        db = self.db()
+        db.execute("INSERT INTO bookmarks(parent, folder, title, url, pos, source) VALUES(1, 0, 'Mine', 'https://example.org/', 99, 'user')")
+        db.commit()
+        r = self.run_helper("bookmarks", env=env)
+        self.assertEqual(r["bookmarks"], 10)
+        db = self.db()
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM bookmarks WHERE source = 'chrome' AND folder = 0").fetchone()[0], 10)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM bookmarks WHERE title = 'Mine'").fetchone()[0], 1)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM logins").fetchone()[0], 0)   # never touches passwords
+
+    def test_bookmarks_without_chrome_is_quiet(self):
+        env = dict(self.env, VERTEX_CHROME_DIR=os.path.join(self.tmp, "nochrome"))
+        r = self.run_helper("bookmarks", env=env)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["bookmarks"], 0)
+
+    def test_browser_syncs_bookmarks_at_start(self):
+        q = open(os.path.join(ROOT, "system_files/usr/share/vertex/browser/Browser.qml")).read()
+        self.assertIn('call(["bookmarks"]', q)
+        self.assertIn("syncBookmarks();", q.split("Component.onCompleted:", 1)[1])
+
     def test_wrong_wallet_key_imports_the_rest(self):
         env = dict(self.env, FAKE_CHROME_KEY="not-the-key")
         r = self.run_helper("import", env=env)
