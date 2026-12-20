@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""3.5.1: apps' own minimise buttons work on Niri (they used to freeze the window)."""
+"""3.6.1: apps' own minimise buttons work on Niri (they used to freeze the window)."""
 import os
 import re
 import unittest

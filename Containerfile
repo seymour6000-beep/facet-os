@@ -50,7 +50,7 @@ RUN --mount=type=cache,dst=/var/cache \
     cmake --build /tmp/browser -j"$(nproc)" && \
     install -D -m 0755 /tmp/browser/vertex-browser-host /out/vertex-browser-host
 
-# 3.5.1: Niri with a working "minimise". Niri ignores the minimise request apps
+# 3.6.1: Niri with a working "minimise". Niri ignores the minimise request apps
 # send from their own title bar buttons (Chrome, Steam, Vertex Browser), and
 # those apps then froze. The same Niri version Fedora ships, rebuilt from its
 # source tag with build_files/niri-minimize.patch, in a throwaway stage: no
@@ -106,7 +106,7 @@ COPY --from=qtdeco /out/vertex.so /usr/lib64/qt6/plugins/wayland-decoration-clie
 # Vertex Browser host (built in the "browser" stage above)
 COPY --from=browser /out/vertex-browser-host /usr/libexec/vertex-browser-host
 
-# 3.5.1: Niri with minimise (built in the "niri" stage above), in place of the
+# 3.6.1: Niri with minimise (built in the "niri" stage above), in place of the
 # packaged one. Same version; it must still start and accept Vertex's settings.
 COPY --from=niri /out/niri /usr/bin/niri
 RUN niri --version && niri validate -c /usr/share/vertex/niri/config.kdl && niri validate -c /usr/share/vertex/greeter/niri.kdl

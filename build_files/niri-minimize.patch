@@ -6,7 +6,7 @@ index 38440c9..b4d2617 100644
          }
      }
  
-+    // Vertex OS 3.5.1: niri has no "minimise" and used to ignore this request, so apps that
++    // Vertex OS 3.6.1: niri has no "minimise" and used to ignore this request, so apps that
 +    // draw their own minimise button (Chrome, Steam, Vertex Browser) marked themselves
 +    // minimised while staying on screen, then stopped drawing and ignored clicks. Vertex
 +    // shows a single workspace, so minimise the way Vertex's taskbar does: move the window,
