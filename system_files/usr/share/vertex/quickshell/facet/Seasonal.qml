@@ -77,67 +77,6 @@ Item {
         pace: 40
     }
 
-    // ---------------------------------------------------------------- fireworks
-    ImageParticle {
-        system: sys
-        groups: ["gold"]
-        source: "qrc:///particleresources/glowdot.png"
-        color: "#ffcf4a"
-        colorVariation: 0.06
-        alpha: 1
-        entryEffect: ImageParticle.Fade
-    }
-    ImageParticle {
-        system: sys
-        groups: ["silver"]
-        source: "qrc:///particleresources/glowdot.png"
-        color: "#fff6e0"
-        colorVariation: 0.04
-        alpha: 1
-        entryEffect: ImageParticle.Fade
-    }
-    ImageParticle {
-        system: sys
-        groups: ["violet"]
-        source: "qrc:///particleresources/glowdot.png"
-        color: "#b69cff"
-        colorVariation: 0.06
-        alpha: 1
-        entryEffect: ImageParticle.Fade
-    }
-    Gravity {
-        system: sys
-        groups: ["gold", "silver", "violet"]
-        magnitude: 60 * fx.s
-        angle: 90
-    }
-    Emitter { id: burstGold; width: 6; height: 6; emitRate: 0; maximumEmitted: 600;   system: sys; group: "gold";   enabled: fx.fireworks; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
-    Emitter { id: burstSilver; width: 6; height: 6; emitRate: 0; maximumEmitted: 600; system: sys; group: "silver"; enabled: fx.fireworks; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
-    Emitter { id: burstViolet; width: 6; height: 6; emitRate: 0; maximumEmitted: 600; system: sys; group: "violet"; enabled: fx.fireworks; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
-    // A burst: the emitter jumps to a spot high on the screen and sprays for a
-    // fraction of a second (~150 sparks), then goes quiet again.
-    function spray(e, x, y, ms) {
-        e.x = x; e.y = y;
-        e.emitRate = 1100;
-        var t = Qt.createQmlObject('import QtQuick; Timer { repeat: false }', fx);
-        t.interval = ms;
-        t.triggered.connect(function () { e.emitRate = 0; t.destroy(); });
-        t.start();
-    }
-    function burst() {
-        var all = [burstGold, burstSilver, burstViolet];
-        var e = all[Math.floor(Math.random() * 3)];
-        var x = fx.width * (0.08 + Math.random() * 0.84);
-        var y = fx.height * (0.08 + Math.random() * 0.34);
-        spray(e, x, y, 140);
-        // a second colour mixed into some bursts
-        if (Math.random() < 0.45) {
-            var e2 = all[Math.floor(Math.random() * 3)];
-            if (e2 !== e) spray(e2, x, y, 60);
-        }
-        if (Quickshell.env("FACET_SMOKE") === "1") console.log("vertex-fireworks: burst at", Math.round(x), Math.round(y));
-    }
-
     // glitter drifting down after the bursts
     Emitter {
         system: sys
@@ -153,15 +92,83 @@ Item {
         sizeVariation: 3 * fx.s
         velocity: AngleDirection { angle: 90; magnitude: 25 * fx.s; magnitudeVariation: 10 * fx.s }
     }
-    // the show: a burst, a pause of 1-3 seconds, again (only while New Year is
-    // on and nothing pauses it)
-    property real gap: 1500
+    // ---------------------------------------------------------------- fireworks
+    // Each burst is a ring of glowing sparks flying out from one spot, slowing,
+    // dropping a little and fading, then removed. Drawn as plain shapes (no
+    // particle system), so it looks the same on every graphics card.
+    readonly property var burstColours: [["#ffcf4a", "#ffe9a8"], ["#fff6e0", "#ffffff"], ["#b69cff", "#e2d8ff"], ["#ffcf4a", "#c4b5fd"]]
+    Component {
+        id: burstComp
+        Item {
+            id: b
+            property var colours: ["#ffcf4a", "#ffe9a8"]
+            property int count: 64
+            property real radius: 240
+            property real t: 0
+            width: 1
+            height: 1
+            opacity: 1 - Math.pow(t, 2.2)
+            Repeater {
+                model: b.count
+                delegate: Rectangle {
+                    required property int index
+                    readonly property real ang: (index / b.count) * Math.PI * 2 + (index % 3) * 0.07
+                    readonly property real reach: b.radius * (0.55 + 0.45 * ((index * 37) % 11) / 10)
+                    readonly property real ease: 1 - Math.pow(1 - b.t, 3)
+                    width: (index % 4 === 0 ? 7 : 5) * fx.s * (1 - 0.5 * b.t)
+                    height: width
+                    radius: width / 2
+                    color: index % 2 ? b.colours[0] : b.colours[1]
+                    x: Math.cos(ang) * reach * ease - width / 2
+                    y: Math.sin(ang) * reach * ease + 110 * fx.s * b.t * b.t - height / 2
+                    // a soft glow around each spark
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: parent.width * 3.2
+                        height: width
+                        radius: width / 2
+                        color: parent.color
+                        opacity: 0.18
+                    }
+                }
+            }
+            // the bright flash where it bursts
+            Rectangle {
+                anchors.centerIn: parent
+                width: 90 * fx.s * (0.4 + b.t)
+                height: width
+                radius: width / 2
+                color: b.colours[1]
+                opacity: Math.max(0, 0.5 - b.t * 2.5)
+            }
+            NumberAnimation on t {
+                from: 0
+                to: 1
+                duration: 2000
+                running: true
+                onFinished: b.destroy()
+            }
+        }
+    }
+    function burst() {
+        var x = fx.width * (0.08 + Math.random() * 0.84);
+        var y = fx.height * (0.10 + Math.random() * 0.32);
+        burstComp.createObject(fx, {
+            x: x, y: y,
+            colours: burstColours[Math.floor(Math.random() * burstColours.length)],
+            count: 48 + Math.floor(Math.random() * 28),
+            radius: (170 + Math.random() * 130) * fx.s
+        });
+    }
+
+    // the show: a burst, then a pause of 1-3 seconds, again (only while New Year
+    // is on and nothing pauses it)
     SequentialAnimation {
         running: fx.fireworks && fx.running && !Theme.reduceMotion && fx.visible
         loops: Animation.Infinite
-        ScriptAction { script: { fx.burst(); fx.gap = 900 + Math.random() * 2000; } }
-        PauseAnimation { duration: fx.gap }
+        ScriptAction { script: fx.burst() }
+        PauseAnimation { duration: 1100 }
+        ScriptAction { script: if (Math.random() < 0.6) fx.burst() }
+        PauseAnimation { duration: 1700 }
     }
-    Component.onCompleted: if (Quickshell.env("FACET_SMOKE") === "1") console.log("vertex-fireworks: ready", fx.season, fx.running, Theme.reduceMotion)
-    onFireworksChanged: if (Quickshell.env("FACET_SMOKE") === "1") console.log("vertex-fireworks: fireworks", fireworks, fx.running, Theme.reduceMotion, fx.visible)
 }
