@@ -24,7 +24,7 @@ PanelWindow {
     WlrLayershell.namespace: "facet-settings"
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-    property var cfg: ({ wallpaper: "on", mouse: "flat", search: "on", motion: "full", warm: "on",
+    property var cfg: ({ wallpaper: "on", background: "on", mouse: "flat", search: "on", motion: "full", warm: "on",
                          clips: "off", cliplen: "30", overlay: "off", needswindows: "on",
                          screenoff: "15", sleep: "0", wol: "none", nightmode: "off", nightwarm: "3500" })
 
@@ -763,7 +763,7 @@ PanelWindow {
                     }
                     SettingRow {
                         title: "Background, taskbar and more"
-                        detail: "Animated background, auto-hide taskbar and the classic desktop."
+                        detail: "Your background picture, auto-hide taskbar and the classic desktop."
                         action: "Open"
                         onActivated: Ui.settingsPage = "appearance"
                     }
@@ -867,12 +867,106 @@ PanelWindow {
                     Layout.fillWidth: true
                     visible: Ui.settingsPage === "appearance"
                     spacing: 10
-                    SettingRow {
-                        title: "Animated background"
-                        detail: "The aurora slowly drifts. Stops during games."
-                        switchable: true
-                        checked: win.cfg.wallpaper === "on"
-                        onToggled: on => win.set("wallpaper", on ? "on" : "off")
+                    // 3.7.0: pick your background. "Animated" drifts slowly over
+                    // Vertex Glow; the rest are still pictures (Theme.wallpapers).
+                    // Christmas snow and New Year fireworks show over any of them.
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: bgCol.implicitHeight + 32
+                        radius: Theme.roundCorners ? 12 : 0
+                        color: Theme.field
+                        border.width: 1
+                        border.color: Theme.edge
+                        ColumnLayout {
+                            id: bgCol
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 16
+                            anchors.leftMargin: 18
+                            spacing: 12
+                            Text {
+                                text: "Background"
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Animated slowly drifts and stops during games. The others are still pictures. Changes right away."
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 13
+                                wrapMode: Text.WordWrap
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 14
+                                Repeater {
+                                    model: [{ id: "on", label: "Animated" }].concat(Theme.wallpapers)
+                                    delegate: Item {
+                                        id: wp
+                                        required property var modelData
+                                        readonly property bool on: (win.cfg.background || (win.cfg.wallpaper === "off" ? "prism" : "on")) === modelData.id
+                                        width: 172
+                                        height: 112
+                                        Rectangle {
+                                            id: thumb
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: 172
+                                            height: 72
+                                            radius: Theme.roundCorners ? 10 : 0
+                                            color: Theme.ink
+                                            clip: true
+                                            border.width: wp.on ? 2 : 1
+                                            border.color: wp.on ? "#ffffff" : Theme.edge
+                                            Image {
+                                                anchors.fill: parent
+                                                anchors.margins: wp.on ? 2 : 1
+                                                source: Theme.wallpaperThumb(wp.modelData.id === "on" ? "glow" : wp.modelData.id)
+                                                fillMode: Image.PreserveAspectCrop
+                                                asynchronous: true
+                                                smooth: true
+                                            }
+                                            Icon {
+                                                anchors.centerIn: parent
+                                                visible: wp.modelData.id === "on" && !wp.on
+                                                facet: "play"
+                                                size: 20
+                                            }
+                                            Icon {
+                                                anchors.centerIn: parent
+                                                visible: wp.on
+                                                facet: "check"
+                                                size: 20
+                                            }
+                                        }
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            anchors.top: thumb.bottom
+                                            anchors.topMargin: 8
+                                            text: wp.modelData.label
+                                            color: wp.on ? Theme.text : Theme.dim
+                                            font.family: Theme.font
+                                            font.pixelSize: 13
+                                            font.weight: wp.on ? Font.DemiBold : Font.Normal
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                var s = Object.assign({}, win.cfg);
+                                                s.background = wp.modelData.id;
+                                                s.wallpaper = wp.modelData.id === "on" ? "on" : "off";
+                                                win.cfg = s;
+                                                Ui.run(["facet-wallpaper", wp.modelData.id]);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                     SettingRow {
                         title: "Faster first start"

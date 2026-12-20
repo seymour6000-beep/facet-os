@@ -37,9 +37,8 @@ Item {
     Rectangle { anchors.fill: parent; color: Theme.ink }
     Image {
         anchors.fill: parent
-        source: "file:///usr/share/wallpapers/VertexRidgeline/contents/images/"
-            + (view.width / Math.max(1, view.height) > 2.1 ? "3440x1440"
-               : (view.height > 1800 ? "3840x2160" : (view.height > 1200 ? "2560x1440" : "1920x1080"))) + ".jpg"
+        // 3.7.0: Northern Shore (was the Vertex 2 Ridgeline)
+        source: Theme.wallpaperFile(Theme.signInWallpaper, view.width, view.height)
         fillMode: Image.PreserveAspectCrop
         sourceSize: Qt.size(view.width, view.height)
         asynchronous: true

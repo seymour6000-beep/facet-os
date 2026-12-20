@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "VertexHorizon",
+    "Name": "Vertex Horizon",
+    "Authors": [
+      {
+        "Name": "Vertex OS"
+      }
+    ],
+    "License": "CC-BY-SA-4.0"
+  }
+}

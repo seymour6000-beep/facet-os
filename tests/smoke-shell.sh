@@ -91,8 +91,8 @@ kill $bbp 2>/dev/null
 
 # Facet Photos and Facet Player (1.3.0) on real files.
 mkdir -p "$HOME/Pictures" "$HOME/Videos"
-for f in $(ls /usr/share/wallpapers/FacetAurora/contents/images/*.png | head -3); do cp "$f" "$HOME/Pictures/"; done
-first="$(ls "$HOME"/Pictures/*.png | head -1)"
+for f in $(ls /usr/share/wallpapers/VertexPrism/contents/images/*.jpg | head -3); do cp "$f" "$HOME/Pictures/"; done
+first="$(ls "$HOME"/Pictures/*.jpg | head -1)"
 ffmpeg -loglevel error -f lavfi -i testsrc=duration=6:size=640x360:rate=30 -f lavfi -i sine=duration=6 \
     -c:v mpeg4 -q:v 5 -c:a aac -shortest "$HOME/Videos/smoke test #1.mp4" > /tmp/ffmpeg.log 2>&1
 FACET_MEDIA_TEST=1 facet-photos "$first" > /tmp/photos.log 2>&1 &

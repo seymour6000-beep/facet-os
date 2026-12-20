@@ -133,14 +133,14 @@ PanelWindow {
                         GradientStop { position: 0.55; color: "#2a2266" }
                         GradientStop { position: 1; color: "#0b0e1c" }
                     }
-                    // the Ridgeline mountains, small
+                    // the sign-in picture's shore, small (3.7.0)
                     Image {
                         anchors.bottom: parent.bottom
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: parent.width * 2.2
                         height: parent.height * 0.55
                         fillMode: Image.PreserveAspectCrop
-                        source: "file:///usr/share/wallpapers/VertexRidgeline/contents/images/1920x1080.jpg"
+                        source: Theme.wallpaperFile(Theme.signInWallpaper, 2560, 1080)
                         opacity: 0.55
                         asynchronous: true
                     }

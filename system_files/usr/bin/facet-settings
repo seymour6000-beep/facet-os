@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # facet-settings — state behind the Facet Settings app's switches.
-#   facet-settings get              JSON: {"wallpaper": "on|off", "mouse": "flat|adaptive",
+#   facet-settings get              JSON: {"wallpaper": "on|off", "background": "on|prism|lattice|...", "mouse": "flat|adaptive",
 #                                          "search": "on|off", "motion": "full|reduced", "warm": "on|off",
 #                                          "clips": "on|off", "cliplen": "15..120", "overlay": "on|off",
 #                                          "needswindows": "on|off", "screenoff": "0..240", "sleep": "0..240",
@@ -50,8 +50,8 @@ night_get() { local v; v="$(head -c 16 "$FACET_STATE/$1" 2>/dev/null | tr -cd 'a
 
 case "${1:-}" in
     get)
-        printf '{"wallpaper": "%s", "mouse": "%s", "search": "%s", "motion": "%s", "warm": "%s", "clips": "%s", "cliplen": "%s", "overlay": "%s", "needswindows": "%s", "screenoff": "%s", "sleep": "%s", "wol": "%s", "nightmode": "%s", "nightwarm": "%s"}\n' \
-            "$(facet-wallpaper status 2>/dev/null || echo on)" "$(facet-mouse status 2>/dev/null || echo flat)" \
+        printf '{"wallpaper": "%s", "background": "%s", "mouse": "%s", "search": "%s", "motion": "%s", "warm": "%s", "clips": "%s", "cliplen": "%s", "overlay": "%s", "needswindows": "%s", "screenoff": "%s", "sleep": "%s", "wol": "%s", "nightmode": "%s", "nightwarm": "%s"}\n' \
+            "$(facet-wallpaper status 2>/dev/null || echo on)" "$(facet-wallpaper current 2>/dev/null || echo on)" "$(facet-mouse status 2>/dev/null || echo flat)" \
             "$(search_state)" "$(motion_state)" "$(warm_state)" "$(unit_state facet-clips.service)" "$(clip_len)" \
             "$(facet-overlay status 2>/dev/null || echo off)" "$(unit_state facet-anticheat.service)" \
             "$(idle_min idle-screen 15)" "$(idle_min idle-sleep 0)" "$(wol_state)" \
@@ -60,6 +60,8 @@ case "${1:-}" in
         key="${2:-}"; val="${3:-}"
         case "$key:$val" in
             wallpaper:on|wallpaper:off) exec facet-wallpaper "$val" ;;
+            wallpaper:prism|wallpaper:lattice|wallpaper:shards|wallpaper:shore|wallpaper:glow|wallpaper:horizon)
+                exec facet-wallpaper "$val" ;;   # 3.7.0: pick a picture
             pins:*)   # 1.7.0: your pinned taskbar apps in order, e.g. "steam,browser,app:org.kde.kate"
                 [[ "$val" =~ ^[A-Za-z0-9:._-]{1,96}(,[A-Za-z0-9:._-]{1,96}){0,23}$ ]] || { echo "bad pin order" >&2; exit 2; }
                 mkdir -p "$FACET_STATE" && printf '%s\n' "$val" > "$FACET_STATE/pins.tmp" && mv "$FACET_STATE/pins.tmp" "$FACET_STATE/pins" ;;

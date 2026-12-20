@@ -229,9 +229,9 @@ class AnimatedWallpaper(unittest.TestCase):
         self.assertGreaterEqual(qml.count("paused: !root.moving"), 4)
         for img in re.findall(r'img: "(\w+)"', qml):
             self.assertTrue(os.path.exists(os.path.join(base, "contents/images", img + ".png")), img)
-        # every Facet Aurora size it may pick really exists
+        # every Vertex Glow size it may pick really exists (3.7.0)
         for w, h in re.findall(r"\[(\d+), (\d+)\]", qml):
-            self.assertTrue(os.path.exists(os.path.join(SF, "usr/share/wallpapers/FacetAurora/contents/images/%sx%s.png" % (w, h))))
+            self.assertTrue(os.path.exists(os.path.join(SF, "usr/share/wallpapers/VertexGlow/contents/images/%sx%s.jpg" % (w, h))))
         # balanced braces
         depth = 0
         for ch in re.sub(r'"[^"\n]*"', '""', qml):
@@ -533,14 +533,15 @@ class Security(unittest.TestCase):
 class Release201(unittest.TestCase):
     """2.0.1: Vertex 2 Phone link window, Ridgeline sign-in and lock screens."""
 
-    def test_signin_and_lock_ridgeline(self):
+    def test_signin_and_lock_picture(self):
         g = read("system_files", "etc", "plasmalogin.conf.d", "50-facet-greeter.conf")
-        self.assertIn("/usr/share/wallpapers/VertexRidgeline/contents/images/3440x1440.jpg", g)
+        self.assertIn("/usr/share/wallpapers/VertexShore/contents/images/3440x1440.jpg", g)   # 3.7.0
         for line in g.splitlines():
             if line.startswith(("Image=", "PreviewImage=")):
                 self.assertTrue(os.path.isfile(os.path.join(SF, line.split("file:///", 1)[1])), line)
         lock = read("system_files", "etc", "xdg", "kscreenlockerrc")
-        self.assertIn("Image=file:///usr/share/wallpapers/VertexRidgeline/", lock)
+        self.assertIn("Image=file:///usr/share/wallpapers/VertexShore/", lock)
+        self.assertIn("PreviewImage=file:///usr/share/wallpapers/VertexShore/contents/screenshot.jpg", lock)
         self.assertIn("Autolock=false", lock)   # 1.0.1 setting kept
 
     def test_phone_link_window(self):
@@ -555,8 +556,9 @@ class Release201(unittest.TestCase):
         helper = read("system_files", "usr", "bin", "facet-phone")
         for cmd in set(re.findall(r'cmd: "([a-z-]+)"', q)):
             self.assertIn('"' + cmd + '"', helper, cmd)
-        pic = re.search(r'source: "file:///(usr/share/wallpapers/[^"]+)"', q).group(1)
-        self.assertTrue(os.path.isfile(os.path.join(SF, pic)), pic)
+        # 3.7.0: the sign-in picture (Northern Shore), in its 21:9 size
+        self.assertIn("source: Theme.wallpaperFile(Theme.signInWallpaper, 2560, 1080)", q)
+        self.assertTrue(os.path.isfile(os.path.join(SF, "usr/share/wallpapers/VertexShore/contents/images/2560x1080.jpg")))
 
 
 class Release202(unittest.TestCase):

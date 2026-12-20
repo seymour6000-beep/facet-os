@@ -50,7 +50,7 @@ check "gives up after 3 crashes" '[ "$(cat $T/qsruns)" = 3 ] && [ $rc = 1 ]'
 check "restores Plasma panel after crashes" 'grep -q "loadTemplate" "$LOG"'
 check "warns the user" 'grep -q "^notify-send" "$LOG"'
 check "no splash (3.0.1); welcome tour only on first start" '[ "$(grep -c "qs splash=0 welcome=1" $LOG)" = 1 ] && [ "$(grep -c "qs splash=0 welcome=0" $LOG)" = 2 ]'
-check "first login set dark look + wallpaper" 'grep -q "plasma-apply-colorscheme BreezeDark" "$LOG" && grep -q "FacetAurora" "$LOG" && grep -q "^kscreen-doctor\|facet-display" "$LOG"'
+check "first login set dark look + wallpaper" 'grep -q "plasma-apply-colorscheme BreezeDark" "$LOG" && grep -q "VertexPrism" "$LOG" && grep -q "^kscreen-doctor\|facet-display" "$LOG"'
 check "first login set keyboard shortcuts" 'grep -q "Meta+Space" "$LOG" && grep -q "ModifierOnlyShortcuts" "$LOG"'
 : > "$LOG"; rm -f "$T/qsruns"
 QS_RC=0 timeout 30 facet-session; rc=$?
@@ -106,11 +106,15 @@ check "the icon theme is not forced back on" '! grep -q "^kwriteconfig6.*Icons -
 echo "lock screen background (2.0.1)"
 mk kreadconfig6 'case "$*" in *"--key Image"*) echo "${LOCK_IMG:-}";; *) echo "${ICON_THEME:-Facet}";; esac'
 rm -f "$ST/lockbg-v2"; : > "$LOG"; LOCK_IMG="file:///usr/share/wallpapers/FacetSignIn/" /usr/libexec/facet/firstlogin >/dev/null 2>&1
-check "1.x lock picture swapped for Ridgeline" 'grep -q "kscreenlockerrc.*--key Image file:///usr/share/wallpapers/VertexRidgeline/" "$LOG" && [ -f "$ST/lockbg-v2" ]'
+check "1.x lock picture swapped for Northern Shore" 'grep -q "kscreenlockerrc.*--key Image file:///usr/share/wallpapers/VertexShore/" "$LOG" && [ -f "$ST/lockbg-v2" ]'
 rm -f "$ST/lockbg-v2"; : > "$LOG"; LOCK_IMG="file:///home/me/cat.jpg" /usr/libexec/facet/firstlogin >/dev/null 2>&1
-check "your own lock picture is kept" '! grep -q "VertexRidgeline" "$LOG"'
+check "your own lock picture is kept" '! grep -q "VertexShore" "$LOG"'
 : > "$LOG"; LOCK_IMG="file:///usr/share/wallpapers/FacetSignIn/" /usr/libexec/facet/firstlogin >/dev/null 2>&1
-check "only once" '! grep -q "VertexRidgeline" "$LOG"'
+check "only once" '! grep -q "VertexShore" "$LOG"'
+rm -f "$ST/lockbg-v3"; : > "$LOG"; LOCK_IMG="file:///usr/share/wallpapers/VertexRidgeline/" /usr/libexec/facet/firstlogin >/dev/null 2>&1
+check "3.7.0: removed Ridgeline lock picture swapped for Northern Shore" 'grep -q "kscreenlockerrc.*--key Image file:///usr/share/wallpapers/VertexShore/" "$LOG" && [ -f "$ST/lockbg-v3" ]'
+rm -f "$ST/lockbg-v3"; : > "$LOG"; LOCK_IMG="file:///home/me/cat.jpg" /usr/libexec/facet/firstlogin >/dev/null 2>&1
+check "3.7.0: your own lock picture still kept" '! grep -q "VertexShore" "$LOG"'
 
 echo "window frames (2.0.2)"
 mkdir -p "$T/prismroot/usr/lib64/qt6/plugins/org.kde.kdecoration3"; : > "$T/prismroot/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so"
@@ -215,9 +219,30 @@ check "switches every screen to the animated aurora once" 'grep -q "evaluateScri
 : > "$LOG"; FACET_ROOT="$T/root" /usr/libexec/facet/firstlogin
 check "not again on the next sign-in (keeps your choice)" '! grep -q "org.facet.aurora" "$LOG"'
 : > "$LOG"; facet-wallpaper off
-check "Background tile off: still Facet Aurora picture" 'grep -q "evaluateScript.*org.kde.image.*FacetAurora" "$LOG" && [ -f "$ST/wallpaper-still" ]'
+check "Background tile off: still Vertex Prism picture (3.7.0)" 'grep -q "evaluateScript.*org.kde.image.*VertexPrism" "$LOG" && [ -f "$ST/wallpaper-still" ]'
 : > "$LOG"; facet-wallpaper on
 check "Background tile on: animated again" 'grep -q "evaluateScript.*org.facet.aurora" "$LOG" && [ ! -f "$ST/wallpaper-still" ]'
+
+echo "wallpaper set (3.7.0)"
+: > "$LOG"; facet-wallpaper shore
+check "KDE: a named picture is applied" 'grep -q "evaluateScript.*org.kde.image.*VertexShore" "$LOG" && [ "$(facet-wallpaper current)" = shore ] && [ "$(facet-wallpaper status)" = off ]'
+facet-wallpaper nonsense >/dev/null 2>&1; rc=$?
+check "unknown picture refused, choice unchanged" '[ $rc = 2 ] && [ "$(facet-wallpaper current)" = shore ]'
+check "lists all six" '[ "$(facet-wallpaper list | wc -l)" = 6 ]'
+: > "$LOG"; VERTEX_COMPOSITOR=niri facet-wallpaper lattice
+check "Niri: choice remembered for the shell, Plasma untouched" '[ "$(cat "$ST/wallpaper")" = lattice ] && [ -f "$ST/wallpaper-still" ] && ! grep -q evaluateScript "$LOG"'
+VERTEX_COMPOSITOR=niri facet-wallpaper on
+check "Niri: animated again" '[ "$(cat "$ST/wallpaper")" = on ] && [ ! -f "$ST/wallpaper-still" ] && [ "$(facet-wallpaper status)" = on ]'
+echo ridgeline > "$ST/wallpaper"
+check "a pre-3.7.0 Ridgeline choice becomes Vertex Prism" '[ "$(facet-wallpaper current)" = prism ]'
+echo off > "$ST/wallpaper"
+check "a pre-3.7.0 still choice becomes Vertex Prism" '[ "$(facet-wallpaper current)" = prism ]'
+VERTEX_COMPOSITOR=niri facet-wallpaper ridgeline
+check "old ridgeline command still works (gives Prism)" '[ "$(cat "$ST/wallpaper")" = prism ]'
+VERTEX_COMPOSITOR=niri facet-settings set wallpaper glow
+check "Settings can pick a picture" '[ "$(cat "$ST/wallpaper")" = glow ]'
+check "Settings reports the picture" 'facet-settings get | python3 -c "import json,sys; d=json.load(sys.stdin); assert d[\"background\"]==\"glow\" and d[\"wallpaper\"]==\"off\""'
+VERTEX_COMPOSITOR=niri facet-wallpaper on
 
 echo "facet-mouse (1.1.1: no pointer acceleration)"
 cat > "$FAKE/busctl" <<'EOB'
@@ -271,7 +296,7 @@ echo "facet-settings (1.2.0)"
 mk kreadconfig6 'echo "${KREAD_VALUE:-}"'
 mk balooctl6
 out="$(facet-settings get)"
-check "reads every switch as JSON" 'python3 -c "import json,sys; d=json.loads(sys.argv[1]); assert set(d)=={\"wallpaper\",\"mouse\",\"search\",\"motion\",\"warm\",\"clips\",\"cliplen\",\"overlay\",\"needswindows\",\"screenoff\",\"sleep\",\"wol\",\"nightmode\",\"nightwarm\"}" "$out"'
+check "reads every switch as JSON" 'python3 -c "import json,sys; d=json.loads(sys.argv[1]); assert set(d)=={\"wallpaper\",\"background\",\"mouse\",\"search\",\"motion\",\"warm\",\"clips\",\"cliplen\",\"overlay\",\"needswindows\",\"screenoff\",\"sleep\",\"wol\",\"nightmode\",\"nightwarm\"}" "$out"'
 check "search on by default" 'echo "$out" | grep -q "\"search\": \"on\""'
 : > "$LOG"; facet-settings set search off
 check "fast file search off" 'grep -q "Indexing-Enabled --type bool false" "$LOG" && grep -q "balooctl6 disable" "$LOG"'

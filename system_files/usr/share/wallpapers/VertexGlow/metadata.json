@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "VertexGlow",
+    "Name": "Vertex Glow",
+    "Authors": [
+      {
+        "Name": "Vertex OS"
+      }
+    ],
+    "License": "CC-BY-SA-4.0"
+  }
+}

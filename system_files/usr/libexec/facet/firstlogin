@@ -5,7 +5,7 @@ source /usr/libexec/facet/common.sh
 
 # Wallpaper package with one image per screen shape (16:9, 16:10, 21:9, 32:9, 4:3,
 # portrait); Plasma picks the one closest to each monitor so nothing is stretched.
-WALL=/usr/share/wallpapers/FacetAurora
+WALL=/usr/share/wallpapers/VertexPrism   # 3.7.0 (was Facet Aurora)
 
 # 1. Look: dark colours + Facet wallpaper (once).
 if [ ! -f "$FACET_STATE/look-v1" ] && facet_wait_plasma 30; then
@@ -150,7 +150,7 @@ fi
 if [ ! -f "$FACET_STATE/lockbg-v1" ] && command -v kwriteconfig6 >/dev/null; then
     kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.image
     kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General \
-        --key Image "file:///usr/share/wallpapers/FacetSignIn/"
+        --key Image "file:///usr/share/wallpapers/VertexShore/"
     touch "$FACET_STATE/lockbg-v1"
 fi
 
@@ -162,9 +162,21 @@ if [ ! -f "$FACET_STATE/lockbg-v2" ] && command -v kwriteconfig6 >/dev/null; the
         ""|*FacetSignIn*)
             kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.image
             kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General \
-                --key Image "file:///usr/share/wallpapers/VertexRidgeline/" ;;
+                --key Image "file:///usr/share/wallpapers/VertexShore/" ;;
     esac
     touch "$FACET_STATE/lockbg-v2"
+fi
+
+# 2g3. 3.7.0: the old wallpapers are gone, so a KDE lock screen still showing one
+#      of them gets Northern Shore (once). Your own lock-screen picture is kept.
+if [ ! -f "$FACET_STATE/lockbg-v3" ] && command -v kwriteconfig6 >/dev/null; then
+    cur=$(kreadconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image 2>/dev/null)
+    case "$cur" in
+        *FacetSignIn*|*VertexRidgeline*|*FacetAurora*)
+            kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General \
+                --key Image "file:///usr/share/wallpapers/VertexShore/" ;;
+    esac
+    touch "$FACET_STATE/lockbg-v3"
 fi
 
 # 2h. 1.2.0: window animations that match Facet (once): windows scale in and

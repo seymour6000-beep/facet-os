@@ -16,8 +16,8 @@ OUT="$CONF/niri.kdl"
 if [ ! -f "$STATE/wallpaper" ]; then
     rc="${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc"
     if grep -q '^wallpaperplugin=org.facet.aurora' "$rc" 2>/dev/null; then echo on
-    elif grep -q 'VertexRidgeline' "$rc" 2>/dev/null; then echo ridgeline
-    elif [ -f "$STATE/wallpaper-still" ]; then echo off
+    elif grep -q 'VertexRidgeline' "$rc" 2>/dev/null; then echo prism
+    elif [ -f "$STATE/wallpaper-still" ]; then echo prism
     else echo on; fi > "$STATE/wallpaper"
 fi
 

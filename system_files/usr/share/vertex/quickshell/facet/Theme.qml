@@ -101,6 +101,41 @@ Singleton {
         }
         onLoadFailed: accentName = "vertex"
     }
+    // 3.7.0: the Vertex wallpaper set (facet-wallpaper NAME). "sizes" are the
+    // shapes each one is drawn in; the closest shape to the screen is used.
+    readonly property var wallpapers: [
+        { id: "prism",   label: "Vertex Prism",   dir: "VertexPrism" },
+        { id: "lattice", label: "Vertex Lattice", dir: "VertexLattice" },
+        { id: "horizon", label: "Vertex Horizon", dir: "VertexHorizon" },
+        { id: "shards",  label: "Crystal Shards", dir: "VertexShards" },
+        { id: "shore",   label: "Northern Shore", dir: "VertexShore" },
+        { id: "glow",    label: "Vertex Glow",    dir: "VertexGlow" }
+    ]
+    readonly property var wallpaperSizes: [
+        [3440, 1440], [5120, 1440], [2560, 1080], [3840, 2160], [2560, 1600],
+        [2048, 1536], [1440, 2560], [2160, 3840]
+    ]
+    // the sign-in and lock screens' picture
+    readonly property string signInWallpaper: "shore"
+    function wallpaperDir(id) {
+        for (var i = 0; i < wallpapers.length; i++)
+            if (wallpapers[i].id === id) return wallpapers[i].dir;
+        return "";
+    }
+    function wallpaperFile(id, w, h) {
+        var dir = wallpaperDir(id) || "VertexPrism";
+        var r = w > 0 && h > 0 ? w / h : 16 / 9;
+        var best = wallpaperSizes[0], bestDiff = 1e9;
+        for (var i = 0; i < wallpaperSizes.length; i++) {
+            var d = Math.abs(Math.log((wallpaperSizes[i][0] / wallpaperSizes[i][1]) / r));
+            if (d < bestDiff - 1e-6) { bestDiff = d; best = wallpaperSizes[i]; }
+        }
+        return "file:///usr/share/wallpapers/" + dir + "/contents/images/" + best[0] + "x" + best[1] + ".jpg";
+    }
+    function wallpaperThumb(id) {
+        return "file:///usr/share/wallpapers/" + (wallpaperDir(id) || "VertexPrism") + "/contents/screenshot.jpg";
+    }
+
     readonly property color good: "#34d399"
     readonly property color warn: "#fbbf24"
     readonly property color bad: "#f87171"
