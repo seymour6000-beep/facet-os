@@ -95,9 +95,13 @@ class Logo(unittest.TestCase):
 
     def test_shell_logo_builds_the_same_five_facets(self):
         q = read("system_files/usr/share/vertex/quickshell/facet/FacetLogo.qml")
+        # 3.1.0: same shape; the colours follow the accent (Vertex blue-violet by default)
+        tokens = {"#a48dfb": "accentLight2", "#8b5cf6": "accent2", "#8fb0ff": "accentLight",
+                  "#5b8cff": "accent", "#6d95ff": "accentMid"}
+        theme = read("system_files/usr/share/vertex/quickshell/facet/Theme.qml")
         for col, pts in self.FACETS:
-            nums = pts.replace(" ", ", ").replace(",", ", ").replace(",  ", ", ")
-            self.assertIn('["%s", %s]' % (col, ", ".join(pts.replace(",", " ").split())), q)
+            self.assertIn('[Theme.%s.toString(), %s]' % (tokens[col], ", ".join(pts.replace(",", " ").split())), q)
+            self.assertIn(col, theme)
         self.assertIn("progress * n - i", q)
         self.assertNotIn("60 * i - 90", q)     # the old hexagon is gone
 
