@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Particles
+import Quickshell
 
 // Vertex 3.2.0: the holiday touches drawn over the background (desktop, sign-in
 // and lock screens). Nothing is drawn outside the holidays.
@@ -110,21 +111,31 @@ Item {
         magnitude: 60 * fx.s
         angle: 90
     }
-    Emitter { id: burstGold; width: 4; height: 4; emitRate: 900; maximumEmitted: 400;   system: sys; group: "gold";   enabled: false; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
-    Emitter { id: burstSilver; width: 4; height: 4; emitRate: 900; maximumEmitted: 400; system: sys; group: "silver"; enabled: false; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
-    Emitter { id: burstViolet; width: 4; height: 4; emitRate: 900; maximumEmitted: 400; system: sys; group: "violet"; enabled: false; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
+    Emitter { id: burstGold; width: 6; height: 6; emitRate: 0; maximumEmitted: 600;   system: sys; group: "gold";   enabled: fx.fireworks; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
+    Emitter { id: burstSilver; width: 6; height: 6; emitRate: 0; maximumEmitted: 600; system: sys; group: "silver"; enabled: fx.fireworks; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
+    Emitter { id: burstViolet; width: 6; height: 6; emitRate: 0; maximumEmitted: 600; system: sys; group: "violet"; enabled: fx.fireworks; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
+    // A burst: the emitter jumps to a spot high on the screen and sprays for a
+    // fraction of a second (~150 sparks), then goes quiet again.
+    function spray(e, x, y, ms) {
+        e.x = x; e.y = y;
+        e.emitRate = 1100;
+        var t = Qt.createQmlObject('import QtQuick; Timer { repeat: false }', fx);
+        t.interval = ms;
+        t.triggered.connect(function () { e.emitRate = 0; t.destroy(); });
+        t.start();
+    }
     function burst() {
-        var e = [burstGold, burstSilver, burstViolet][Math.floor(Math.random() * 3)];
+        var all = [burstGold, burstSilver, burstViolet];
+        var e = all[Math.floor(Math.random() * 3)];
         var x = fx.width * (0.08 + Math.random() * 0.84);
         var y = fx.height * (0.08 + Math.random() * 0.34);
-        // move the emitter to the spot and switch it on for a moment (~150 sparks)
-        e.x = x; e.y = y;
-        e.pulse(150 + Math.random() * 80);
+        spray(e, x, y, 140);
         // a second colour mixed into some bursts
         if (Math.random() < 0.45) {
-            var e2 = [burstGold, burstSilver, burstViolet][Math.floor(Math.random() * 3)];
-            if (e2 !== e) { e2.x = x; e2.y = y; e2.pulse(70); }
+            var e2 = all[Math.floor(Math.random() * 3)];
+            if (e2 !== e) spray(e2, x, y, 60);
         }
+        if (Quickshell.env("FACET_SMOKE") === "1") console.log("vertex-fireworks: burst at", Math.round(x), Math.round(y));
     }
 
     // glitter drifting down after the bursts
