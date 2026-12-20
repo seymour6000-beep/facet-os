@@ -62,7 +62,8 @@ COPY build_files/niri-minimize.patch /src/niri-minimize.patch
 # uses Bazzite's own libraries.
 RUN --mount=type=cache,dst=/var/cache \
     sed -i -E '/^[[:space:]]*(exclude|excludepkgs)[[:space:]]*=/d' /etc/yum.repos.d/*.repo /etc/dnf/dnf.conf 2>/dev/null; \
-    dnf5 -y install --allowerasing --setopt=install_weak_deps=False niri git cargo rust clang gcc pkgconf-pkg-config \
+    (dnf5 versionlock clear || rm -f /etc/dnf/versionlock.toml) >/dev/null 2>&1; \
+    dnf5 -y install --allowerasing --setopt=disable_excludes='*' --setopt=install_weak_deps=False niri git cargo rust clang gcc pkgconf-pkg-config \
         libxkbcommon-devel libinput-devel libseat-devel mesa-libgbm-devel libdrm-devel \
         pipewire-devel pango-devel cairo-gobject-devel systemd-devel libdisplay-info-devel \
         wayland-devel dbus-devel && \
