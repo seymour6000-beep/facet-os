@@ -514,11 +514,17 @@ def disks():
         src, fstype, size, used, avail, target = f
         if src in seen or target.startswith(("/boot", "/efi")) or int(size) < 2_000_000_000:
             continue
-        seen.add(src)
-        if target in ("/", "/sysroot", "/var", "/var/home", "/home"):
+        try:
+            home_disk = os.stat(target).st_dev == os.stat(HOME).st_dev
+        except OSError:
+            home_disk = False
+        if home_disk or target in ("/", "/sysroot", "/var", "/var/home", "/home"):
             label = "This PC"
+        elif target.startswith(("/run/media/", "/media/", "/mnt/", "/var/mnt/")) and os.path.isdir(target):
+            label = os.path.basename(target.rstrip("/"))
         else:
-            label = os.path.basename(target.rstrip("/")) or target
+            continue          # system bits (bind mounts and the like), not a drive you use
+        seen.add(src)
         found.append({"label": label, "mount": target, "size": int(size), "used": int(used), "free": int(avail)})
     found.sort(key=lambda d: d["label"] != "This PC")
     return found
