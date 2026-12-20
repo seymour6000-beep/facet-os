@@ -153,14 +153,19 @@ Item {
         sizeVariation: 3 * fx.s
         velocity: AngleDirection { angle: 90; magnitude: 25 * fx.s; magnitudeVariation: 10 * fx.s }
     }
+    // checks every so often; a burst only when New Year is on and nothing pauses it
     Timer {
-        running: fx.fireworks && fx.running && !Theme.reduceMotion && fx.visible
+        id: clock
+        running: true
         repeat: true
-        triggeredOnStart: true
-        interval: 1400
+        interval: 1200
+        property int n: 0
         onTriggered: {
             interval = 900 + Math.random() * 2000;
-            fx.burst();
+            var go = fx.fireworks && fx.running && !Theme.reduceMotion && fx.visible;
+            if (Quickshell.env("FACET_SMOKE") === "1" && (n++ % 5) === 0)
+                console.log("vertex-fireworks: tick", fx.season, fx.fireworks, fx.running, Theme.reduceMotion, fx.visible);
+            if (go) fx.burst();
         }
     }
 }
