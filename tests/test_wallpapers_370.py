@@ -48,11 +48,12 @@ def theme_wallpapers():
 class T(unittest.TestCase):
     def test_old_wallpapers_removed(self):
         self.assertEqual(sorted(os.listdir(WALLS)),
-                         sorted(["VertexPrism", "VertexLattice", "VertexHorizon", "VertexShards", "VertexShore", "VertexGlow"]))
+                         sorted(["VertexPrism", "VertexLattice", "VertexHorizon", "VertexShards", "VertexShore", "VertexGlow",
+                                 "VertexConstellation", "VertexNeon", "VertexEclipse", "VertexPeaks", "VertexWaves", "VertexDunes"]))
 
     def test_every_picture_every_size(self):
         walls, sizes, _ = theme_wallpapers()
-        self.assertEqual(len(walls), 6)
+        self.assertEqual(len(walls), 12)
         self.assertGreaterEqual(len(sizes), 8)
         for wid, label, d in walls:
             meta = json.load(open(os.path.join(WALLS, d, "metadata.json")))

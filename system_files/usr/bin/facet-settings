@@ -60,7 +60,8 @@ case "${1:-}" in
         key="${2:-}"; val="${3:-}"
         case "$key:$val" in
             wallpaper:on|wallpaper:off) exec facet-wallpaper "$val" ;;
-            wallpaper:prism|wallpaper:lattice|wallpaper:shards|wallpaper:shore|wallpaper:glow|wallpaper:horizon)
+            wallpaper:prism|wallpaper:lattice|wallpaper:shards|wallpaper:shore|wallpaper:glow|wallpaper:horizon|\
+            wallpaper:constellation|wallpaper:neon|wallpaper:eclipse|wallpaper:peaks|wallpaper:waves|wallpaper:dunes)
                 exec facet-wallpaper "$val" ;;   # 3.7.0: pick a picture
             pins:*)   # 1.7.0: your pinned taskbar apps in order, e.g. "steam,browser,app:org.kde.kate"
                 [[ "$val" =~ ^[A-Za-z0-9:._-]{1,96}(,[A-Za-z0-9:._-]{1,96}){0,23}$ ]] || { echo "bad pin order" >&2; exit 2; }

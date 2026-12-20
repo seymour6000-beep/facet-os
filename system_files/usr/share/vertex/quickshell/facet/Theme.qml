@@ -109,7 +109,13 @@ Singleton {
         { id: "horizon", label: "Vertex Horizon", dir: "VertexHorizon" },
         { id: "shards",  label: "Crystal Shards", dir: "VertexShards" },
         { id: "shore",   label: "Northern Shore", dir: "VertexShore" },
-        { id: "glow",    label: "Vertex Glow",    dir: "VertexGlow" }
+        { id: "glow",    label: "Vertex Glow",    dir: "VertexGlow" },
+        { id: "constellation", label: "Vertex Constellation", dir: "VertexConstellation" },
+        { id: "neon",    label: "Vertex Neon",    dir: "VertexNeon" },
+        { id: "eclipse", label: "Eclipse",        dir: "VertexEclipse" },
+        { id: "peaks",   label: "Violet Peaks",   dir: "VertexPeaks" },
+        { id: "waves",   label: "Silk Waves",     dir: "VertexWaves" },
+        { id: "dunes",   label: "Moonlit Dunes",  dir: "VertexDunes" }
     ]
     readonly property var wallpaperSizes: [
         [3440, 1440], [5120, 1440], [2560, 1080], [3840, 2160], [2560, 1600],

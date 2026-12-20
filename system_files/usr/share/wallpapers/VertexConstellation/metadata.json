@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "VertexConstellation",
+    "Name": "Vertex Constellation",
+    "Authors": [
+      {
+        "Name": "Vertex OS"
+      }
+    ],
+    "License": "CC-BY-SA-4.0"
+  }
+}

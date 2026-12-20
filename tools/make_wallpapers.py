@@ -52,6 +52,12 @@ WALLPAPERS = [
     ("VertexShore", "Northern Shore"),
     ("VertexGlow", "Vertex Glow"),
     ("VertexHorizon", "Vertex Horizon"),
+    ("VertexConstellation", "Vertex Constellation"),
+    ("VertexNeon", "Vertex Neon"),
+    ("VertexPeaks", "Violet Peaks"),
+    ("VertexWaves", "Silk Waves"),
+    ("VertexDunes", "Moonlit Dunes"),
+    ("VertexEclipse", "Eclipse"),
 ]
 
 
@@ -510,6 +516,259 @@ def draw_horizon(W, H):
     return vignette(img, 0.4)
 
 
+# ---------------------------------------------------------------- 7. Constellation (branded)
+def nebula(W, H, seed, cols, strength=1.0):
+    """Cloudy nebula: many soft blobs, blurred wide."""
+    s, ctx = surface(W, H)
+    ctx.set_source_rgba(0, 0, 0, 1)
+    ctx.paint()
+    rng = np.random.default_rng(seed)
+    u = min(W, H)
+    for _ in range(420):
+        x = rng.normal(0.5, 0.30) * W
+        y = rng.normal(0.45, 0.25) * H
+        col = cols[rng.integers(len(cols))]
+        radial(ctx, x, y, rng.uniform(0.08, 0.35) * u, col, rng.uniform(0.02, 0.07) * strength)
+    img = to_bgr(s).copy()
+    return soft(img, u * 0.07)
+
+
+def draw_constellation(W, H):
+    u = min(W, H)
+    img = nebula(W, H, 101, [BLUE, VIOLET, DEEP2, CYAN, DEEP])
+    s, ctx = surface(W, H)
+    ctx.set_source_rgba(0, 0, 0, 0)
+    ctx.paint()
+    stars(ctx, W, H, 103, int(W * H / 3500), a=0.9)
+    fx, fy = focus_point(W, H)
+    sc = u * (0.0095 if W >= H else 0.0075)
+    # stars at the mark's corners and along its edges, joined by faint lines
+    nodes = {}
+    for col, *pts in MARK:
+        for p in pts:
+            nodes[p] = (fx + (p[0] - 32) * sc, fy + (p[1] - 34) * sc)
+    for col, *pts in MARK:
+        ctx.set_source_rgba(*c(col, 0.16))
+        mark_path(ctx, pts, fx, fy, sc)
+        ctx.fill()
+    outline = [(4, 10), (18, 10), (32, 36), (46, 10), (60, 10), (32, 58)]
+    ring = [nodes.get(p) or (fx + (p[0] - 32) * sc, fy + (p[1] - 34) * sc) for p in outline]
+    ctx.set_line_width(max(1.2, u / 650))
+    ctx.set_source_rgba(*c(LIGHT, 0.55))
+    ctx.move_to(*ring[0])
+    for q in ring[1:]:
+        ctx.line_to(*q)
+    ctx.close_path()
+    ctx.stroke()
+    ctx.set_source_rgba(*c(LIGHT2, 0.35))
+    ctx.move_to(*nodes[(23, 10)]); ctx.line_to(*nodes[(32, 26)]); ctx.line_to(*nodes[(41, 10)])
+    ctx.stroke()
+    for (x, y) in ring + [nodes[(32, 26)]]:
+        radial(ctx, x, y, u * 0.03, LIGHT, 0.35)
+        ctx.set_source_rgba(1, 1, 1, 1)
+        ctx.arc(x, y, u * 0.0042, 0, 2 * math.pi)
+        ctx.fill()
+    layer = to_bgr(s)
+    img = cv2.add(img, layer)
+    img = glow(img, u * 0.02, 0.45)
+    return vignette(img, 0.4)
+
+
+# ---------------------------------------------------------------- 8. Neon (branded)
+def draw_neon(W, H):
+    s, ctx = surface(W, H)
+    base_gradient(ctx, W, H, (0x0a, 0x0c, 0x20), INK)
+    u = min(W, H)
+    fx, fy = focus_point(W, H)
+    # the mark's outline repeated outward, fading, like neon echoes
+    outline = [(4, 10), (18, 10), (32, 36), (46, 10), (60, 10), (32, 58)]
+    base = u * (0.0060 if W >= H else 0.0048)
+    for k in range(9, -1, -1):
+        sc = base * (1 + k * 0.16)
+        t = k / 9
+        col = mix(LIGHT2 if k % 2 else LIGHT, VIOLET if k % 2 else BLUE, t)
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        ctx.move_to(fx + (outline[0][0] - 32) * sc, fy + u * 0.04 + (outline[0][1] - 34) * sc)
+        for p in outline[1:]:
+            ctx.line_to(fx + (p[0] - 32) * sc, fy + u * 0.04 + (p[1] - 34) * sc)
+        ctx.close_path()
+        ctx.set_source_rgba(*c(col, 0.85 * (1 - t) ** 1.4 + 0.05))
+        ctx.set_line_width(max(1.5, u / (300 if k == 0 else 650)))
+        ctx.stroke()
+    # floor reflection hint
+    radial(ctx, fx, H * 1.05, u * 0.8, VIOLET, 0.25)
+    img = to_bgr(s).copy()
+    img = glow(img, u * 0.015, 0.9)
+    img = glow(img, u * 0.06, 0.5)
+    return vignette(img, 0.45)
+
+
+# ---------------------------------------------------------------- 9. Peaks
+def draw_peaks(W, H):
+    s, ctx = surface(W, H)
+    u = min(W, H)
+    g = cairo.LinearGradient(0, 0, 0, H)
+    g.add_color_stop_rgba(0, *c((0x0a, 0x0e, 0x24)))
+    g.add_color_stop_rgba(0.55, *c((0x3a, 0x2a, 0x78)))
+    g.add_color_stop_rgba(0.75, *c((0x8a, 0x5c, 0xc8)))
+    g.add_color_stop_rgba(1, *c((0x2a, 0x1e, 0x55)))
+    ctx.set_source(g)
+    ctx.paint()
+    stars(ctx, W, H, 91, int(W * H / 7000), ymax=0.45, a=0.7)
+    radial(ctx, W * 0.5, H * 0.74, u * 0.7, LIGHT2, 0.35)
+    # four layers of low-poly mountains, far (light, hazy) to near (dark)
+    layers = [(0.50, 0.20, (0x5a, 0x4c, 0xa8)), (0.60, 0.22, (0x3a, 0x33, 0x80)),
+              (0.72, 0.20, (0x22, 0x20, 0x55)), (0.86, 0.16, (0x10, 0x10, 0x2c))]
+    for i, (yb, amp, col) in enumerate(layers):
+        rng = np.random.default_rng(200 + i)
+        n = int(W / (u * (0.10 + 0.04 * i))) + 3
+        xs = np.linspace(-W * 0.05, W * 1.05, n)
+        ys = [H * yb - rng.uniform(0.15, 1.0) ** 1.5 * amp * u * (1 if k % 2 else 0.45) for k in range(n)]
+        pts = list(zip(xs, ys))
+        ctx.move_to(-10, H + 10)
+        for x, y in pts:
+            ctx.line_to(x, y)
+        ctx.line_to(W + 10, H + 10)
+        ctx.close_path()
+        ctx.set_source_rgba(*c(col))
+        ctx.fill()
+        # lit left faces of each peak
+        for k in range(1, n - 1):
+            (x0, y0), (x1, y1), (x2, y2) = pts[k - 1], pts[k], pts[k + 1]
+            if y1 < y0 and y1 < y2:
+                ctx.move_to(x1, y1)
+                ctx.line_to(x2, y2)
+                ctx.line_to(x1 + (x2 - x1) * 0.2, H * yb + u * 0.05)
+                ctx.close_path()
+                ctx.set_source_rgba(*c(mix(col, (0, 0, 0), 0.25), 0.7))
+                ctx.fill()
+                # snow caps on the far ranges
+                if i < 2:
+                    f = 0.22
+                    ctx.move_to(x1, y1)
+                    ctx.line_to(x1 + (x0 - x1) * f, y1 + (y0 - y1) * f)
+                    ctx.line_to(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f)
+                    ctx.close_path()
+                    ctx.set_source_rgba(0.85, 0.87, 1.0, 0.55 - 0.2 * i)
+                    ctx.fill()
+    img = to_bgr(s).copy()
+    img = glow(img, u * 0.03, 0.2)
+    return vignette(img, 0.35)
+
+
+# ---------------------------------------------------------------- 10. Waves
+def draw_waves(W, H):
+    s, ctx = surface(W, H)
+    base_gradient(ctx, W, H, (0x0b, 0x10, 0x26), INK)
+    u = min(W, H)
+    # silky ribbons: many thin curves following a gently changing wave
+    n = 90
+    for k in range(n):
+        t = k / (n - 1)
+        col = mix(BLUE, VIOLET, t) if t < 0.6 else mix(VIOLET, PINK, (t - 0.6) / 0.4)
+        ctx.set_source_rgba(*c(mix(col, (255, 255, 255), 0.15), 0.08 + 0.30 * math.sin(math.pi * t) ** 2))
+        ctx.set_line_width(max(1.0, u / 700))
+        steps = 120
+        for j in range(steps + 1):
+            x = -W * 0.05 + W * 1.1 * j / steps
+            p = x / W
+            y = H * (0.55 + 0.10 * math.sin(p * 4.2 + t * 2.2) + 0.06 * math.sin(p * 9.0 - t * 3.0)
+                     + (t - 0.5) * 0.55 * (0.5 + 0.5 * math.sin(p * 2.6 + 0.8)))
+            if j == 0:
+                ctx.move_to(x, y)
+            else:
+                ctx.line_to(x, y)
+        ctx.stroke()
+    img = to_bgr(s).copy()
+    img = glow(img, u * 0.02, 0.8)
+    img = glow(img, u * 0.08, 0.4)
+    return vignette(img, 0.45)
+
+
+# ---------------------------------------------------------------- 11. Dunes
+def draw_dunes(W, H):
+    s, ctx = surface(W, H)
+    u = min(W, H)
+    g = cairo.LinearGradient(0, 0, 0, H)
+    g.add_color_stop_rgba(0, *c((0x14, 0x12, 0x3a)))
+    g.add_color_stop_rgba(0.45, *c((0x4a, 0x3a, 0x9a)))
+    g.add_color_stop_rgba(1, *c(INK))
+    ctx.set_source(g)
+    ctx.paint()
+    radial(ctx, W * 0.7, H * 0.34, u * 0.045, (0xff, 0xf0, 0xfa), 1.0)   # low moon
+    radial(ctx, W * 0.7, H * 0.36, u * 0.6, LIGHT2, 0.3)
+    cols = [(0x5c, 0x50, 0xb8), (0x44, 0x3c, 0x96), (0x30, 0x2a, 0x74), (0x20, 0x1c, 0x52), (0x12, 0x10, 0x30)]
+    for i, col in enumerate(cols):
+        yb = H * (0.50 + i * 0.085)
+        ph = i * 1.7
+        steps = 200
+        ctx.move_to(-10, H + 10)
+        for j in range(steps + 1):
+            x = -W * 0.02 + W * 1.04 * j / steps
+            p = x / W
+            y = yb - u * (0.07 + 0.035 * i) * (math.sin(p * (1.6 + 0.5 * i) + ph) + 0.5 * math.sin(p * 4.1 + ph * 2))
+            ctx.line_to(x, y)
+        ctx.line_to(W + 10, H + 10)
+        ctx.close_path()
+        top = yb - u * (0.07 + 0.035 * i) * 1.5
+        gg = cairo.LinearGradient(0, top, 0, H)
+        gg.add_color_stop_rgba(0, *c(mix(col, (0xd8, 0xc8, 0xff), 0.18)))
+        gg.add_color_stop_rgba(0.12, *c(col))
+        gg.add_color_stop_rgba(1, *c(mix(col, INK, 0.5)))
+        ctx.set_source(gg)
+        ctx.fill()
+    img = to_bgr(s).copy()
+    img = glow(img, u * 0.04, 0.25)
+    return vignette(img, 0.4)
+
+
+# ---------------------------------------------------------------- 12. Eclipse
+def draw_eclipse(W, H):
+    u = min(W, H)
+    img = nebula(W, H, 131, [DEEP, DEEP2, VIOLET], 0.6)
+    s, ctx = surface(W, H)
+    ctx.set_source_rgba(0, 0, 0, 0)
+    ctx.paint()
+    stars(ctx, W, H, 133, int(W * H / 4500), a=0.8)
+    fx, fy = focus_point(W, H)
+    R = u * 0.26
+    # corona: bright rim, strongest at the top right
+    for k in range(40):
+        a = k / 40
+        ctx.set_source_rgba(*c(mix(LIGHT, LIGHT2, a), 0.022))
+        ctx.set_line_width(u * 0.002 * (1 + k * 0.25))
+        ctx.arc(fx, fy, R * 0.99 + u * 0.0012 * k, 0, 2 * math.pi)
+        ctx.stroke()
+    g = cairo.LinearGradient(fx - R, fy + R, fx + R, fy - R)
+    g.add_color_stop_rgba(0, 1, 1, 1, 0.0)
+    g.add_color_stop_rgba(1, 1, 1, 1, 0.95)
+    ctx.set_source(g)
+    ctx.set_line_width(u * 0.006)
+    ctx.arc(fx, fy, R, 0, 2 * math.pi)
+    ctx.stroke()
+    dx, dy = fx + R * 0.71, fy - R * 0.71   # the bright 'diamond' on the rim
+    radial(ctx, dx, dy, u * 0.06, (0xff, 0xff, 0xff), 0.8)
+    radial(ctx, dx, dy, u * 0.012, (0xff, 0xff, 0xff), 1.0)
+    layer = to_bgr(s)
+    img = cv2.add(img, layer)
+    img = glow(img, u * 0.03, 0.6)
+    img = glow(img, u * 0.12, 0.45)
+    # the dark planet itself, drawn last so nothing glows through it
+    s2, d = surface(W, H)
+    d.set_source_rgba(0, 0, 0, 0)
+    d.paint()
+    gg = cairo.RadialGradient(fx + R * 0.4, fy - R * 0.4, 0, fx, fy, R)
+    gg.add_color_stop_rgba(0, *c((0x14, 0x14, 0x30)))
+    gg.add_color_stop_rgba(1, *c((0x04, 0x05, 0x0c)))
+    d.set_source(gg)
+    d.arc(fx, fy, R * 0.995, 0, 2 * math.pi)
+    d.fill()
+    m = np.frombuffer(s2.get_data(), np.uint8).reshape(H, s2.get_stride() // 4, 4)[:, :W]
+    a = (m[:, :, 3:4].astype(np.float32) / 255)
+    img = (img * (1 - a) + m[:, :, :3].astype(np.float32)).clip(0, 255).astype(np.uint8)
+    return vignette(img, 0.4)
+
+
 DRAW = {
     "VertexPrism": draw_prism,
     "VertexLattice": draw_lattice,
@@ -517,6 +776,12 @@ DRAW = {
     "VertexShore": draw_shore,
     "VertexGlow": draw_glow,
     "VertexHorizon": draw_horizon,
+    "VertexConstellation": draw_constellation,
+    "VertexNeon": draw_neon,
+    "VertexPeaks": draw_peaks,
+    "VertexWaves": draw_waves,
+    "VertexDunes": draw_dunes,
+    "VertexEclipse": draw_eclipse,
 }
 
 

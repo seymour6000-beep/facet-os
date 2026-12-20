@@ -2,7 +2,8 @@
 # facet-wallpaper — your Vertex background.
 #   on        animated: Vertex Glow with slowly drifting light (pauses during games)
 #   off       a still picture (Vertex Prism, the 3.7.0 default picture)
-#   NAME      a still picture: prism, lattice, shards, shore, glow or horizon (3.7.0)
+#   NAME      a still picture: prism, lattice, shards, shore, glow, horizon,
+#             constellation, neon, eclipse, peaks, waves or dunes (3.7.0)
 #   status    prints "on" (animated) or "off" (a still picture)
 #   current   prints "on" or the picture's NAME
 #   list      prints every NAME
@@ -14,12 +15,14 @@ source /usr/libexec/facet/common.sh
 
 ANIM=org.facet.aurora
 WALLS=/usr/share/wallpapers
-NAMES="prism lattice shards shore glow horizon"
+NAMES="prism lattice shards shore glow horizon constellation neon eclipse peaks waves dunes"
 
 dir_of() {   # prism -> VertexPrism
     case "$1" in
         prism) echo VertexPrism ;; lattice) echo VertexLattice ;; shards) echo VertexShards ;;
         shore) echo VertexShore ;; glow) echo VertexGlow ;; horizon) echo VertexHorizon ;;
+        constellation) echo VertexConstellation ;; neon) echo VertexNeon ;; eclipse) echo VertexEclipse ;;
+        peaks) echo VertexPeaks ;; waves) echo VertexWaves ;; dunes) echo VertexDunes ;;
         *) return 1 ;;
     esac
 }

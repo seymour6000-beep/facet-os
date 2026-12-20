@@ -4,13 +4,19 @@ Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PAT
 Your PC shows its version in the control deck (under your name).
 
 ## 3.7.0 — December 20, 2026
-- **All-new wallpapers.** The old backgrounds are gone, replaced by six new ones made for Vertex:
+- **All-new wallpapers.** The old backgrounds are gone, replaced by twelve new ones made for Vertex:
   - **Vertex Prism**: the Vertex mark as a glass prism, splitting a beam of light into colour.
   - **Vertex Lattice**: rows of small Vertex marks, a few glowing.
   - **Vertex Horizon**: the Vertex mark rising over a glowing grid, like a sunrise.
   - **Crystal Shards**: faceted blue-violet glass.
   - **Northern Shore**: northern lights over a calm bay, with a lighthouse on the point.
   - **Vertex Glow**: soft blue and violet light.
+  - **Vertex Constellation**: the Vertex mark traced in stars across a blue-violet nebula.
+  - **Vertex Neon**: the Vertex mark in glowing neon lines, echoing outward.
+  - **Eclipse**: a dark planet with a bright ring of light.
+  - **Violet Peaks**: snow-capped mountains at dusk.
+  - **Silk Waves**: flowing ribbons of blue, violet and pink.
+  - **Moonlit Dunes**: rolling dunes under a low moon.
 - **Pick yours** in Settings > Appearance > Background, or with "Choose a background" in the control deck's More. Each one is drawn for your screen's exact shape, ultrawide included.
 - **Animated** is still a choice: soft light drifts slowly over Vertex Glow and stops during games. If you had the animated background, you keep it. If you had a still picture, you get Vertex Prism.
 - **The sign-in and lock screens** now show Northern Shore.
