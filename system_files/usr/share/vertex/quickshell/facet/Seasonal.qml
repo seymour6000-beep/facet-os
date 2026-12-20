@@ -19,6 +19,8 @@ Item {
 
     visible: season !== ""
     enabled: false          // never takes clicks
+    // a new holiday starts clean (no Christmas snow left falling at New Year)
+    onSeasonChanged: sys.reset()
 
     ParticleSystem {
         id: sys
@@ -75,45 +77,52 @@ Item {
     }
 
     // ---------------------------------------------------------------- fireworks
-    Repeater {
-        model: [
-            { group: "gold",   color: "#fcd667" },
-            { group: "silver", color: "#f3efe4" },
-            { group: "violet", color: "#c4b5fd" }
-        ]
-        delegate: ImageParticle {
-            required property var modelData
-            system: sys
-            groups: [modelData.group]
-            source: "qrc:///particleresources/glowdot.png"
-            color: modelData.color
-            colorVariation: 0.08
-            alpha: 0.95
-            entryEffect: ImageParticle.Fade
-        }
+    ImageParticle {
+        system: sys
+        groups: ["gold"]
+        source: "qrc:///particleresources/glowdot.png"
+        color: "#ffcf4a"
+        colorVariation: 0.06
+        alpha: 1
+        entryEffect: ImageParticle.Fade
+    }
+    ImageParticle {
+        system: sys
+        groups: ["silver"]
+        source: "qrc:///particleresources/glowdot.png"
+        color: "#fff6e0"
+        colorVariation: 0.04
+        alpha: 1
+        entryEffect: ImageParticle.Fade
+    }
+    ImageParticle {
+        system: sys
+        groups: ["violet"]
+        source: "qrc:///particleresources/glowdot.png"
+        color: "#b69cff"
+        colorVariation: 0.06
+        alpha: 1
+        entryEffect: ImageParticle.Fade
     }
     Gravity {
         system: sys
         groups: ["gold", "silver", "violet"]
-        magnitude: 70 * fx.s
+        magnitude: 60 * fx.s
         angle: 90
     }
-    Repeater {
-        id: bursts
-        model: ["gold", "silver", "violet"]
-        delegate: Emitter {
-            required property string modelData
-            system: sys
-            group: modelData
-            enabled: false
-            lifeSpan: 1700
-            lifeSpanVariation: 500
-            size: 12 * fx.s
-            endSize: 3 * fx.s
-            sizeVariation: 4 * fx.s
-            velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 230 * fx.s; magnitudeVariation: 90 * fx.s }
-        }
+    Emitter { id: burstGold;   system: sys; group: "gold";   enabled: false; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
+    Emitter { id: burstSilver; system: sys; group: "silver"; enabled: false; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
+    Emitter { id: burstViolet; system: sys; group: "violet"; enabled: false; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
+    function burst() {
+        var e = [burstGold, burstSilver, burstViolet][Math.floor(Math.random() * 3)];
+        var x = fx.width * (0.08 + Math.random() * 0.84);
+        var y = fx.height * (0.08 + Math.random() * 0.34);
+        e.burst(140 + Math.floor(Math.random() * 80), x, y);
+        // a second colour mixed into some bursts
+        if (Math.random() < 0.45)
+            [burstGold, burstSilver, burstViolet][Math.floor(Math.random() * 3)].burst(60, x, y);
     }
+
     // glitter drifting down after the bursts
     Emitter {
         system: sys
@@ -125,21 +134,18 @@ Item {
         height: fx.height * 0.4
         emitRate: Math.round(fx.width / 220)
         lifeSpan: 4000
-        size: 4 * fx.s
-        sizeVariation: 2 * fx.s
+        size: 7 * fx.s
+        sizeVariation: 3 * fx.s
         velocity: AngleDirection { angle: 90; magnitude: 25 * fx.s; magnitudeVariation: 10 * fx.s }
     }
     Timer {
         running: fx.fireworks && fx.running && !Theme.reduceMotion && fx.visible
         repeat: true
+        triggeredOnStart: true
         interval: 1400
         onTriggered: {
-            interval = 1100 + Math.random() * 2400;
-            var e = bursts.itemAt(Math.floor(Math.random() * 3));
-            if (!e) return;
-            var x = fx.width * (0.08 + Math.random() * 0.84);
-            var y = fx.height * (0.08 + Math.random() * 0.34);
-            e.burst(90 + Math.floor(Math.random() * 60), x, y);
+            interval = 900 + Math.random() * 2000;
+            fx.burst();
         }
     }
 }
