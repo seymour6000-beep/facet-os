@@ -3,6 +3,14 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.2.0 — December 20, 2026
+- **Christmas theme**, on its own from December 24 to 26: red and green accents everywhere, snow drifting down the desktop, and "Merry Christmas" on the sign-in and lock screens.
+- **New Year theme**, on its own from December 30 to January 2: gold and violet accents, fireworks bursting high on the desktop, and "Happy New Year 2027" on the sign-in and lock screens.
+- Your own accent colour comes back by itself when a holiday is over.
+- The snow and fireworks freeze while a game or a maximised window is in front, so they never slow your games. They also stay still if Reduce motion is on.
+- Settings > Look & feel > Holiday themes turns them off. "Try it now" shows either theme straight away, and Stop puts things back.
+- This update needs one restart.
+
 ## 3.1.0 — December 19, 2026
 - **Accent colours.** Settings > Look & feel > Accent colour has seven choices: Vertex (blue and violet), Ocean, Aurora, Ember, Rose, Gold and Graphite. Each one is a matched pair of colours, so it stays as polished as the original. Edges, glows, switches, buttons, the taskbar, menus, the Vertex mark, the lock screen and Vertex's apps all change right away.
 - Files and other KDE apps use the same colour for highlights. Window frames pick it up on windows you open after the change, and Vertex Browser the next time it opens.
