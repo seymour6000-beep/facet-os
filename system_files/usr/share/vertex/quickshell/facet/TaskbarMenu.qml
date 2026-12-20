@@ -171,8 +171,8 @@ PanelWindow {
                             height: row.lit ? parent.height - 12 : 0
                             Behavior on height { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
                             gradient: Gradient {
-                                GradientStop { position: 0; color: "#8fb0ff" }
-                                GradientStop { position: 1; color: "#a48dfb" }
+                                GradientStop { position: 0; color: Theme.accentLight }
+                                GradientStop { position: 1; color: Theme.accentLight2 }
                             }
                         }
                     }

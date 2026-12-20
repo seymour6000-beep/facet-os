@@ -3,6 +3,12 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.1.0 — December 19, 2026
+- **Accent colours.** Settings > Look & feel > Accent colour has seven choices: Vertex (blue and violet), Ocean, Aurora, Ember, Rose, Gold and Graphite. Each one is a matched pair of colours, so it stays as polished as the original. Edges, glows, switches, buttons, the taskbar, menus, the Vertex mark, the lock screen and Vertex's apps all change right away.
+- Files and other KDE apps use the same colour for highlights. Window frames pick it up on windows you open after the change, and Vertex Browser the next time it opens.
+- The sign-in screen stays in Vertex blue, because it appears before anyone signs in.
+- Also includes all the 3.0.1 fixes below.
+
 ## 3.0.1 — December 19, 2026
 - **Your desktop icons are back.** Everything in your Desktop folder shows on the desktop again. Double-click to open, or right-click an icon for Open, Show in Files and Move to Trash. They line up in columns from the top left, so icons you'd moved around on KDE start in that order.
 - **Right-click on the desktop works again** and opens the Vertex desktop menu.

@@ -47,7 +47,7 @@ Item {
         // lit edges: blue around the top-left cut, violet around the bottom-right one
         ShapePath {
             strokeWidth: 1.5
-            strokeColor: Qt.rgba(0.56, 0.69, 1, 0.6)
+            strokeColor: Theme.lit(0.6)
             fillColor: "transparent"
             PathPolyline { path: [Qt.point(0, prism.cut + prism.height * 0.25), Qt.point(0, prism.cut), Qt.point(prism.cut, 0), Qt.point(prism.cut + prism.width * 0.2, 0)] }
         }
@@ -71,7 +71,7 @@ Item {
         // faint facet lines at the chevron angle
         ShapePath {
             strokeWidth: prism.facets ? 1 : 0
-            strokeColor: Qt.rgba(0.56, 0.69, 1, 0.07 * prism.unfold)
+            strokeColor: Theme.lit(0.07 * prism.unfold)
             fillColor: "transparent"
             startX: prism.width * 0.40; startY: 0
             PathLine { x: prism.width * 0.40 + prism.height * 0.55; y: prism.height }

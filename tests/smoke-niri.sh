@@ -71,6 +71,10 @@ step "desktop menu"; $Q ipc call taskbarmenu desktop >> $L 2>&1; shot desktop-me
 step "start menu"; $Q ipc call launcher open >> $L 2>&1; shot start-menu; $Q ipc call launcher close >> $L 2>&1
 step "control deck"; $Q ipc call deck open >> $L 2>&1; shot control-deck; $Q ipc call deck close >> $L 2>&1
 step "settings display"; $Q ipc call settings page display >> $L 2>&1; shot settings-display 3; $Q ipc call settings close >> $L 2>&1
+step "accent colour (3.1.0)"; echo ember > "$HOME/.local/state/facet/accent"; sleep 2
+$Q ipc call settings page look >> $L 2>&1; shot settings-accent-ember 3; $Q ipc call settings close >> $L 2>&1
+$Q ipc call launcher open >> $L 2>&1; shot start-menu-ember 2; $Q ipc call launcher close >> $L 2>&1
+echo vertex > "$HOME/.local/state/facet/accent"; sleep 2
 step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 3; $Q ipc call notify close >> $L 2>&1
 step "volume"; $Q ipc call osd open >> $L 2>&1; shot volume 1; $Q ipc call osd close >> $L 2>&1
 step "power"; $Q ipc call power open >> $L 2>&1; shot power-menu; $Q ipc call power close >> $L 2>&1

@@ -32,7 +32,7 @@ PanelWindow {
         { id: "display",    label: "Display",        facet: "display",    headline: "Your screen",          blurb: "Screen, resolution and night light" },
         { id: "sound",      label: "Sound",          facet: "sound",      headline: "Sound",                blurb: "Volume and where sound plays" },
         { id: "internet",   label: "Internet",       facet: "internet",   headline: "Get online",           blurb: "Cable, Wi-Fi and connection details" },
-        { id: "look",       label: "Look & feel",    facet: "write",      headline: "Make Vertex yours",    blurb: "Corner style and motion" },
+        { id: "look",       label: "Look & feel",    facet: "write",      headline: "Make Vertex yours",    blurb: "Accent colour, corner style and motion" },
         { id: "appearance", label: "Appearance",     facet: "background", headline: "Background and taskbar", blurb: "Background, taskbar and Chrome start-up" },
         { id: "weather",    label: "Weather",        facet: "weather-partly", headline: "Weather",          blurb: "Your town, °C or °F, on or off" },
         { id: "gaming",     label: "Gaming",         facet: "controller", headline: "Ready to play",        blurb: "Clips, FPS overlay, mouse and game boost" },
@@ -576,6 +576,107 @@ PanelWindow {
                                 text: "Rounded"
                                 primary: Theme.roundCorners
                                 onClicked: win.setCorners(true)
+                            }
+                        }
+                    }
+                    // 3.1.0: accent colour
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: accentCol.implicitHeight + 32
+                        radius: 16
+                        color: Theme.field
+                        border.width: 1
+                        border.color: Theme.edge
+                        ColumnLayout {
+                            id: accentCol
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 16
+                            anchors.leftMargin: 18
+                            spacing: 12
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 3
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "Accent colour"
+                                    color: Theme.text
+                                    font.family: Theme.font
+                                    font.pixelSize: 15
+                                    font.weight: Font.DemiBold
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "The colour of edges, glows, switches, buttons and the Vertex mark. Changes right away."
+                                    color: Theme.dim
+                                    font.family: Theme.font
+                                    font.pixelSize: 13
+                                    wrapMode: Text.WordWrap
+                                }
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 12
+                                Repeater {
+                                    model: Theme.accentOrder
+                                    delegate: Item {
+                                        id: sw
+                                        required property string modelData
+                                        readonly property var p: Theme.accents[modelData]
+                                        readonly property bool on: Theme.accentName === modelData
+                                        width: 92
+                                        height: 86
+                                        Rectangle {
+                                            id: chip
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: 64
+                                            height: 48
+                                            radius: Theme.roundCorners ? 10 : 0
+                                            gradient: Gradient {
+                                                orientation: Gradient.Horizontal
+                                                GradientStop { position: 0; color: sw.p.a }
+                                                GradientStop { position: 1; color: sw.p.b }
+                                            }
+                                            border.width: sw.on ? 2 : 0
+                                            border.color: "#ffffff"
+                                            // the Vertex cut on the top-left corner
+                                            Rectangle {
+                                                visible: !Theme.roundCorners
+                                                width: 14
+                                                height: 14
+                                                rotation: 45
+                                                x: -7
+                                                y: -7
+                                                color: Theme.panelStrong
+                                            }
+                                            Icon {
+                                                anchors.centerIn: parent
+                                                visible: sw.on
+                                                facet: "check"
+                                                size: 18
+                                            }
+                                        }
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            anchors.top: chip.bottom
+                                            anchors.topMargin: 8
+                                            text: sw.p.label
+                                            color: sw.on ? Theme.text : Theme.dim
+                                            font.family: Theme.font
+                                            font.pixelSize: 13
+                                            font.weight: sw.on ? Font.DemiBold : Font.Normal
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                Theme.accentName = sw.modelData;
+                                                Ui.run(["facet-look", "accent", sw.modelData]);
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

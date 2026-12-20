@@ -7,5 +7,6 @@ export VERTEX_VERSION="$(cat /usr/share/facet/version 2>/dev/null || echo 1.0)"
 # Settings > Look & feel: corner style and reduce motion, same as the shell
 state="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
 [ -f "$state/round-corners" ] && export VERTEX_ROUND_CORNERS=1
+[ -f "$state/accent" ] && export VERTEX_ACCENT="$(head -c 16 "$state/accent" | tr -cd "a-z")"
 [ -f "$state/reduce-motion" ] && export FACET_REDUCE_MOTION=1
 exec /usr/libexec/vertex-browser-host "$@"

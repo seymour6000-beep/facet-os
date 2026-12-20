@@ -11,16 +11,17 @@ Canvas {
     antialiasing: true
 
     onProgressChanged: requestPaint()
+    onFacetsChanged: requestPaint()
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
 
     // viewBox 64: [colour, x1,y1, x2,y2, x3,y3] in build order
     readonly property var facets: [
-        ["#a48dfb", 4, 10, 18, 10, 32, 36],
-        ["#8b5cf6", 4, 10, 32, 36, 32, 58],
-        ["#8fb0ff", 60, 10, 46, 10, 32, 36],
-        ["#5b8cff", 60, 10, 32, 36, 32, 58],
-        ["#6d95ff", 23, 10, 41, 10, 32, 26]
+        [Theme.accentLight2.toString(), 4, 10, 18, 10, 32, 36],
+        [Theme.accent2.toString(), 4, 10, 32, 36, 32, 58],
+        [Theme.accentLight.toString(), 60, 10, 46, 10, 32, 36],
+        [Theme.accent.toString(), 60, 10, 32, 36, 32, 58],
+        [Theme.accentMid.toString(), 23, 10, 41, 10, 32, 26]
     ]
 
     onPaint: {

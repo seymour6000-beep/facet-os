@@ -168,8 +168,12 @@ def actions_for(cmd, state):
 # ---------------------------------------------------------------- runtime
 
 def _bus():
+    """A private connection: the event thread (Update) and the request loop
+    (Next) each get their own, so a reply is never picked up by the other one
+    (in 3.0.0 that sometimes lost a taskbar click)."""
     import dbus
-    return dbus.Interface(dbus.SessionBus().get_object("org.facet.Windows", "/org/facet/Windows"),
+    dbus.threads_init()
+    return dbus.Interface(dbus.SessionBus(private=True).get_object("org.facet.Windows", "/org/facet/Windows"),
                           "org.facet.Windows")
 
 
@@ -199,16 +203,18 @@ def follow_events(state, lock, push):
 
 def main():
     state, lock = State(), threading.Lock()
-    iface = None
-    while iface is None:
+    iface = upd = None
+    while iface is None or upd is None:
         try:
             iface = _bus()
+            upd = _bus()
         except Exception:
+            iface = upd = None
             time.sleep(1)
 
     def push(data):
         try:
-            iface.Update(json.dumps(data))
+            upd.Update(json.dumps(data))
         except Exception:
             pass
 

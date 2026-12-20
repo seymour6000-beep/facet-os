@@ -120,7 +120,7 @@ PanelWindow {
                 height: 1.5
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Qt.rgba(0.56, 0.69, 1, 0.75) }
+                    GradientStop { position: 0.0; color: Theme.lit(0.75) }
                     GradientStop { position: 0.3; color: Qt.rgba(1, 1, 1, 0.10) }
                     GradientStop { position: 0.7; color: Qt.rgba(1, 1, 1, 0.10) }
                     GradientStop { position: 1.0; color: Qt.rgba(0.64, 0.55, 0.98, 0.75) }
@@ -786,13 +786,15 @@ PanelWindow {
                         height: 3
                         opacity: clockMouse.containsMouse || Ui.calendarOpen ? 1 : 0.6
                         onWidthChanged: requestPaint()
+                        readonly property string accentKey: Theme.accentName
+                        onAccentKeyChanged: requestPaint()
                         onPaint: {
                             var ctx = getContext("2d");
                             ctx.reset();
                             var g = ctx.createLinearGradient(0, 0, width, 0);
-                            g.addColorStop(0, "#8fb0ff");
-                            g.addColorStop(0.55, "#5b8cff");
-                            g.addColorStop(1, "#8b5cf6");
+                            g.addColorStop(0, Theme.accentLight.toString());
+                            g.addColorStop(0.55, Theme.accent.toString());
+                            g.addColorStop(1, Theme.accent2.toString());
                             ctx.fillStyle = g;
                             ctx.beginPath();
                             ctx.moveTo(0, 0); ctx.lineTo(width - 3, 0); ctx.lineTo(width, height); ctx.lineTo(3, height);

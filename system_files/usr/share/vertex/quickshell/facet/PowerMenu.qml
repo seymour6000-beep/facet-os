@@ -295,7 +295,7 @@ PanelWindow {
                         readonly property color fillColor: bm.pressed && !isHold ? Theme.pressed
                             : isHold ? (bm.containsMouse || sel ? Qt.rgba(0.36, 0.48, 1, 0.55) : Qt.rgba(0.36, 0.48, 1, 0.40))
                             : (bm.containsMouse || sel ? Qt.rgba(0.36, 0.55, 1, 0.22) : Theme.field)
-                        readonly property color edgeColor: sel ? Qt.rgba(0.56, 0.69, 1, 0.8) : Theme.edge
+                        readonly property color edgeColor: sel ? Theme.lit(0.8) : Theme.edge
                         Layout.fillWidth: true
                         Layout.preferredWidth: 90
                         implicitHeight: 96

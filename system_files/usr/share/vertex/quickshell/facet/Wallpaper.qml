@@ -218,7 +218,7 @@ PanelWindow {
 
                 Rectangle {
                     anchors.fill: parent
-                    color: tile.sel ? Qt.rgba(0.56, 0.69, 1, 0.22) : (hov.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                    color: tile.sel ? Theme.lit(0.22) : (hov.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
                     border.width: tile.sel ? 1 : 0
                     border.color: Theme.edgeLit
                 }

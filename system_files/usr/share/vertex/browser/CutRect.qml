@@ -36,7 +36,7 @@ Item {
         }
         ShapePath {
             fillColor: "transparent"
-            strokeColor: r.lit ? Qt.rgba(0.56, 0.69, 1, r.litAlpha) : "transparent"
+            strokeColor: r.lit ? Theme.lit(r.litAlpha) : "transparent"
             strokeWidth: r.lit ? 1.25 : -1
             PathPolyline { path: [Qt.point(0, r.a + r.height * 0.3), Qt.point(0, r.a), Qt.point(r.a, 0), Qt.point(r.a + Math.min(r.width * 0.25, 160), 0)] }
         }
