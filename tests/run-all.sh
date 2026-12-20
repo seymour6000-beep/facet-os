@@ -23,6 +23,7 @@ echo "== mail";           python3 -W ignore tests/test_mail.py 2>&1 | tail -1
 echo "== accounts";       python3 -W ignore tests/test_accounts.py 2>&1 | tail -1
 echo "== windows (1.7.1)"; python3 -W ignore tests/test_windows.py 2>&1 | tail -1
 echo "== niri windows (3.0)"; python3 -W ignore tests/test_niri_windows.py 2>&1 | tail -1
+echo "== 3.5.0 (settings pages)"; python3 -W ignore tests/test_350.py 2>&1 | tail -1
 echo "== 3.4.0 (clipboard, sleep, desktop)"; python3 -W ignore tests/test_340.py 2>&1 | tail -1
 echo "== snapping (3.3.0)"; python3 -W ignore tests/test_snap.py 2>&1 | tail -1
 echo "== Super key (3.3.0)"; python3 -W ignore tests/test_superkey.py 2>&1 | tail -1

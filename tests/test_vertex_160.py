@@ -155,7 +155,7 @@ class TaskbarAndSettings(unittest.TestCase):
         self.assertIn("Ui.toggleWeather()", tb)
         self.assertIn("Ui.toggleCalendar()", tb)
         self.assertIn('"tnum": 1', tb)                 # digits that don't jiggle
-        self.assertIn('"h:mm AP"', tb)                 # 12-hour clock kept
+        self.assertIn('"h:mm AP"', read("system_files/usr/share/vertex/quickshell/facet/Theme.qml"))  # 12-hour clock by default (3.5.0: Theme.timeFormat)
         self.assertIn("Weather.enabled && Weather.has", tb)
         shell = read("system_files/usr/share/vertex/quickshell/facet/shell.qml")
         self.assertIn("WeatherFlyout {}", shell)

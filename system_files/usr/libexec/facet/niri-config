@@ -20,11 +20,44 @@ highlight() {
         gold) echo fde68a ;; graphite) echo e2e8f0 ;; *) echo 8fb0ff ;;
     esac
 }
+# 3.5.0: Settings > Keyboard (layout, key repeat, Num Lock) and
+# Accessibility (pointer size). Anything odd in the files is ignored.
+kb_layout() {
+    local l; l="$(head -c 64 "$STATE/kb-layout" 2>/dev/null | tr -d '\n')"
+    [[ "$l" =~ ^[a-z]{2,3}(\([a-z0-9_-]{1,24}\))?$ ]] || l=""
+    # "ca(fr)" -> layout ca, variant fr
+    if [[ "$l" =~ ^([a-z]+)\((.+)\)$ ]]; then
+        printf 'layout "%s"; variant "%s";' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+    elif [ -n "$l" ]; then
+        printf 'layout "%s";' "$l"
+    fi
+}
+kb_repeat() {
+    local d r
+    [ -r "$STATE/kb-repeat" ] || return 0
+    read -r d r < "$STATE/kb-repeat" || return 0
+    [[ "$d" =~ ^[0-9]{3,4}$ && "$r" =~ ^[0-9]{1,2}$ ]] || return 0
+    [ "$d" -ge 150 ] && [ "$d" -le 1500 ] && [ "$r" -ge 5 ] && [ "$r" -le 60 ] || return 0
+    printf '        repeat-delay %s\n        repeat-rate %s\n' "$d" "$r"
+}
+cursor_size() {
+    case "$(cat "$STATE/cursor-size" 2>/dev/null)" in 32) echo 32 ;; 48) echo 48 ;; 64) echo 64 ;; *) echo 24 ;; esac
+}
 base() {
-    local accel=flat
+    local accel=flat numlock="numlock" rep
     [ "$(cat "$STATE/mouse-accel" 2>/dev/null)" = adaptive ] && accel=adaptive
+    [ "$(cat "$STATE/kb-numlock" 2>/dev/null)" = off ] && numlock="// numlock off (Settings > Keyboard)"
+    rep="$(kb_repeat)"
     sed -e "s/accel-profile \"flat\"/accel-profile \"$accel\"/" \
-        -e "s/active-color \"#8fb0ffcc\"/active-color \"#$(highlight)cc\"/" "$SYS"
+        -e "s/active-color \"#8fb0ffcc\"/active-color \"#$(highlight)cc\"/" \
+        -e "s/^        xkb { }\$/        xkb { $(kb_layout) }/" \
+        -e "s|^        numlock\$|        $numlock|" \
+        -e "s/xcursor-size 24/xcursor-size $(cursor_size)/" "$SYS" |
+    if [ -n "$rep" ]; then
+        awk -v rep="$rep" '{ print } /^    keyboard \{$/ { printf "%s\n", rep }'
+    else
+        cat
+    fi
 }
 {
     base

@@ -824,7 +824,7 @@ PanelWindow {
                         spacing: -1
                         Text {
                             anchors.right: parent.right
-                            text: Qt.formatDateTime(clock.date, "h:mm AP")
+                            text: Qt.formatDateTime(clock.date, Theme.timeFormat)
                             color: Theme.text
                             font.family: Theme.font
                             font.pixelSize: 16

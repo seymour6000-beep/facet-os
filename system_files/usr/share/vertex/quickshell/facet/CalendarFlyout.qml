@@ -94,7 +94,7 @@ PanelWindow {
             ColumnLayout {
                 spacing: 0
                 Text {
-                    text: Qt.formatDateTime(win.today, "h:mm AP")
+                    text: Qt.formatDateTime(win.today, Theme.timeFormat)
                     color: Theme.text
                     font.family: Theme.font
                     font.pixelSize: 34
@@ -330,7 +330,7 @@ PanelWindow {
                         textFormat: Text.PlainText
                     }
                     Text {
-                        text: (row.modelData.app ? row.modelData.app + " · " : "") + Qt.formatDateTime(new Date(row.modelData.time), "h:mm AP")
+                        text: (row.modelData.app ? row.modelData.app + " · " : "") + Qt.formatDateTime(new Date(row.modelData.time), Theme.timeFormat)
                         color: Theme.faint
                         font.family: Theme.font
                         font.pixelSize: 11

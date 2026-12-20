@@ -58,6 +58,16 @@ Singleton {
         onLoaded: holidaysOn = false
         onLoadFailed: holidaysOn = true
     }
+    // 3.5.0: Settings > Date & time > 24-hour clock
+    property bool clock24: false
+    readonly property string timeFormat: clock24 ? "H:mm" : "h:mm AP"
+    property FileView clockFile: FileView {
+        path: stateDir + "/clock24"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: clock24 = true
+        onLoadFailed: clock24 = false
+    }
     property FileView previewFile: FileView {
         path: stateDir + "/season-preview"
         watchChanges: true

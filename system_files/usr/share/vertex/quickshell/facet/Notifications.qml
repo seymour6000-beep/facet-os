@@ -15,8 +15,38 @@ Scope {
 
     property var cards: []          // newest first, at most 4 shown
 
+    // 3.5.0: Settings > Notifications. Apps you turned off ("muted") don't pop up
+    // or go into the list; every app that sends one is remembered so it can be
+    // listed there.
+    property var muted: []
+    property var seen: []
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet"
+    FileView {
+        path: root.stateDir + "/notify-muted"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.muted = text().split("\n").filter(function (l) { return l.trim() !== ""; })
+        onLoadFailed: root.muted = []
+    }
+    FileView {
+        id: seenFile
+        path: root.stateDir + "/notify-apps"
+        onLoaded: root.seen = text().split("\n").filter(function (l) { return l.trim() !== ""; })
+    }
+    function remember(app) {
+        if (!app || seen.indexOf(app) >= 0 || app.length > 80) return;
+        var l = seen.concat([app]).slice(-60);
+        seen = l;
+        seenFile.setText(l.join("\n") + "\n");
+    }
+
     property int stampSeq: 0
     function add(n) {
+        remember(n.appName || "");
+        if (n.appName && muted.indexOf(n.appName) >= 0) {
+            n.dismiss();
+            return;
+        }
         // 3.3.0: kept in the history too (even during Do not disturb or a game)
         stampSeq += 1;
         Ui.addHistory({

@@ -81,6 +81,7 @@ Scope {
                 anchors.fill: parent
                 main: surf.screen === Quickshell.screens[0]
                 userName: root.accountName
+                clock24: Theme.clock24
                 busy: root.busy
                 failed: root.failed
                 message: root.message
