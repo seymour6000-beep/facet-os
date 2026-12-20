@@ -27,10 +27,48 @@ Singleton {
         ember:    { label: "Ember",    a: "#fb8c3c", b: "#ef4444", light: "#fdba74", light2: "#fca5a5", mid: "#f97350", deep: "#6b2a10", deep2: "#701c1c" },
         rose:     { label: "Rose",     a: "#f472b6", b: "#a855f7", light: "#f9a8d4", light2: "#d8b4fe", mid: "#e879c9", deep: "#6d1a47", deep2: "#4c1d7a" },
         gold:     { label: "Gold",     a: "#f5b942", b: "#f2853a", light: "#fde68a", light2: "#fdc58a", mid: "#f6a33e", deep: "#5e3f0f", deep2: "#6b3510" },
-        graphite: { label: "Graphite", a: "#9aa8bf", b: "#6b7a93", light: "#e2e8f0", light2: "#cbd5e1", mid: "#b4c0d3", deep: "#334155", deep2: "#1e293b" }
+        graphite: { label: "Graphite", a: "#9aa8bf", b: "#6b7a93", light: "#e2e8f0", light2: "#cbd5e1", mid: "#b4c0d3", deep: "#334155", deep2: "#1e293b" },
+        // 3.2.0 holiday themes (not in the picker; they switch on by date)
+        christmas: { label: "Christmas", a: "#e5484d", b: "#2f9e6a", light: "#ffb4b7", light2: "#8fe3b8", mid: "#f2c75c", deep: "#5c1418", deep2: "#0f3d26" },
+        newyear:   { label: "New Year",  a: "#f6c453", b: "#a78bfa", light: "#fde68a", light2: "#ddd6fe", mid: "#fbbf24", deep: "#5e4410", deep2: "#3b2a7a" }
     })
     readonly property var accentOrder: ["vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite"]
-    readonly property var pal: accents[accentName] || accents.vertex
+    // 3.2.0: holiday themes. Christmas (Dec 24-26) and New Year (Dec 30 - Jan 2)
+    // switch on by themselves and step aside afterwards, putting your own accent
+    // back. Settings > Look & feel > Holiday themes turns them off, or tries one
+    // now ("preview", kept in ~/.local/state/facet/season-preview).
+    property SystemClock seasonClock: SystemClock { precision: SystemClock.Minutes }
+    readonly property string seasonByDate: {
+        var d = seasonClock.date, m = d.getMonth() + 1, day = d.getDate();
+        if (m === 12 && day >= 24 && day <= 26) return "christmas";
+        if ((m === 12 && day >= 30) || (m === 1 && day <= 2)) return "newyear";
+        return "";
+    }
+    property bool holidaysOn: true
+    property string seasonPreview: ""
+    readonly property string season: seasonPreview !== "" ? seasonPreview : (holidaysOn ? seasonByDate : "")
+    readonly property string seasonGreeting: season === "christmas" ? "Merry Christmas"
+        : season === "newyear" ? ("Happy New Year" + (seasonClock.date.getMonth() === 11 ? " " + (seasonClock.date.getFullYear() + 1) : " " + seasonClock.date.getFullYear()))
+        : ""
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet"
+    property FileView holidaysFile: FileView {
+        path: stateDir + "/holidays-off"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: holidaysOn = false
+        onLoadFailed: holidaysOn = true
+    }
+    property FileView previewFile: FileView {
+        path: stateDir + "/season-preview"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            var n = text().trim();
+            seasonPreview = (n === "christmas" || n === "newyear") ? n : "";
+        }
+        onLoadFailed: seasonPreview = ""
+    }
+    readonly property var pal: season !== "" ? accents[season] : (accents[accentName] || accents.vertex)
     readonly property color accent: pal.a
     readonly property color accent2: pal.b
     readonly property color accentLight: pal.light

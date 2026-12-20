@@ -688,6 +688,46 @@ PanelWindow {
                         checked: win.cfg.motion === "reduced"
                         onToggled: on => win.set("motion", on ? "reduced" : "full")
                     }
+                    // 3.2.0: holiday themes
+                    SettingRow {
+                        title: "Holiday themes"
+                        detail: Theme.season !== "" && Theme.seasonPreview === ""
+                            ? (Theme.season === "christmas" ? "Christmas is on now (Dec 24–26): red and green, with snow on the desktop." : "New Year is on now (Dec 30 – Jan 2): gold and violet, with fireworks on the desktop.")
+                            : "Christmas from Dec 24 to 26 (red and green, snow) and New Year from Dec 30 to Jan 2 (gold and violet, fireworks). Your own colour comes back after."
+                        switchable: true
+                        checked: Theme.holidaysOn
+                        onToggled: on => Ui.run(["facet-look", "holidays", on ? "on" : "off"])
+                    }
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: 40
+                        Row {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 8
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Try it now:"
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 13
+                            }
+                            FButton {
+                                text: Theme.seasonPreview === "christmas" ? "Christmas ✓" : "Christmas"
+                                onClicked: Ui.run(["facet-look", "preview", "christmas"])
+                            }
+                            FButton {
+                                text: Theme.seasonPreview === "newyear" ? "New Year ✓" : "New Year"
+                                onClicked: Ui.run(["facet-look", "preview", "newyear"])
+                            }
+                            FButton {
+                                visible: Theme.seasonPreview !== ""
+                                text: "Stop"
+                                primary: true
+                                onClicked: Ui.run(["facet-look", "preview", "off"])
+                            }
+                        }
+                    }
                     SettingRow {
                         title: "Background, taskbar and more"
                         detail: "Animated background, auto-hide taskbar and the classic desktop."

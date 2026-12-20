@@ -786,7 +786,7 @@ PanelWindow {
                         height: 3
                         opacity: clockMouse.containsMouse || Ui.calendarOpen ? 1 : 0.6
                         onWidthChanged: requestPaint()
-                        readonly property string accentKey: Theme.accentName
+                        readonly property string accentKey: Theme.accentName + Theme.season
                         onAccentKeyChanged: requestPaint()
                         onPaint: {
                             var ctx = getContext("2d");

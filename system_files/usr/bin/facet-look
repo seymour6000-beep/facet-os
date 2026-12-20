@@ -6,6 +6,9 @@
 #   ember, rose, gold, graphite). The shell and Vertex apps follow it straight
 #   away; KDE apps (Files…) get the same colour for highlights, and the window
 #   frames' coloured edges follow it in newly opened windows.
+# facet-look holidays on|off|status — 3.2.0: Christmas (Dec 24-26) and New Year
+#   (Dec 30 - Jan 2) themes switch on by themselves unless turned off.
+# facet-look preview christmas|newyear|off — try a holiday theme now.
 # facet-look frames — 2.0.2: app windows (Files, Settings, Konsole...) get the
 #   Vertex Prism frame with cut corners, or KDE's Breeze frame when Rounded.
 #   Only if the Vertex Prism plugin is installed; otherwise nothing changes.
@@ -35,6 +38,11 @@ accent_rgb() {
 }
 
 case "${1:-}:${2:-}" in
+    holidays:on)    rm -f "$FACET_STATE/holidays-off" ;;
+    holidays:off)   mkdir -p "$FACET_STATE"; touch "$FACET_STATE/holidays-off" ;;
+    holidays:status) [ -f "$FACET_STATE/holidays-off" ] && echo off || echo on ;;
+    preview:christmas|preview:newyear) mkdir -p "$FACET_STATE"; printf '%s\n' "$2" > "$FACET_STATE/season-preview" ;;
+    preview:off)    rm -f "$FACET_STATE/season-preview" ;;
     accent:status)  a="$(cat "$ACCENT" 2>/dev/null)"; accent_rgb "$a" >/dev/null && echo "$a" || echo vertex ;;
     accent:*)
         rgb="$(accent_rgb "$2")" || { echo "facet-look: unknown accent: $2" >&2; exit 2; }

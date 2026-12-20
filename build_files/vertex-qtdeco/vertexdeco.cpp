@@ -15,6 +15,7 @@
 #include <QtWaylandClient/private/qwaylandwindow_p.h>
 
 #include <QCursor>
+#include <QDate>
 #include <QDir>
 #include <QFile>
 #include <QHash>
@@ -54,10 +55,25 @@ static Edge accentEdges()
     QString state = qEnvironmentVariable("XDG_STATE_HOME");
     if (state.isEmpty())
         state = QDir::homePath() + QStringLiteral("/.local/state");
-    QFile f(state + QStringLiteral("/facet/accent"));
-    QString name;
-    if (f.open(QIODevice::ReadOnly))
-        name = QString::fromUtf8(f.read(32)).trimmed();
+    auto readWord = [&](const QString &file) {
+        QFile f(state + QStringLiteral("/facet/") + file);
+        return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.read(32)).trimmed() : QString();
+    };
+    QString name = readWord(QStringLiteral("accent"));
+    // 3.2.0: holiday themes (Christmas Dec 24-26, New Year Dec 30 - Jan 2)
+    const QDate d = QDate::currentDate();
+    QString season;
+    if (d.month() == 12 && d.day() >= 24 && d.day() <= 26)
+        season = QStringLiteral("christmas");
+    else if ((d.month() == 12 && d.day() >= 30) || (d.month() == 1 && d.day() <= 2))
+        season = QStringLiteral("newyear");
+    if (QFile::exists(state + QStringLiteral("/facet/holidays-off")))
+        season.clear();
+    const QString preview = readWord(QStringLiteral("season-preview"));
+    if (preview == QLatin1String("christmas") || preview == QLatin1String("newyear"))
+        season = preview;
+    if (!season.isEmpty())
+        name = season;
     static const QHash<QString, Edge> edges = {
         {QStringLiteral("ocean"), {QColor(0x7d, 0xd3, 0xfc), QColor(0x93, 0xc5, 0xfd)}},
         {QStringLiteral("aurora"), {QColor(0x86, 0xef, 0xcb), QColor(0x5e, 0xea, 0xd4)}},
@@ -65,6 +81,8 @@ static Edge accentEdges()
         {QStringLiteral("rose"), {QColor(0xf9, 0xa8, 0xd4), QColor(0xd8, 0xb4, 0xfe)}},
         {QStringLiteral("gold"), {QColor(0xfd, 0xe6, 0x8a), QColor(0xfd, 0xc5, 0x8a)}},
         {QStringLiteral("graphite"), {QColor(0xe2, 0xe8, 0xf0), QColor(0xcb, 0xd5, 0xe1)}},
+        {QStringLiteral("christmas"), {QColor(0xff, 0xb4, 0xb7), QColor(0x8f, 0xe3, 0xb8)}},
+        {QStringLiteral("newyear"), {QColor(0xfd, 0xe6, 0x8a), QColor(0xdd, 0xd6, 0xfe)}},
     };
     return edges.value(name, Edge{QColor(0x8f, 0xb0, 0xff), QColor(0xa4, 0x8d, 0xfb)});
 }

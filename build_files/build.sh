@@ -277,7 +277,7 @@ chmod 0755 /usr/bin/vertex-niri-session /usr/bin/vertex-niri-display /usr/libexe
 niri validate -c /usr/share/vertex/niri/config.kdl
 niri validate -c /usr/share/vertex/greeter/niri.kdl
 # The sign-in screen shares the shell's look.
-for f in Theme Prism Icon FacetLogo SignInView; do
+for f in Theme Prism Icon FacetLogo SignInView Seasonal; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/greeter/$f.qml
 done
 # greetd's account for the sign-in screen (the package makes "greetd" or "greeter").

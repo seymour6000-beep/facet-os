@@ -8,5 +8,13 @@ export VERTEX_VERSION="$(cat /usr/share/facet/version 2>/dev/null || echo 1.0)"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
 [ -f "$state/round-corners" ] && export VERTEX_ROUND_CORNERS=1
 [ -f "$state/accent" ] && export VERTEX_ACCENT="$(head -c 16 "$state/accent" | tr -cd "a-z")"
+# 3.2.0: holiday themes (same dates as the shell)
+md=$(date +%m%d); season=""
+if [ "$md" -ge 1224 ] && [ "$md" -le 1226 ]; then season=christmas
+elif [ "$md" -ge 1230 ] || [ "$md" -le 0102 ]; then season=newyear; fi
+[ -f "$state/holidays-off" ] && season=""
+p="$(head -c 16 "$state/season-preview" 2>/dev/null | tr -cd "a-z")"
+case "$p" in christmas|newyear) season=$p ;; esac
+[ -n "$season" ] && export VERTEX_ACCENT=$season
 [ -f "$state/reduce-motion" ] && export FACET_REDUCE_MOTION=1
 exec /usr/libexec/vertex-browser-host "$@"
