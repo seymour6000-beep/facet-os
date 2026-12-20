@@ -221,6 +221,7 @@ def main():
             continue
         if not text:
             continue
+        print("niri-windows: request " + text[:200], file=sys.stderr, flush=True)
         try:
             cmd = json.loads(text)
         except ValueError:
@@ -228,7 +229,9 @@ def main():
         with lock:
             argvs = actions_for(cmd, state)
         for argv in argvs:
-            subprocess.run(argv, timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            r = subprocess.run(argv, timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+            if r.returncode != 0:
+                print("niri-windows: %s failed: %s" % (" ".join(argv[3:]), r.stderr.strip()), file=sys.stderr, flush=True)
 
 
 if __name__ == "__main__":

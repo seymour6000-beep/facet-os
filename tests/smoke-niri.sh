@@ -84,10 +84,11 @@ shot files 2
 # minimise through the taskbar path, then bring it back
 id=$(python3 -c 'import json; w=json.load(open("/tmp/nout/taskbar-windows.json")); print(w[0]["id"] if w else "")' 2>/dev/null)
 if [ -n "$id" ]; then
-    facet-windows activate "$id" 0 0 >> $L 2>&1; sleep 2
-    niri msg --json windows > /tmp/nout/windows-min.json 2>&1
-    facet-windows activate "$id" 0 0 >> $L 2>&1; sleep 2
-    niri msg --json windows > /tmp/nout/windows-back.json 2>&1
+    facet-windows activate "$id" 0 0 >> $L 2>&1; sleep 4
+    timeout 10 niri msg --json windows > /tmp/nout/windows-min.json 2>&1
+    facet-windows activate "$id" 0 0 >> $L 2>&1; sleep 4
+    timeout 10 niri msg --json windows > /tmp/nout/windows-back.json 2>&1
+    timeout 10 niri msg --json workspaces > /tmp/nout/workspaces.json 2>&1
 fi
 pkill dolphin
 
@@ -156,6 +157,8 @@ if a and b and c:
     ws = lambda l: l[0].get("workspace_id")
     print("MINIMISE-OK" if ws(b) != ws(a) and ws(c) == ws(a) else "MINIMISE-BAD")
 PY
+echo "== niri-windows bridge log"; tail -20 /tmp/nout/niriwin.log 2>/dev/null; tail -5 /tmp/nout/winsvc.log 2>/dev/null
+echo "== workspaces"; cat /tmp/nout/workspaces.json 2>/dev/null; echo
 echo "== quickshell (niri) problems"; grep -iE "error|warn|failed" /tmp/nout/qs.log | grep -v "^$" | head -40
 echo "== sign-in screen problems"; grep -iE "error|warn|failed" /tmp/nout/greeter.log | head -20
 echo "== dolphin (frame plugin)"; grep -iE "decoration|vertex|error" /tmp/nout/dolphin.log | head -10
