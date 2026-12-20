@@ -57,8 +57,12 @@ RUN --mount=type=cache,dst=/var/cache \
 # compilers end up in Vertex OS, only the finished niri program.
 FROM ${BASE_IMAGE} AS niri
 COPY build_files/niri-minimize.patch /src/niri-minimize.patch
+# Bazzite blocks Fedora's graphics packages (it ships its own Mesa); this stage
+# only compiles, so it lifts that block to get the headers. The finished niri
+# uses Bazzite's own libraries.
 RUN --mount=type=cache,dst=/var/cache \
-    dnf5 -y install --setopt=install_weak_deps=False niri git cargo rust clang gcc pkgconf-pkg-config \
+    sed -i -E '/^[[:space:]]*(exclude|excludepkgs)[[:space:]]*=/d' /etc/yum.repos.d/*.repo /etc/dnf/dnf.conf 2>/dev/null; \
+    dnf5 -y install --allowerasing --setopt=install_weak_deps=False niri git cargo rust clang gcc pkgconf-pkg-config \
         libxkbcommon-devel libinput-devel libseat-devel mesa-libgbm-devel libdrm-devel \
         pipewire-devel pango-devel cairo-gobject-devel systemd-devel libdisplay-info-devel \
         wayland-devel dbus-devel && \
