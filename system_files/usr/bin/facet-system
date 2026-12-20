@@ -1,0 +1,494 @@
+#!/usr/bin/python3 -I
+"""Vertex 3.5.0: the state behind the new Settings pages. Every command prints
+JSON (or nothing) so the Settings app can show it.
+
+  facet-system bluetooth                  {available, powered, devices: [...]}
+  facet-system bluetooth power on|off
+  facet-system bluetooth scan             look for new devices for 10 seconds
+  facet-system bluetooth pair|connect|disconnect|forget MAC
+
+  facet-system apps                       default apps: current choice + choices per kind
+  facet-system apps set KIND DESKTOP-ID   e.g. apps set browser google-chrome.desktop
+
+  facet-system keyboard                   {layout, delay, rate, numlock}
+  facet-system keyboard layout LAYOUT     e.g. us, ca, gb, fr
+  facet-system keyboard layouts [TEXT]    layouts matching TEXT
+  facet-system keyboard repeat DELAY RATE
+  facet-system keyboard numlock on|off
+
+  facet-system time                       {zone, auto, clock24}
+  facet-system time zones [TEXT]          time zones matching TEXT
+  facet-system time zone ZONE | auto on|off | clock24 on|off
+
+  facet-system printers                   {available, printers: [{name, default, state}]}
+  facet-system printers default|test|remove NAME | add
+
+  facet-system access                     {text, cursor}
+  facet-system access text normal|large|larger
+  facet-system access cursor 24|32|48|64
+
+  facet-system notify                     {apps: [{name, on}]}
+  facet-system notify APP on|off
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local/state"), "facet")
+CONFIG = os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config")
+MAC_RE = re.compile(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$")
+DATA_DIRS = [os.path.join(HOME, ".local/share")] + (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") + [
+    "/var/lib/flatpak/exports/share", os.path.join(HOME, ".local/share/flatpak/exports/share")]
+
+
+def out(obj):
+    print(json.dumps(obj))
+
+
+def run(cmd, timeout=15, input=None):
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, input=input)
+        return p.returncode, p.stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return 1, ""
+
+
+def read_state(name, default=""):
+    try:
+        with open(os.path.join(STATE, name)) as f:
+            return f.read().strip()
+    except OSError:
+        return default
+
+
+def write_state(name, value):
+    os.makedirs(STATE, exist_ok=True)
+    path = os.path.join(STATE, name)
+    if value is None:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        return
+    with open(path + ".tmp", "w") as f:
+        f.write(value + "\n")
+    os.replace(path + ".tmp", path)
+
+
+def regen_niri():
+    """Keyboard and pointer choices live in Niri's settings; Niri picks up the new file by itself."""
+    if os.environ.get("VERTEX_COMPOSITOR") == "niri" or os.environ.get("FACET_SYSTEM_TEST"):
+        run([os.environ.get("FACET_NIRI_CONFIG", "/usr/libexec/facet/niri-config")])
+
+
+# ------------------------------------------------------------------ bluetooth
+def bt_devices(kind=""):
+    code, text = run(["bluetoothctl", "devices"] + ([kind] if kind else []))
+    found = []
+    for line in text.splitlines():
+        m = re.match(r"^Device ([0-9A-F:]{17}) (.*)$", line.strip())
+        if m:
+            found.append((m.group(1), m.group(2)))
+    return found
+
+
+def bt_info(mac):
+    code, text = run(["bluetoothctl", "info", mac])
+    info = {}
+    for line in text.splitlines():
+        if ":" in line:
+            k, _, v = line.strip().partition(":")
+            info[k.strip()] = v.strip()
+    return info
+
+
+def bluetooth():
+    if not shutil.which("bluetoothctl"):
+        return {"available": False, "powered": False, "devices": []}
+    code, text = run(["bluetoothctl", "show"])
+    if code != 0 or "Controller" not in text:
+        return {"available": False, "powered": False, "devices": []}
+    powered = bool(re.search(r"Powered:\s*yes", text))
+    devices = []
+    for mac, name in bt_devices("Paired"):
+        info = bt_info(mac)
+        devices.append({"mac": mac, "name": info.get("Alias") or name, "connected": info.get("Connected") == "yes",
+                        "icon": info.get("Icon", ""), "battery": re.sub(r".*\((\d+)\).*", r"\1", info.get("Battery Percentage", ""))})
+    devices.sort(key=lambda d: (not d["connected"], d["name"].lower()))
+    return {"available": True, "powered": powered, "devices": devices}
+
+
+def bt_scan():
+    paired = {m for m, _ in bt_devices("Paired")}
+    run(["bluetoothctl", "--timeout", "10", "scan", "on"], timeout=20)
+    found = []
+    for mac, name in bt_devices():
+        if mac in paired:
+            continue
+        # unnamed devices show their address as the name; skip them
+        if name.replace("-", ":").upper() == mac:
+            continue
+        found.append({"mac": mac, "name": name})
+    return found
+
+
+def cmd_bluetooth(args):
+    if not args:
+        return out(bluetooth())
+    if args[0] == "power" and len(args) == 2 and args[1] in ("on", "off"):
+        if args[1] == "on":
+            run(["rfkill", "unblock", "bluetooth"])
+        code, _ = run(["bluetoothctl", "power", args[1]])
+        return code
+    if args == ["scan"]:
+        return out(bt_scan())
+    if len(args) == 2 and args[0] in ("pair", "connect", "disconnect", "forget"):
+        mac = args[1].upper()
+        if not MAC_RE.match(mac):
+            print("bad address", file=sys.stderr)
+            return 2
+        if args[0] == "pair":
+            run(["bluetoothctl", "--timeout", "15", "pair", mac], timeout=30)
+            run(["bluetoothctl", "trust", mac])
+            code, _ = run(["bluetoothctl", "--timeout", "15", "connect", mac], timeout=30)
+            return 0 if bt_info(mac).get("Paired") == "yes" else 1
+        verb = {"connect": "connect", "disconnect": "disconnect", "forget": "remove"}[args[0]]
+        code, _ = run(["bluetoothctl", verb, mac], timeout=30)
+        return code
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+# ------------------------------------------------------------------ default apps
+KINDS = [
+    ("browser", "Web browser", ["x-scheme-handler/http", "x-scheme-handler/https", "text/html"]),
+    ("mail", "Email", ["x-scheme-handler/mailto"]),
+    ("music", "Music", ["audio/mpeg", "audio/flac", "audio/ogg", "audio/x-wav", "audio/mp4"]),
+    ("video", "Videos", ["video/mp4", "video/x-matroska", "video/webm", "video/quicktime"]),
+    ("photos", "Photos", ["image/jpeg", "image/png", "image/gif", "image/webp"]),
+    ("pdf", "PDFs", ["application/pdf"]),
+    ("text", "Text files", ["text/plain"]),
+]
+
+
+def desktop_files():
+    seen = {}
+    for d in DATA_DIRS:
+        apps = os.path.join(d, "applications")
+        try:
+            names = sorted(os.listdir(apps))
+        except OSError:
+            continue
+        for n in names:
+            if n.endswith(".desktop") and n not in seen:
+                seen[n] = os.path.join(apps, n)
+    return seen
+
+
+def parse_desktop(path):
+    entry, ok = {}, False
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("["):
+                    ok = line == "[Desktop Entry]"
+                    continue
+                if ok and "=" in line:
+                    k, _, v = line.partition("=")
+                    entry.setdefault(k.strip(), v.strip())
+    except OSError:
+        pass
+    return entry
+
+
+def mimeapps_path():
+    return os.path.join(CONFIG, "mimeapps.list")
+
+
+def read_mimeapps():
+    sections, cur = {}, None
+    try:
+        with open(mimeapps_path()) as f:
+            for line in f:
+                line = line.rstrip("\n")
+                m = re.match(r"^\[(.+)\]$", line.strip())
+                if m:
+                    cur = m.group(1)
+                    sections.setdefault(cur, [])
+                elif cur is not None and line.strip():
+                    sections[cur].append(line)
+    except OSError:
+        pass
+    return sections
+
+
+def current_default(mime, sections):
+    for line in sections.get("Default Applications", []):
+        k, _, v = line.partition("=")
+        if k.strip() == mime:
+            return v.split(";")[0].strip()
+    code, text = run(["xdg-mime", "query", "default", mime], timeout=5)
+    return text.strip()
+
+
+def apps():
+    files = desktop_files()
+    entries = {n: parse_desktop(p) for n, p in files.items()}
+    sections = read_mimeapps()
+    result = []
+    for key, label, mimes in KINDS:
+        choices = []
+        for n, e in entries.items():
+            if e.get("Type") != "Application" or e.get("NoDisplay") == "true" or e.get("Hidden") == "true":
+                continue
+            types = e.get("MimeType", "").split(";")
+            if mimes[0] in types:
+                choices.append({"id": n, "name": e.get("Name", n[:-8]), "icon": e.get("Icon", "")})
+        choices.sort(key=lambda c: c["name"].lower())
+        cur = current_default(mimes[0], sections)
+        result.append({"kind": key, "label": label, "current": cur,
+                       "currentName": next((c["name"] for c in choices if c["id"] == cur), ""), "choices": choices})
+    return result
+
+
+def set_app(kind, desktop_id):
+    mimes = next((m for k, _, m in KINDS if k == kind), None)
+    if mimes is None or not re.match(r"^[A-Za-z0-9._-]+\.desktop$", desktop_id) or desktop_id not in desktop_files():
+        print("unknown app or kind", file=sys.stderr)
+        return 2
+    sections = read_mimeapps()
+    defaults = [l for l in sections.get("Default Applications", []) if l.partition("=")[0].strip() not in mimes]
+    defaults += ["%s=%s;" % (m, desktop_id) for m in mimes]
+    sections["Default Applications"] = defaults
+    added = [l for l in sections.get("Added Associations", []) if l.partition("=")[0].strip() not in mimes]
+    added += ["%s=%s;" % (m, desktop_id) for m in mimes]
+    sections["Added Associations"] = added
+    os.makedirs(CONFIG, exist_ok=True)
+    with open(mimeapps_path() + ".tmp", "w") as f:
+        for name, lines in sections.items():
+            f.write("[%s]\n" % name)
+            for l in lines:
+                f.write(l + "\n")
+            f.write("\n")
+    os.replace(mimeapps_path() + ".tmp", mimeapps_path())
+    if kind == "browser":
+        run(["xdg-settings", "set", "default-web-browser", desktop_id], timeout=10)
+    return 0
+
+
+def cmd_apps(args):
+    if not args:
+        return out(apps())
+    if len(args) == 3 and args[0] == "set":
+        return set_app(args[1], args[2])
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+# ------------------------------------------------------------------ keyboard
+XKB_LIST = "/usr/share/X11/xkb/rules/evdev.lst"
+LAYOUT_RE = re.compile(r"^[a-z]{2,3}(\([a-z0-9_-]{1,24}\))?$")
+
+
+def layouts(match=""):
+    found = []
+    try:
+        with open(os.environ.get("FACET_XKB_LIST", XKB_LIST)) as f:
+            section = None
+            for line in f:
+                if line.startswith("!"):
+                    section = line[1:].strip()
+                    continue
+                if section != "layout" or not line.strip():
+                    continue
+                code, _, name = line.strip().partition(" ")
+                found.append({"id": code, "name": name.strip()})
+    except OSError:
+        pass
+    m = match.lower().strip()
+    if m:
+        found = [l for l in found if m in l["name"].lower() or m == l["id"]]
+    return found[:40]
+
+
+def keyboard():
+    rep = read_state("kb-repeat", "600 25").split()
+    return {"layout": read_state("kb-layout", "us") or "us",
+            "delay": int(rep[0]) if len(rep) == 2 and rep[0].isdigit() else 600,
+            "rate": int(rep[1]) if len(rep) == 2 and rep[1].isdigit() else 25,
+            "numlock": read_state("kb-numlock", "on") != "off"}
+
+
+def cmd_keyboard(args):
+    if not args:
+        return out(keyboard())
+    if args[0] == "layouts":
+        return out(layouts(" ".join(args[1:])))
+    if args[0] == "layout" and len(args) == 2 and LAYOUT_RE.match(args[1]):
+        write_state("kb-layout", args[1])
+        regen_niri()
+        return 0
+    if args[0] == "repeat" and len(args) == 3 and args[1].isdigit() and args[2].isdigit():
+        delay, rate = int(args[1]), int(args[2])
+        if 150 <= delay <= 1500 and 5 <= rate <= 60:
+            write_state("kb-repeat", "%d %d" % (delay, rate))
+            regen_niri()
+            return 0
+    if args[0] == "numlock" and len(args) == 2 and args[1] in ("on", "off"):
+        write_state("kb-numlock", args[1])
+        regen_niri()
+        return 0
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+# ------------------------------------------------------------------ date & time
+def zone_now():
+    code, text = run(["timedatectl", "show", "-p", "Timezone", "-p", "NTP"], timeout=5)
+    info = dict(l.split("=", 1) for l in text.splitlines() if "=" in l)
+    zone = info.get("Timezone", "")
+    if not zone:
+        try:
+            zone = os.readlink("/etc/localtime").split("zoneinfo/")[-1]
+        except OSError:
+            zone = ""
+    return zone, info.get("NTP", "yes") == "yes"
+
+
+def zones(match=""):
+    code, text = run(["timedatectl", "list-timezones"], timeout=5)
+    all_zones = [z for z in text.split() if "/" in z]
+    m = match.lower().replace(" ", "_").strip()
+    if m:
+        all_zones = [z for z in all_zones if m in z.lower()]
+    return [{"id": z, "name": z.split("/")[-1].replace("_", " "), "region": z.split("/")[0]} for z in all_zones[:30]]
+
+
+def cmd_time(args):
+    if not args:
+        zone, auto = zone_now()
+        return out({"zone": zone, "auto": auto, "clock24": read_state("clock24", "") != ""})
+    if args[0] == "zones":
+        return out(zones(" ".join(args[1:])))
+    if args[0] == "zone" and len(args) == 2 and re.match(r"^[A-Za-z_]+(/[A-Za-z0-9_+-]+){0,2}$", args[1]):
+        code, _ = run(["timedatectl", "set-timezone", args[1]], timeout=60)
+        return code
+    if args[0] == "auto" and len(args) == 2 and args[1] in ("on", "off"):
+        code, _ = run(["timedatectl", "set-ntp", "true" if args[1] == "on" else "false"], timeout=60)
+        return code
+    if args[0] == "clock24" and len(args) == 2 and args[1] in ("on", "off"):
+        write_state("clock24", "on" if args[1] == "on" else None)
+        return 0
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+# ------------------------------------------------------------------ printers
+def printers():
+    if not shutil.which("lpstat"):
+        return {"available": False, "printers": []}
+    code, text = run(["lpstat", "-p", "-d"], timeout=8)
+    default = ""
+    m = re.search(r"system default destination: (\S+)", text)
+    if m:
+        default = m.group(1)
+    found = []
+    for line in text.splitlines():
+        m = re.match(r"^printer (\S+) (?:is )?(idle|disabled|now printing)", line)
+        if m:
+            state = "ready" if m.group(2) == "idle" else ("off" if m.group(2) == "disabled" else "printing")
+            found.append({"name": m.group(1), "default": m.group(1) == default, "state": state})
+    return {"available": True, "printers": found}
+
+
+def cmd_printers(args):
+    if not args:
+        return out(printers())
+    if args == ["add"]:
+        for cmd in (["systemsettings", "kcm_printer_manager"], ["kcmshell6", "kcm_printer_manager"], ["system-config-printer"]):
+            if shutil.which(cmd[0]):
+                subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                return 0
+        return 1
+    if len(args) == 2 and re.match(r"^[A-Za-z0-9._-]{1,127}$", args[1]):
+        name = args[1]
+        if args[0] == "default":
+            return run(["lpoptions", "-d", name])[0]
+        if args[0] == "test":
+            for page in ("/usr/share/cups/data/testprint", "/usr/share/cups/data/default-testpage.pdf"):
+                if os.path.exists(page):
+                    return run(["lp", "-d", name, "-t", "Vertex test page", page])[0]
+            return 1
+        if args[0] == "remove":
+            return run(["lpadmin", "-x", name], timeout=60)[0]
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+# ------------------------------------------------------------------ accessibility
+TEXT_SIZES = {"normal": (10, 1.0), "large": (12, 1.2), "larger": (14, 1.4)}
+
+
+def access():
+    return {"text": read_state("text-size", "normal") if read_state("text-size", "normal") in TEXT_SIZES else "normal",
+            "cursor": int(read_state("cursor-size", "24")) if read_state("cursor-size", "24") in ("24", "32", "48", "64") else 24}
+
+
+def cmd_access(args):
+    if not args:
+        return out(access())
+    if args[0] == "text" and len(args) == 2 and args[1] in TEXT_SIZES:
+        pt, factor = TEXT_SIZES[args[1]]
+        write_state("text-size", args[1])
+        font = "Noto Sans,%d,-1,5,400,0,0,0,0,0,0,0,0,0,0,1" % pt
+        small = "Noto Sans,%d,-1,5,400,0,0,0,0,0,0,0,0,0,0,1" % max(8, pt - 2)
+        for key, val in (("font", font), ("menuFont", font), ("toolBarFont", font), ("smallestReadableFont", small)):
+            run(["kwriteconfig6", "--file", "kdeglobals", "--group", "General", "--key", key, val], timeout=5)
+        run(["gsettings", "set", "org.gnome.desktop.interface", "text-scaling-factor", str(factor)], timeout=5)
+        return 0
+    if args[0] == "cursor" and len(args) == 2 and args[1] in ("24", "32", "48", "64"):
+        write_state("cursor-size", args[1])
+        run(["kwriteconfig6", "--file", "kcminputrc", "--group", "Mouse", "--key", "cursorSize", args[1]], timeout=5)
+        run(["gsettings", "set", "org.gnome.desktop.interface", "cursor-size", args[1]], timeout=5)
+        regen_niri()
+        return 0
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+# ------------------------------------------------------------------ notifications
+def lines(name):
+    return [l for l in read_state(name, "").splitlines() if l.strip()]
+
+
+def cmd_notify(args):
+    if not args:
+        muted = set(lines("notify-muted"))
+        names = sorted(set(lines("notify-apps")) | muted, key=str.lower)
+        return out({"apps": [{"name": n, "on": n not in muted} for n in names]})
+    if len(args) == 2 and args[1] in ("on", "off") and 0 < len(args[0]) <= 80 and "\n" not in args[0]:
+        muted = [m for m in lines("notify-muted") if m != args[0]]
+        if args[1] == "off":
+            muted.append(args[0])
+        write_state("notify-muted", "\n".join(muted) if muted else None)
+        return 0
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+def main(argv):
+    table = {"bluetooth": cmd_bluetooth, "apps": cmd_apps, "keyboard": cmd_keyboard, "time": cmd_time,
+             "printers": cmd_printers, "access": cmd_access, "notify": cmd_notify}
+    if not argv or argv[0] not in table:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    return table[argv[0]](argv[1:]) or 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

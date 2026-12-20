@@ -78,6 +78,14 @@ echo vertex > "$HOME/.local/state/facet/accent"; sleep 2
 step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 3; $Q ipc call notify close >> $L 2>&1
 step "volume"; $Q ipc call osd open >> $L 2>&1; shot volume 1; $Q ipc call osd close >> $L 2>&1
 step "power & sleep page (3.4.0)"; $Q ipc call settings page power >> $L 2>&1; shot settings-power 3; $Q ipc call settings close >> $L 2>&1
+step "new settings pages (3.5.0)"
+echo on > "$HOME/.local/state/facet/clock24"; sleep 1
+for pg in bluetooth keyboard apps time access; do
+    $Q ipc call settings page $pg >> $L 2>&1; shot settings-$pg 3
+done
+$Q ipc call settings close >> $L 2>&1
+shot clock-24h 0
+rm -f "$HOME/.local/state/facet/clock24"
 step "clipboard (3.4.0)"
 printf 'Meet at 7 at the rink' | /usr/libexec/facet/clipboard.py store text
 printf 'https://github.com/seymour6000-beep/facet-os' | /usr/libexec/facet/clipboard.py store text

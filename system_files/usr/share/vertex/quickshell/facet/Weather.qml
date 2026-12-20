@@ -14,7 +14,7 @@ Singleton {
     readonly property bool has: data !== null && data.ok === true
     readonly property bool stale: has && data.stale === true
     readonly property string unitMark: has && data.unit === "f" ? "°F" : "°C"
-    readonly property string updatedText: has ? Qt.formatDateTime(new Date(data.updated * 1000), "h:mm AP") : ""
+    readonly property string updatedText: has ? Qt.formatDateTime(new Date(data.updated * 1000), Theme.timeFormat) : ""
     property real lastTick: Date.now()
 
     function refresh(force) {

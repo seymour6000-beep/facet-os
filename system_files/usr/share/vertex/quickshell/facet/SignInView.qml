@@ -20,6 +20,7 @@ Item {
     property string desktopNote: ""       // e.g. "on KDE" (sign-in screen only)
     property bool showPower: true
     property bool canSwitchUser: false
+    property bool clock24: false          // 3.5.0: the lock screen follows Settings
 
     signal submit(string password)
     signal switchUser()
@@ -53,7 +54,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: 225 * view.s
         // 12-hour clock without AM/PM, as in the design ("3:48")
-        text: ((now.date.getHours() + 11) % 12 + 1) + ":" + ("0" + now.date.getMinutes()).slice(-2)
+        text: (view.clock24 ? now.date.getHours() : (now.date.getHours() + 11) % 12 + 1) + ":" + ("0" + now.date.getMinutes()).slice(-2)
         color: "#f4f6ff"
         font.family: Theme.font
         font.weight: Font.Light

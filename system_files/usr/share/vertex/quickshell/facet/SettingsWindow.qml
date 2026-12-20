@@ -33,14 +33,21 @@ PanelWindow {
         { id: "display",    label: "Display",        facet: "display",    headline: "Your screen",          blurb: "Screen, resolution and night light" },
         { id: "sound",      label: "Sound",          facet: "sound",      headline: "Sound",                blurb: "Volume and where sound plays" },
         { id: "power",      label: "Power & sleep",  facet: "power",      headline: "Power & sleep",        blurb: "Screen off, sleep and waking from the network" },
+        { id: "bluetooth",  label: "Bluetooth",      facet: "bluetooth",  headline: "Bluetooth",            blurb: "Headphones, controllers and other devices" },
         { id: "internet",   label: "Internet",       facet: "internet",   headline: "Get online",           blurb: "Cable, Wi-Fi and connection details" },
         { id: "look",       label: "Look & feel",    facet: "write",      headline: "Make Vertex yours",    blurb: "Accent colour, corner style and motion" },
         { id: "appearance", label: "Appearance",     facet: "background", headline: "Background and taskbar", blurb: "Background, taskbar and Chrome start-up" },
         { id: "weather",    label: "Weather",        facet: "weather-partly", headline: "Weather",          blurb: "Your town, °C or °F, on or off" },
         { id: "gaming",     label: "Gaming",         facet: "controller", headline: "Ready to play",        blurb: "Clips, FPS overlay, mouse and game boost" },
+        { id: "keyboard",   label: "Keyboard",       facet: "key",        headline: "Keyboard",             blurb: "Layout, key repeat and Num Lock" },
         { id: "phone",      label: "Phone link",     facet: "phone",      headline: "Your phone and PC",    blurb: "Your phones on this PC" },
+        { id: "apps",       label: "Default apps",   facet: "apps",       headline: "Default apps",         blurb: "Which app opens links, music, videos and more" },
+        { id: "notify",     label: "Notifications",  facet: "bell",       headline: "Notifications",        blurb: "Turn notifications off for one app" },
+        { id: "printers",   label: "Printers",       facet: "print",      headline: "Printers",             blurb: "Your printers and test pages" },
         { id: "files",      label: "Files & search", facet: "files",      headline: "Find anything",        blurb: "Fast file search" },
         { id: "security",   label: "Security",       facet: "shield-ok",  headline: "Stay protected",       blurb: "Firewall and protection" },
+        { id: "time",       label: "Date & time",    facet: "clock",      headline: "Date & time",          blurb: "24-hour clock and time zone" },
+        { id: "access",     label: "Accessibility",  facet: "eye",        headline: "Easier to use",        blurb: "Bigger text and a bigger pointer" },
         { id: "account",    label: "Account",        facet: "lock",       headline: "Your account",         blurb: "Your name and password" },
         { id: "updates",    label: "Updates",        facet: "update",     headline: "Stay up to date",      blurb: "Vertex OS version and automatic updates" },
         { id: "about",      label: "About",          facet: "settings",   headline: "This PC",              blurb: "This PC, bug reports and the tour" }
@@ -295,71 +302,84 @@ PanelWindow {
                 }
             }
 
-            Repeater {
-                model: win.pages
-                delegate: Item {
-                    id: pg
-                    required property var modelData
-                    readonly property bool cur: Ui.settingsPage === modelData.id
-                    Layout.fillWidth: true
-                    implicitHeight: 44
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 13
-                        color: pg.cur ? Qt.rgba(0.36, 0.55, 1, 0.16) : (pm.containsMouse ? Theme.hover : "transparent")
-                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                    }
-                    // Lit edge on the current page.
-                    Rectangle {
-                        x: 0
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 3
-                        height: pg.cur ? 22 : 0
-                        radius: 2
-                        color: Theme.accent
-                        Behavior on height { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutBack } }
-                    }
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
-                        spacing: 12
-                        // Crystal tile behind the icon.
-                        Rectangle {
-                            implicitWidth: 30
-                            implicitHeight: 30
-                            radius: 9
-                            color: pg.cur ? "transparent" : Theme.field
-                            gradient: pg.cur ? curGrad : null
-                            Gradient {
-                                id: curGrad
-                                GradientStop { position: 0.0; color: Theme.accent }
-                                GradientStop { position: 1.0; color: Theme.accent2 }
-                            }
-                            Icon {
-                                anchors.centerIn: parent
-                                facet: pg.modelData.facet
-                                size: 17
-                                tint: pg.cur ? "#ffffff" : Theme.dim
-                            }
-                        }
-                        Text {
+            // 3.5.0: 21 pages: the list scrolls when it doesn't fit
+            Flickable {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentHeight: navCol.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ColumnLayout {
+                    id: navCol
+                    width: parent.width
+                    spacing: 3
+                    Repeater {
+                        model: win.pages
+                        delegate: Item {
+                            id: pg
+                            required property var modelData
+                            readonly property bool cur: Ui.settingsPage === modelData.id
                             Layout.fillWidth: true
-                            text: pg.modelData.label
-                            color: pg.cur ? Theme.text : Theme.dim
-                            font.family: Theme.font
-                            font.pixelSize: 15
-                            font.weight: pg.cur ? Font.DemiBold : Font.Normal
-                            elide: Text.ElideRight
+                            implicitHeight: 38
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 13
+                                color: pg.cur ? Qt.rgba(0.36, 0.55, 1, 0.16) : (pm.containsMouse ? Theme.hover : "transparent")
+                                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                            }
+                            // Lit edge on the current page.
+                            Rectangle {
+                                x: 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 3
+                                height: pg.cur ? 22 : 0
+                                radius: 2
+                                color: Theme.accent
+                                Behavior on height { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutBack } }
+                            }
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 12
+                                // Crystal tile behind the icon.
+                                Rectangle {
+                                    implicitWidth: 30
+                                    implicitHeight: 30
+                                    radius: 9
+                                    color: pg.cur ? "transparent" : Theme.field
+                                    gradient: pg.cur ? curGrad : null
+                                    Gradient {
+                                        id: curGrad
+                                        GradientStop { position: 0.0; color: Theme.accent }
+                                        GradientStop { position: 1.0; color: Theme.accent2 }
+                                    }
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        facet: pg.modelData.facet
+                                        size: 17
+                                        tint: pg.cur ? "#ffffff" : Theme.dim
+                                    }
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: pg.modelData.label
+                                    color: pg.cur ? Theme.text : Theme.dim
+                                    font.family: Theme.font
+                                    font.pixelSize: 15
+                                    font.weight: pg.cur ? Font.DemiBold : Font.Normal
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            MouseArea {
+                                id: pm
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Ui.settingsPage = pg.modelData.id
+                            }
                         }
-                    }
-                    MouseArea {
-                        id: pm
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Ui.settingsPage = pg.modelData.id
                     }
                 }
             }
@@ -810,6 +830,15 @@ PanelWindow {
                 }
 
                 NetworkSection { Layout.fillWidth: true; visible: Ui.settingsPage === "internet" }
+
+                // 3.5.0 pages (each loads its state when it's opened)
+                BluetoothSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "bluetooth" }
+                KeyboardSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "keyboard" }
+                AppsSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "apps" }
+                NotifySection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "notify" }
+                PrintersSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "printers" }
+                TimeSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "time" }
+                AccessSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "access" }
 
                 // Appearance
                 ColumnLayout {

@@ -321,7 +321,7 @@ python3 -m py_compile /usr/bin/facet-media /usr/bin/facet-anticheat /usr/bin/fac
     /usr/bin/facet-weather /usr/bin/facet-steam-recent /usr/bin/facet-recent-files /usr/libexec/facet/write.py \
     /usr/libexec/facet/bandbox.py /usr/libexec/facet/browser.py
 test -x /usr/bin/facet-net
-python3 -m py_compile /usr/libexec/facet/niri-windows.py /usr/bin/vertex-niri-display /usr/libexec/facet/niri-lock-watch.py /usr/libexec/facet/desktop-items.py /usr/bin/vertex-snap /usr/libexec/facet/superkey.py /usr/libexec/facet/clipboard.py
+python3 -m py_compile /usr/libexec/facet/niri-windows.py /usr/bin/vertex-niri-display /usr/libexec/facet/niri-lock-watch.py /usr/libexec/facet/desktop-items.py /usr/bin/vertex-snap /usr/libexec/facet/superkey.py /usr/libexec/facet/clipboard.py /usr/bin/facet-system
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login \
