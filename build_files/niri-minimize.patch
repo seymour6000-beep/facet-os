@@ -1,0 +1,30 @@
+diff --git a/src/handlers/xdg_shell.rs b/src/handlers/xdg_shell.rs
+index 38440c9..b4d2617 100644
+--- a/src/handlers/xdg_shell.rs
++++ b/src/handlers/xdg_shell.rs
+@@ -488,6 +488,25 @@ impl XdgShellHandler for State {
+         }
+     }
+ 
++    // Vertex OS 3.6.1: niri has no "minimise" and used to ignore this request, so apps that
++    // draw their own minimise button (Chrome, Steam, Vertex Browser) marked themselves
++    // minimised while staying on screen, then stopped drawing and ignored clicks. Vertex
++    // shows a single workspace, so minimise the way Vertex's taskbar does: move the window,
++    // without focus, to the empty workspace niri keeps at the end of its monitor (the
++    // index is clamped). Focus moves on, so the app sees it lost focus, and when the
++    // taskbar brings the window back it is focused again and the app carries on.
++    fn minimize_request(&mut self, toplevel: ToplevelSurface) {
++        let Some((mapped, _)) = self.niri.layout.find_window_and_output(toplevel.wl_surface())
++        else {
++            return;
++        };
++        let window = mapped.window.clone();
++        self.niri
++            .layout
++            .move_to_workspace(Some(&window), 98, ActivateWindow::No);
++        self.niri.queue_redraw_all();
++    }
++
+     fn unmaximize_request(&mut self, toplevel: ToplevelSurface) {
+         if let Some((mapped, _)) = self
+             .niri

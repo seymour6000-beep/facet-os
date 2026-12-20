@@ -3,6 +3,11 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.6.1 — December 20, 2026
+- **Minimise works again.** Clicking the minimise button in Chrome, Steam, Vertex Browser and other apps that draw their own title bar used to leave the window frozen on screen. Now the window tucks away, and clicking it on the taskbar brings it back, working normally.
+- If a window is frozen from before this update, click a different window and then back on it, or close it and open it again.
+- This update needs one restart.
+
 ## 3.6.0 — December 20, 2026
 - **Find files from Start.** Type in Start's search box and your files and folders show up under the apps (Desktop, Documents, Downloads, Pictures, Music and Videos). Click one to open it.
 - **Record your screen.** Press Super+Alt+R (or right-click the desktop › Record the screen), pick the whole screen or one window, and it records with your PC's sound. A red dot with the time shows on the taskbar; click it (or press Super+Alt+R again) to stop. Videos go to Videos › Recordings.

@@ -76,7 +76,8 @@ layer-rule {
 
 // Minimised windows go to the empty workspace below the one you use (see
 // /usr/libexec/facet/niri-windows.py). It is never shown: Vertex has no
-// workspace keys or gestures.
+// workspace keys or gestures. 3.6.1: Vertex's Niri does the same when an app's
+// own minimise button asks (build_files/niri-minimize.patch).
 
 // Vertex motion (Theme.qml): quick ease-out, nothing bouncy, nothing like Windows.
 animations {
