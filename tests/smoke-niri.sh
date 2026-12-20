@@ -112,8 +112,11 @@ timeout 10 niri msg action quit --skip-confirmation
 IN
 mkdir -p /tmp/gstate/config /tmp/gstate/cache
 
-# KWin: make Niri's window fill the virtual screen, no frame.
+# KWin: make Niri's window fill the virtual screen, no frame. KWin here is only
+# the test's screen: its own Vertex taskbar script is switched off, so the
+# taskbar list comes from Niri alone (on a real PC there is no KWin).
 mkdir -p "$HOME/.config"
+printf '[Plugins]\nfacetwindowsEnabled=false\n' > "$HOME/.config/kwinrc"
 cat > "$HOME/.config/kwinrulesrc" <<'EOF'
 [General]
 count=1
