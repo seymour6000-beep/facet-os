@@ -20,5 +20,16 @@ pgrep -f "bootc (upgrade|switch)|rpm-ostree (upgrade|rebase)" >/dev/null 2>&1 &&
 out="$(bootc upgrade --check 2>&1)" || exit 0                       # offline: try again in 5 min
 grep -qiE "no changes|no update" <<<"$out" && exit 0                # up to date
 
+# 3.4.0: you went back a version: don't download the one you left again; only
+# something newer (a different image) ends the hold.
+HOLD="${FACET_ROLLBACK_HOLD:-/var/lib/facet/rollback-hold}"
+if [ -s "$HOLD" ]; then
+    if grep -qF "$(head -n1 "$HOLD")" <<<"$out"; then
+        echo "update-watch: skipping the version you went back from"
+        exit 0
+    fi
+    rm -f "$HOLD"
+fi
+
 echo "update-watch: a new update is out, downloading it"
 exec "$HELPER" download

@@ -11,7 +11,17 @@ say() { printf '{"ok": %s, "message": "%s"}\n' "$1" "$2"; }
 
 case "$1" in
     rollback)
-        if bootc rollback >/dev/null 2>&1; then say true "Restart to go back to the previous version."
+        # 3.4.0: remember the version you left, so the automatic updates don't
+        # put it straight back; they start again when a newer version comes out.
+        held="$(bootc status --json 2>/dev/null | python3 -c 'import json,sys
+try:
+    print(json.load(sys.stdin)["status"]["booted"]["image"]["imageDigest"])
+except Exception:
+    pass' 2>/dev/null)"
+        if bootc rollback >/dev/null 2>&1; then
+            mkdir -p /var/lib/facet
+            [ -n "$held" ] && printf '%s\n' "$held" > /var/lib/facet/rollback-hold
+            say true "Restart to go back to the previous version. Updates wait until a newer version than the one you left comes out."
         else say false "There's no previous version to go back to."; exit 1; fi ;;
     auto-on)
         systemctl enable --now uupd.timer >/dev/null 2>&1 && say true "Updates install automatically." || { say false "Couldn't change the setting."; exit 1; } ;;

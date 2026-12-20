@@ -77,6 +77,15 @@ $Q ipc call launcher open >> $L 2>&1; shot start-menu-ember 2; $Q ipc call launc
 echo vertex > "$HOME/.local/state/facet/accent"; sleep 2
 step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 3; $Q ipc call notify close >> $L 2>&1
 step "volume"; $Q ipc call osd open >> $L 2>&1; shot volume 1; $Q ipc call osd close >> $L 2>&1
+step "power & sleep page (3.4.0)"; $Q ipc call settings page power >> $L 2>&1; shot settings-power 3; $Q ipc call settings close >> $L 2>&1
+step "clipboard (3.4.0)"
+printf 'Meet at 7 at the rink' | /usr/libexec/facet/clipboard.py store text
+printf 'https://github.com/seymour6000-beep/facet-os' | /usr/libexec/facet/clipboard.py store text
+$Q ipc call clipboard open >> $L 2>&1; shot clipboard 2; $Q ipc call clipboard close >> $L 2>&1
+step "desktop spots (3.4.0)"
+printf '{"steam.desktop": [3, 2]}' > "$HOME/.local/state/facet/desktop-spots.json"
+/usr/libexec/facet/desktop-items.py newfolder >> $L 2>&1
+sleep 5; shot desktop-moved 0
 step "power"; $Q ipc call power open >> $L 2>&1; shot power-menu; $Q ipc call power close >> $L 2>&1
 
 step "files with the Vertex frame"

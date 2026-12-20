@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Vertex 3.4.0 (Niri): Settings > Power & sleep. Turns the screen off and puts
+# the PC to sleep after the minutes you picked. Games, videos and anything else
+# that asks the screen to stay on (an "idle inhibitor") keep it on.
+#   idle            run (started by niri-startup); restarts itself when you change a setting
+#   idle args       print the swayidle arguments it would use (for tests)
+set -u
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+
+minutes() {   # minutes FILE DEFAULT -> a whole number 0..240 (0 = never)
+    local v
+    v="$(head -c 8 "$STATE/$1" 2>/dev/null | tr -cd 0-9)"
+    [ -n "$v" ] || v="$2"
+    [ "$v" -le 240 ] 2>/dev/null || v="$2"
+    echo "$v"
+}
+
+args() {
+    local screen sleep
+    screen="$(minutes idle-screen 15)"
+    sleep="$(minutes idle-sleep 0)"
+    printf '%s\n' -w
+    if [ "$screen" -gt 0 ]; then
+        printf '%s\n' timeout "$((screen * 60))" "niri msg action power-off-monitors" resume "niri msg action power-on-monitors"
+    fi
+    if [ "$sleep" -gt 0 ]; then
+        printf '%s\n' timeout "$((sleep * 60))" "systemctl suspend"
+    fi
+}
+
+stamp() { stat -c %Y "$STATE/idle-screen" "$STATE/idle-sleep" 2>/dev/null | tr '\n' ' '; }
+
+case "${1:-}" in
+    args) args; exit 0 ;;
+    "") ;;
+    *) echo "usage: idle [args]" >&2; exit 2 ;;
+esac
+
+command -v swayidle >/dev/null || exit 0
+pid=""
+trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null; exit 0' TERM INT HUP
+while :; do
+    mapfile -t a < <(args)
+    swayidle "${a[@]}" &
+    pid=$!
+    last="$(stamp)"
+    while kill -0 "$pid" 2>/dev/null && [ "$(stamp)" = "$last" ]; do sleep 3; done
+    kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+    # stop quietly when the session is gone
+    [ -S "${XDG_RUNTIME_DIR:-/run/user/$UID}/${WAYLAND_DISPLAY:-wayland-1}" ] || exit 0
+    sleep 1
+done

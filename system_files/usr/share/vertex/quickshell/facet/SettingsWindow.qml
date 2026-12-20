@@ -25,12 +25,14 @@ PanelWindow {
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     property var cfg: ({ wallpaper: "on", mouse: "flat", search: "on", motion: "full", warm: "on",
-                         clips: "off", cliplen: "30", overlay: "off", needswindows: "on" })
+                         clips: "off", cliplen: "30", overlay: "off", needswindows: "on",
+                         screenoff: "15", sleep: "0", wol: "none" })
 
     // 2.0.0: every page opens with a picture header ("hero"): `headline` is its big line.
     readonly property var pages: [
         { id: "display",    label: "Display",        facet: "display",    headline: "Your screen",          blurb: "Screen, resolution and night light" },
         { id: "sound",      label: "Sound",          facet: "sound",      headline: "Sound",                blurb: "Volume and where sound plays" },
+        { id: "power",      label: "Power & sleep",  facet: "power",      headline: "Power & sleep",        blurb: "Screen off, sleep and waking from the network" },
         { id: "internet",   label: "Internet",       facet: "internet",   headline: "Get online",           blurb: "Cable, Wi-Fi and connection details" },
         { id: "look",       label: "Look & feel",    facet: "write",      headline: "Make Vertex yours",    blurb: "Accent colour, corner style and motion" },
         { id: "appearance", label: "Appearance",     facet: "background", headline: "Background and taskbar", blurb: "Background, taskbar and Chrome start-up" },
@@ -192,6 +194,18 @@ PanelWindow {
         Phone.home = on;
         Ui.run(["facet-phone", "home", on ? "on" : "off"]);
     }
+    // 3.4.0: Power & sleep
+    function minutesText(m) {
+        m = Number(m);
+        if (!m) return "Never";
+        if (m >= 60) return (m / 60) + (m === 60 ? " hour" : " hours");
+        return m + " minutes";
+    }
+    function nextIdle(key, list) {
+        var i = list.indexOf(String(cfg[key]));
+        set(key, list[(i + 1) % list.length]);
+    }
+
     function nextClipLength() {
         var list = ["15", "30", "60", "90", "120"];
         var i = list.indexOf(String(cfg.cliplen));
@@ -757,6 +771,42 @@ PanelWindow {
                     }
                     SettingRow { title: "Output"; detail: Audio.deviceName }
                     FButton { text: "More sound settings"; onClicked: { Ui.settingsOpen = false; Ui.run(["facet-open", "sound-settings"]); } }
+                }
+
+                // Power & sleep (3.4.0)
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.settingsPage === "power"
+                    spacing: 10
+                    SettingRow {
+                        title: "Turn the screen off after"
+                        detail: "When you haven't touched the mouse or keyboard. Games and videos keep it on."
+                        action: win.minutesText(win.cfg.screenoff)
+                        onActivated: win.nextIdle("screenoff", ["5", "10", "15", "30", "60", "0"])
+                    }
+                    SettingRow {
+                        title: "Put the PC to sleep after"
+                        detail: "Downloads and games pause while it sleeps. Press a key or the power button to wake it."
+                        action: win.minutesText(win.cfg.sleep)
+                        onActivated: win.nextIdle("sleep", ["15", "30", "60", "120", "0"])
+                    }
+                    SettingRow {
+                        visible: win.cfg.wol !== "none"
+                        title: "Wake from the network"
+                        detail: "Lets another device (like your phone) wake this PC over the cable (Wake-on-LAN). Takes effect after you reconnect or restart."
+                        switchable: true
+                        checked: win.cfg.wol === "on"
+                        onToggled: on => win.set("wol", on ? "on" : "off")
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        visible: Quickshell.env("VERTEX_COMPOSITOR") !== "niri"
+                        text: "These work on Vertex's new desktop. On KDE, use KDE's power settings."
+                        color: Theme.faint
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                    }
                 }
 
                 NetworkSection { Layout.fillWidth: true; visible: Ui.settingsPage === "internet" }

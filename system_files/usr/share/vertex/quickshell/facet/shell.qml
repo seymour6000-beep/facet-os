@@ -64,6 +64,7 @@ ShellRoot {
             LockScreen {}
             Notifications {}
             VolumeOsd {}
+            ClipboardPanel {}
         }
     }
 }
