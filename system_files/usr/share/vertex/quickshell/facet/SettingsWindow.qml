@@ -633,6 +633,7 @@ PanelWindow {
                                             width: 64
                                             height: 48
                                             radius: Theme.roundCorners ? 10 : 0
+                                            clip: !Theme.roundCorners
                                             gradient: Gradient {
                                                 orientation: Gradient.Horizontal
                                                 GradientStop { position: 0; color: sw.p.a }
@@ -648,7 +649,7 @@ PanelWindow {
                                                 rotation: 45
                                                 x: -7
                                                 y: -7
-                                                color: Theme.panelStrong
+                                                color: "#141a2b"
                                             }
                                             Icon {
                                                 anchors.centerIn: parent
