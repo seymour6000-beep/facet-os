@@ -149,6 +149,13 @@ PanelWindow {
         }
     }
 
+    // 3.2.0: snow at Christmas, fireworks at New Year (paused under games)
+    Seasonal {
+        anchors.fill: parent
+        season: Theme.season
+        running: !root.hold
+    }
+
     // ---------------------------------------------------------------- desktop icons
     property var items: []
     property string selected: ""

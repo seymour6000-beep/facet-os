@@ -85,6 +85,24 @@ Item {
         }
     }
 
+    // 3.2.0: holiday greeting under the date (Christmas, New Year)
+    Text {
+        visible: Theme.seasonGreeting !== ""
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: clock.y + clock.height + 56 * view.s
+        text: Theme.seasonGreeting
+        color: Theme.accentLight
+        font.family: Theme.font
+        font.weight: Font.DemiBold
+        font.pixelSize: 26 * view.s
+        font.letterSpacing: 1.5 * view.s
+    }
+    Seasonal {
+        anchors.fill: parent
+        season: Theme.season
+        running: true
+    }
+
     Prism {
         id: card
         visible: view.main
@@ -107,7 +125,7 @@ Item {
                 Canvas {
                     anchors.fill: parent
                     onWidthChanged: requestPaint()
-                        readonly property string accentKey: Theme.accentName
+                        readonly property string accentKey: Theme.accentName + Theme.season
                         onAccentKeyChanged: requestPaint()
                     onPaint: {
                         var c = getContext("2d"), w = width, h = height, k = 18 * view.s;

@@ -25,7 +25,8 @@ class T(unittest.TestCase):
     def test_same_palettes_everywhere(self):
         shell = palettes(read("usr/share/vertex/quickshell/facet/Theme.qml"))
         browser = palettes(read("usr/share/vertex/browser/Theme.qml"))
-        self.assertEqual(set(shell), {"vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite"})
+        self.assertEqual(set(shell), {"vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite",
+                                      "christmas", "newyear"})      # last two: holiday themes (3.2.0)
         self.assertEqual(shell, browser)
         self.assertEqual(shell["vertex"], ("#5b8cff", "#8b5cf6"))     # default unchanged
 
@@ -33,6 +34,8 @@ class T(unittest.TestCase):
         look = read("usr/bin/facet-look")
         shell = palettes(read("usr/share/vertex/quickshell/facet/Theme.qml"))
         for name, (a, _) in shell.items():
+            if name in ("christmas", "newyear"):
+                continue
             rgb = ",".join(str(int(a[i:i + 2], 16)) for i in (1, 3, 5))
             self.assertIn("%s) echo %s" % (name, rgb), look)
 
