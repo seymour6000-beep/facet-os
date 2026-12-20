@@ -13,7 +13,11 @@
 set -u
 export XDG_RUNTIME_DIR=/tmp/xdgn; mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 export LIBGL_ALWAYS_SOFTWARE=1 USER=greg HOME=/tmp/hn
-mkdir -p "$HOME" /tmp/nshots /tmp/nout
+mkdir -p "$HOME" /tmp/nshots /tmp/nout "$HOME/Desktop/Games"
+# a few things on the desktop, like Greg's
+printf '[Desktop Entry]\nName=Steam\nIcon=steam\nExec=steam\nType=Application\n' > "$HOME/Desktop/steam.desktop"
+printf '[Desktop Entry]\nName=Google Chrome\nIcon=google-chrome\nExec=google-chrome\nType=Application\n' > "$HOME/Desktop/chrome.desktop"
+touch "$HOME/Desktop/Notes.txt" "$HOME/Desktop/Screenshot.png"
 python3 -m http.server 8766 --bind 127.0.0.1 --directory /t/fixtures > /tmp/fakeweather-n.log 2>&1 &
 export FACET_WEATHER_URL=http://127.0.0.1:8766/open-meteo-amherst.json
 export FACET_GEO_URL=http://127.0.0.1:8766/open-meteo-geocode-amherst.json
@@ -34,7 +38,7 @@ cat > /tmp/inside.sh <<'IN'
 #!/usr/bin/env bash
 # runs inside Niri (WAYLAND_DISPLAY and NIRI_SOCKET are Niri's)
 export QT_QPA_PLATFORM=wayland VERTEX_COMPOSITOR=niri FACET_SMOKE=1 FACET_SPLASH=0 FACET_WELCOME=0 FACET_SETUP=0 FACET_LIVE=0
-export QT_WAYLAND_DECORATION=vertex vblank_mode=0
+export QT_WAYLAND_DECORATION=vertex vblank_mode=0 QT_QPA_PLATFORMTHEME=kde
 # software drawing for the test PC (no GPU) and the still background, to keep it light
 export QT_QUICK_BACKEND=software
 mkdir -p "$HOME/.local/state/facet"; echo off > "$HOME/.local/state/facet/wallpaper"
@@ -63,9 +67,14 @@ sleep 2
 sleep 12
 step "ipc alive"; timeout 10 niri msg --json focused-output >> $L 2>&1; echo "rc=$?" >> $L
 shot desktop 1
+step "desktop menu"; $Q ipc call taskbarmenu desktop >> $L 2>&1; shot desktop-menu 2; $Q ipc call taskbarmenu close >> $L 2>&1
 step "start menu"; $Q ipc call launcher open >> $L 2>&1; shot start-menu; $Q ipc call launcher close >> $L 2>&1
 step "control deck"; $Q ipc call deck open >> $L 2>&1; shot control-deck; $Q ipc call deck close >> $L 2>&1
 step "settings display"; $Q ipc call settings page display >> $L 2>&1; shot settings-display 3; $Q ipc call settings close >> $L 2>&1
+step "accent colour (3.1.0)"; echo ember > "$HOME/.local/state/facet/accent"; sleep 2
+$Q ipc call settings page look >> $L 2>&1; shot settings-accent-ember 3; $Q ipc call settings close >> $L 2>&1
+$Q ipc call launcher open >> $L 2>&1; shot start-menu-ember 2; $Q ipc call launcher close >> $L 2>&1
+echo vertex > "$HOME/.local/state/facet/accent"; sleep 2
 step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 3; $Q ipc call notify close >> $L 2>&1
 step "volume"; $Q ipc call osd open >> $L 2>&1; shot volume 1; $Q ipc call osd close >> $L 2>&1
 step "power"; $Q ipc call power open >> $L 2>&1; shot power-menu; $Q ipc call power close >> $L 2>&1
@@ -79,10 +88,11 @@ shot files 2
 # minimise through the taskbar path, then bring it back
 id=$(python3 -c 'import json; w=json.load(open("/tmp/nout/taskbar-windows.json")); print(w[0]["id"] if w else "")' 2>/dev/null)
 if [ -n "$id" ]; then
-    facet-windows activate "$id" 0 0 >> $L 2>&1; sleep 2
-    niri msg --json windows > /tmp/nout/windows-min.json 2>&1
-    facet-windows activate "$id" 0 0 >> $L 2>&1; sleep 2
-    niri msg --json windows > /tmp/nout/windows-back.json 2>&1
+    facet-windows activate "$id" 0 0 >> $L 2>&1; sleep 4
+    timeout 10 niri msg --json windows > /tmp/nout/windows-min.json 2>&1
+    facet-windows activate "$id" 0 0 >> $L 2>&1; sleep 4
+    timeout 10 niri msg --json windows > /tmp/nout/windows-back.json 2>&1
+    timeout 10 niri msg --json workspaces > /tmp/nout/workspaces.json 2>&1
 fi
 pkill dolphin
 
@@ -102,8 +112,11 @@ timeout 10 niri msg action quit --skip-confirmation
 IN
 mkdir -p /tmp/gstate/config /tmp/gstate/cache
 
-# KWin: make Niri's window fill the virtual screen, no frame.
+# KWin: make Niri's window fill the virtual screen, no frame. KWin here is only
+# the test's screen: its own Vertex taskbar script is switched off, so the
+# taskbar list comes from Niri alone (on a real PC there is no KWin).
 mkdir -p "$HOME/.config"
+printf '[Plugins]\nfacetwindowsEnabled=false\n' > "$HOME/.config/kwinrc"
 cat > "$HOME/.config/kwinrulesrc" <<'EOF'
 [General]
 count=1
@@ -151,6 +164,8 @@ if a and b and c:
     ws = lambda l: l[0].get("workspace_id")
     print("MINIMISE-OK" if ws(b) != ws(a) and ws(c) == ws(a) else "MINIMISE-BAD")
 PY
+echo "== niri-windows bridge log"; tail -20 /tmp/nout/niriwin.log 2>/dev/null; tail -5 /tmp/nout/winsvc.log 2>/dev/null
+echo "== workspaces"; cat /tmp/nout/workspaces.json 2>/dev/null; echo
 echo "== quickshell (niri) problems"; grep -iE "error|warn|failed" /tmp/nout/qs.log | grep -v "^$" | head -40
 echo "== sign-in screen problems"; grep -iE "error|warn|failed" /tmp/nout/greeter.log | head -20
 echo "== dolphin (frame plugin)"; grep -iE "decoration|vertex|error" /tmp/nout/dolphin.log | head -10
@@ -168,6 +183,7 @@ for f in /tmp/nshots/*.png; do
 done
 
 fail=0
+# 3.0.1: no black-and-pink "missing icon" squares (Icon.qml falls back to a plain app icon)
 python3 - > /tmp/nout/min.txt 2>&1 <<'PY'
 import json
 def load(p):

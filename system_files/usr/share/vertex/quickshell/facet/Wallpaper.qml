@@ -9,6 +9,10 @@ import Quickshell.Wayland
 // maximised or full screen), the still Facet Aurora, or the Vertex 2 Ridgeline,
 // whichever you picked (facet-wallpaper keeps the choice in
 // ~/.local/state/facet/wallpaper).
+// 3.0.1: also the desktop itself: your desktop icons (~/Desktop, in columns from
+// the top left like KDE), double-click to open, right-click an icon for Open /
+// Show in Files / Move to Trash, right-click the background for the Vertex
+// desktop menu. Click empty space to clear the selection.
 PanelWindow {
     id: root
 
@@ -141,6 +145,119 @@ PanelWindow {
                 paused: !root.moving
                 NumberAnimation { from: -band.width; to: root.width + band.width; duration: 38000; easing.type: Easing.InOutQuad }
                 PauseAnimation { duration: 22000 }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- desktop icons
+    property var items: []
+    property string selected: ""
+    readonly property string helper: "/usr/libexec/facet/desktop-items.py"
+
+    Process {
+        id: list
+        command: [root.helper]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var l = JSON.parse(text);
+                    if (JSON.stringify(l) !== JSON.stringify(root.items)) root.items = l;
+                } catch (e) {}
+            }
+        }
+    }
+    // the desktop folder is checked every few seconds for new or removed files
+    Timer {
+        interval: 3000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: if (!list.running) list.running = true
+    }
+
+    function openItem(it) {
+        Quickshell.execDetached(it.dir ? ["facet-open", "files", it.path] : ["kioclient", "exec", it.path]);
+    }
+    function itemMenu(it) {
+        return [
+            { title: it.name },
+            { label: "Open", action: () => root.openItem(it), facet: "folder" },
+            { label: "Show in Files", action: () => Ui.run(["facet-open", "files", it.path.substring(0, it.path.lastIndexOf("/"))]), facet: "files" },
+            { label: "Move to Trash", action: () => { Ui.run([root.helper, "trash", it.path]); root.selected = ""; }, facet: "close" }
+        ];
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: mouse => {
+            root.selected = "";
+            if (mouse.button === Qt.RightButton)
+                Ui.openMenu(Menus.desktop(), mouse.x, root.screen, mouse.y);
+            else
+                Ui.closeAll();
+        }
+    }
+
+    Grid {
+        id: grid
+        x: 20
+        y: 20
+        flow: Grid.TopToBottom
+        rows: Math.max(1, Math.floor((root.height - Theme.barHeight2 - 40) / 118))
+        spacing: 8
+
+        Repeater {
+            model: root.items
+            delegate: Item {
+                id: tile
+                required property var modelData
+                readonly property bool sel: root.selected === modelData.path
+                width: 104
+                height: 110
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: tile.sel ? Theme.lit(0.22) : (hov.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                    border.width: tile.sel ? 1 : 0
+                    border.color: Theme.edgeLit
+                }
+                HoverHandler { id: hov }
+                Icon {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 8
+                    size: 52
+                    names: [tile.modelData.icon, tile.modelData.dir ? "folder" : "text-x-generic", "application-x-executable"]
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 66
+                    width: parent.width - 8
+                    text: tile.modelData.name
+                    color: "#ffffff"
+                    font.family: Theme.font
+                    font.pixelSize: 13
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    style: Text.Raised
+                    styleColor: Qt.rgba(0, 0, 0, 0.6)
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: mouse => {
+                        root.selected = tile.modelData.path;
+                        if (mouse.button === Qt.RightButton) {
+                            var pt = mapToItem(null, mouse.x, mouse.y);
+                            Ui.openMenu(root.itemMenu(tile.modelData), pt.x, root.screen, pt.y);
+                        } else {
+                            Ui.closeAll();
+                        }
+                    }
+                    onDoubleClicked: mouse => { if (mouse.button === Qt.LeftButton) root.openItem(tile.modelData); }
+                }
             }
         }
     }

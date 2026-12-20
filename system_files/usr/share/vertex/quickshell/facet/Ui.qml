@@ -36,7 +36,8 @@ Singleton {
     property string anticheatName: ""
     // Control deck page: "main", "internet", "display", "security" or "more".
     property string deckView: "main"
-    property bool splashDone: Quickshell.env("FACET_SPLASH") === "0"
+    // 3.0.1 (Greg): the "Welcome, Greg" splash is gone; only FACET_SPLASH=1 shows it.
+    property bool splashDone: Quickshell.env("FACET_SPLASH") !== "1"
     property bool welcomeOpen: Quickshell.env("FACET_WELCOME") === "1"
     property string version: ""
     // Taskbar right-click menu (1.4.0)

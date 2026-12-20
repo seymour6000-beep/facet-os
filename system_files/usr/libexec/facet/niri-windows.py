@@ -23,7 +23,6 @@ import os
 import re
 import subprocess
 import sys
-import threading
 import time
 
 HIDDEN = "99"     # Niri clamps a too-big index to its last (empty) workspace
@@ -166,65 +165,125 @@ def actions_for(cmd, state):
 
 
 # ---------------------------------------------------------------- runtime
+# One thread, one D-Bus connection, GLib's main loop: Niri's events are read as
+# they arrive and taskbar requests come back as replies to Next(). (3.0.0 used
+# two threads on one connection, which could lose a click.)
 
-def _bus():
-    import dbus
-    return dbus.Interface(dbus.SessionBus().get_object("org.facet.Windows", "/org/facet/Windows"),
-                          "org.facet.Windows")
+class Bridge:
+    def __init__(self):
+        import dbus
+        import dbus.mainloop.glib
+        from gi.repository import GLib
+        self.dbus, self.GLib = dbus, GLib
+        dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+        self.state = State()
+        self.iface = None
+        self.proc = None
+        self.buf = b""
+        self.loop = GLib.MainLoop()
 
-
-def follow_events(state, lock, push):
-    while True:
+    def connect(self):
         try:
-            p = subprocess.Popen([NIRI, "msg", "--json", "event-stream"], stdout=subprocess.PIPE, text=True)
-            for line in p.stdout:
-                try:
-                    ev = json.loads(line)
-                except ValueError:
-                    continue
-                with lock:
-                    changed = state.apply(ev)
-                    data = state.taskbar_list() if changed else None
-                if data is not None:
-                    push(data)
-            p.wait()
+            self.iface = self.dbus.Interface(
+                self.dbus.SessionBus().get_object("org.facet.Windows", "/org/facet/Windows"), "org.facet.Windows")
+        except Exception:
+            self.iface = None
+            self.GLib.timeout_add_seconds(1, self._retry_connect)
+            return
+        self.ask()
+        self.push()
+
+    def _retry_connect(self):
+        self.connect()
+        return False
+
+    # taskbar requests
+    def ask(self):
+        if self.iface is None:
+            return
+        self.iface.Next(timeout=30, reply_handler=self.on_request, error_handler=self.on_error)
+
+    def on_error(self, _e):
+        self.GLib.timeout_add_seconds(1, self._retry_ask)
+
+    def _retry_ask(self):
+        self.ask()
+        return False
+
+    def on_request(self, text):
+        text = str(text)
+        if text:
+            print("niri-windows: request " + text[:200], file=sys.stderr, flush=True)
+            try:
+                cmd = json.loads(text)
+            except ValueError:
+                cmd = None
+            if isinstance(cmd, dict):
+                for argv in actions_for(cmd, self.state):
+                    r = subprocess.run(argv, timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+                    if r.returncode != 0:
+                        print("niri-windows: %s failed: %s" % (" ".join(argv[3:]), r.stderr.strip()),
+                              file=sys.stderr, flush=True)
+        self.ask()
+
+    # Niri's events
+    def push(self):
+        if self.iface is None:
+            return
+        self.iface.Update(json.dumps(self.state.taskbar_list()),
+                          reply_handler=lambda *a: None, error_handler=lambda *a: None)
+
+    def start_events(self):
+        try:
+            self.proc = subprocess.Popen([NIRI, "msg", "--json", "event-stream"], stdout=subprocess.PIPE)
         except OSError:
-            pass
-        time.sleep(2)
+            self.GLib.timeout_add_seconds(2, self._restart_events)
+            return
+        os.set_blocking(self.proc.stdout.fileno(), False)
+        self.GLib.io_add_watch(self.proc.stdout.fileno(), self.GLib.PRIORITY_DEFAULT,
+                               self.GLib.IOCondition.IN | self.GLib.IOCondition.HUP, self.on_events)
+
+    def _restart_events(self):
+        sock = os.environ.get("NIRI_SOCKET")
+        if sock and not os.path.exists(sock):
+            self.loop.quit()          # Niri has closed: stop, don't linger
+            return False
+        self.start_events()
+        return False
+
+    def on_events(self, fd, cond):
+        try:
+            chunk = os.read(fd, 65536)
+        except BlockingIOError:
+            return True
+        except OSError:
+            chunk = b""
+        if not chunk:
+            self.proc.wait()
+            self.GLib.timeout_add_seconds(2, self._restart_events)
+            return False
+        self.buf += chunk
+        changed = False
+        while b"\n" in self.buf:
+            line, self.buf = self.buf.split(b"\n", 1)
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                continue
+            changed = self.state.apply(ev) or changed
+        if changed:
+            self.push()
+        return True
+
+    def run(self):
+        self.start_events()
+        self.connect()
+        self.loop.run()
 
 
 def main():
-    state, lock = State(), threading.Lock()
-    iface = None
-    while iface is None:
-        try:
-            iface = _bus()
-        except Exception:
-            time.sleep(1)
-
-    def push(data):
-        try:
-            iface.Update(json.dumps(data))
-        except Exception:
-            pass
-
-    threading.Thread(target=follow_events, args=(state, lock, push), daemon=True).start()
-    while True:
-        try:
-            text = str(iface.Next(timeout=30))
-        except Exception:
-            time.sleep(1)
-            continue
-        if not text:
-            continue
-        try:
-            cmd = json.loads(text)
-        except ValueError:
-            continue
-        with lock:
-            argvs = actions_for(cmd, state)
-        for argv in argvs:
-            subprocess.run(argv, timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    Bridge().run()
+    return 0
 
 
 if __name__ == "__main__":

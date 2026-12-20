@@ -303,7 +303,7 @@ PanelWindow {
                                 radius: 4
                                 color: Qt.rgba(0.36, 0.55, 1, 0.14)
                                 border.width: 1
-                                border.color: Qt.rgba(0.56, 0.69, 1, 0.25)
+                                border.color: Theme.lit(0.25)
                                 Icon { anchors.centerIn: parent; facet: tile.modelData.facet; size: 20 }
                             }
                             Text {

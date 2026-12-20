@@ -45,7 +45,7 @@ Rectangle {
         }
         ShapePath {
             strokeWidth: 1.5
-            strokeColor: Qt.rgba(0.56, 0.69, 1, 0.6)
+            strokeColor: Theme.lit(0.6)
             fillColor: "transparent"
             PathPolyline { path: [Qt.point(0, glass.cutSize + glass.height * 0.25), Qt.point(0, glass.cutSize), Qt.point(glass.cutSize, 0), Qt.point(glass.cutSize + glass.width * 0.2, 0)] }
         }

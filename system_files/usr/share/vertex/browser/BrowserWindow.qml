@@ -464,7 +464,7 @@ Window {
             opacity: 0.6
             ShapePath {
                 strokeWidth: 1
-                strokeColor: Qt.rgba(0.56, 0.69, 1, 0.05)
+                strokeColor: Theme.lit(0.05)
                 fillColor: "transparent"
                 startX: frame.width * 0.55; startY: 0
                 PathLine { x: frame.width * 0.55 + 46; y: 46 }

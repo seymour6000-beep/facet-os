@@ -23,6 +23,8 @@ echo "== mail";           python3 -W ignore tests/test_mail.py 2>&1 | tail -1
 echo "== accounts";       python3 -W ignore tests/test_accounts.py 2>&1 | tail -1
 echo "== windows (1.7.1)"; python3 -W ignore tests/test_windows.py 2>&1 | tail -1
 echo "== niri windows (3.0)"; python3 -W ignore tests/test_niri_windows.py 2>&1 | tail -1
+echo "== accent colours (3.1.0)"; python3 -W ignore tests/test_accent.py 2>&1 | tail -1
+echo "== niri settings (3.0.1)"; python3 -W ignore tests/test_niri_config.py 2>&1 | tail -1
 echo "== niri screens (3.0)"; python3 -W ignore tests/test_niri_display.py 2>&1 | tail -1
 echo "== scripts";        bash tests/test_scripts.sh | tail -1
 echo "== updates";        bash tests/test_update.sh | tail -1

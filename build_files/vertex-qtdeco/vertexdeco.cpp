@@ -15,6 +15,9 @@
 #include <QtWaylandClient/private/qwaylandwindow_p.h>
 
 #include <QCursor>
+#include <QDir>
+#include <QFile>
+#include <QHash>
 #include <QElapsedTimer>
 #include <QEventPoint>
 #include <QStyleHints>
@@ -43,8 +46,28 @@ static const QColor Ink(0x0f, 0x14, 0x26);
 static const QColor InkInactive(0x0c, 0x10, 0x1d);
 static const QColor TextActive(0xee, 0xf2, 0xff);
 static const QColor TextInactive(0x7c, 0x88, 0xa8);
-static const QColor Blue(0x8f, 0xb0, 0xff);
-static const QColor Violet(0xa4, 0x8d, 0xfb);
+// 3.1.0: the coloured edges follow Settings > Look & feel > Accent colour
+// (~/.local/state/facet/accent), read when the window opens.
+struct Edge { QColor first, second; };
+static Edge accentEdges()
+{
+    QString state = qEnvironmentVariable("XDG_STATE_HOME");
+    if (state.isEmpty())
+        state = QDir::homePath() + QStringLiteral("/.local/state");
+    QFile f(state + QStringLiteral("/facet/accent"));
+    QString name;
+    if (f.open(QIODevice::ReadOnly))
+        name = QString::fromUtf8(f.read(32)).trimmed();
+    static const QHash<QString, Edge> edges = {
+        {QStringLiteral("ocean"), {QColor(0x7d, 0xd3, 0xfc), QColor(0x93, 0xc5, 0xfd)}},
+        {QStringLiteral("aurora"), {QColor(0x86, 0xef, 0xcb), QColor(0x5e, 0xea, 0xd4)}},
+        {QStringLiteral("ember"), {QColor(0xfd, 0xba, 0x74), QColor(0xfc, 0xa5, 0xa5)}},
+        {QStringLiteral("rose"), {QColor(0xf9, 0xa8, 0xd4), QColor(0xd8, 0xb4, 0xfe)}},
+        {QStringLiteral("gold"), {QColor(0xfd, 0xe6, 0x8a), QColor(0xfd, 0xc5, 0x8a)}},
+        {QStringLiteral("graphite"), {QColor(0xe2, 0xe8, 0xf0), QColor(0xcb, 0xd5, 0xe1)}},
+    };
+    return edges.value(name, Edge{QColor(0x8f, 0xb0, 0xff), QColor(0xa4, 0x8d, 0xfb)});
+}
 static const QColor Bad(0xf8, 0x71, 0x71);
 
 enum Btn { None = 0, Minimize, Maximize, Close };
@@ -54,6 +77,7 @@ class Decoration : public QWaylandAbstractDecoration
 public:
     Decoration()
         : m_cutOn(qEnvironmentVariable("VERTEX_ROUND_CORNERS") != QLatin1String("1"))
+        , m_edge(accentEdges())
     {
     }
 
@@ -118,12 +142,12 @@ protected:
             edge << edge.first();
             p.drawPolyline(edge);
             const qreal h = y1 - y0, w = x1 - x0;
-            QColor b = Blue;
+            QColor b = m_edge.first;
             b.setAlphaF(active ? 0.65 : 0.25);
             p.setPen(QPen(b, 1.5));
             p.drawPolyline(QPolygonF() << QPointF(x0 + 0.5, y0 + c + h * 0.22) << QPointF(x0 + 0.5, y0 + c)
                                        << QPointF(x0 + c, y0 + 0.5) << QPointF(x0 + c + w * 0.18, y0 + 0.5));
-            QColor v = Violet;
+            QColor v = m_edge.second;
             v.setAlphaF(active ? 0.65 : 0.25);
             p.setPen(QPen(v, 1.5));
             p.drawPolyline(QPolygonF() << QPointF(x1 - 0.5, y1 - h * 0.22) << QPointF(x1 - 0.5, y1 - 0.5)
@@ -339,6 +363,7 @@ private:
     }
 
     bool m_cutOn;
+    Edge m_edge;
     Btn m_hover = None;
     Btn m_pressed = None;
     QElapsedTimer m_lastClick;

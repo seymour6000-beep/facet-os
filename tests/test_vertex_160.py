@@ -95,9 +95,13 @@ class Logo(unittest.TestCase):
 
     def test_shell_logo_builds_the_same_five_facets(self):
         q = read("system_files/usr/share/vertex/quickshell/facet/FacetLogo.qml")
+        # 3.1.0: same shape; the colours follow the accent (Vertex blue-violet by default)
+        tokens = {"#a48dfb": "accentLight2", "#8b5cf6": "accent2", "#8fb0ff": "accentLight",
+                  "#5b8cff": "accent", "#6d95ff": "accentMid"}
+        theme = read("system_files/usr/share/vertex/quickshell/facet/Theme.qml")
         for col, pts in self.FACETS:
-            nums = pts.replace(" ", ", ").replace(",", ", ").replace(",  ", ", ")
-            self.assertIn('["%s", %s]' % (col, ", ".join(pts.replace(",", " ").split())), q)
+            self.assertIn('[Theme.%s.toString(), %s]' % (tokens[col], ", ".join(pts.replace(",", " ").split())), q)
+            self.assertIn(col, theme)
         self.assertIn("progress * n - i", q)
         self.assertNotIn("60 * i - 90", q)     # the old hexagon is gone
 
@@ -108,19 +112,16 @@ class Logo(unittest.TestCase):
 
 
 class Splash(unittest.TestCase):
-    def test_welcome_name_no_progress_bar_then_sound(self):
+    def test_no_splash_no_sound_301(self):
+        """3.0.1 (Greg): no "Welcome, Greg" splash and no start-up sound."""
         q = read("system_files/usr/share/vertex/quickshell/facet/Splash.qml")
-        self.assertIn('"Welcome, " + splash.name', q)
-        self.assertIn("getent passwd", q)
-        self.assertNotIn("Starting up", q)
-        self.assertNotIn("splash.progress < 0.35", q)
-        self.assertNotIn("parent.width * splash.progress", q)      # the bar
-        fade = q[q.index("id: fade"):]
-        self.assertIn("Ui.splashDone = true", fade)
-        self.assertIn("pw-play /usr/share/facet/sounds/startup.oga", fade)
-        self.assertLess(fade.index("Ui.splashDone = true"), fade.index("pw-play"))
-        with open(os.path.join(SF, "usr/share/facet/sounds/startup.oga"), "rb") as f:
-            self.assertEqual(f.read(4), b"OggS")
+        self.assertNotIn("pw-play", q)
+        self.assertNotIn("startup.oga", q)
+        ui = read("system_files/usr/share/vertex/quickshell/facet/Ui.qml")
+        self.assertIn('splashDone: Quickshell.env("FACET_SPLASH") !== "1"', ui)
+        sess = read("system_files/usr/bin/facet-session")
+        self.assertIn("splash=0", sess)
+        self.assertNotIn("splash=1", sess)
 
 
 class Folders(unittest.TestCase):

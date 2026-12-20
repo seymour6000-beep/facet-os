@@ -14,13 +14,32 @@ QtObject {
     readonly property color text: "#eef2ff"
     readonly property color dim: "#9aa6c4"
     readonly property color faint: "#64708f"
-    readonly property color accent: "#5b8cff"
-    readonly property color accent2: "#8b5cf6"
     readonly property color good: "#34d399"
     readonly property color warn: "#fbbf24"
     readonly property color bad: "#f87171"
     readonly property color ink: "#070a16"
-    readonly property color edgeLit: Qt.rgba(0.56, 0.69, 1, 0.55)
+    // 3.1.0: accent colour from Settings > Look & feel (vertex-browser passes it
+    // in VERTEX_ACCENT when the browser opens). Same names as the shell's Theme.
+    readonly property var accents: ({
+        vertex:   { a: "#5b8cff", b: "#8b5cf6", light: "#8fb0ff", light2: "#a48dfb", mid: "#6d95ff", deep: "#2a3a8f", deep2: "#2d1b6b" },
+        ocean:    { a: "#22b8cf", b: "#3b82f6", light: "#7dd3fc", light2: "#93c5fd", mid: "#38bdf8", deep: "#0e4a5c", deep2: "#1e3a8a" },
+        aurora:   { a: "#2dd4a7", b: "#14b8a6", light: "#86efcb", light2: "#5eead4", mid: "#34d3b0", deep: "#0f4a3c", deep2: "#134e4a" },
+        ember:    { a: "#fb8c3c", b: "#ef4444", light: "#fdba74", light2: "#fca5a5", mid: "#f97350", deep: "#6b2a10", deep2: "#701c1c" },
+        rose:     { a: "#f472b6", b: "#a855f7", light: "#f9a8d4", light2: "#d8b4fe", mid: "#e879c9", deep: "#6d1a47", deep2: "#4c1d7a" },
+        gold:     { a: "#f5b942", b: "#f2853a", light: "#fde68a", light2: "#fdc58a", mid: "#f6a33e", deep: "#5e3f0f", deep2: "#6b3510" },
+        graphite: { a: "#9aa8bf", b: "#6b7a93", light: "#e2e8f0", light2: "#cbd5e1", mid: "#b4c0d3", deep: "#334155", deep2: "#1e293b" }
+    })
+    readonly property string accentName: (Host.env("VERTEX_ACCENT") in accents) ? Host.env("VERTEX_ACCENT") : "vertex"
+    readonly property var pal: accents[accentName]
+    readonly property color accent: pal.a
+    readonly property color accent2: pal.b
+    readonly property color accentLight: pal.light
+    readonly property color accentLight2: pal.light2
+    readonly property color accentMid: pal.mid
+    readonly property color accentDeep: pal.deep
+    readonly property color accentDeep2: pal.deep2
+    function lit(a) { return Qt.rgba(accentLight.r, accentLight.g, accentLight.b, a); }
+    readonly property color edgeLit: lit(0.55)
 
     // Browser surfaces: the tab strip sits on ink, the toolbar and active tab share one navy.
     readonly property color frame: "#080b18"

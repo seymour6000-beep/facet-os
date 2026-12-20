@@ -28,8 +28,8 @@ Item {
     LinearGradient {
         id: grad
         x1: 0; y1: 0; x2: b.width; y2: b.height
-        GradientStop { position: 0; color: ma.pressed ? "#4a78e8" : ma.containsMouse ? "#6a98ff" : "#5b8cff" }
-        GradientStop { position: 1; color: ma.pressed ? "#7a4ce0" : ma.containsMouse ? "#9a70ff" : "#8b5cf6" }
+        GradientStop { position: 0; color: ma.pressed ? Qt.darker(Theme.accent, 1.15) : ma.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent }
+        GradientStop { position: 1; color: ma.pressed ? Qt.darker(Theme.accent2, 1.15) : ma.containsMouse ? Qt.lighter(Theme.accent2, 1.12) : Theme.accent2 }
     }
     Row {
         id: row

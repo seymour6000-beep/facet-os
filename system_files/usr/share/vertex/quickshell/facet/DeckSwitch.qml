@@ -30,7 +30,7 @@ Item {
         visible: sw.cutSize > 0
         ShapePath {
             strokeWidth: 1
-            strokeColor: sw.active ? Qt.rgba(0.56, 0.69, 1, 0.55) : Theme.edge
+            strokeColor: sw.active ? Theme.lit(0.55) : Theme.edge
             fillColor: sw.fillColor
             PathPolyline {
                 path: [Qt.point(sw.cutSize, 0), Qt.point(sw.width, 0), Qt.point(sw.width, sw.height - sw.cutSize),
@@ -45,7 +45,7 @@ Item {
         radius: 16
         color: sw.fillColor
         border.width: 1
-        border.color: sw.active ? Qt.rgba(0.56, 0.69, 1, 0.55) : Theme.edge
+        border.color: sw.active ? Theme.lit(0.55) : Theme.edge
     }
 
     MouseArea {

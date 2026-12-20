@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Vertex 3.0: writes your private copy of Niri's settings,
+# ~/.config/vertex/niri.kdl, from Vertex's settings (/usr/share/vertex/niri/config.kdl)
+# plus your choices: screens (vertex-niri-display / Settings > Display), mouse
+# acceleration (facet-mouse; off unless you turned it on) and Corner style.
+# Run at sign-in (vertex-niri-session) and whenever one of those changes; Niri
+# notices the new file by itself, no restart.
+set -u
+SYS=/usr/share/vertex/niri/config.kdl
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/vertex"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+mkdir -p "$CONF" "$STATE"
+OUT="$CONF/niri.kdl"
+NIRI="${VERTEX_NIRI:-niri}"
+
+base() {
+    if [ "$(cat "$STATE/mouse-accel" 2>/dev/null)" = adaptive ]; then
+        sed 's/accel-profile "flat"/accel-profile "adaptive"/' "$SYS"
+    else
+        cat "$SYS"
+    fi
+}
+{
+    base
+    echo
+    [ -s "$CONF/niri-outputs.kdl" ] && cat "$CONF/niri-outputs.kdl"
+    if [ -f "$STATE/round-corners" ]; then
+        echo 'window-rule { geometry-corner-radius 12; clip-to-geometry true; }'
+    fi
+} > "$OUT.tmp"
+
+# A broken saved file must never stop you signing in: check it, and if the
+# copy doesn't pass, use Vertex's settings (with your mouse choice) alone.
+if "$NIRI" validate -c "$OUT.tmp" >/dev/null 2>&1; then
+    mv -f "$OUT.tmp" "$OUT"
+else
+    base > "$OUT.tmp" && mv -f "$OUT.tmp" "$OUT"
+fi

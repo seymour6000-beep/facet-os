@@ -107,12 +107,14 @@ Item {
                 Canvas {
                     anchors.fill: parent
                     onWidthChanged: requestPaint()
+                        readonly property string accentKey: Theme.accentName
+                        onAccentKeyChanged: requestPaint()
                     onPaint: {
                         var c = getContext("2d"), w = width, h = height, k = 18 * view.s;
                         c.reset();
                         var g = c.createLinearGradient(0, 0, w, h);
-                        g.addColorStop(0, "#2a3a8f");
-                        g.addColorStop(1, "#2d1b6b");
+                        g.addColorStop(0, Theme.accentDeep.toString());
+                        g.addColorStop(1, Theme.accentDeep2.toString());
                         c.fillStyle = g;
                         c.beginPath();
                         c.moveTo(k, 0); c.lineTo(w, 0); c.lineTo(w, h - k);
