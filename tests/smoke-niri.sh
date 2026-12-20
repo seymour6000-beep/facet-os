@@ -183,6 +183,7 @@ for f in /tmp/nshots/*.png; do
 done
 
 fail=0
+# 3.0.1: no black-and-pink "missing icon" squares (Icon.qml falls back to a plain app icon)
 python3 - > /tmp/nout/min.txt 2>&1 <<'PY'
 import json
 def load(p):

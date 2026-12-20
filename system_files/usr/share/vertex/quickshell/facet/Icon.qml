@@ -29,8 +29,14 @@ Item {
             try { p = Quickshell.iconPath(list[i], true); } catch (e) { p = ""; }
             if (p) return p;
         }
+        // 3.0.1: an icon that can't be found shows a plain app icon, never the
+        // black-and-pink "missing" square
         if (list.length > 0) {
-            try { return Quickshell.iconPath(list[list.length - 1]); } catch (e2) { }
+            var generic = ["application-x-executable", "applications-other", "unknown"];
+            for (var j = 0; j < generic.length; j++) {
+                try { p = Quickshell.iconPath(generic[j], true); } catch (e2) { p = ""; }
+                if (p) return p;
+            }
         }
         return "";
     }
