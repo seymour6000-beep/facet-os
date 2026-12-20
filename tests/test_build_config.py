@@ -639,8 +639,7 @@ class Release211(unittest.TestCase):
     def test_desktop_layer_switched_off(self):
         """2.2.1: the desktop layer blocked every click on the desktop; it must not run."""
         shell = read(*self.Q, "shell.qml")
-        code = "
-".join(l for l in shell.splitlines() if not l.strip().startswith("//"))
+        code = "\n".join(l for l in shell.splitlines() if not l.strip().startswith("//"))
         self.assertNotIn("DesktopLayer", code)
 
     def test_menu_at_pointer(self):
