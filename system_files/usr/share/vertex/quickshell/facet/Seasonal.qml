@@ -153,19 +153,15 @@ Item {
         sizeVariation: 3 * fx.s
         velocity: AngleDirection { angle: 90; magnitude: 25 * fx.s; magnitudeVariation: 10 * fx.s }
     }
-    // checks every so often; a burst only when New Year is on and nothing pauses it
-    Timer {
-        id: fwTimer
-        running: true
-        repeat: true
-        interval: 1200
-        property int n: 0
-        onTriggered: {
-            interval = 900 + Math.random() * 2000;
-            var go = fx.fireworks && fx.running && !Theme.reduceMotion && fx.visible;
-            if (Quickshell.env("FACET_SMOKE") === "1" && (n++ % 5) === 0)
-                console.log("vertex-fireworks: tick", fx.season, fx.fireworks, fx.running, Theme.reduceMotion, fx.visible);
-            if (go) fx.burst();
-        }
+    // the show: a burst, a pause of 1-3 seconds, again (only while New Year is
+    // on and nothing pauses it)
+    property real gap: 1500
+    SequentialAnimation {
+        running: fx.fireworks && fx.running && !Theme.reduceMotion && fx.visible
+        loops: Animation.Infinite
+        ScriptAction { script: { fx.burst(); fx.gap = 900 + Math.random() * 2000; } }
+        PauseAnimation { duration: fx.gap }
     }
+    Component.onCompleted: if (Quickshell.env("FACET_SMOKE") === "1") console.log("vertex-fireworks: ready", fx.season, fx.running, Theme.reduceMotion)
+    onFireworksChanged: if (Quickshell.env("FACET_SMOKE") === "1") console.log("vertex-fireworks: fireworks", fireworks, fx.running, Theme.reduceMotion, fx.visible)
 }
