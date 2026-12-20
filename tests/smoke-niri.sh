@@ -94,8 +94,20 @@ if [ -n "$id" ]; then
     timeout 10 niri msg --json windows > /tmp/nout/windows-back.json 2>&1
     timeout 10 niri msg --json workspaces > /tmp/nout/workspaces.json 2>&1
 fi
+step "snap (3.3.0)"
+timeout 10 niri msg action focus-window --id "$(python3 -c 'import json; w=json.load(open("/tmp/nout/windows.json")); print(w[0]["id"])' 2>/dev/null)" >> $L 2>&1
+vertex-snap left >> $L 2>&1; sleep 2
+timeout 10 niri msg --json windows > /tmp/nout/windows-snap.json 2>&1
+shot snap-left 1
+vertex-snap restore >> $L 2>&1; sleep 2
+timeout 10 niri msg --json windows > /tmp/nout/windows-restore.json 2>&1
 pkill dolphin
 
+step "notification history (3.3.0)"
+notify-send -a Steam "Download complete" "Forza Horizon 5 is ready to play" >> $L 2>&1
+notify-send -a Vertex "Update ready" "Vertex OS 3.3.0 is ready. Restart when you like." >> $L 2>&1
+sleep 8
+$Q ipc call calendar open >> $L 2>&1; shot notification-history 2; $Q ipc call calendar close >> $L 2>&1
 step "lock"; $Q ipc call lock lock >> $L 2>&1; shot lock-screen 3; $Q ipc call lock close >> $L 2>&1; sleep 2
 
 step "holiday themes (3.2.0), drawn with the GPU path so the snow and fireworks show"
@@ -166,6 +178,19 @@ done
 
 echo "== niri smoke steps"; cat /tmp/nout/steps.log 2>/dev/null
 echo "== niri log (tail)"; grep -vE "login1|locale1|os error 2|^$|Caused by" /tmp/nout/niri.log 2>/dev/null | tail -40
+echo "== snap"; python3 - <<'PY' 2>&1
+import json
+def lay(p):
+    try:
+        w = json.load(open(p))[0]
+        l = w.get("layout") or {}
+        return l.get("tile_pos_in_workspace_view"), l.get("window_size")
+    except Exception as e:
+        return str(e)
+print("before ", lay("/tmp/nout/windows.json"))
+print("snapped", lay("/tmp/nout/windows-snap.json"))
+print("restore", lay("/tmp/nout/windows-restore.json"))
+PY
 echo "== taskbar windows on niri"; cat /tmp/nout/taskbar-windows.json 2>/dev/null; echo
 python3 - <<'PY' 2>&1
 import json

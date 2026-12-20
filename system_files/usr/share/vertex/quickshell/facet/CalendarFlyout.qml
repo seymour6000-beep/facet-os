@@ -207,4 +207,152 @@ PanelWindow {
             }
         }
     }
+
+    // 3.3.0: notification history, just above the calendar (Vertex on Niri;
+    // on KDE, Plasma keeps its own). Newest first; click one to remove it.
+    Glass {
+        id: notes
+        visible: Quickshell.env("VERTEX_COMPOSITOR") === "niri"
+        strong: true
+        revealed: win.visible
+        revealOrigin: Item.BottomRight
+        radius: Theme.radius
+        width: card.width
+        height: Math.min(head.height + 28 + (Ui.notifyHistory.length > 0 ? list.contentHeight : 44), win.height - Theme.barHeight - card.height - 80)
+        x: card.x
+        y: card.y - height - 12
+
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton }
+
+        RowLayout {
+            id: head
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 18
+            anchors.bottomMargin: 0
+            height: 24
+            Text {
+                Layout.fillWidth: true
+                text: "Notifications"
+                color: Theme.text
+                font.family: Theme.font
+                font.pixelSize: 15
+                font.weight: Font.DemiBold
+            }
+            Text {
+                visible: Ui.notifyHistory.length > 0
+                text: "Clear all"
+                color: clearMouse.containsMouse ? Theme.text : Theme.accent
+                font.family: Theme.font
+                font.pixelSize: 12
+                MouseArea {
+                    id: clearMouse
+                    anchors.fill: parent
+                    anchors.margins: -6
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Ui.clearHistory()
+                }
+            }
+        }
+        Text {
+            visible: Ui.notifyHistory.length === 0
+            anchors.left: parent.left
+            anchors.top: head.bottom
+            anchors.leftMargin: 18
+            anchors.topMargin: 10
+            text: "No new notifications"
+            color: Theme.dim
+            font.family: Theme.font
+            font.pixelSize: 13
+        }
+        ListView {
+            id: list
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: head.bottom
+            anchors.bottom: parent.bottom
+            anchors.margins: 10
+            anchors.topMargin: 10
+            clip: true
+            spacing: 6
+            model: Ui.notifyHistory
+            boundsBehavior: Flickable.StopAtBounds
+            delegate: Rectangle {
+                id: row
+                required property var modelData
+                width: list.width
+                height: col.implicitHeight + 20
+                color: rowMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.035)
+                radius: Theme.roundCorners ? 8 : 0
+                Rectangle {
+                    width: 2
+                    height: parent.height
+                    color: Theme.accent
+                    opacity: 0.8
+                }
+                Image {
+                    id: ico
+                    x: 12
+                    y: 12
+                    width: 22
+                    height: 22
+                    sourceSize: Qt.size(44, 44)
+                    source: row.modelData.icon || ""
+                    visible: status === Image.Ready
+                }
+                Column {
+                    id: col
+                    x: ico.visible ? 44 : 14
+                    y: 10
+                    width: parent.width - x - 34
+                    spacing: 3
+                    Text {
+                        width: parent.width
+                        text: row.modelData.summary
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        width: parent.width
+                        visible: text !== ""
+                        text: row.modelData.body
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText
+                    }
+                    Text {
+                        text: (row.modelData.app ? row.modelData.app + " · " : "") + Qt.formatDateTime(new Date(row.modelData.time), "h:mm AP")
+                        color: Theme.faint
+                        font.family: Theme.font
+                        font.pixelSize: 11
+                    }
+                }
+                Text {
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 10
+                    visible: rowMouse.containsMouse
+                    text: "✕"
+                    color: Theme.dim
+                    font.pixelSize: 12
+                }
+                MouseArea {
+                    id: rowMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Ui.removeHistory(row.modelData.stamp)
+                }
+            }
+        }
+    }
 }

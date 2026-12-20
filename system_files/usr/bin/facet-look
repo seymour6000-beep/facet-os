@@ -48,6 +48,8 @@ case "${1:-}:${2:-}" in
         rgb="$(accent_rgb "$2")" || { echo "facet-look: unknown accent: $2" >&2; exit 2; }
         mkdir -p "$FACET_STATE"
         printf '%s\n' "$2" > "$ACCENT.tmp" && mv -f "$ACCENT.tmp" "$ACCENT"
+        # 3.3.0: the Alt+Tab highlight on Niri follows it too
+        [ "${VERTEX_COMPOSITOR:-}" = niri ] && /usr/libexec/facet/niri-config
         if command -v kwriteconfig6 >/dev/null; then
             kwriteconfig6 --file kdeglobals --group General --key AccentColor "$rgb"
             kwriteconfig6 --file kdeglobals --group Colors:Selection --key BackgroundNormal "$rgb"

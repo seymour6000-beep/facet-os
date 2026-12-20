@@ -15,6 +15,9 @@ dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT
 systemctl --user start facet-windows.service 2>/dev/null
 start /usr/libexec/facet/niri-windows.py
 
+# 3.3.0: drag a window off the left/right edge to fill that half, off the top to fill the screen.
+start /usr/bin/vertex-snap watch
+
 # The Vertex lock screen when the PC is locked or goes to sleep.
 start /usr/libexec/facet/niri-lock-watch.py
 

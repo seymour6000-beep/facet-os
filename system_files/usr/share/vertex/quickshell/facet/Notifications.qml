@@ -15,7 +15,18 @@ Scope {
 
     property var cards: []          // newest first, at most 4 shown
 
+    property int stampSeq: 0
     function add(n) {
+        // 3.3.0: kept in the history too (even during Do not disturb or a game)
+        stampSeq += 1;
+        Ui.addHistory({
+            stamp: Date.now() + "-" + stampSeq,
+            app: n.appName || "",
+            summary: n.summary || n.appName || "",
+            body: n.body || "",
+            icon: n.image || (n.appIcon ? Quickshell.iconPath(n.appIcon, true) : ""),
+            time: Date.now()
+        });
         n.tracked = true;
         var list = cards.slice();
         list.unshift(n);

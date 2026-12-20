@@ -1,0 +1,230 @@
+#!/usr/bin/python3
+"""vertex-snap — Vertex 3.3.0 (Niri): window snapping, like Windows.
+
+    vertex-snap left | right   fill the left / right half of the screen
+    vertex-snap max            fill the screen
+    vertex-snap restore        back to the size and place it had before
+    vertex-snap watch          (started at sign-in) drag a window off the left
+                               or right edge of the screen and let go: it fills
+                               that half; drag it off the top: it fills the screen
+
+Works on the focused window (keys) or the window you dragged (watch). Before a
+window is snapped, its size and place are remembered so "restore" (Super+Down,
+or dragging it away again) puts it back.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+NIRI = os.environ.get("VERTEX_NIRI", "niri")
+STATE = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "facet")
+SAVED = os.path.join(STATE, "snap.json")
+EDGE = 24          # how far past the edge (in screen points) counts as "dragged to it"
+SETTLE = 0.35      # seconds without movement = you let go
+
+
+def niri(*args, want_json=False):
+    cmd = [NIRI, "msg"] + (["--json"] if want_json else []) + list(args)
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if p.returncode != 0:
+        return None
+    if want_json:
+        try:
+            return json.loads(p.stdout or "null")
+        except ValueError:
+            return None
+    return True
+
+
+def load_saved():
+    try:
+        with open(SAVED) as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_saved(d):
+    os.makedirs(STATE, exist_ok=True)
+    with open(SAVED + ".tmp", "w") as f:
+        json.dump(d, f)
+    os.replace(SAVED + ".tmp", SAVED)
+
+
+def screen_size():
+    o = niri("focused-output", want_json=True) or {}
+    lg = o.get("logical") or {}
+    return float(lg.get("width") or 0), float(lg.get("height") or 0)
+
+
+def geometry(win):
+    """(x, y, w, h) of a floating window in the screen's space, or None."""
+    lay = win.get("layout") or {}
+    pos = lay.get("tile_pos_in_workspace_view")
+    size = lay.get("window_size") or lay.get("tile_size")
+    if not pos or not size:
+        return None
+    return float(pos[0]), float(pos[1]), float(size[0]), float(size[1])
+
+
+def plan(where, geo, screen):
+    """The niri msg actions that put a window with geometry geo where asked."""
+    x, y, w, h = geo
+    sw, _sh = screen
+    if where == "left":
+        tx = 0.0
+    elif where == "right":
+        tx = sw / 2.0
+    else:
+        return []
+    return [
+        ["action", "set-window-width", "50%"],
+        ["action", "set-window-height", "100%"],
+        ["action", "move-floating-window", "--x", "%+d" % round(tx - x), "--y", "%+d" % round(0 - y)],
+    ]
+
+
+def with_id(steps, wid):
+    out = []
+    for s in steps:
+        a = list(s)
+        # every action here takes --id; put it right after the action's name
+        a.insert(2, "--id")
+        a.insert(3, str(wid))
+        out.append(a)
+    return out
+
+
+def find(wid=None):
+    wins = niri("windows", want_json=True) or []
+    for w in wins:
+        if (wid is None and w.get("is_focused")) or (wid is not None and w.get("id") == wid):
+            return w
+    return None
+
+
+def snap(where, wid=None):
+    w = find(wid)
+    if not w:
+        return 1
+    wid = w["id"]
+    saved = load_saved()
+    if where == "restore":
+        g = saved.pop(str(wid), None)
+        save_saved(saved)
+        if w.get("is_floating") is False:        # was filled to the edges
+            niri("action", "toggle-window-floating", "--id", str(wid))
+            time.sleep(0.15)
+            w = find(wid) or w
+        if not g:
+            return 0
+        cur = geometry(w)
+        niri("action", "set-window-width", "--id", str(wid), str(int(g[2])))
+        niri("action", "set-window-height", "--id", str(wid), str(int(g[3])))
+        if cur:
+            niri("action", "move-floating-window", "--id", str(wid),
+                 "--x", "%+d" % round(g[0] - cur[0]), "--y", "%+d" % round(g[1] - cur[1]))
+        return 0
+    geo = geometry(w)
+    if geo and str(wid) not in saved:
+        saved[str(wid)] = list(geo)
+        save_saved(saved)
+    if where == "max":
+        niri("action", "maximize-window-to-edges", "--id", str(wid))
+        return 0
+    if not geo:
+        return 1
+    for step in with_id(plan(where, geo, screen_size()), wid):
+        niri(*step)
+    return 0
+
+
+def edge_for(geo, screen):
+    """Where a window that stopped at geo was dragged to, if past an edge."""
+    x, y, w, _h = geo
+    sw, _sh = screen
+    if sw <= 0:
+        return None
+    if x <= -EDGE:
+        return "left"
+    if x + w >= sw + EDGE:
+        return "right"
+    if y <= -EDGE:
+        return "max"
+    return None
+
+
+def watch():
+    """Follow Niri's events; when a floating window was dragged past an edge
+    and has stopped moving, snap it."""
+    moving = {}          # id -> (geo, last_change_time, start_size)
+    screen = screen_size()
+    while True:
+        try:
+            p = subprocess.Popen([NIRI, "msg", "--json", "event-stream"], stdout=subprocess.PIPE, text=True)
+        except OSError:
+            time.sleep(2)
+            continue
+        os.set_blocking(p.stdout.fileno(), False)
+        buf = ""
+        while p.poll() is None:
+            try:
+                chunk = p.stdout.read()
+            except (OSError, ValueError):
+                chunk = None
+            if chunk:
+                buf += chunk
+                while "\n" in buf:
+                    line, buf = buf.split("\n", 1)
+                    try:
+                        ev = json.loads(line)
+                    except ValueError:
+                        continue
+                    ch = (ev.get("WindowLayoutsChanged") or {}).get("changes") if isinstance(ev, dict) else None
+                    for item in ch or []:
+                        try:
+                            wid, lay = item
+                        except (TypeError, ValueError):
+                            continue
+                        geo = geometry({"layout": lay})
+                        if not geo:
+                            continue
+                        prev = moving.get(wid)
+                        if prev and (prev[0][2], prev[0][3]) != (geo[2], geo[3]):
+                            moving.pop(wid, None)          # being resized, not moved
+                            continue
+                        moving[wid] = (geo, time.monotonic())
+                    if isinstance(ev, dict) and "WindowClosed" in ev:
+                        moving.pop((ev["WindowClosed"] or {}).get("id"), None)
+            now = time.monotonic()
+            for wid, (geo, t) in list(moving.items()):
+                if now - t >= SETTLE:
+                    moving.pop(wid, None)
+                    where = edge_for(geo, screen)
+                    if where:
+                        snap(where, wid)
+            time.sleep(0.05)
+        sock = os.environ.get("NIRI_SOCKET")
+        if sock and not os.path.exists(sock):
+            return 0           # Niri has closed
+        time.sleep(2)
+        screen = screen_size()
+
+
+def main(argv):
+    if argv[:1] == ["watch"]:
+        return watch()
+    if argv[:1] and argv[0] in ("left", "right", "max", "restore"):
+        return snap(argv[0])
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

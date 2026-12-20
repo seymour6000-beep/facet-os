@@ -771,9 +771,24 @@ PanelWindow {
                     implicitWidth: clockCol.implicitWidth + 30
                     implicitHeight: bar.btn - 2
                     radius: 12
-                    color: Ui.calendarOpen ? Qt.rgba(0.36, 0.55, 1, 0.18) : (clockMouse.containsMouse ? Theme.hover : "transparent")
+                    color: Ui.calendarOpen ? Theme.lit(0.18) : (clockMouse.containsMouse ? Theme.hover : "transparent")
                     border.width: Ui.calendarOpen ? 1 : 0
-                    border.color: Qt.rgba(0.36, 0.55, 1, 0.45)
+                    border.color: Theme.lit(0.45)
+                    // 3.3.0: a dot when there are notifications you haven't seen
+                    Rectangle {
+                        visible: Ui.notifyUnseen > 0
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.rightMargin: 5
+                        anchors.topMargin: 5
+                        width: 8
+                        height: 8
+                        radius: 4
+                        color: Theme.accent
+                        border.width: 1
+                        border.color: Theme.ink
+                        z: 5
+                    }
                     Behavior on color { ColorAnimation { duration: Theme.anim } }
                     clip: true
                     // the Vertex edge: a short blue-to-violet line along the bottom, cut at the chevron angle

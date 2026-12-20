@@ -17,12 +17,14 @@ class T(unittest.TestCase):
         self.assertRegex(CFG, r"hot-corners\s*\{\s*off\s*\}")
         self.assertIn('QT_QPA_PLATFORMTHEME "kde"', CFG)
 
-    def run_cfg(self, accel=None, validate_ok=True):
+    def run_cfg(self, accel=None, validate_ok=True, accent=None):
         tmp = tempfile.mkdtemp()
         st = os.path.join(tmp, "state", "facet")
         os.makedirs(st)
         if accel:
             open(os.path.join(st, "mouse-accel"), "w").write(accel + "\n")
+        if accent:
+            open(os.path.join(st, "accent"), "w").write(accent + "\n")
         os.makedirs(os.path.join(tmp, "conf", "vertex"))
         open(os.path.join(tmp, "conf", "vertex", "niri-outputs.kdl"), "w").write('output "DP-1" { mode "3440x1440@164.900"; }\n')
         fake = os.path.join(tmp, "niri")
@@ -45,6 +47,12 @@ class T(unittest.TestCase):
         out = self.run_cfg("adaptive")
         self.assertIn('accel-profile "adaptive"', out)
         self.assertNotIn('accel-profile "flat"', out)
+
+    def test_alt_tab_highlight_follows_accent(self):
+        self.assertIn('active-color "#8fb0ffcc"', self.run_cfg())
+        out = self.run_cfg(accent="ember")
+        self.assertIn('active-color "#fdba74cc"', out)
+        self.assertNotIn("Alt+Tab", CFG.split("binds {", 1)[1].split("recent-windows")[0].replace("// Alt+Tab", ""))
 
     def test_bad_saved_file_falls_back(self):
         out = self.run_cfg("adaptive", validate_ok=False)

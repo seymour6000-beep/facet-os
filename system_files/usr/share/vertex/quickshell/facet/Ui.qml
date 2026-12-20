@@ -54,6 +54,23 @@ Singleton {
     property real weatherRight: 0       // right edge of the taskbar item, to line the flyout up
     property real calendarRight: 0
     property var flyoutScreen: null
+    // 3.3.0: notification history (Vertex on Niri). Newest first, at most 50;
+    // shown above the calendar when you click the clock. A dot on the clock
+    // means there are some you haven't seen yet.
+    property var notifyHistory: []
+    property int notifyUnseen: 0
+    function addHistory(entry) {
+        var l = notifyHistory.slice();
+        l.unshift(entry);
+        if (l.length > 50) l.length = 50;
+        notifyHistory = l;
+        if (!calendarOpen) notifyUnseen += 1;
+    }
+    function removeHistory(stamp) {
+        notifyHistory = notifyHistory.filter(function (n) { return n.stamp !== stamp; });
+    }
+    function clearHistory() { notifyHistory = []; notifyUnseen = 0; }
+    onCalendarOpenChanged: if (calendarOpen) notifyUnseen = 0
     // Game mode bar (2.0.0): Super+G over a game
     property bool gamebarOpen: false
 
