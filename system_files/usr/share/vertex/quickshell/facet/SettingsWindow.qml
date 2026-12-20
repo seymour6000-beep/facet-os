@@ -384,8 +384,6 @@ PanelWindow {
                 }
             }
 
-            Item { Layout.fillHeight: true }
-
             DeckRow {
                 Layout.fillWidth: true
                 facet: "more"
