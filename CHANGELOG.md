@@ -3,6 +3,13 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.3.0 — December 20, 2026
+- **Alt+Tab with live previews.** Hold Alt and press Tab to see big live previews of your open windows, most recent first. Keep pressing Tab to move along, and let go of Alt to switch. Alt+Shift+Tab goes backwards. The highlight follows your accent colour.
+- **Window snapping.** Drag a window off the left or right edge of the screen and let go, and it fills that half. Drag it off the top and it fills the screen. Super+Left and Super+Right do the same from the keyboard, Super+Up fills the screen, and Super+Down puts the window back to its own size and place.
+- **Notification history.** Click the clock to see notifications you missed, above the calendar. Click one to remove it, or use Clear all. A dot on the clock means there are some you haven't seen yet. Notifications that arrive during a game or Do not disturb are kept there too.
+- **The Windows key opens Start again.** Tap it on its own. Holding it with another key (Super+E, Super+L and so on) still does that shortcut.
+- This update needs one restart.
+
 ## 3.2.0 — December 20, 2026
 - **Christmas theme**, on its own from December 24 to 26: red and green accents everywhere, snow drifting down the desktop, and "Merry Christmas" on the sign-in and lock screens.
 - **New Year theme**, on its own from December 30 to January 2: gold and violet accents, fireworks bursting high on the desktop, and "Happy New Year 2027" on the sign-in and lock screens.

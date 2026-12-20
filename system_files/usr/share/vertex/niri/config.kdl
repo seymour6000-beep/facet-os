@@ -111,6 +111,23 @@ gestures {
     }
 }
 
+// 3.3.0: Alt+Tab shows big live previews of your windows, most recent first.
+// Hold Alt and press Tab to move along; let go of Alt to switch. The highlight
+// follows your accent colour (niri-config fills it in).
+recent-windows {
+    open-delay-ms 120
+    highlight {
+        active-color "#8fb0ffcc"
+        urgent-color "#f87171cc"
+        padding 24
+        corner-radius 0
+    }
+    previews {
+        max-height 420
+        max-scale 0.45
+    }
+}
+
 prefer-no-csd false
 screenshot-path "~/Pictures/Screenshots/Screenshot %Y-%m-%d %H-%M-%S.png"
 hotkey-overlay { skip-at-startup; }
@@ -143,9 +160,13 @@ binds {
     Mod+D            hotkey-overlay-title="Show desktop" { spawn "facet-open" "show-desktop"; }
 
     Alt+F4           { close-window; }
-    Alt+Tab          { focus-window-previous; }
-    Mod+Up           { maximize-window-to-edges; }
-    Mod+Down         { toggle-window-floating; }
+    // Alt+Tab: Niri's window switcher with live previews (recent-windows below).
+    // 3.3.0 snapping, like Windows: Super+Left/Right fill half the screen,
+    // Super+Up fills it, Super+Down puts the window back to its own size.
+    Mod+Left         { spawn "vertex-snap" "left"; }
+    Mod+Right        { spawn "vertex-snap" "right"; }
+    Mod+Up           { spawn "vertex-snap" "max"; }
+    Mod+Down         { spawn "vertex-snap" "restore"; }
     F11              { fullscreen-window; }
 
     Print            { screenshot; }

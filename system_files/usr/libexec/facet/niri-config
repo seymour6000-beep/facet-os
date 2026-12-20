@@ -13,12 +13,18 @@ mkdir -p "$CONF" "$STATE"
 OUT="$CONF/niri.kdl"
 NIRI="${VERTEX_NIRI:-niri}"
 
+# 3.3.0: the Alt+Tab highlight in your accent colour (the light shade)
+highlight() {
+    case "$(cat "$STATE/accent" 2>/dev/null)" in
+        ocean) echo 7dd3fc ;; aurora) echo 86efcb ;; ember) echo fdba74 ;; rose) echo f9a8d4 ;;
+        gold) echo fde68a ;; graphite) echo e2e8f0 ;; *) echo 8fb0ff ;;
+    esac
+}
 base() {
-    if [ "$(cat "$STATE/mouse-accel" 2>/dev/null)" = adaptive ]; then
-        sed 's/accel-profile "flat"/accel-profile "adaptive"/' "$SYS"
-    else
-        cat "$SYS"
-    fi
+    local accel=flat
+    [ "$(cat "$STATE/mouse-accel" 2>/dev/null)" = adaptive ] && accel=adaptive
+    sed -e "s/accel-profile \"flat\"/accel-profile \"$accel\"/" \
+        -e "s/active-color \"#8fb0ffcc\"/active-color \"#$(highlight)cc\"/" "$SYS"
 }
 {
     base
