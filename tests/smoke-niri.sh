@@ -13,7 +13,11 @@
 set -u
 export XDG_RUNTIME_DIR=/tmp/xdgn; mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 export LIBGL_ALWAYS_SOFTWARE=1 USER=greg HOME=/tmp/hn
-mkdir -p "$HOME" /tmp/nshots /tmp/nout
+mkdir -p "$HOME" /tmp/nshots /tmp/nout "$HOME/Desktop/Games"
+# a few things on the desktop, like Greg's
+printf '[Desktop Entry]\nName=Steam\nIcon=steam\nExec=steam\nType=Application\n' > "$HOME/Desktop/steam.desktop"
+printf '[Desktop Entry]\nName=Google Chrome\nIcon=google-chrome\nExec=google-chrome\nType=Application\n' > "$HOME/Desktop/chrome.desktop"
+touch "$HOME/Desktop/Notes.txt" "$HOME/Desktop/Screenshot.png"
 python3 -m http.server 8766 --bind 127.0.0.1 --directory /t/fixtures > /tmp/fakeweather-n.log 2>&1 &
 export FACET_WEATHER_URL=http://127.0.0.1:8766/open-meteo-amherst.json
 export FACET_GEO_URL=http://127.0.0.1:8766/open-meteo-geocode-amherst.json
@@ -34,7 +38,7 @@ cat > /tmp/inside.sh <<'IN'
 #!/usr/bin/env bash
 # runs inside Niri (WAYLAND_DISPLAY and NIRI_SOCKET are Niri's)
 export QT_QPA_PLATFORM=wayland VERTEX_COMPOSITOR=niri FACET_SMOKE=1 FACET_SPLASH=0 FACET_WELCOME=0 FACET_SETUP=0 FACET_LIVE=0
-export QT_WAYLAND_DECORATION=vertex vblank_mode=0
+export QT_WAYLAND_DECORATION=vertex vblank_mode=0 QT_QPA_PLATFORMTHEME=kde
 # software drawing for the test PC (no GPU) and the still background, to keep it light
 export QT_QUICK_BACKEND=software
 mkdir -p "$HOME/.local/state/facet"; echo off > "$HOME/.local/state/facet/wallpaper"
@@ -63,6 +67,7 @@ sleep 2
 sleep 12
 step "ipc alive"; timeout 10 niri msg --json focused-output >> $L 2>&1; echo "rc=$?" >> $L
 shot desktop 1
+step "desktop menu"; $Q ipc call taskbarmenu desktop >> $L 2>&1; shot desktop-menu 2; $Q ipc call taskbarmenu close >> $L 2>&1
 step "start menu"; $Q ipc call launcher open >> $L 2>&1; shot start-menu; $Q ipc call launcher close >> $L 2>&1
 step "control deck"; $Q ipc call deck open >> $L 2>&1; shot control-deck; $Q ipc call deck close >> $L 2>&1
 step "settings display"; $Q ipc call settings page display >> $L 2>&1; shot settings-display 3; $Q ipc call settings close >> $L 2>&1

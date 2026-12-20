@@ -5,7 +5,7 @@ import Quickshell.Wayland
 
 // Start-up splash, shown once per login while the desktop settles: the Vertex
 // mark building itself and "Welcome, <your name>" (no progress bar, 1.6.0).
-// When it has faded away, the start-up sound plays. Click or press any key to skip.
+// 3.0.1: off (Greg asked for no splash and no start-up sound); kept for FACET_SPLASH=1.
 PanelWindow {
     id: splash
 
@@ -95,8 +95,7 @@ PanelWindow {
         easing.type: Easing.OutCubic
         onFinished: {
             Ui.splashDone = true;
-            // the start-up sound, once the splash is gone
-            Quickshell.execDetached(["sh", "-c", "pw-play /usr/share/facet/sounds/startup.oga 2>/dev/null || paplay /usr/share/facet/sounds/startup.oga 2>/dev/null"]);
+            // 3.0.1 (Greg): no start-up sound
         }
     }
 }

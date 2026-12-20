@@ -31,6 +31,14 @@ apply() {
     facet_log "mouse acceleration: $mode on $n device(s)"
 }
 
+# 3.0: on Niri the choice goes into your Niri settings (Niri applies it at once).
+if [ "${VERTEX_COMPOSITOR:-}" = niri ]; then
+    case "${1:-}" in
+        flat|adaptive) printf '%s\n' "$1" > "$PREF"; /usr/libexec/facet/niri-config; exit 0 ;;
+        apply) exit 0 ;;
+    esac
+fi
+
 case "${1:-}" in
     flat|adaptive) printf '%s\n' "$1" > "$PREF"; apply "$1" ;;
     apply)         apply "$(choice)" ;;

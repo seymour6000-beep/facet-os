@@ -3,6 +3,16 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.0.1 — December 19, 2026
+- **Your desktop icons are back.** Everything in your Desktop folder shows on the desktop again. Double-click to open, or right-click an icon for Open, Show in Files and Move to Trash. They line up in columns from the top left, so icons you'd moved around on KDE start in that order.
+- **Right-click on the desktop works again** and opens the Vertex desktop menu.
+- **No more black-and-pink squares.** Apps and the taskbar use your Facet icons again, and Files and other KDE apps get your colours and fonts back.
+- **No more corner switching.** Pushing the pointer into the top-left corner does nothing now.
+- **Shutting down and restarting are quick again.** Apps get a few seconds to close, then the PC turns off. Nothing can hold it up for more than 15 seconds.
+- **No welcome splash and no start-up sound** when you sign in.
+- Mouse acceleration stays off by default (Settings > Mouse can turn it on).
+- This update needs one restart.
+
 ## 3.0.0 — December 19, 2026
 - **Vertex now runs on Niri instead of KDE.** Everything you see looks the same: the taskbar, start menu, control deck, apps, icons, wallpaper and Vertex window frames. Underneath, Vertex now controls its own windows and animations.
 - **A new sign-in screen** in the Vertex 2 design: a big clock with the date and Amherst's weather, your card with the password box, and Restart into Windows at the bottom right. KDE never let us change this layout.

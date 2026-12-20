@@ -22,8 +22,8 @@ frames() {
 }
 
 case "${1:-}:${2:-}" in
-    corners:round)  touch "$F"; frames ;;
-    corners:cut)    rm -f "$F"; frames ;;
+    corners:round)  touch "$F"; frames; [ "${VERTEX_COMPOSITOR:-}" = niri ] && /usr/libexec/facet/niri-config ;;
+    corners:cut)    rm -f "$F"; frames; [ "${VERTEX_COMPOSITOR:-}" = niri ] && /usr/libexec/facet/niri-config ;;
     corners:status) [ -f "$F" ] && echo round || echo cut ;;
     frames:)        frames ;;
     *) echo "usage: facet-look corners cut|round|status | facet-look frames" >&2; exit 2 ;;

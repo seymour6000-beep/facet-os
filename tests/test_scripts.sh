@@ -49,7 +49,7 @@ QS_RC=1 timeout 30 facet-session; rc=$?
 check "gives up after 3 crashes" '[ "$(cat $T/qsruns)" = 3 ] && [ $rc = 1 ]'
 check "restores Plasma panel after crashes" 'grep -q "loadTemplate" "$LOG"'
 check "warns the user" 'grep -q "^notify-send" "$LOG"'
-check "splash + welcome only on first start" '[ "$(grep -c "qs splash=1 welcome=1" $LOG)" = 1 ] && [ "$(grep -c "qs splash=0 welcome=0" $LOG)" = 2 ]'
+check "no splash (3.0.1); welcome tour only on first start" '[ "$(grep -c "qs splash=0 welcome=1" $LOG)" = 1 ] && [ "$(grep -c "qs splash=0 welcome=0" $LOG)" = 2 ]'
 check "first login set dark look + wallpaper" 'grep -q "plasma-apply-colorscheme BreezeDark" "$LOG" && grep -q "FacetAurora" "$LOG" && grep -q "^kscreen-doctor\|facet-display" "$LOG"'
 check "first login set keyboard shortcuts" 'grep -q "Meta+Space" "$LOG" && grep -q "ModifierOnlyShortcuts" "$LOG"'
 : > "$LOG"; rm -f "$T/qsruns"
@@ -80,7 +80,7 @@ BUSCTL
 chmod +x "$FAKE/busctl"
 rm -rf "$ST"; mkdir -p "$ST"; : > "$LOG"; rm -f "$T/qsruns" "$T/lockcalls"
 FACET_ROOT="$T/autoroot" QS_RC=0 timeout 30 facet-session
-check "waits for the PIN, then starts Facet with the splash" 'grep -E "unlocked-at|qs splash=1" "$LOG" | head -1 | grep -q unlocked-at && grep -q "qs splash=1" "$LOG"'
+check "waits for the PIN, then starts Facet" 'grep -E "unlocked-at|qs splash=0" "$LOG" | head -1 | grep -q unlocked-at && grep -q "qs splash=0" "$LOG"'
 rm -f "$T/lockcalls"; : > "$LOG"; rm -f "$T/qsruns"
 FACET_ROOT="$T/no-autologin" QS_RC=0 timeout 30 facet-session
 check "no auto sign-in: no waiting" '[ ! -f "$T/lockcalls" ] && grep -q "qs splash" "$LOG"'
@@ -191,7 +191,7 @@ echo "live USB session"
 mkdir -p "$T/liveroot/etc"; echo live > "$T/liveroot/etc/facet-live"
 rm -rf "$ST"; mkdir -p "$ST"; : > "$LOG"; rm -f "$T/qsruns"
 FACET_ROOT="$T/liveroot" QS_RC=0 timeout 30 facet-session
-check "live USB: no PIN setup or tour, Install button on" 'grep -q "qs splash=1 welcome=0 setup=0 live=1" "$LOG"'
+check "live USB: no PIN setup or tour, Install button on" 'grep -q "qs splash=0 welcome=0 setup=0 live=1" "$LOG"'
 check "normal sign-in never forces the setup screen (1.0.3)" '! grep -q "setup=1" "$LOG"'
 check "auto-hide taskbar off by default (1.1.2)" '! grep -q "autohide=1" "$LOG"'
 echo "facet-taskbar (1.1.2)"

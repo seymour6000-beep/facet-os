@@ -53,7 +53,16 @@ def main():
     bus.add_signal_receiver(lock, signal_name="Lock", dbus_interface="org.freedesktop.login1.Session", path=path)
     bus.add_signal_receiver(before_sleep, signal_name="PrepareForSleep",
                             dbus_interface="org.freedesktop.login1.Manager", path="/org/freedesktop/login1")
-    GLib.MainLoop().run()
+    loop = GLib.MainLoop()
+
+    def niri_gone():
+        sock = os.environ.get("NIRI_SOCKET")
+        if sock and not os.path.exists(sock):
+            loop.quit()
+            return False
+        return True
+    GLib.timeout_add_seconds(5, niri_gone)
+    loop.run()
 
 
 if __name__ == "__main__":

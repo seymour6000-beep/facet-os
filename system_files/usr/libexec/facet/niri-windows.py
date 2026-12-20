@@ -190,6 +190,10 @@ def follow_events(state, lock, push):
             p.wait()
         except OSError:
             pass
+        # Niri has closed (signed out / shutting down): stop, don't linger
+        sock = os.environ.get("NIRI_SOCKET")
+        if sock and not os.path.exists(sock):
+            os._exit(0)
         time.sleep(2)
 
 

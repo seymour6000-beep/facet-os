@@ -11,6 +11,11 @@ input {
         xkb { }
         numlock
     }
+    // No mouse acceleration (3.0.1, Greg): the pointer moves exactly as far as the
+    // mouse. Settings > Mouse can turn it back on (facet-mouse).
+    mouse {
+        accel-profile "flat"
+    }
     // KDE behaviour: clicking a window brings it to the front (no focus-follows-mouse).
     disable-power-key-handling          // Vertex's power menu handles the power button
 }
@@ -99,12 +104,20 @@ animations {
     }
 }
 
+// No hot corner (3.0.1, Greg): pushing the pointer into a corner does nothing.
+gestures {
+    hot-corners {
+        off
+    }
+}
+
 prefer-no-csd false
 screenshot-path "~/Pictures/Screenshots/Screenshot %Y-%m-%d %H-%M-%S.png"
 hotkey-overlay { skip-at-startup; }
 
 environment {
     QT_QPA_PLATFORM "wayland;xcb"
+    QT_QPA_PLATFORMTHEME "kde"            // 3.0.1: your KDE look (Facet icons, colours, fonts) in every Qt app and the shell
     QT_WAYLAND_DECORATION "vertex"        // the Vertex Prism frame on Qt/KDE apps (Files, Konsole…)
     ELECTRON_OZONE_PLATFORM_HINT "auto"
     XDG_CURRENT_DESKTOP "niri:Vertex"

@@ -57,7 +57,8 @@ fi
 [ "$LIVE" = 1 ] || [ "${FACET_WARM:-1}" = 0 ] || { setsid /usr/libexec/facet/prewarm >/dev/null 2>&1 < /dev/null 9>&- & }
 
 fails=0
-splash=1
+# 3.0.1 (Greg): no start-up splash and no start-up sound.
+splash=0
 # 1.8.0: started again after an update went in without a restart: no splash
 [ "${FACET_RESTARTED:-0}" = 1 ] && splash=0
 welcome=0
@@ -67,7 +68,14 @@ welcome=0
 setup=0
 if [ "$LIVE" = 1 ]; then welcome=0; setup=0; fi
 touch "$FACET_STATE/welcome-v1"
+# 3.0.1: when the PC shuts down or you sign out, stop here (don't start the
+# shell again while everything is closing; that made shutting down take minutes).
+stopping=0
+pid=""
+trap 'stopping=1; [ -n "$pid" ] && kill "$pid" 2>/dev/null; exit 0' TERM HUP INT
 while :; do
+    [ "$stopping" = 1 ] && exit 0
+    systemctl is-system-running 2>/dev/null | grep -q stopping && exit 0
     started=$(date +%s)
     ah=0; [ -f "$FACET_STATE/taskbar-autohide" ] && ah=1
     rm_=0; [ -f "$FACET_STATE/reduce-motion" ] && rm_=1
@@ -89,6 +97,13 @@ while :; do
 
     wait "$pid"
     rc=$?
+    [ "$stopping" = 1 ] && exit 0
+    # the PC is shutting down or restarting: don't bring the shell back
+    systemctl is-system-running 2>/dev/null | grep -q stopping && exit 0
+    # the desktop itself has closed (signed out / shutting down): nothing to show on
+    if [ -n "${WAYLAND_DISPLAY:-}" ] && [ ! -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/$WAYLAND_DISPLAY" ]; then
+        exit 0
+    fi
     [ -f "$FACET_STATE/classic" ] && exit 0
     [ "$rc" -eq 0 ] && exit 0          # quit on purpose
 
