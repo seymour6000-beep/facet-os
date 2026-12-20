@@ -3,6 +3,14 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.4.0 — December 20, 2026
+- **Move your desktop icons.** Drag an icon anywhere on the desktop and it settles neatly into place. Drop it on another icon and they swap. Vertex remembers where everything goes, and new files take the next free spot.
+- **New folder** on the desktop's right-click menu.
+- **Clipboard history (Super+V).** The last 25 things you copied, words and pictures, newest first. Click one and it's pasted where you were typing. The × forgets one, and Clear all forgets everything. Passwords copied from password managers are never kept, and the history stays on this PC.
+- **Settings > Power & sleep.** Choose when the screen turns off (15 minutes to start) and whether the PC sleeps on its own (off to start, so downloads keep going). Games and videos keep the screen on. With a network cable, you can also turn on "Wake from the network" so your phone can wake the PC.
+- **Going back a version now sticks.** After Updates > Go back a version, Vertex doesn't put the same update straight back on. It waits for the next newer version.
+- This update needs one restart.
+
 ## 3.3.0 — December 20, 2026
 - **Alt+Tab with live previews.** Hold Alt and press Tab to see big live previews of your open windows, most recent first. Keep pressing Tab to move along, and let go of Alt to switch. Alt+Shift+Tab goes backwards. The highlight follows your accent colour.
 - **Window snapping.** Drag a window off the left or right edge of the screen and let go, and it fills that half. Drag it off the top and it fills the screen. Super+Left and Super+Right do the same from the keyboard, Super+Up fills the screen, and Super+Down puts the window back to its own size and place.

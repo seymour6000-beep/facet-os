@@ -3,6 +3,7 @@
 
     desktop-items.py            JSON list of the files and shortcuts in ~/Desktop
     desktop-items.py trash PATH move one desktop item to the Trash
+    desktop-items.py newfolder  make "New folder" (or "New folder 2"...) on the desktop
 
 Each item: {"path", "name", "icon", "dir"}. Shortcuts (.desktop files) show
 their own name and icon; folders show the folder icon; other files the icon
@@ -75,6 +76,20 @@ def items(folder):
     return out
 
 
+def new_folder(folder):
+    """3.4.0: a new empty folder on the desktop; returns its path."""
+    os.makedirs(folder, exist_ok=True)
+    n = 1
+    while True:
+        name = "New folder" if n == 1 else "New folder %d" % n
+        p = os.path.join(folder, name)
+        try:
+            os.mkdir(p)
+            return p
+        except FileExistsError:
+            n += 1
+
+
 def main(argv):
     folder = desktop_folder()
     if argv[:1] == ["trash"] and len(argv) == 2:
@@ -82,6 +97,9 @@ def main(argv):
         if os.path.dirname(p) != os.path.realpath(folder):
             return 2          # only things that sit on the desktop
         return subprocess.run(["gio", "trash", "--", p], timeout=20).returncode
+    if argv[:1] == ["newfolder"]:
+        print(new_folder(folder))
+        return 0
     print(json.dumps(items(folder)))
     return 0
 

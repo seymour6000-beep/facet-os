@@ -157,9 +157,65 @@ PanelWindow {
     }
 
     // ---------------------------------------------------------------- desktop icons
+    // 3.4.0: drag an icon anywhere; it settles into the nearest free spot on
+    // the desktop's grid and stays there (~/.local/state/facet/desktop-spots.json).
+    // New icons take the first free spot, in columns from the top left.
     property var items: []
     property string selected: ""
+    property var spots: ({})              // file name -> [column, row]
     readonly property string helper: "/usr/libexec/facet/desktop-items.py"
+    readonly property string spotsPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/desktop-spots.json"
+    readonly property int cellW: 112
+    readonly property int cellH: 118
+    readonly property int cols: Math.max(1, Math.floor((width - 40) / cellW))
+    readonly property int rows: Math.max(1, Math.floor((height - Theme.barHeight2 - 40) / cellH))
+
+    function key(it) { return it.path.substring(it.path.lastIndexOf("/") + 1); }
+    // where every icon goes: its saved spot if it has one (and it's on screen
+    // and free), otherwise the next free spot
+    readonly property var placed: {
+        var taken = {}, out = {}, i, k, sp;
+        for (i = 0; i < items.length; i++) {
+            k = key(items[i]);
+            sp = spots[k];
+            if (sp && sp[0] < cols && sp[1] < rows && !taken[sp[0] + "," + sp[1]]) {
+                out[k] = sp;
+                taken[sp[0] + "," + sp[1]] = true;
+            }
+        }
+        var c = 0, r = 0;
+        for (i = 0; i < items.length; i++) {
+            k = key(items[i]);
+            if (out[k]) continue;
+            while (taken[c + "," + r] && c < cols) { r++; if (r >= rows) { r = 0; c++; } }
+            out[k] = [Math.min(c, cols - 1), r];
+            taken[c + "," + r] = true;
+        }
+        return out;
+    }
+    function moveTo(it, px, py) {
+        var c = Math.max(0, Math.min(cols - 1, Math.round((px - 20) / cellW)));
+        var r = Math.max(0, Math.min(rows - 1, Math.round((py - 20) / cellH)));
+        var k = key(it), cur = placed[k];
+        var sp = JSON.parse(JSON.stringify(spots));
+        // dropped on another icon: they swap places
+        for (var other in placed) {
+            if (other !== k && placed[other][0] === c && placed[other][1] === r)
+                sp[other] = cur;
+        }
+        sp[k] = [c, r];
+        spots = sp;
+        spotsFile.setText(JSON.stringify(sp));
+    }
+    FileView {
+        id: spotsFile
+        path: root.spotsPath
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try { root.spots = JSON.parse(text()) || {}; } catch (e) { root.spots = {}; }
+        }
+    }
 
     Process {
         id: list
@@ -193,6 +249,12 @@ PanelWindow {
             { label: "Move to Trash", action: () => { Ui.run([root.helper, "trash", it.path]); root.selected = ""; }, facet: "close" }
         ];
     }
+    function desktopMenu() {
+        var m = Menus.desktop().slice();
+        // 3.4.0: New folder, right under the heading
+        m.splice(1, 0, { label: "New folder", action: () => { Ui.run([root.helper, "newfolder"]); list.running = true; }, facet: "folder" });
+        return m;
+    }
 
     MouseArea {
         anchors.fill: parent
@@ -200,71 +262,82 @@ PanelWindow {
         onClicked: mouse => {
             root.selected = "";
             if (mouse.button === Qt.RightButton)
-                Ui.openMenu(Menus.desktop(), mouse.x, root.screen, mouse.y);
+                Ui.openMenu(root.desktopMenu(), mouse.x, root.screen, mouse.y);
             else
                 Ui.closeAll();
         }
     }
 
-    Grid {
-        id: grid
-        x: 20
-        y: 20
-        flow: Grid.TopToBottom
-        rows: Math.max(1, Math.floor((root.height - Theme.barHeight2 - 40) / 118))
-        spacing: 8
+    Repeater {
+        model: root.items
+        delegate: Item {
+            id: tile
+            required property var modelData
+            readonly property bool sel: root.selected === modelData.path
+            readonly property var spot: root.placed[root.key(modelData)] || [0, 0]
+            readonly property real homeX: 20 + spot[0] * root.cellW
+            readonly property real homeY: 20 + spot[1] * root.cellH
+            width: 104
+            height: 110
+            x: homeX
+            y: homeY
+            z: dragArea.drag.active ? 10 : 1
+            Behavior on x { enabled: !dragArea.drag.active; NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: !dragArea.drag.active; NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
 
-        Repeater {
-            model: root.items
-            delegate: Item {
-                id: tile
-                required property var modelData
-                readonly property bool sel: root.selected === modelData.path
-                width: 104
-                height: 110
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: tile.sel ? Theme.lit(0.22) : (hov.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
-                    border.width: tile.sel ? 1 : 0
-                    border.color: Theme.edgeLit
+            Rectangle {
+                anchors.fill: parent
+                color: tile.sel ? Theme.lit(0.22) : (hov.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                border.width: tile.sel ? 1 : 0
+                border.color: Theme.edgeLit
+                opacity: dragArea.drag.active ? 0.8 : 1
+            }
+            HoverHandler { id: hov }
+            Icon {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 8
+                size: 52
+                names: [tile.modelData.icon, tile.modelData.dir ? "folder" : "text-x-generic", "application-x-executable"]
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 66
+                width: parent.width - 8
+                text: tile.modelData.name
+                color: "#ffffff"
+                font.family: Theme.font
+                font.pixelSize: 13
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                style: Text.Raised
+                styleColor: Qt.rgba(0, 0, 0, 0.6)
+            }
+            MouseArea {
+                id: dragArea
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                drag.target: tile
+                drag.threshold: 8
+                onPressed: mouse => {
+                    root.selected = tile.modelData.path;
+                    Ui.closeAll();
                 }
-                HoverHandler { id: hov }
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: 8
-                    size: 52
-                    names: [tile.modelData.icon, tile.modelData.dir ? "folder" : "text-x-generic", "application-x-executable"]
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: 66
-                    width: parent.width - 8
-                    text: tile.modelData.name
-                    color: "#ffffff"
-                    font.family: Theme.font
-                    font.pixelSize: 13
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
-                    style: Text.Raised
-                    styleColor: Qt.rgba(0, 0, 0, 0.6)
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onClicked: mouse => {
-                        root.selected = tile.modelData.path;
-                        if (mouse.button === Qt.RightButton) {
-                            var pt = mapToItem(null, mouse.x, mouse.y);
-                            Ui.openMenu(root.itemMenu(tile.modelData), pt.x, root.screen, pt.y);
-                        } else {
-                            Ui.closeAll();
-                        }
+                onReleased: mouse => {
+                    if (drag.active) {
+                        root.moveTo(tile.modelData, tile.x, tile.y);
+                        tile.x = Qt.binding(function () { return tile.homeX; });
+                        tile.y = Qt.binding(function () { return tile.homeY; });
                     }
-                    onDoubleClicked: mouse => { if (mouse.button === Qt.LeftButton) root.openItem(tile.modelData); }
                 }
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton) {
+                        var pt = mapToItem(null, mouse.x, mouse.y);
+                        Ui.openMenu(root.itemMenu(tile.modelData), pt.x, root.screen, pt.y);
+                    }
+                }
+                onDoubleClicked: mouse => { if (mouse.button === Qt.LeftButton) root.openItem(tile.modelData); }
             }
         }
     }
