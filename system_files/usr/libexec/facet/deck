@@ -28,6 +28,11 @@ bt_state() {
 }
 
 night_state() {
+    # 3.6.0: on Niri, Vertex's own night light (Settings > Display)
+    if [ "${VERTEX_COMPOSITOR:-}" = niri ]; then
+        case "$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/facet/night-mode" 2>/dev/null)" in on|sunset) echo on ;; *) echo off ;; esac
+        return
+    fi
     has kreadconfig6 || { echo none; return; }
     [ "$(t kreadconfig6 --file kwinrc --group NightColor --key Active --default false)" = true ] && echo on || echo off
 }
@@ -80,6 +85,11 @@ case "${1:-}:${2:-}" in
         has bluetoothctl && t bluetoothctl power "$2" >/dev/null
         exit 0 ;;
     night:on|night:off)
+        if [ "${VERTEX_COMPOSITOR:-}" = niri ]; then
+            mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+            echo "$2" > "${XDG_STATE_HOME:-$HOME/.local/state}/facet/night-mode"
+            exit 0
+        fi
         if has kwriteconfig6; then
             v=false; [ "$2" = on ] && v=true
             t kwriteconfig6 --notify --file kwinrc --group NightColor --key Active "$v"

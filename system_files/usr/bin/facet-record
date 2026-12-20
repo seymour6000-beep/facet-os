@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# facet-record — record your screen or one window to a video (Vertex 3.6.0).
+#   toggle         start, or stop if already recording (Super+Alt+R)
+#   start          asks which screen or window, then records (with the PC's sound)
+#   stop           stops and saves to ~/Videos/Recordings
+#   status         JSON: {"recording": true|false, "since": EPOCH, "file": PATH}
+# While it records, a red dot with the time shows on the taskbar; click it to stop.
+set -u
+source /usr/libexec/facet/common.sh
+
+DIR="${FACET_RECORD_DIR:-$HOME/Videos/Recordings}"
+RUN="${XDG_RUNTIME_DIR:-/run/user/$UID}/facet"
+STATE="$RUN/recording"
+UNIT=vertex-record
+FLATPAK_ID=com.dec05eba.gpu_screen_recorder
+
+recording() { systemctl --user is-active --quiet "$UNIT.service" 2>/dev/null; }
+recorder() {
+    if command -v gpu-screen-recorder >/dev/null 2>&1; then echo rpm
+    elif flatpak info "$FLATPAK_ID" >/dev/null 2>&1; then echo flatpak
+    else echo none; fi
+}
+
+start() {
+    recording && return 0
+    if [ "$(recorder)" = none ]; then
+        facet_notify "Getting the screen recorder" "One-time download, then recording starts."
+        flatpak install -y --noninteractive flathub "$FLATPAK_ID" >/dev/null 2>&1 \
+            || { facet_notify "Couldn't get the screen recorder" "Check your internet connection and try again."; exit 1; }
+    fi
+    mkdir -p "$DIR" "$RUN"
+    local file="$DIR/Recording $(date '+%Y-%m-%d %H-%M-%S').mp4"
+    local -a cmd=(gpu-screen-recorder)
+    [ "$(recorder)" = flatpak ] && cmd=(flatpak run --command=gpu-screen-recorder "$FLATPAK_ID")
+    # -w portal: the system asks which screen or window to record
+    systemd-run --user --quiet --collect --unit="$UNIT" \
+        "${cmd[@]}" -w portal -restore-portal-session no -f 60 -c mp4 -q very_high -a default_output -o "$file" || exit 1
+    printf '{"since": %s, "file": "%s"}\n' "$(date +%s)" "$file" > "$STATE"
+    # if the picker was cancelled the recorder ends by itself: clean up
+    ( for _ in $(seq 1 120); do sleep 1; recording || break; done
+      if ! recording; then rm -f "$STATE"; fi ) >/dev/null 2>&1 &
+}
+
+stop() {
+    recording || { rm -f "$STATE"; return 0; }
+    local file=""
+    file="$(sed -n 's/.*"file": "\(.*\)".*/\1/p' "$STATE" 2>/dev/null)"
+    systemctl --user kill --signal=SIGINT "$UNIT.service"
+    for _ in $(seq 1 40); do recording || break; sleep 0.25; done
+    rm -f "$STATE"
+    if [ -n "$file" ] && [ -s "$file" ]; then
+        facet_notify "Recording saved" "Videos › Recordings › $(basename "$file")"
+    fi
+}
+
+case "${1:-}" in
+    start) start ;;
+    stop) stop ;;
+    toggle) if recording; then stop; else start; fi ;;
+    status)
+        if recording && [ -s "$STATE" ]; then
+            sed 's/^{/{"recording": true, /' "$STATE"
+        else
+            echo '{"recording": false}'
+        fi ;;
+    *) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

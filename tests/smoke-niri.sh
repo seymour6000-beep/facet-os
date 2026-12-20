@@ -78,6 +78,10 @@ echo vertex > "$HOME/.local/state/facet/accent"; sleep 2
 step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 3; $Q ipc call notify close >> $L 2>&1
 step "volume"; $Q ipc call osd open >> $L 2>&1; shot volume 1; $Q ipc call osd close >> $L 2>&1
 step "power & sleep page (3.4.0)"; $Q ipc call settings page power >> $L 2>&1; shot settings-power 3; $Q ipc call settings close >> $L 2>&1
+step "file search in Start (3.6.0)"
+mkdir -p "$HOME/Documents"; : > "$HOME/Documents/Budget 2026.xlsx"; : > "$HOME/Documents/Budget notes.txt"
+$Q ipc call launcher search budget >> $L 2>&1; shot start-search 3; $Q ipc call launcher close >> $L 2>&1
+step "storage page (3.6.0)"; $Q ipc call settings page storage >> $L 2>&1; shot settings-storage 4; $Q ipc call settings close >> $L 2>&1
 step "new settings pages (3.5.0)"
 echo on > "$HOME/.local/state/facet/clock24"; sleep 1
 for pg in bluetooth keyboard apps time access; do
@@ -144,8 +148,9 @@ $Q ipc call lock lock >> $L 2>&1; shot newyear-lock 4; $Q ipc call lock close >>
 rm -f "$HOME/.local/state/facet/season-preview"
 
 step "sign-in screen"
+mkdir -p /tmp/gaccent; echo ember > /tmp/gaccent/greg
 VERTEX_GREETER_TEST=1 VERTEX_GREETER_PASSWD=/tmp/passwd-greg VERTEX_GREETER_STATE=/tmp/gstate \
-    qs -p /usr/share/vertex/greeter/greeter.qml > /tmp/nout/greeter.log 2>&1 &
+    VERTEX_GREETER_ACCENTS=/tmp/gaccent qs -p /usr/share/vertex/greeter/greeter.qml > /tmp/nout/greeter.log 2>&1 &
 gpid=$!
 shot sign-in 10
 kill -0 $gpid 2>/dev/null && echo GREETER-ALIVE >> $L

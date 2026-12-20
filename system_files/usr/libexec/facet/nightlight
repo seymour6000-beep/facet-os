@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Vertex 3.6.0 (Niri): night light. Warmer screen colours to go easy on your eyes.
+#   nightlight          run (started by niri-startup); follows Settings > Display > Night light
+#   nightlight args     the wlsunset arguments it would use now (for tests)
+# Choices (~/.local/state/facet/night-mode): off (default), sunset (from sunset to
+# sunrise where your weather town is, Amherst to start), on (all the time).
+# Warmth (night-warmth): 4500, 3500 (default) or 2700 kelvin.
+set -u
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+
+mode() { case "$(cat "$STATE/night-mode" 2>/dev/null)" in sunset) echo sunset ;; on) echo on ;; *) echo off ;; esac; }
+warmth() { case "$(cat "$STATE/night-warmth" 2>/dev/null)" in 4500) echo 4500 ;; 2700) echo 2700 ;; *) echo 3500 ;; esac; }
+place() {   # "LAT LON" from the weather settings; Amherst, NS if anything's off
+    local j lat lon
+    j="$(${FACET_WEATHER:-facet-weather} config 2>/dev/null)"
+    lat="$(printf '%s' "$j" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print("%.4f %.4f" % (float(d["lat"]), float(d["lon"])))' 2>/dev/null)"
+    [ -n "$lat" ] && echo "$lat" || echo "45.8334 -64.2130"
+}
+
+args() {
+    local w; w="$(warmth)"
+    case "$(mode)" in
+        off) return 1 ;;
+        on)  printf '%s\n' -t "$w" -T "$((w + 1))" ;;          # day and night the same warm colour
+        sunset)
+            read -r lat lon <<< "$(place)"
+            printf '%s\n' -l "$lat" -L "$lon" -t "$w" -T 6500 ;;
+    esac
+}
+
+stamp() { stat -c %Y "$STATE/night-mode" "$STATE/night-warmth" 2>/dev/null | tr '\n' ' '; }
+
+case "${1:-}" in
+    args) args; exit 0 ;;
+    "") ;;
+    *) echo "usage: nightlight [args]" >&2; exit 2 ;;
+esac
+
+command -v wlsunset >/dev/null || exit 0
+pid=""
+trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null; exit 0' TERM INT HUP
+while :; do
+    last="$(stamp)"
+    pid=""
+    if mapfile -t a < <(args) && [ "${#a[@]}" -gt 0 ]; then
+        wlsunset "${a[@]}" >/dev/null 2>&1 &
+        pid=$!
+    fi
+    while [ "$(stamp)" = "$last" ] && { [ -z "$pid" ] || kill -0 "$pid" 2>/dev/null; }; do sleep 3; done
+    [ -n "$pid" ] && { kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; }
+    [ -S "${XDG_RUNTIME_DIR:-/run/user/$UID}/${WAYLAND_DISPLAY:-wayland-1}" ] || exit 0
+    sleep 5
+done

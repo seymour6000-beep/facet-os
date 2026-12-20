@@ -26,7 +26,7 @@ PanelWindow {
 
     property var cfg: ({ wallpaper: "on", mouse: "flat", search: "on", motion: "full", warm: "on",
                          clips: "off", cliplen: "30", overlay: "off", needswindows: "on",
-                         screenoff: "15", sleep: "0", wol: "none" })
+                         screenoff: "15", sleep: "0", wol: "none", nightmode: "off", nightwarm: "3500" })
 
     // 2.0.0: every page opens with a picture header ("hero"): `headline` is its big line.
     readonly property var pages: [
@@ -44,6 +44,7 @@ PanelWindow {
         { id: "apps",       label: "Default apps",   facet: "apps",       headline: "Default apps",         blurb: "Which app opens links, music, videos and more" },
         { id: "notify",     label: "Notifications",  facet: "bell",       headline: "Notifications",        blurb: "Turn notifications off for one app" },
         { id: "printers",   label: "Printers",       facet: "print",      headline: "Printers",             blurb: "Your printers and test pages" },
+        { id: "storage",    label: "Storage",        facet: "save",       headline: "Storage",              blurb: "How full your drives are, and cleaning up" },
         { id: "files",      label: "Files & search", facet: "files",      headline: "Find anything",        blurb: "Fast file search" },
         { id: "security",   label: "Security",       facet: "shield-ok",  headline: "Stay protected",       blurb: "Firewall and protection" },
         { id: "time",       label: "Date & time",    facet: "clock",      headline: "Date & time",          blurb: "24-hour clock and time zone" },
@@ -769,6 +770,28 @@ PanelWindow {
                 }
 
                 DisplaySection { Layout.fillWidth: true; visible: Ui.settingsPage === "display" }
+                // 3.6.0: night light (Vertex on Niri; KDE has its own)
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.settingsPage === "display" && Quickshell.env("VERTEX_COMPOSITOR") === "niri"
+                    spacing: 10
+                    SectionHeading { text: "Night light" }
+                    SettingRow {
+                        title: "Night light"
+                        detail: win.cfg.nightmode === "sunset" ? "Warmer colours from sunset to sunrise in " + (Weather.has && Weather.data.place ? Weather.data.place : "your town") + " (your weather town)."
+                            : win.cfg.nightmode === "on" ? "Warmer colours all the time."
+                            : "Warmer screen colours that are easier on your eyes at night."
+                        action: win.cfg.nightmode === "sunset" ? "Sunset to sunrise" : win.cfg.nightmode === "on" ? "Always on" : "Off"
+                        onActivated: win.set("nightmode", ({ off: "sunset", sunset: "on", on: "off" })[win.cfg.nightmode] || "sunset")
+                    }
+                    SettingRow {
+                        visible: win.cfg.nightmode !== "off"
+                        title: "Warmth"
+                        detail: "How orange the screen gets."
+                        action: ({ "4500": "A little", "3500": "Medium", "2700": "A lot" })[win.cfg.nightwarm] || "Medium"
+                        onActivated: win.set("nightwarm", ({ "4500": "3500", "3500": "2700", "2700": "4500" })[win.cfg.nightwarm] || "2700")
+                    }
+                }
 
                 // Sound
                 ColumnLayout {
@@ -836,6 +859,7 @@ PanelWindow {
                 NotifySection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "notify" }
                 PrintersSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "printers" }
                 TimeSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "time" }
+                StorageSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "storage" }
                 AccessSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "access" }
 
                 // Appearance

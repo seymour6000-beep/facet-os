@@ -29,6 +29,9 @@ JSON (or nothing) so the Settings app can show it.
 
   facet-system notify                     {apps: [{name, on}]}
   facet-system notify APP on|off
+
+  facet-system storage                    {disks: [...], clean: [{id, label, detail, bytes}]}
+  facet-system storage clean trash|thumbnails|cache|downloads|flatpak
 """
 import json
 import os
@@ -36,6 +39,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 HOME = os.path.expanduser("~")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local/state"), "facet")
@@ -481,9 +485,137 @@ def cmd_notify(args):
     return 2
 
 
+# ------------------------------------------------------------------ storage (3.6.0)
+SKIP_FS = {"tmpfs", "devtmpfs", "overlay", "efivarfs", "squashfs", "composefs", "erofs", "fuse.portal", "ramfs", "proc", "sysfs"}
+# caches that make games and apps slow again for a while if removed: kept
+KEEP_CACHE = {"mesa_shader_cache", "mesa_shader_cache_db", "nvidia", "radv_builtin_shaders", "fontconfig", "steam",
+              "thumbnails", "flatpak", "vertex", "facet", "kioexec"}
+DOWNLOADS_DAYS = 90
+
+
+def folder_size(path, limit=None):
+    total = 0
+    for dirpath, dirnames, filenames in os.walk(path, onerror=lambda e: None):
+        for n in filenames:
+            try:
+                total += os.lstat(os.path.join(dirpath, n)).st_blocks * 512
+            except OSError:
+                pass
+    return total
+
+
+def disks():
+    code, text = run(["df", "-B1", "--output=source,fstype,size,used,avail,target"], timeout=8)
+    seen, found = set(), []
+    for line in text.splitlines()[1:]:
+        f = line.split(None, 5)
+        if len(f) < 6 or f[1] in SKIP_FS or not f[0].startswith("/dev/"):
+            continue
+        src, fstype, size, used, avail, target = f
+        if src in seen or target.startswith(("/boot", "/efi")) or int(size) < 2_000_000_000:
+            continue
+        seen.add(src)
+        if target in ("/", "/sysroot", "/var", "/var/home", "/home"):
+            label = "This PC"
+        else:
+            label = os.path.basename(target.rstrip("/")) or target
+        found.append({"label": label, "mount": target, "size": int(size), "used": int(used), "free": int(avail)})
+    found.sort(key=lambda d: d["label"] != "This PC")
+    return found
+
+
+def cache_dirs():
+    root = os.path.join(HOME, ".cache")
+    try:
+        names = os.listdir(root)
+    except OSError:
+        return []
+    return [os.path.join(root, n) for n in names if n not in KEEP_CACHE and not n.startswith(".")]
+
+
+def old_downloads():
+    root = os.path.join(HOME, "Downloads")
+    cutoff = time.time() - DOWNLOADS_DAYS * 86400
+    out = []
+    try:
+        names = os.listdir(root)
+    except OSError:
+        return []
+    for n in names:
+        p = os.path.join(root, n)
+        try:
+            st = os.lstat(p)
+        except OSError:
+            continue
+        if os.path.isfile(p) and st.st_mtime < cutoff and st.st_atime < cutoff:
+            out.append(p)
+    return out
+
+
+def storage():
+    trash = os.path.join(HOME, ".local/share/Trash")
+    thumbs = os.path.join(HOME, ".cache/thumbnails")
+    clean = [
+        {"id": "trash", "label": "Trash", "detail": "Files you deleted.", "bytes": folder_size(trash)},
+        {"id": "downloads", "label": "Old downloads", "detail": "Files in Downloads you haven't opened in %d days (moved to the Trash, so you can still get them back)." % DOWNLOADS_DAYS,
+         "bytes": sum(os.lstat(p).st_blocks * 512 for p in old_downloads())},
+        {"id": "thumbnails", "label": "Picture previews", "detail": "Small previews Files makes. They come back as you browse.", "bytes": folder_size(thumbs)},
+        {"id": "cache", "label": "App caches", "detail": "Temporary files apps keep. Game shader caches are kept so games don't stutter.",
+         "bytes": sum(folder_size(p) if os.path.isdir(p) else 0 for p in cache_dirs())},
+    ]
+    if shutil.which("flatpak"):
+        clean.append({"id": "flatpak", "label": "Unused app parts", "detail": "Pieces left over from Store apps you've removed. May ask for your password.", "bytes": -1})
+    return {"disks": disks(), "clean": clean}
+
+
+def remove_tree(p):
+    if os.path.isdir(p) and not os.path.islink(p):
+        shutil.rmtree(p, ignore_errors=True)
+    else:
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+
+
+def cmd_storage(args):
+    if not args:
+        return out(storage())
+    if len(args) == 2 and args[0] == "clean":
+        what = args[1]
+        if what == "trash":
+            if shutil.which("gio") and run(["gio", "trash", "--empty"], timeout=120)[0] == 0:
+                return 0
+            for sub in ("files", "info", "expunged"):
+                d = os.path.join(HOME, ".local/share/Trash", sub)
+                if os.path.isdir(d):
+                    for n in os.listdir(d):
+                        remove_tree(os.path.join(d, n))
+            return 0
+        if what == "thumbnails":
+            remove_tree(os.path.join(HOME, ".cache/thumbnails"))
+            return 0
+        if what == "cache":
+            for p in cache_dirs():
+                remove_tree(p)
+            return 0
+        if what == "downloads":
+            files = old_downloads()
+            if files:
+                if shutil.which("gio"):
+                    return run(["gio", "trash", "--"] + files, timeout=120)[0]
+                return 1
+            return 0
+        if what == "flatpak":
+            run(["flatpak", "uninstall", "--user", "--unused", "-y", "--noninteractive"], timeout=600)
+            return run(["flatpak", "uninstall", "--system", "--unused", "-y", "--noninteractive"], timeout=600)[0]
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
 def main(argv):
     table = {"bluetooth": cmd_bluetooth, "apps": cmd_apps, "keyboard": cmd_keyboard, "time": cmd_time,
-             "printers": cmd_printers, "access": cmd_access, "notify": cmd_notify}
+             "printers": cmd_printers, "access": cmd_access, "notify": cmd_notify, "storage": cmd_storage}
     if not argv or argv[0] not in table:
         print(__doc__.strip(), file=sys.stderr)
         return 2

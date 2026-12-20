@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 import QtQuick.Effects
@@ -69,6 +70,18 @@ PanelWindow {
         : "wifi-" + Math.max(0, Math.min(3, Math.round(Net.activeSignal / 33)))
     readonly property string volIcon: !Audio.ready || Audio.muted || Audio.volume <= 0.001 ? "vol-muted"
         : Audio.volume < 0.34 ? "vol-0" : Audio.volume < 0.67 ? "vol-1" : "vol-2"
+
+    // 3.6.0: screen recording (facet-record writes this file while it records)
+    property int recSince: 0
+    FileView {
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/facet/recording"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try { bar.recSince = JSON.parse(text()).since || 0; } catch (e) { bar.recSince = 0; }
+        }
+        onLoadFailed: bar.recSince = 0
+    }
 
     SystemClock {
         id: clock
@@ -762,6 +775,62 @@ PanelWindow {
                             size: 18
                             tint: Theme.warn
                         }
+                    }
+                }
+
+                // 3.6.0: screen recording: a red dot and how long, click to stop and save
+                Rectangle {
+                    id: recBtn
+                    visible: bar.recSince > 0
+                    implicitWidth: recRow.implicitWidth + 20
+                    implicitHeight: bar.btn - 6
+                    radius: 12
+                    color: recMouse.containsMouse ? Qt.rgba(0.97, 0.44, 0.44, 0.25) : Qt.rgba(0.97, 0.44, 0.44, 0.12)
+                    border.width: 1
+                    border.color: Qt.rgba(0.97, 0.44, 0.44, 0.5)
+                    Row {
+                        id: recRow
+                        anchors.centerIn: parent
+                        spacing: 7
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 9; height: 9; radius: 4.5
+                            color: Theme.bad
+                            SequentialAnimation on opacity {
+                                running: recBtn.visible && !Theme.reduceMotion
+                                loops: Animation.Infinite
+                                NumberAnimation { to: 0.3; duration: 700 }
+                                NumberAnimation { to: 1; duration: 700 }
+                            }
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: {
+                                var t = Math.max(0, Math.floor(recTick.now / 1000) - bar.recSince);
+                                var m = Math.floor(t / 60), sec = t % 60;
+                                return (m >= 60 ? Math.floor(m / 60) + ":" + ("0" + (m % 60)).slice(-2) : m) + ":" + ("0" + sec).slice(-2);
+                            }
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 13
+                            font.features: { "tnum": 1 }
+                        }
+                    }
+                    Timer {
+                        id: recTick
+                        property double now: Date.now()
+                        interval: 1000
+                        repeat: true
+                        running: recBtn.visible
+                        triggeredOnStart: true
+                        onTriggered: now = Date.now()
+                    }
+                    MouseArea {
+                        id: recMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { bar.recSince = 0; Ui.run(["facet-record", "stop"]); }
                     }
                 }
 

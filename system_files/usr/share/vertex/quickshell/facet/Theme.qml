@@ -20,6 +20,8 @@ Singleton {
     // deeper shades, so every edge, glow, switch and button follows along.
     // Kept in ~/.local/state/facet/accent (one word); "vertex" if missing.
     property string accentName: "vertex"
+    // 3.6.0: the sign-in screen shows the accent of the account it's signing in to
+    property string accentOverride: ""
     readonly property var accents: ({
         vertex:   { label: "Vertex",   a: "#5b8cff", b: "#8b5cf6", light: "#8fb0ff", light2: "#a48dfb", mid: "#6d95ff", deep: "#2a3a8f", deep2: "#2d1b6b" },
         ocean:    { label: "Ocean",    a: "#22b8cf", b: "#3b82f6", light: "#7dd3fc", light2: "#93c5fd", mid: "#38bdf8", deep: "#0e4a5c", deep2: "#1e3a8a" },
@@ -78,7 +80,7 @@ Singleton {
         }
         onLoadFailed: seasonPreview = ""
     }
-    readonly property var pal: season !== "" ? accents[season] : (accents[accentName] || accents.vertex)
+    readonly property var pal: season !== "" ? accents[season] : (accents[accentOverride || accentName] || accents.vertex)
     readonly property color accent: pal.a
     readonly property color accent2: pal.b
     readonly property color accentLight: pal.light

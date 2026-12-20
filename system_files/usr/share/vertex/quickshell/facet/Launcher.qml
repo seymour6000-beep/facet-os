@@ -26,6 +26,30 @@ PanelWindow {
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     property string query: ""
+    // 3.6.0: files matching the search, under the apps
+    property var found: []
+    onQueryChanged: {
+        found = [];
+        if (query.trim().length >= 2) findDelay.restart();
+    }
+    Timer {
+        id: findDelay
+        interval: 250
+        onTriggered: {
+            if (findProc.running) findProc.running = false;
+            findProc.command = ["facet-find-files", win.query.trim(), "--limit", "5"];
+            findProc.running = true;
+        }
+    }
+    Process {
+        id: findProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var l = win.parseFiles(this.text);
+                if (win.query.trim().length >= 2) win.found = l;
+            }
+        }
+    }
     property int selected: 0
     // "All apps" pressed: the full list instead of pins (search always shows results).
     property bool showAll: false
@@ -47,6 +71,16 @@ PanelWindow {
         return n === "" ? "" : n.charAt(0).toUpperCase() + n.slice(1);
     }
 
+    // 3.6.0: "ipc call launcher search TEXT"
+    Connections {
+        target: Ui
+        function onLauncherSearchChanged() {
+            if (Ui.launcherSearch === "") return;
+            input.text = Ui.launcherSearch;
+            win.query = Ui.launcherSearch;
+            Ui.launcherSearch = "";
+        }
+    }
     onVisibleChanged: {
         if (visible) {
             query = "";
@@ -104,6 +138,7 @@ PanelWindow {
         if (kind === "video") return "video";
         if (kind === "audio") return "music";
         if (kind === "document") return "doc-new";
+        if (kind === "folder") return "folder";
         return "files";
     }
 
@@ -458,7 +493,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             visible: !win.home && win.results.length === 0
-                            text: "No apps match. Press Enter to search the web."
+                            text: win.found.length > 0 ? "No apps match." : "No apps match. Press Enter to search the web."
                             color: Theme.dim
                             font.family: Theme.font
                             font.pixelSize: 14
@@ -467,9 +502,9 @@ PanelWindow {
 
                     // Recent files (home only; hidden when there are none)
                     Text {
-                        visible: win.home && win.files.length > 0
+                        visible: win.home ? win.files.length > 0 : win.found.length > 0
                         Layout.topMargin: 10
-                        text: "RECENT FILES"
+                        text: win.home ? "RECENT FILES" : "FILES"
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 11
@@ -477,7 +512,7 @@ PanelWindow {
                         font.letterSpacing: 1.2
                     }
                     Repeater {
-                        model: win.home ? win.files : []
+                        model: win.home ? win.files : win.found
                         delegate: Rectangle {
                             id: fileRow
                             required property var modelData
