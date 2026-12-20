@@ -3,6 +3,17 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.5.0 — December 20, 2026
+Seven new pages in Settings, so you rarely need KDE's settings any more:
+- **Bluetooth.** Turn it on or off, see your devices (connected ones first, with battery level when the device shares it), connect, disconnect or forget one, and add a new one with Look for devices.
+- **Keyboard.** Pick your keyboard layout (search "French" or "Canadian", for example), how soon a held key repeats and how fast, and whether Num Lock is on when you sign in.
+- **Default apps.** Choose which app opens web links, email links, music, videos, photos, PDFs and text files.
+- **Notifications.** Turn notifications off for one app. Apps appear here after they've sent one.
+- **Printers.** See your printers, pick the default, print a test page, remove one, or add a new one.
+- **Date & time.** A 24-hour clock (taskbar, calendar and lock screen), setting the time from the internet, and your time zone.
+- **Accessibility.** Bigger text in Files and other apps, and a bigger mouse pointer.
+- The list of pages scrolls now that there are more of them.
+
 ## 3.4.0 — December 20, 2026
 - **Move your desktop icons.** Drag an icon anywhere on the desktop and it settles neatly into place. Drop it on another icon and they swap. Vertex remembers where everything goes, and new files take the next free spot.
 - **New folder** on the desktop's right-click menu.
