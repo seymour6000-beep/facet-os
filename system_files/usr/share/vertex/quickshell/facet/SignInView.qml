@@ -126,7 +126,7 @@ Item {
                 Canvas {
                     anchors.fill: parent
                     onWidthChanged: requestPaint()
-                        readonly property string accentKey: Theme.accentName + Theme.season
+                        readonly property string accentKey: Theme.accentOverride + Theme.accentName + Theme.season
                         onAccentKeyChanged: requestPaint()
                     onPaint: {
                         var c = getContext("2d"), w = width, h = height, k = 18 * view.s;

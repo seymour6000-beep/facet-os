@@ -3,6 +3,14 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.6.0 — December 20, 2026
+- **Find files from Start.** Type in Start's search box and your files and folders show up under the apps (Desktop, Documents, Downloads, Pictures, Music and Videos). Click one to open it.
+- **Record your screen.** Press Super+Alt+R (or right-click the desktop › Record the screen), pick the whole screen or one window, and it records with your PC's sound. A red dot with the time shows on the taskbar; click it (or press Super+Alt+R again) to stop. Videos go to Videos › Recordings.
+- **Night light on a schedule.** Settings › Display › Night light: Off, Sunset to sunrise (worked out for your weather town, Amherst to start) or Always on, with three warmth levels. The control deck's Night light switch works again too.
+- **Settings › Storage.** See how full each drive is, and clean up safely: the Trash, downloads you haven't opened in 90 days (they go to the Trash first), picture previews, app caches (game shader caches are kept so games don't stutter), and leftover pieces of removed Store apps.
+- **Your accent colour on the sign-in screen.** It now matches the colour you picked in Settings.
+- This update needs one restart.
+
 ## 3.5.0 — December 20, 2026
 Seven new pages in Settings, so you rarely need KDE's settings any more:
 - **Bluetooth.** Turn it on or off, see your devices (connected ones first, with battery level when the device shares it), connect, disconnect or forget one, and add a new one with Look for devices.

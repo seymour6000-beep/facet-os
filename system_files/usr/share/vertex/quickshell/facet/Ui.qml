@@ -13,6 +13,7 @@ import Quickshell.Services.SystemTray
 Singleton {
     id: ui
 
+    property string launcherSearch: ""     // 3.6.0: text to put in Start's search box when it opens
     property bool launcherOpen: false
     property bool deckOpen: false
     property bool powerOpen: false
@@ -191,6 +192,8 @@ Singleton {
         function toggle(): void { ui.toggleLauncher(); }
         function open(): void { ui.closeAll(); ui.launcherOpen = true; }
         function close(): void { ui.launcherOpen = false; }
+        // 3.6.0: open Start with this already typed in the search box
+        function search(text: string): void { ui.closeAll(); ui.launcherOpen = true; ui.launcherSearch = text; }
     }
 
 

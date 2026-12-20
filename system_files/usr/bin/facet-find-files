@@ -1,0 +1,119 @@
+#!/usr/bin/python3 -I
+"""facet-find-files — file search for the Start menu (Vertex 3.6.0).
+
+  facet-find-files TEXT [--limit N]
+
+Prints a JSON list like facet-recent-files:
+  [{"path": ..., "name": ..., "folder": ..., "kind": ..., "time": ..., "when": ...}]
+
+Uses KDE's file index (baloosearch6) when Fast file search is on, and also
+looks through your own folders (Desktop, Documents, Downloads, Pictures,
+Music, Videos) by name, for at most about a second. Names that start with the
+text come first, then the newest. Hidden folders, game folders and caches are
+skipped. Nothing found: prints [].
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+FOLDERS = ["Desktop", "Documents", "Downloads", "Pictures", "Music", "Videos"]
+SKIP = {"node_modules", "__pycache__", "steamapps", "compatdata", "shadercache", "Games", ".cache"}
+BUDGET = 1.0
+KINDS = {
+    "image": {"png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "heic", "avif", "tif", "tiff"},
+    "video": {"mp4", "mkv", "webm", "mov", "avi", "m4v"},
+    "audio": {"mp3", "flac", "ogg", "opus", "wav", "m4a", "aac"},
+    "document": {"doc", "docx", "odt", "rtf", "txt", "md", "pdf", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "odp"},
+}
+
+
+def kind_of(path):
+    if os.path.isdir(path):
+        return "folder"
+    ext = os.path.splitext(path)[1].lower().lstrip(".")
+    for k, exts in KINDS.items():
+        if ext in exts:
+            return k
+    return "file"
+
+
+def when(t, now):
+    d = now - t
+    if d < 3600:
+        return "%d min ago" % max(1, d // 60)
+    if d < 86400:
+        return "%d h ago" % (d // 3600)
+    if d < 86400 * 30:
+        return "%d d ago" % (d // 86400)
+    return time.strftime("%b %d, %Y", time.localtime(t))
+
+
+def from_index(text, home):
+    if not shutil.which("baloosearch6"):
+        return []
+    try:
+        p = subprocess.run(["baloosearch6", "-l", "40", text], capture_output=True, text=True, timeout=1.5)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    return [l.strip() for l in p.stdout.splitlines() if l.startswith(home + "/")]
+
+
+def walk(text, home, deadline):
+    t = text.lower()
+    found = []
+    for top in FOLDERS:
+        root = os.path.join(home, top)
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = [d for d in dirnames if not d.startswith(".") and d not in SKIP]
+            for n in dirnames + filenames:
+                if t in n.lower():
+                    found.append(os.path.join(dirpath, n))
+            if time.monotonic() > deadline or len(found) > 400:
+                return found
+    return found
+
+
+def main(argv):
+    limit = 6
+    words = []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--limit" and i + 1 < len(argv) and argv[i + 1].isdigit():
+            limit = max(1, min(30, int(argv[i + 1])))
+            i += 2
+            continue
+        words.append(argv[i])
+        i += 1
+    text = " ".join(words).strip()
+    if len(text) < 2:
+        print("[]")
+        return 0
+    home = os.path.expanduser("~")
+    deadline = time.monotonic() + BUDGET
+    paths = list(dict.fromkeys(from_index(text, home) + walk(text, home, deadline)))
+    now = int(time.time())
+    t = text.lower()
+    rows = []
+    for p in paths:
+        name = os.path.basename(p)
+        if name.startswith(".") or "/." in p[len(home):]:
+            continue
+        try:
+            mtime = int(os.stat(p).st_mtime)
+        except OSError:
+            continue
+        rel = os.path.dirname(p)[len(home) + 1:] or "Home"
+        rows.append({"path": p, "name": name, "folder": rel, "kind": kind_of(p), "time": mtime, "when": when(mtime, now),
+                     "_rank": (0 if name.lower().startswith(t) else 1 if t in name.lower() else 2, -mtime)})
+    rows.sort(key=lambda r: r["_rank"])
+    for r in rows:
+        del r["_rank"]
+    print(json.dumps(rows[:limit]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

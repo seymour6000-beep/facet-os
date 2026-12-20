@@ -20,6 +20,7 @@ Singleton {
             { label: "Files", action: () => Apps.open("files"), facet: "files" },
             { label: "Terminal", action: () => Apps.open("terminal"), facet: "apps" },
             { label: "Task manager", action: () => Ui.run(["facet-open", "taskmanager"]), facet: "overview" },
+            { label: "Record the screen (Super+Alt+R)", action: () => Ui.run(["facet-record", "toggle"]), facet: "video" },
             { label: "Settings", action: () => Ui.openSettings(""), facet: "settings" },
             sep,
             { label: "Lock", action: () => Ui.run(["facet-power", "lock"]), facet: "lock" },

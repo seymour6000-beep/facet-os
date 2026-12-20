@@ -56,6 +56,16 @@ ShellRoot {
                 if (shell.users[i].user === u) shell.userIndex = i;
         }
     }
+    // 3.6.0: the chosen account's accent colour (each account shares it in
+    // /var/lib/vertex/accent/<name> when it's picked in Settings)
+    FileView {
+        path: shell.current ? (Quickshell.env("VERTEX_GREETER_ACCENTS") || "/var/lib/vertex/accent") + "/" + shell.current.user : ""
+        onLoaded: {
+            var n = text().trim();
+            Theme.accentOverride = Theme.accentOrder.indexOf(n) >= 0 ? n : "vertex";
+        }
+        onLoadFailed: Theme.accentOverride = "vertex"
+    }
     FileView {
         path: "/usr/share/facet/version"
         onLoaded: {

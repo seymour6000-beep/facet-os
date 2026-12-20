@@ -4,7 +4,7 @@
 #                                          "search": "on|off", "motion": "full|reduced", "warm": "on|off",
 #                                          "clips": "on|off", "cliplen": "15..120", "overlay": "on|off",
 #                                          "needswindows": "on|off", "screenoff": "0..240", "sleep": "0..240",
-#                                          "wol": "on|off|none"}
+#                                          "wol": "on|off|none", "nightmode": "off|sunset|on", "nightwarm": "4500|3500|2700"}
 #   facet-settings set KEY VALUE    wallpaper on|off · mouse flat|adaptive · search on|off · motion full|reduced · warm on|off
 #                                   clips on|off · cliplen 15|30|60|90|120 · overlay on|off · needswindows on|off
 #                                   screenoff 0|5|10|15|30|60 · sleep 0|15|30|60|120 (minutes, 0 = never) · wol on|off
@@ -45,13 +45,17 @@ wol_set() {
     [ "$ok" = 1 ]
 }
 
+# 3.6.0: night light on Niri (/usr/libexec/facet/nightlight reads these)
+night_get() { local v; v="$(head -c 16 "$FACET_STATE/$1" 2>/dev/null | tr -cd 'a-z0-9')"; echo "${v:-$2}"; }
+
 case "${1:-}" in
     get)
-        printf '{"wallpaper": "%s", "mouse": "%s", "search": "%s", "motion": "%s", "warm": "%s", "clips": "%s", "cliplen": "%s", "overlay": "%s", "needswindows": "%s", "screenoff": "%s", "sleep": "%s", "wol": "%s"}\n' \
+        printf '{"wallpaper": "%s", "mouse": "%s", "search": "%s", "motion": "%s", "warm": "%s", "clips": "%s", "cliplen": "%s", "overlay": "%s", "needswindows": "%s", "screenoff": "%s", "sleep": "%s", "wol": "%s", "nightmode": "%s", "nightwarm": "%s"}\n' \
             "$(facet-wallpaper status 2>/dev/null || echo on)" "$(facet-mouse status 2>/dev/null || echo flat)" \
             "$(search_state)" "$(motion_state)" "$(warm_state)" "$(unit_state facet-clips.service)" "$(clip_len)" \
             "$(facet-overlay status 2>/dev/null || echo off)" "$(unit_state facet-anticheat.service)" \
-            "$(idle_min idle-screen 15)" "$(idle_min idle-sleep 0)" "$(wol_state)" ;;
+            "$(idle_min idle-screen 15)" "$(idle_min idle-sleep 0)" "$(wol_state)" \
+            "$(night_get night-mode off)" "$(night_get night-warmth 3500)" ;;
     set)
         key="${2:-}"; val="${3:-}"
         case "$key:$val" in
@@ -83,6 +87,10 @@ case "${1:-}" in
                 mkdir -p "$FACET_STATE" && echo "$val" > "$FACET_STATE/idle-screen" ;;
             sleep:0|sleep:15|sleep:30|sleep:60|sleep:120)
                 mkdir -p "$FACET_STATE" && echo "$val" > "$FACET_STATE/idle-sleep" ;;
+            nightmode:off|nightmode:sunset|nightmode:on)
+                mkdir -p "$FACET_STATE" && echo "$val" > "$FACET_STATE/night-mode" ;;
+            nightwarm:4500|nightwarm:3500|nightwarm:2700)
+                mkdir -p "$FACET_STATE" && echo "$val" > "$FACET_STATE/night-warmth" ;;
             wol:on)  wol_set magic ;;
             wol:off) wol_set ignore ;;
             *) echo "unknown setting: $key $val" >&2; exit 2 ;;

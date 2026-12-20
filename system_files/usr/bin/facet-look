@@ -37,17 +37,30 @@ accent_rgb() {
     esac
 }
 
+# 3.6.0: the sign-in screen (another account) shows your accent: copy the name
+# into /var/lib/vertex/accent/<you> (a drop-box folder anyone can add their own
+# file to but not list or change others'). Never fails.
+share_accent() {
+    local dir="${VERTEX_ACCENT_SHARE:-/var/lib/vertex/accent}" me
+    me="$(id -un 2>/dev/null)" || return 0
+    accent_rgb "$1" >/dev/null || return 0
+    [ -d "$dir" ] && [ -w "$dir" ] || return 0
+    ( umask 022; printf '%s\n' "$1" > "$dir/$me" ) 2>/dev/null || true
+}
+
 case "${1:-}:${2:-}" in
     holidays:on)    rm -f "$FACET_STATE/holidays-off" ;;
     holidays:off)   mkdir -p "$FACET_STATE"; touch "$FACET_STATE/holidays-off" ;;
     holidays:status) [ -f "$FACET_STATE/holidays-off" ] && echo off || echo on ;;
     preview:christmas|preview:newyear) mkdir -p "$FACET_STATE"; printf '%s\n' "$2" > "$FACET_STATE/season-preview" ;;
     preview:off)    rm -f "$FACET_STATE/season-preview" ;;
+    share:*)        share_accent "$(cat "$ACCENT" 2>/dev/null || echo vertex)" ;;
     accent:status)  a="$(cat "$ACCENT" 2>/dev/null)"; accent_rgb "$a" >/dev/null && echo "$a" || echo vertex ;;
     accent:*)
         rgb="$(accent_rgb "$2")" || { echo "facet-look: unknown accent: $2" >&2; exit 2; }
         mkdir -p "$FACET_STATE"
         printf '%s\n' "$2" > "$ACCENT.tmp" && mv -f "$ACCENT.tmp" "$ACCENT"
+        share_accent "$2"
         # 3.3.0: the Alt+Tab highlight on Niri follows it too
         [ "${VERTEX_COMPOSITOR:-}" = niri ] && /usr/libexec/facet/niri-config
         if command -v kwriteconfig6 >/dev/null; then

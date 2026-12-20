@@ -67,6 +67,10 @@ case "${1:-}" in
     sound-settings)
         exec systemsettings kcm_pulseaudio ;;
     nightlight)
+        # 3.6.0: on Niri, Vertex's own night light is in Settings > Display
+        if [ "${VERTEX_COMPOSITOR:-}" = niri ]; then
+            exec qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page display
+        fi
         exec systemsettings kcm_nightlight ;;
     controllers)
         exec systemsettings kcm_gamecontroller ;;
