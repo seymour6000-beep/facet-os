@@ -110,17 +110,21 @@ Item {
         magnitude: 60 * fx.s
         angle: 90
     }
-    Emitter { id: burstGold;   system: sys; group: "gold";   enabled: false; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
-    Emitter { id: burstSilver; system: sys; group: "silver"; enabled: false; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
-    Emitter { id: burstViolet; system: sys; group: "violet"; enabled: false; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
+    Emitter { id: burstGold; width: 4; height: 4; emitRate: 900; maximumEmitted: 400;   system: sys; group: "gold";   enabled: false; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
+    Emitter { id: burstSilver; width: 4; height: 4; emitRate: 900; maximumEmitted: 400; system: sys; group: "silver"; enabled: false; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
+    Emitter { id: burstViolet; width: 4; height: 4; emitRate: 900; maximumEmitted: 400; system: sys; group: "violet"; enabled: false; lifeSpan: 1900; lifeSpanVariation: 500; size: 22 * fx.s; endSize: 6 * fx.s; sizeVariation: 6 * fx.s; velocity: AngleDirection { angle: 0; angleVariation: 180; magnitude: 260 * fx.s; magnitudeVariation: 110 * fx.s } }
     function burst() {
         var e = [burstGold, burstSilver, burstViolet][Math.floor(Math.random() * 3)];
         var x = fx.width * (0.08 + Math.random() * 0.84);
         var y = fx.height * (0.08 + Math.random() * 0.34);
-        e.burst(140 + Math.floor(Math.random() * 80), x, y);
+        // move the emitter to the spot and switch it on for a moment (~150 sparks)
+        e.x = x; e.y = y;
+        e.pulse(150 + Math.random() * 80);
         // a second colour mixed into some bursts
-        if (Math.random() < 0.45)
-            [burstGold, burstSilver, burstViolet][Math.floor(Math.random() * 3)].burst(60, x, y);
+        if (Math.random() < 0.45) {
+            var e2 = [burstGold, burstSilver, burstViolet][Math.floor(Math.random() * 3)];
+            if (e2 !== e) { e2.x = x; e2.y = y; e2.pulse(70); }
+        }
     }
 
     // glitter drifting down after the bursts

@@ -109,7 +109,8 @@ $Q ipc call launcher open >> $L 2>&1; shot christmas-start-menu 2; $Q ipc call l
 $Q ipc call lock lock >> $L 2>&1; shot christmas-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
 echo newyear > "$HOME/.local/state/facet/season-preview"; sleep 6
 shot newyear-desktop 1
-sleep 1.3; shot newyear-desktop-2 0
+sleep 0.7; shot newyear-desktop-2 0
+sleep 0.9; shot newyear-desktop-3 0
 $Q ipc call lock lock >> $L 2>&1; shot newyear-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
 rm -f "$HOME/.local/state/facet/season-preview"
 
