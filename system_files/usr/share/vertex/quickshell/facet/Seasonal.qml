@@ -155,7 +155,7 @@ Item {
     }
     // checks every so often; a burst only when New Year is on and nothing pauses it
     Timer {
-        id: clock
+        id: fwTimer
         running: true
         repeat: true
         interval: 1200
