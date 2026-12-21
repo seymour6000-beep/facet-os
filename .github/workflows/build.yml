@@ -99,7 +99,7 @@ jobs:
             --build-arg SOURCE_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
             --build-arg FACET_VERSION="${{ steps.meta.outputs.version }}" \
             --build-arg FACET_RESTART="$( [ "$(tr -d '[:space:]' < RESTART_AFTER 2>/dev/null)" = "${{ steps.meta.outputs.version }}" ] && echo true || echo false )" \
-            --build-arg ENABLE_PLYMOUTH="${{ vars.FACET_PLYMOUTH || '0' }}" \
+            --build-arg ENABLE_PLYMOUTH="${{ vars.FACET_PLYMOUTH || '1' }}" \
             -t "${{ steps.meta.outputs.image }}:stable" \
             -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.date }}" \
             -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}" \

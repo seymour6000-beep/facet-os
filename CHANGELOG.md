@@ -3,6 +3,12 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.9.3 — December 21, 2026
+- **Vertex boot screen.** While the PC starts you now see the Vertex logo on dark navy with a thin progress bar, instead of Bazzite's. (Your motherboard's own logo at power-on comes from the PC itself and stays.)
+- **Google sign-in, take two.** 3.9.2 changed what Vertex Browser tells Google's sign-in page, but the page also checks from inside; now both say the same, so you can sign in to Gmail and your YouTube channel. Close Vertex Browser and open it again after the update.
+- The boot menu (hidden unless you hold Shift or press Esc while starting) now just says "Vertex OS".
+- This update needs one restart (it changes the boot image). If a start ever goes wrong, hold Shift or press Esc while the PC starts and pick the previous version.
+
 ## 3.9.2 — December 21, 2026
 - **No more shadowy corners.** With Mirror, Notch, Gem or Sharp corners, windows like Settings showed a dark wedge in a corner: the lit edge was always drawn as if the top-left and bottom-right corners were cut. The lit edges now follow your corner style.
 - **Google sign-in works in Vertex Browser.** Google's sign-in page said "This browser or app may not be secure". On Google's sign-in page only, Vertex Browser now introduces itself the way Google accepts, so you can sign in to Gmail, YouTube and the rest. Close Vertex Browser and open it again after the update.

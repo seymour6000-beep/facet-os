@@ -62,7 +62,7 @@ class Rename(unittest.TestCase):
         self.assertEqual(bad, [])
 
     def test_os_name_and_boot_menu(self):
-        self.assertIn('PRETTY_NAME=\\"Vertex OS ${FACET_VERSION} (Bazzite)\\"', read("build_files/build.sh"))
+        self.assertIn('PRETTY_NAME=\\"Vertex OS ${FACET_VERSION}\\"', read("build_files/build.sh"))
         self.assertIn('NAME="Vertex OS"', read("installer/titanoboa_hook_postrootfs.sh"))
 
     def test_internals_unchanged(self):

@@ -78,7 +78,7 @@ FROM ${BASE_IMAGE}
 
 ARG IMAGE_REF=ghcr.io/example/facet-os:stable
 ARG SOURCE_URL=https://github.com/example/facet-os
-ARG ENABLE_PLYMOUTH=0
+ARG ENABLE_PLYMOUTH=1
 ARG FACET_VERSION=0.0.0
 # 1.7.1: "true" when this update should install itself and restart the PC (see RESTART_AFTER)
 ARG FACET_RESTART=false
