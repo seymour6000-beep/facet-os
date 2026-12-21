@@ -3,6 +3,16 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.9.0 — December 21, 2026
+- **Your accent colour on every corner cut.** The lit edges around the cut corners now use your accent's two colours, instead of always blue and violet.
+- **30 more accent colours**, 37 in all, in Settings > Look & feel > Accent colour: Sky, Lagoon, Mint, Forest, Lime, Citrus, Sunset, Coral, Ruby, Crimson, Cherry, Magenta, Orchid, Lavender, Indigo, Cobalt, Arctic, Teal, Jade, Copper, Amber, Bronze, Sand, Peach, Bubblegum, Neon, Cyber, Volcano, Midnight and Silver.
+- **Animated accents.** Turn on "Animate accent colour" and whichever colour you pick slowly shimmers between its two tones on every edge, glow and button. It works with all 37 colours, and holds still during games and when Reduce motion is on.
+- **Three more corner styles**, nine in all:
+  - **Notch**: just the top-left corner cut.
+  - **Mirror**: the top-right and bottom-left corners cut.
+  - **Bubble**: extra round.
+- This update needs one restart.
+
 ## 3.8.1 — December 20, 2026
 - **Pop-up notifications go away after 7 seconds**, including ones with buttons. Pointing at one still keeps it open, urgent ones still stay until you close them, and the ones you miss are still in the history (click the clock).
 - No restart needed.

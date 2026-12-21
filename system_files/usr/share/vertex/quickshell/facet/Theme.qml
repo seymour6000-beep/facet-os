@@ -23,18 +23,48 @@ Singleton {
     // 3.6.0: the sign-in screen shows the accent of the account it's signing in to
     property string accentOverride: ""
     readonly property var accents: ({
-        vertex:   { label: "Vertex",   a: "#5b8cff", b: "#8b5cf6", light: "#8fb0ff", light2: "#a48dfb", mid: "#6d95ff", deep: "#2a3a8f", deep2: "#2d1b6b" },
-        ocean:    { label: "Ocean",    a: "#22b8cf", b: "#3b82f6", light: "#7dd3fc", light2: "#93c5fd", mid: "#38bdf8", deep: "#0e4a5c", deep2: "#1e3a8a" },
-        aurora:   { label: "Aurora",   a: "#2dd4a7", b: "#14b8a6", light: "#86efcb", light2: "#5eead4", mid: "#34d3b0", deep: "#0f4a3c", deep2: "#134e4a" },
-        ember:    { label: "Ember",    a: "#fb8c3c", b: "#ef4444", light: "#fdba74", light2: "#fca5a5", mid: "#f97350", deep: "#6b2a10", deep2: "#701c1c" },
-        rose:     { label: "Rose",     a: "#f472b6", b: "#a855f7", light: "#f9a8d4", light2: "#d8b4fe", mid: "#e879c9", deep: "#6d1a47", deep2: "#4c1d7a" },
-        gold:     { label: "Gold",     a: "#f5b942", b: "#f2853a", light: "#fde68a", light2: "#fdc58a", mid: "#f6a33e", deep: "#5e3f0f", deep2: "#6b3510" },
-        graphite: { label: "Graphite", a: "#9aa8bf", b: "#6b7a93", light: "#e2e8f0", light2: "#cbd5e1", mid: "#b4c0d3", deep: "#334155", deep2: "#1e293b" },
+        vertex:    { label: "Vertex", a: "#5b8cff", b: "#8b5cf6", light: "#8fb0ff", light2: "#a48dfb", mid: "#6d95ff", deep: "#2a3a8f", deep2: "#2d1b6b" },
+        ocean:     { label: "Ocean", a: "#22b8cf", b: "#3b82f6", light: "#7dd3fc", light2: "#93c5fd", mid: "#38bdf8", deep: "#0e4a5c", deep2: "#1e3a8a" },
+        aurora:    { label: "Aurora", a: "#2dd4a7", b: "#14b8a6", light: "#86efcb", light2: "#5eead4", mid: "#34d3b0", deep: "#0f4a3c", deep2: "#134e4a" },
+        ember:     { label: "Ember", a: "#fb8c3c", b: "#ef4444", light: "#fdba74", light2: "#fca5a5", mid: "#f97350", deep: "#6b2a10", deep2: "#701c1c" },
+        rose:      { label: "Rose", a: "#f472b6", b: "#a855f7", light: "#f9a8d4", light2: "#d8b4fe", mid: "#e879c9", deep: "#6d1a47", deep2: "#4c1d7a" },
+        gold:      { label: "Gold", a: "#f5b942", b: "#f2853a", light: "#fde68a", light2: "#fdc58a", mid: "#f6a33e", deep: "#5e3f0f", deep2: "#6b3510" },
+        graphite:  { label: "Graphite", a: "#9aa8bf", b: "#6b7a93", light: "#e2e8f0", light2: "#cbd5e1", mid: "#b4c0d3", deep: "#334155", deep2: "#1e293b" },
+        sky:       { label: "Sky", a: "#38bdf8", b: "#6366f1", light: "#92dbfb", light2: "#a9abf7", mid: "#5baef7", deep: "#194969", deep2: "#272d67" },
+        lagoon:    { label: "Lagoon", a: "#14b8a6", b: "#0ea5e9", light: "#7ed8ce", light2: "#7acef3", mid: "#2fbcc2", deep: "#0e474f", deep2: "#0c4164" },
+        mint:      { label: "Mint", a: "#4ade80", b: "#2dd4bf", light: "#9bedb9", light2: "#8ce7dc", mid: "#58dfa0", deep: "#1f5343", deep2: "#165057" },
+        forest:    { label: "Forest", a: "#22c55e", b: "#15803d", light: "#85dfa6", light2: "#7eb994", mid: "#39ba69", deep: "#124b38", deep2: "#0e352d" },
+        lime:      { label: "Lime", a: "#a3e635", b: "#65a30d", light: "#ccf190", light2: "#aacc7a", mid: "#9ed743", deep: "#3c562b", deep2: "#28401e" },
+        citrus:    { label: "Citrus", a: "#facc15", b: "#84cc16", light: "#fce37e", light2: "#bbe37f", mid: "#dbd231", deep: "#574e21", deep2: "#324e21" },
+        sunset:    { label: "Sunset", a: "#fb923c", b: "#ec4899", light: "#fdc394", light2: "#f59ac7", mid: "#f88c6c", deep: "#583b2d", deep2: "#53234b" },
+        coral:     { label: "Coral", a: "#fb7185", b: "#f97316", light: "#fdb1bc", light2: "#fcb27f", mid: "#fb8376", deep: "#583044", deep2: "#573121" },
+        ruby:      { label: "Ruby", a: "#e11d48", b: "#9f1239", light: "#ee839a", light2: "#ca7d92", mid: "#d3355a", deep: "#4f1631", deep2: "#3a122c" },
+        crimson:   { label: "Crimson", a: "#ef4444", b: "#b91c1c", light: "#f69898", light2: "#d88282", mid: "#e35050", deep: "#542230", deep2: "#431523" },
+        cherry:    { label: "Cherry", a: "#f43f5e", b: "#c026d3", light: "#f995a6", light2: "#dc88e7", mid: "#e84f90", deep: "#562038", deep2: "#45185d" },
+        magenta:   { label: "Magenta", a: "#d946ef", b: "#9333ea", light: "#ea99f6", light2: "#c48ff3", mid: "#cb57f0", deep: "#4d2366", deep2: "#371d65" },
+        orchid:    { label: "Orchid", a: "#c084fc", b: "#e879f9", light: "#dcbbfd", light2: "#f2b5fc", mid: "#d290fc", deep: "#45366a", deep2: "#52336a" },
+        lavender:  { label: "Lavender", a: "#a78bfa", b: "#c4b5fd", light: "#cfbffc", light2: "#dfd6fe", mid: "#b9a4fb", deep: "#3d396a", deep2: "#46466b" },
+        indigo:    { label: "Indigo", a: "#6366f1", b: "#4338ca", light: "#a9abf7", light2: "#9892e2", mid: "#6d6ce8", deep: "#272d67", deep2: "#1d1e5a" },
+        cobalt:    { label: "Cobalt", a: "#2563eb", b: "#1d4ed8", light: "#87a9f4", light2: "#839eea", mid: "#3d70e8", deep: "#132c65", deep2: "#11255f" },
+        arctic:    { label: "Arctic", a: "#67e8f9", b: "#a5f3fc", light: "#abf2fc", light2: "#cef8fd", mid: "#8aeefb", deep: "#28566a", deep2: "#3c5a6a" },
+        teal:      { label: "Teal", a: "#0d9488", b: "#0891b2", light: "#7ac4be", light2: "#77c2d5", mid: "#29a0a1", deep: "#0c3c45", deep2: "#0a3b53" },
+        jade:      { label: "Jade", a: "#10b981", b: "#047857", light: "#7cd8ba", light2: "#75b5a3", mid: "#2ab085", deep: "#0d4743", deep2: "#093336" },
+        copper:    { label: "Copper", a: "#d97706", b: "#b45309", light: "#eab476", light2: "#d6a078", mid: "#d47e25", deep: "#4d321c", deep2: "#41271d" },
+        amber:     { label: "Amber", a: "#f59e0b", b: "#fbbf24", light: "#faca79", light2: "#fddc87", mid: "#f8b22f", deep: "#563f1d", deep2: "#584925" },
+        bronze:    { label: "Bronze", a: "#c2895a", b: "#8c5a3c", light: "#ddbea4", light2: "#c0a494", mid: "#bb8b66", deep: "#463837", deep2: "#34292d" },
+        sand:      { label: "Sand", a: "#e7c79a", b: "#d4a373", light: "#f2e0c7", light2: "#e7ccb2", mid: "#e5c49c", deep: "#514c4b", deep2: "#4b403f" },
+        peach:     { label: "Peach", a: "#fdba74", b: "#fda4af", light: "#fed9b3", light2: "#fecdd3", mid: "#fdbc94", deep: "#58483f", deep2: "#584152" },
+        bubblegum: { label: "Bubblegum", a: "#f9a8d4", b: "#a5b4fc", light: "#fccfe7", light2: "#ced6fd", mid: "#e4b6e4", deep: "#57425e", deep2: "#3c466a" },
+        neon:      { label: "Neon", a: "#39ff88", b: "#00e5ff", light: "#92ffbe", light2: "#73f1ff", mid: "#42f8b6", deep: "#1a5e45", deep2: "#07566b" },
+        cyber:     { label: "Cyber", a: "#ff2bd6", b: "#00f0ff", light: "#ff8ae8", light2: "#73f7ff", mid: "#bc78e6", deep: "#591a5e", deep2: "#07596b" },
+        volcano:   { label: "Volcano", a: "#ff4d1a", b: "#ffb020", light: "#ff9d81", light2: "#ffd484", mid: "#ff7c37", deep: "#592522", deep2: "#594524" },
+        midnight:  { label: "Midnight", a: "#4f6bd8", b: "#1e2a78", light: "#9eaeea", light2: "#838ab5", mid: "#576cc3", deep: "#212e5f", deep2: "#111a40" },
+        silver:    { label: "Silver", a: "#cbd5e1", b: "#94a3b8", light: "#e2e8ee", light2: "#c4ccd8", mid: "#c3cdda", deep: "#485062", deep2: "#374055" },
         // 3.2.0 holiday themes (not in the picker; they switch on by date)
         christmas: { label: "Christmas", a: "#e5484d", b: "#2f9e6a", light: "#ffb4b7", light2: "#8fe3b8", mid: "#f2c75c", deep: "#5c1418", deep2: "#0f3d26" },
-        newyear:   { label: "New Year",  a: "#f6c453", b: "#a78bfa", light: "#fde68a", light2: "#ddd6fe", mid: "#fbbf24", deep: "#5e4410", deep2: "#3b2a7a" }
+        newyear:   { label: "New Year", a: "#f6c453", b: "#a78bfa", light: "#fde68a", light2: "#ddd6fe", mid: "#fbbf24", deep: "#5e4410", deep2: "#3b2a7a" }
     })
-    readonly property var accentOrder: ["vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite"]
+    readonly property var accentOrder: ["vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite", "sky", "lagoon", "mint", "forest", "lime", "citrus", "sunset", "coral", "ruby", "crimson", "cherry", "magenta", "orchid", "lavender", "indigo", "cobalt", "arctic", "teal", "jade", "copper", "amber", "bronze", "sand", "peach", "bubblegum", "neon", "cyber", "volcano", "midnight", "silver"]
     // 3.2.0: holiday themes. Christmas (Dec 24-26) and New Year (Dec 30 - Jan 2)
     // switch on by themselves and step aside afterwards, putting your own accent
     // back. Settings > Look & feel > Holiday themes turns them off, or tries one
@@ -81,15 +111,45 @@ Singleton {
         onLoadFailed: seasonPreview = ""
     }
     readonly property var pal: season !== "" ? accents[season] : (accents[accentOverride || accentName] || accents.vertex)
-    readonly property color accent: pal.a
-    readonly property color accent2: pal.b
-    readonly property color accentLight: pal.light
-    readonly property color accentLight2: pal.light2
-    readonly property color accentMid: pal.mid
-    readonly property color accentDeep: pal.deep
-    readonly property color accentDeep2: pal.deep2
+    // 3.9.0: animated accents (Settings > Look & feel > Animate). The pair's two
+    // colours slowly trade places, so every edge, glow and button shimmers. It
+    // ticks about 15 times a second (light on the GPU), and holds still while a
+    // window is maximised or full screen (games: set by Wallpaper.qml), with
+    // Reduce motion on, and on the sign-in screen.
+    property bool accentAnimate: false
+    property bool accentHold: false
+    property real accentPhase: 0
+    readonly property bool accentMoving: accentAnimate && !accentHold && !reduceMotion && accentOverride === ""
+    readonly property real accentWave: accentAnimate && accentOverride === "" ? 0.5 - 0.5 * Math.cos(accentPhase * 2 * Math.PI) : 0
+    property Timer accentTicker: Timer {
+        interval: 66
+        repeat: true
+        running: accentMoving
+        onTriggered: accentPhase = (accentPhase + interval / 9000) % 1
+    }
+    function hexMix(x, y, t) {
+        var p = Qt.rgba(parseInt(x.substr(1, 2), 16) / 255, parseInt(x.substr(3, 2), 16) / 255, parseInt(x.substr(5, 2), 16) / 255, 1);
+        var q = Qt.rgba(parseInt(y.substr(1, 2), 16) / 255, parseInt(y.substr(3, 2), 16) / 255, parseInt(y.substr(5, 2), 16) / 255, 1);
+        return Qt.rgba(p.r + (q.r - p.r) * t, p.g + (q.g - p.g) * t, p.b + (q.b - p.b) * t, 1);
+    }
+    readonly property color accent: hexMix(pal.a, pal.b, accentWave)
+    readonly property color accent2: hexMix(pal.b, pal.a, accentWave)
+    readonly property color accentLight: hexMix(pal.light, pal.light2, accentWave)
+    readonly property color accentLight2: hexMix(pal.light2, pal.light, accentWave)
+    readonly property color accentMid: hexMix(pal.mid, pal.light, accentWave * 0.5)
+    readonly property color accentDeep: hexMix(pal.deep, pal.deep2, accentWave)
+    readonly property color accentDeep2: hexMix(pal.deep2, pal.deep, accentWave)
     // the light accent with see-through-ness `a` (edges, glows, outlines)
     function lit(a) { return Qt.rgba(accentLight.r, accentLight.g, accentLight.b, a); }
+    // 3.9.0: the second light accent (the bottom-right cut's edge, etc.)
+    function lit2(a) { return Qt.rgba(accentLight2.r, accentLight2.g, accentLight2.b, a); }
+    property FileView accentAnimFile: FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/accent-animated"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: accentAnimate = true
+        onLoadFailed: accentAnimate = false
+    }
 
     property FileView accentFile: FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/accent"
@@ -160,7 +220,11 @@ Singleton {
         { id: "sharp", label: "Sharp",   blurb: "Square corners" },
         { id: "round", label: "Rounded", blurb: "Smooth rounded corners (1.x)" },
         { id: "soft",  label: "Soft",    blurb: "Gently rounded corners" },
-        { id: "leaf",  label: "Leaf",    blurb: "Top-left and bottom-right rounded" }
+        { id: "leaf",  label: "Leaf",    blurb: "Top-left and bottom-right rounded" },
+        // 3.9.0
+        { id: "notch", label: "Notch",   blurb: "Just the top-left corner cut" },
+        { id: "mirror", label: "Mirror", blurb: "Top-right and bottom-left cut" },
+        { id: "bubble", label: "Bubble", blurb: "Extra round, soft and bubbly" }
     ]
     function validCorner(s) {
         for (var i = 0; i < cornerStyles.length; i++) if (cornerStyles[i].id === s) return true;
@@ -172,15 +236,20 @@ Singleton {
         return Quickshell.env("VERTEX_ROUND_CORNERS") === "1" ? "round" : "cut";
     }
     readonly property bool roundCorners: isRounded(cornerStyle)
-    function isRounded(s) { return s === "round" || s === "soft" || s === "leaf"; }
+    function isRounded(s) { return s === "round" || s === "soft" || s === "leaf" || s === "bubble"; }
     // panel cut size and button/tile cut size for the cut family
-    function cutFor(s, small) { return s === "cut" ? (small ? 10 : 22) : (s === "gem" ? (small ? 7 : 15) : 0); }
+    function cutFor(s, small) {
+        if (s === "cut" || s === "notch" || s === "mirror") return small ? 10 : 22;
+        return s === "gem" ? (small ? 7 : 15) : 0;
+    }
     readonly property int cut: cutFor(cornerStyle, false)
     readonly property int cutSmall: cutFor(cornerStyle, true)
     // cut sizes per corner, clockwise from the top left
     function cutsFor(s, c) {
         if (s === "gem") return [c, c, c, c];
         if (s === "cut") return [c, 0, c, 0];
+        if (s === "notch") return [c, 0, 0, 0];
+        if (s === "mirror") return [0, c, 0, c];
         return [0, 0, 0, 0];
     }
     // outline of a cut-family shape (closed polyline)
@@ -194,6 +263,7 @@ Singleton {
     function radiusFor(s, r, corner) {
         if (s === "round") return r;
         if (s === "soft") return Math.round(r * 0.4);
+        if (s === "bubble") return Math.round(r * 1.7);
         if (s === "leaf") return (corner === "tl" || corner === "br") ? Math.round(r * 1.2) : Math.min(3, r);
         return 0;
     }
@@ -203,6 +273,7 @@ Singleton {
         var s = cornerStyle;
         if (s === "round") return round;
         if (s === "soft") return Math.round(round * 0.45);
+        if (s === "bubble") return Math.round(round * 1.5);
         if (s === "leaf") return Math.round(round * 0.8);
         if (s === "sharp") return 0;
         return cutValue;

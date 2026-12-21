@@ -137,8 +137,22 @@ for st in soft leaf; do
   : > "$LOG"; FACET_ROOT="$T/prismroot" facet-look corners $st
   check "$st: remembered, rounded marker for apps, Breeze frame" '[ "$(facet-look corners status)" = '$st' ] && [ -f "$ST/round-corners" ] && grep -q "kdecoration2 --key library org.kde.breeze" "$LOG"'
 done
+for st in notch mirror; do
+  FACET_ROOT="$T/prismroot" facet-look corners $st
+  check "3.9.0 $st: remembered, cut family" '[ "$(facet-look corners status)" = '$st' ] && [ ! -f "$ST/round-corners" ]'
+done
+FACET_ROOT="$T/prismroot" facet-look corners bubble
+check "3.9.0 bubble: remembered, rounded family" '[ "$(facet-look corners status)" = bubble ] && [ -f "$ST/round-corners" ]'
+FACET_ROOT="$T/prismroot" facet-look corners leaf
+facet-look accent-animate on
+check "3.9.0 animated accent on" '[ "$(facet-look accent-animate status)" = on ] && [ -f "$ST/accent-animated" ]'
+facet-look accent-animate off
+check "3.9.0 animated accent off" '[ "$(facet-look accent-animate status)" = off ]'
 facet-look corners bubbly >/dev/null 2>&1; rc=$?
 check "unknown style refused, choice kept" '[ $rc = 2 ] && [ "$(facet-look corners status)" = leaf ]'
+for ac in sky neon silver; do facet-look accent $ac; done
+check "3.9.0 new accents accepted" '[ "$(facet-look accent status)" = silver ]'
+facet-look accent vertex
 rm -f "$ST/corner-style"; touch "$ST/round-corners"
 check "from before 3.8.0: rounded marker alone reads as Rounded" '[ "$(facet-look corners status)" = round ]'
 rm -f "$ST/round-corners"

@@ -61,7 +61,7 @@ PanelWindow {
     property int dragFrom: -1     // 1.7.0: pinned app being dragged (its index), and where it would land
     property int dragTo: -1
     // Vertex 2 island look (local tokens; Theme's cut is sized for big panels)
-    readonly property int islandCut: Theme.cornerStyle === "cut" ? 14 : (Theme.cornerStyle === "gem" ? 10 : 0)
+    readonly property int islandCut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? (Theme.cornerStyle === "gem" ? 10 : 14) : 0
     readonly property int islandRadius: 16
     readonly property int islandPad: 6
     // Facet's own status icons (1.2.0)
@@ -136,7 +136,7 @@ PanelWindow {
                     GradientStop { position: 0.0; color: Theme.lit(0.75) }
                     GradientStop { position: 0.3; color: Qt.rgba(1, 1, 1, 0.10) }
                     GradientStop { position: 0.7; color: Qt.rgba(1, 1, 1, 0.10) }
-                    GradientStop { position: 1.0; color: Qt.rgba(0.64, 0.55, 0.98, 0.75) }
+                    GradientStop { position: 1.0; color: Theme.lit2(0.75) }
                 }
             }
         }

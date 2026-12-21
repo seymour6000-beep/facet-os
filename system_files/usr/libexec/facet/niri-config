@@ -17,7 +17,15 @@ NIRI="${VERTEX_NIRI:-niri}"
 highlight() {
     case "$(cat "$STATE/accent" 2>/dev/null)" in
         ocean) echo 7dd3fc ;; aurora) echo 86efcb ;; ember) echo fdba74 ;; rose) echo f9a8d4 ;;
-        gold) echo fde68a ;; graphite) echo e2e8f0 ;; *) echo 8fb0ff ;;
+        gold) echo fde68a ;; graphite) echo e2e8f0 ;; sky) echo 92dbfb ;; lagoon) echo 7ed8ce ;;
+        mint) echo 9bedb9 ;; forest) echo 85dfa6 ;; lime) echo ccf190 ;; citrus) echo fce37e ;;
+        sunset) echo fdc394 ;; coral) echo fdb1bc ;; ruby) echo ee839a ;; crimson) echo f69898 ;;
+        cherry) echo f995a6 ;; magenta) echo ea99f6 ;; orchid) echo dcbbfd ;; lavender) echo cfbffc ;;
+        indigo) echo a9abf7 ;; cobalt) echo 87a9f4 ;; arctic) echo abf2fc ;; teal) echo 7ac4be ;;
+        jade) echo 7cd8ba ;; copper) echo eab476 ;; amber) echo faca79 ;; bronze) echo ddbea4 ;;
+        sand) echo f2e0c7 ;; peach) echo fed9b3 ;; bubblegum) echo fccfe7 ;; neon) echo 92ffbe ;;
+        cyber) echo ff8ae8 ;; volcano) echo ff9d81 ;; midnight) echo 9eaeea ;; silver) echo e2e8ee ;;
+        *) echo 8fb0ff ;;
     esac
 }
 # 3.5.0: Settings > Keyboard (layout, key repeat, Num Lock) and
@@ -70,6 +78,7 @@ base() {
         round) echo 'window-rule { geometry-corner-radius 12; clip-to-geometry true; }' ;;
         soft)  echo 'window-rule { geometry-corner-radius 6; clip-to-geometry true; }' ;;
         leaf)  echo 'window-rule { geometry-corner-radius 14 2 14 2; clip-to-geometry true; }' ;;
+        bubble) echo 'window-rule { geometry-corner-radius 20; clip-to-geometry true; }' ;;
     esac
 } > "$OUT.tmp"
 

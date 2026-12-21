@@ -7,7 +7,8 @@
 # facet-look accent NAME|status — 3.1.0: accent colour (vertex, ocean, aurora,
 #   ember, rose, gold, graphite). The shell and Vertex apps follow it straight
 #   away; KDE apps (Files…) get the same colour for highlights, and the window
-#   frames' coloured edges follow it in newly opened windows.
+#   frames' coloured edges follow it in newly opened windows. 3.9.0: 37 colours.
+# facet-look accent-animate on|off|status — 3.9.0: the accent slowly shimmers.
 # facet-look holidays on|off|status — 3.2.0: Christmas (Dec 24-26) and New Year
 #   (Dec 30 - Jan 2) themes switch on by themselves unless turned off.
 # facet-look preview christmas|newyear|off — try a holiday theme now.
@@ -20,7 +21,7 @@ F="$FACET_STATE/round-corners"
 STYLE="$FACET_STATE/corner-style"
 corner_style() {   # what you picked; before 3.8.0 only the marker existed
     local s; s="$(cat "$STYLE" 2>/dev/null | head -1)"
-    case "$s" in cut|gem|sharp|round|soft|leaf) echo "$s" ;; *) [ -f "$F" ] && echo round || echo cut ;; esac
+    case "$s" in cut|gem|sharp|round|soft|leaf|notch|mirror|bubble) echo "$s" ;; *) [ -f "$F" ] && echo round || echo cut ;; esac
 }
 PLUGIN="${FACET_ROOT:-}/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so"
 
@@ -38,9 +39,17 @@ frames() {
 ACCENT="$FACET_STATE/accent"
 accent_rgb() {
     case "$1" in
-        vertex) echo 91,140,255 ;; ocean) echo 34,184,207 ;; aurora) echo 45,212,167 ;;
-        ember) echo 251,140,60 ;; rose) echo 244,114,182 ;; gold) echo 245,185,66 ;;
-        graphite) echo 154,168,191 ;; *) return 1 ;;
+        vertex) echo 91,140,255 ;; ocean) echo 34,184,207 ;; aurora) echo 45,212,167 ;; ember) echo 251,140,60 ;;
+        rose) echo 244,114,182 ;; gold) echo 245,185,66 ;; graphite) echo 154,168,191 ;; sky) echo 56,189,248 ;;
+        lagoon) echo 20,184,166 ;; mint) echo 74,222,128 ;; forest) echo 34,197,94 ;; lime) echo 163,230,53 ;;
+        citrus) echo 250,204,21 ;; sunset) echo 251,146,60 ;; coral) echo 251,113,133 ;; ruby) echo 225,29,72 ;;
+        crimson) echo 239,68,68 ;; cherry) echo 244,63,94 ;; magenta) echo 217,70,239 ;; orchid) echo 192,132,252 ;;
+        lavender) echo 167,139,250 ;; indigo) echo 99,102,241 ;; cobalt) echo 37,99,235 ;; arctic) echo 103,232,249 ;;
+        teal) echo 13,148,136 ;; jade) echo 16,185,129 ;; copper) echo 217,119,6 ;; amber) echo 245,158,11 ;;
+        bronze) echo 194,137,90 ;; sand) echo 231,199,154 ;; peach) echo 253,186,116 ;; bubblegum) echo 249,168,212 ;;
+        neon) echo 57,255,136 ;; cyber) echo 255,43,214 ;; volcano) echo 255,77,26 ;; midnight) echo 79,107,216 ;;
+        silver) echo 203,213,225 ;;
+        *) return 1 ;;
     esac
 }
 
@@ -62,6 +71,10 @@ case "${1:-}:${2:-}" in
     preview:christmas|preview:newyear) mkdir -p "$FACET_STATE"; printf '%s\n' "$2" > "$FACET_STATE/season-preview" ;;
     preview:off)    rm -f "$FACET_STATE/season-preview" ;;
     share:*)        share_accent "$(cat "$ACCENT" 2>/dev/null || echo vertex)" ;;
+    # 3.9.0: animated accent (any colour slowly shimmers between its two tones)
+    accent-animate:on)     mkdir -p "$FACET_STATE"; touch "$FACET_STATE/accent-animated" ;;
+    accent-animate:off)    rm -f "$FACET_STATE/accent-animated" ;;
+    accent-animate:status) [ -f "$FACET_STATE/accent-animated" ] && echo on || echo off ;;
     accent:status)  a="$(cat "$ACCENT" 2>/dev/null)"; accent_rgb "$a" >/dev/null && echo "$a" || echo vertex ;;
     accent:*)
         rgb="$(accent_rgb "$2")" || { echo "facet-look: unknown accent: $2" >&2; exit 2; }
@@ -78,13 +91,13 @@ case "${1:-}:${2:-}" in
         fi
         ;;
     corners:status) corner_style ;;
-    corners:cut|corners:gem|corners:sharp|corners:round|corners:soft|corners:leaf)
+    corners:cut|corners:gem|corners:sharp|corners:round|corners:soft|corners:leaf|corners:notch|corners:mirror|corners:bubble)
         mkdir -p "$FACET_STATE"
         printf '%s\n' "$2" > "$STYLE.tmp" && mv -f "$STYLE.tmp" "$STYLE"
-        case "$2" in round|soft|leaf) touch "$F" ;; *) rm -f "$F" ;; esac
+        case "$2" in round|soft|leaf|bubble) touch "$F" ;; *) rm -f "$F" ;; esac
         frames
         [ "${VERTEX_COMPOSITOR:-}" = niri ] && /usr/libexec/facet/niri-config
         true ;;
     frames:)        frames ;;
-    *) echo "usage: facet-look corners cut|gem|sharp|round|soft|leaf|status | facet-look accent NAME|status | facet-look frames" >&2; exit 2 ;;
+    *) echo "usage: facet-look corners cut|gem|sharp|round|soft|leaf|notch|mirror|bubble|status | facet-look accent NAME|status | facet-look frames" >&2; exit 2 ;;
 esac

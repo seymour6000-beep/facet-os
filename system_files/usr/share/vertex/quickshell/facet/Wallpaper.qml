@@ -51,6 +51,8 @@ PanelWindow {
                 return true;
         return false;
     }
+    // 3.9.0: animated accents hold still at the same times
+    Binding { target: Theme; property: "accentHold"; value: root.hold }
     readonly property bool animated: mode === "on"
     readonly property bool moving: animated && !hold && !Theme.reduceMotion
 
