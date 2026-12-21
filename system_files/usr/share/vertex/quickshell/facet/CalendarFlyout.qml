@@ -285,7 +285,7 @@ PanelWindow {
                 width: list.width
                 height: col.implicitHeight + 20
                 color: rowMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.035)
-                radius: Theme.roundCorners ? 8 : 0
+                radius: Theme.cornerR(8, 0)
                 Rectangle {
                     width: 2
                     height: parent.height

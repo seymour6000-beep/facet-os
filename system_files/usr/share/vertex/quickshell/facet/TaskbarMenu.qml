@@ -159,7 +159,7 @@ PanelWindow {
                     Rectangle {
                         visible: !row.sep
                         anchors.fill: parent
-                        radius: Theme.roundCorners ? 10 : 2
+                        radius: Theme.cornerR(10, 2)
                         color: rm.pressed ? Theme.pressed : (row.lit ? Theme.hover : "transparent")
                         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                         // Vertex 2: a lit bar on the left of the row you're on

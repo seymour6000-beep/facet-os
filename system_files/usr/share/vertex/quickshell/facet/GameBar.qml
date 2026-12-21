@@ -230,7 +230,7 @@ PanelWindow {
                         Layout.fillHeight: true
                         Layout.preferredWidth: isSound ? 170 : 100
                         Layout.maximumWidth: isSound ? 170 : 120
-                        radius: Theme.roundCorners ? 12 : 4
+                        radius: Theme.cornerR(12, 4)
                         opacity: off ? 0.45 : 1
                         color: isSound ? Theme.field : tm.pressed ? Theme.pressed
                              : (lit ? Qt.rgba(0.36, 0.55, 1, 0.22) : (tm.containsMouse ? Theme.hover : Theme.field))

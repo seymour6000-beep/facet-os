@@ -33,9 +33,7 @@ Item {
             strokeColor: sw.active ? Theme.lit(0.55) : Theme.edge
             fillColor: sw.fillColor
             PathPolyline {
-                path: [Qt.point(sw.cutSize, 0), Qt.point(sw.width, 0), Qt.point(sw.width, sw.height - sw.cutSize),
-                       Qt.point(sw.width - sw.cutSize, sw.height), Qt.point(0, sw.height), Qt.point(0, sw.cutSize),
-                       Qt.point(sw.cutSize, 0)]
+                path: Theme.cutOutline(Theme.cornerStyle, sw.cutSize, sw.width, sw.height)
             }
         }
     }

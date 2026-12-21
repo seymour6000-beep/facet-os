@@ -311,9 +311,7 @@ PanelWindow {
                                 strokeColor: big.edgeColor
                                 fillColor: big.fillColor
                                 PathPolyline {
-                                    path: [Qt.point(big.cutSize, 0), Qt.point(big.width, 0), Qt.point(big.width, big.height - big.cutSize),
-                                           Qt.point(big.width - big.cutSize, big.height), Qt.point(0, big.height), Qt.point(0, big.cutSize),
-                                           Qt.point(big.cutSize, 0)]
+                                    path: Theme.cutOutline(Theme.cornerStyle, big.cutSize, big.width, big.height)
                                 }
                             }
                         }

@@ -18,7 +18,7 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: 40
             color: mouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.03)
-            radius: Theme.roundCorners ? 6 : 0
+            radius: Theme.cornerR(6, 0)
             Row {
                 x: 14
                 anchors.verticalCenter: parent.verticalCenter

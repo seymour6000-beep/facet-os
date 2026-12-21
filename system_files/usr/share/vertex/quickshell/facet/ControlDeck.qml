@@ -233,7 +233,7 @@ PanelWindow {
                     Rectangle {
                         implicitWidth: 42
                         implicitHeight: 42
-                        radius: Theme.roundCorners ? 21 : 6
+                        radius: Theme.cornerR(21, 6)
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
                             GradientStop { position: 0; color: Theme.accent }
@@ -455,7 +455,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     visible: deck.mediaTitle !== ""
                     implicitHeight: 64
-                    radius: Theme.roundCorners ? 14 : 4
+                    radius: Theme.cornerR(14, 4)
                     color: Theme.field
                     border.width: 1
                     border.color: Theme.edge
@@ -468,7 +468,7 @@ PanelWindow {
                         Rectangle {
                             implicitWidth: 44
                             implicitHeight: 44
-                            radius: Theme.roundCorners ? 10 : 3
+                            radius: Theme.cornerR(10, 3)
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
                                 GradientStop { position: 0; color: Theme.accent2 }

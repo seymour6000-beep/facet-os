@@ -65,7 +65,7 @@ PanelWindow {
     property var files: []
     readonly property bool showGames: games.length > 0 && card.width >= 860
 
-    readonly property int tileRadius: Theme.roundCorners ? 12 : 4
+    readonly property int tileRadius: Theme.cornerR(12, 4)
     readonly property string userName: {
         var n = Quickshell.env("USER") || "";
         return n === "" ? "" : n.charAt(0).toUpperCase() + n.slice(1);

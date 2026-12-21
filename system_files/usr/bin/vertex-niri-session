@@ -23,6 +23,8 @@ fi
 
 export VERTEX_COMPOSITOR=niri
 [ -f "$STATE/round-corners" ] && export VERTEX_ROUND_CORNERS=1
+# 3.8.0: the six corner styles
+cs_="$(cat "$STATE/corner-style" 2>/dev/null | head -1)"; [ -n "$cs_" ] && export VERTEX_CORNER_STYLE="$cs_"
 export XDG_CURRENT_DESKTOP=niri:Vertex
 export XDG_SESSION_DESKTOP=vertex
 # First sign-in on Niri: pick the best mode for each screen once Niri is up.

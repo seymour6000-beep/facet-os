@@ -61,7 +61,7 @@ PanelWindow {
     property int dragFrom: -1     // 1.7.0: pinned app being dragged (its index), and where it would land
     property int dragTo: -1
     // Vertex 2 island look (local tokens; Theme's cut is sized for big panels)
-    readonly property int islandCut: Theme.roundCorners ? 0 : 14
+    readonly property int islandCut: Theme.cornerStyle === "cut" ? 14 : (Theme.cornerStyle === "gem" ? 10 : 0)
     readonly property int islandRadius: 16
     readonly property int islandPad: 6
     // Facet's own status icons (1.2.0)
@@ -688,7 +688,7 @@ PanelWindow {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: updTip.implicitWidth + 24
                         height: 32
-                        radius: Theme.roundCorners ? 10 : 2
+                        radius: Theme.cornerR(10, 2)
                         color: Theme.panelStrong
                         border.width: 1
                         border.color: Theme.edge

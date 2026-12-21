@@ -29,6 +29,11 @@ Rectangle {
     readonly property real cutSize: Math.min(Theme.cut, width / 4, height / 4)
     color: prism ? "transparent" : (strong ? Theme.panelStrong : Theme.panel)
     radius: Theme.radius
+    // 3.8.0: Soft and Leaf shape each corner
+    topLeftRadius: Theme.radiusFor(Theme.cornerStyle, Theme.radius, "tl")
+    topRightRadius: Theme.radiusFor(Theme.cornerStyle, Theme.radius, "tr")
+    bottomRightRadius: Theme.radiusFor(Theme.cornerStyle, Theme.radius, "br")
+    bottomLeftRadius: Theme.radiusFor(Theme.cornerStyle, Theme.radius, "bl")
     border.width: prism ? 0 : 1
     border.color: Theme.edge
 
@@ -41,7 +46,7 @@ Rectangle {
             strokeWidth: 1.5
             strokeColor: Theme.edge
             fillColor: glass.strong ? Theme.panelStrong : Theme.panel
-            PathPolyline { path: [Qt.point(glass.cutSize, 0), Qt.point(glass.width, 0), Qt.point(glass.width, glass.height - glass.cutSize), Qt.point(glass.width - glass.cutSize, glass.height), Qt.point(0, glass.height), Qt.point(0, glass.cutSize), Qt.point(glass.cutSize, 0)] }
+            PathPolyline { path: Theme.cutOutline(Theme.cornerStyle, glass.cutSize, glass.width, glass.height) }
         }
         ShapePath {
             strokeWidth: 1.5
@@ -71,7 +76,10 @@ Rectangle {
         visible: !glass.prism
         anchors.fill: parent
         anchors.margins: 1
-        radius: glass.radius - 1
+        topLeftRadius: Math.max(0, glass.topLeftRadius - 1)
+        topRightRadius: Math.max(0, glass.topRightRadius - 1)
+        bottomRightRadius: Math.max(0, glass.bottomRightRadius - 1)
+        bottomLeftRadius: Math.max(0, glass.bottomLeftRadius - 1)
         gradient: Gradient {
             GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.07) }
             GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.0) }
