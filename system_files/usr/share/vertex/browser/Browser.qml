@@ -130,6 +130,18 @@ QtObject {
     // 2.2.3: YouTube serves its ads from its own servers, so the domain list can't
     // stop them. This skips them instead: mutes and jumps to the end of an ad,
     // presses "Skip", and hides ad boxes on the page.
+    // 3.9.3: Google's sign-in page also looks at what the page's own scripts see.
+    // On accounts.google.com only, they see the same Firefox the request header
+    // names (main.cpp), so sign-in for Gmail and YouTube isn't turned away.
+    readonly property string googleSignInAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0"
+    function googleSignInScript() {
+        return "(function(){if(location.hostname!=='accounts.google.com')return;" +
+        "var ua=" + JSON.stringify(googleSignInAgent) + ";" +
+        "function def(o,k,v){try{Object.defineProperty(o,k,{get:function(){return v},configurable:true})}catch(e){}}" +
+        "var N=Navigator.prototype;def(N,'userAgent',ua);def(N,'appVersion','5.0 (X11)');def(N,'vendor','');" +
+        "def(N,'platform','Linux x86_64');def(N,'oscpu','Linux x86_64');def(N,'productSub','20100101');" +
+        "def(N,'userAgentData',undefined);try{delete window.chrome}catch(e){}})();";
+    }
     function youtubeAdScript() {
         return "(function(){if(!/(^|\.)youtube\.com$/.test(location.hostname))return;" +
         "var css=document.createElement('style');css.textContent='#player-ads,#masthead-ad,ytd-ad-slot-renderer,ytd-in-feed-ad-layout-renderer,ytd-banner-promo-renderer,ytd-promoted-sparkles-web-renderer,ytd-display-ad-renderer,ytd-companion-slot-renderer,.ytd-merch-shelf-renderer,.ytp-ad-overlay-container{display:none!important}';" +
@@ -140,6 +152,12 @@ QtObject {
     }
     function addScripts(p) {
         var list = [{
+            name: "vertex-google-sign-in",
+            sourceCode: googleSignInScript(),
+            injectionPoint: WebEngineScript.DocumentCreation,
+            worldId: WebEngineScript.MainWorld,
+            runsOnSubFrames: true
+        }, {
             name: "vertex-sign-in",
             sourceCode: signInScript(),
             injectionPoint: WebEngineScript.DocumentReady,

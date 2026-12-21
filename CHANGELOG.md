@@ -5,6 +5,7 @@ Your PC shows its version in the control deck (under your name).
 
 ## 3.9.3 — December 21, 2026
 - **Vertex boot screen.** While the PC starts you now see the Vertex logo on dark navy with a thin progress bar, instead of Bazzite's. (Your motherboard's own logo at power-on comes from the PC itself and stays.)
+- **Google sign-in, take two.** 3.9.2 changed what Vertex Browser tells Google's sign-in page, but the page also checks from inside; now both say the same, so you can sign in to Gmail and your YouTube channel. Close Vertex Browser and open it again after the update.
 - The boot menu (hidden unless you hold Shift or press Esc while starting) now just says "Vertex OS".
 - This update needs one restart (it changes the boot image). If a start ever goes wrong, hold Shift or press Esc while the PC starts and pick the previous version.
 

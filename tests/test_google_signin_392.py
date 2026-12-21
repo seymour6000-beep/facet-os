@@ -25,5 +25,20 @@ class T(unittest.TestCase):
         self.assertNotIn("Chrome", ua)
 
 
+class PageSide(unittest.TestCase):
+    """3.9.3: what the sign-in page's own scripts see matches the header."""
+    QML = open(os.path.join(ROOT, "system_files/usr/share/vertex/browser/Browser.qml"), encoding="utf-8").read()
+
+    def test_same_firefox_both_ways(self):
+        ua = re.search(r'QByteArrayLiteral\("(Mozilla/5\.0[^"]+)"\)', CPP).group(1)
+        self.assertIn('readonly property string googleSignInAgent: "%s"' % ua, self.QML)
+
+    def test_only_on_google_sign_in_and_early(self):
+        self.assertIn("if(location.hostname!=='accounts.google.com')return;", self.QML)
+        block = self.QML.split('name: "vertex-google-sign-in"')[1].split("}")[0]
+        self.assertIn("WebEngineScript.DocumentCreation", block)
+        self.assertIn("WebEngineScript.MainWorld", block)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
