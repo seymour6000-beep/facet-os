@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "VertexRedRock",
+    "Name": "Red Rock Sunset",
+    "Authors": [
+      {
+        "Name": "Vertex OS"
+      }
+    ],
+    "License": "CC-BY-SA-4.0"
+  }
+}
