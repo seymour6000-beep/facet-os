@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "VertexMotherRoad",
+    "Name": "Mother Road Night",
+    "Authors": [
+      {
+        "Name": "Vertex OS"
+      }
+    ],
+    "License": "CC-BY-SA-4.0"
+  }
+}

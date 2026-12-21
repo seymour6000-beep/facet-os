@@ -3,7 +3,8 @@
 #   on        animated: Vertex Glow with slowly drifting light (pauses during games)
 #   off       a still picture (Vertex Prism, the 3.7.0 default picture)
 #   NAME      a still picture: prism, lattice, shards, shore, glow, horizon,
-#             constellation, neon, eclipse, peaks, waves or dunes (3.7.0)
+#             constellation, neon, eclipse, peaks, waves or dunes (3.7.0),
+#             redrock, rockies, coasthwy or motherroad (3.9.1, trucking scenes)
 #   status    prints "on" (animated) or "off" (a still picture)
 #   current   prints "on" or the picture's NAME
 #   list      prints every NAME
@@ -15,7 +16,7 @@ source /usr/libexec/facet/common.sh
 
 ANIM=org.facet.aurora
 WALLS=/usr/share/wallpapers
-NAMES="prism lattice shards shore glow horizon constellation neon eclipse peaks waves dunes"
+NAMES="prism lattice shards shore glow horizon constellation neon eclipse peaks waves dunes redrock rockies coasthwy motherroad"
 
 dir_of() {   # prism -> VertexPrism
     case "$1" in
@@ -23,6 +24,7 @@ dir_of() {   # prism -> VertexPrism
         shore) echo VertexShore ;; glow) echo VertexGlow ;; horizon) echo VertexHorizon ;;
         constellation) echo VertexConstellation ;; neon) echo VertexNeon ;; eclipse) echo VertexEclipse ;;
         peaks) echo VertexPeaks ;; waves) echo VertexWaves ;; dunes) echo VertexDunes ;;
+        redrock) echo VertexRedRock ;; rockies) echo VertexRockies ;; coasthwy) echo VertexCoastHighway ;; motherroad) echo VertexMotherRoad ;;
         *) return 1 ;;
     esac
 }

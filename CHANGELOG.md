@@ -3,6 +3,9 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.9.1 — December 21, 2026
+- **Four new trucking wallpapers**, 16 in all, in Settings > Appearance > Background: Red Rock Sunset (desert mesas at sundown), Rocky Mountain Morning (snowy peaks and pines at dawn), Coast Highway (a seaside road past fir-covered headlands) and Mother Road Night (a roadside motel under the stars). Each comes in every screen shape, ultrawide included.
+
 ## 3.9.0 — December 21, 2026
 - **Your accent colour on every corner cut.** The lit edges around the cut corners now use your accent's two colours, instead of always blue and violet.
 - **30 more accent colours**, 37 in all, in Settings > Look & feel > Accent colour: Sky, Lagoon, Mint, Forest, Lime, Citrus, Sunset, Coral, Ruby, Crimson, Cherry, Magenta, Orchid, Lavender, Indigo, Cobalt, Arctic, Teal, Jade, Copper, Amber, Bronze, Sand, Peach, Bubblegum, Neon, Cyber, Volcano, Midnight and Silver.
