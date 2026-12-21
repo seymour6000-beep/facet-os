@@ -375,22 +375,40 @@ def win_to_ms(us):
     return max(0, (int(us) - WIN_EPOCH_US) // 1000)
 
 
-def read_bookmarks(prof):
-    try:
-        with open(os.path.join(prof, "Bookmarks"), encoding="utf-8") as f:
-            roots = json.load(f).get("roots", {})
-    except (OSError, ValueError):
-        return []
-    items = []          # (root_id, path_tuple_of_parents, node)
+# 3.9.2: newer Chrome keeps the bookmarks of a signed-in Google account in their
+# own file, "Account Bookmarks", next to the PC-only "Bookmarks". Both come over;
+# a bookmark that's in both shows once.
+BOOKMARK_FILES = ("Account Bookmarks", "Bookmarks")
 
-    def walk(node, root_id, parents):
+
+def bookmark_files(prof):
+    return [os.path.join(prof, f) for f in BOOKMARK_FILES if os.path.isfile(os.path.join(prof, f))]
+
+
+def read_bookmarks(prof):
+    items = []          # (root_id, path_tuple_of_parents, index, node)
+    seen = {}           # (root, folder names, kind, url or name) -> item index
+
+    def walk(node, root_id, parents, names):
         for i, ch in enumerate(node.get("children") or []):
-            items.append((root_id, parents, i, ch))
-            if ch.get("type") == "folder":
-                walk(ch, root_id, parents + (len(items) - 1,))
-    for key, rid in (("bookmark_bar", 1), ("other", 2), ("synced", 3)):
-        if key in roots:
-            walk(roots[key], rid, ())
+            folder = ch.get("type") == "folder"
+            key = (root_id, names, "f" if folder else "u", ch.get("name", "") if folder else ch.get("url", ""))
+            if key in seen:
+                idx = seen[key]
+            else:
+                items.append((root_id, parents, i, ch))
+                idx = seen[key] = len(items) - 1
+            if folder:
+                walk(ch, root_id, parents + (idx,), names + (ch.get("name", ""),))
+    for path in bookmark_files(prof):
+        try:
+            with open(path, encoding="utf-8") as f:
+                roots = json.load(f).get("roots", {})
+        except (OSError, ValueError):
+            continue
+        for key, rid in (("bookmark_bar", 1), ("other", 2), ("synced", 3)):
+            if isinstance(roots.get(key), dict):
+                walk(roots[key], rid, (), ())
     return items
 
 
@@ -745,7 +763,7 @@ def cmd_bookmarks(profile=None):
         return out({"ok": True, "skipped": "no-chrome", "bookmarks": 0})
     found, last = profiles(root)
     prof = os.path.join(root, profile or last)
-    if not os.path.isfile(os.path.join(prof, "Bookmarks")):
+    if not bookmark_files(prof):
         return out({"ok": True, "skipped": "no-bookmarks", "bookmarks": 0})
     con = db_open()
     try:

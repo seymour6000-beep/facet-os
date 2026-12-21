@@ -263,6 +263,17 @@ Singleton {
         return [Qt.point(k[0], 0), Qt.point(w - k[1], 0), Qt.point(w, k[1]), Qt.point(w, h - k[2]),
                 Qt.point(w - k[2], h), Qt.point(k[3], h), Qt.point(0, h - k[3]), Qt.point(0, k[0]), Qt.point(k[0], 0)];
     }
+    // 3.9.2: the lit edges follow the corner style, so a corner that isn't cut
+    // (Mirror's top left, Notch's bottom right…) gets a straight lit corner, not
+    // a diagonal over a square corner (which looked like a shadow in the corner).
+    function litTL(s, c, w, h) {
+        var k = cutsFor(s, c)[0];
+        return [Qt.point(0, k + h * 0.25), Qt.point(0, k), Qt.point(k, 0), Qt.point(k + w * 0.2, 0)];
+    }
+    function litBR(s, c, w, h) {
+        var k = cutsFor(s, c)[2];
+        return [Qt.point(w, h - k - h * 0.25), Qt.point(w, h - k), Qt.point(w - k, h), Qt.point(w - k - w * 0.2, h)];
+    }
     // radius of one corner ("tl", "tr", "br", "bl") for the rounded family;
     // `r` is what Rounded uses there.
     function radiusFor(s, r, corner) {
