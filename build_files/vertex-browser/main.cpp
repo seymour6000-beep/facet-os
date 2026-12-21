@@ -92,8 +92,20 @@ public:
         }
     }
 
+    // 3.9.2: Google's sign-in page turns away browsers built on QtWebEngine
+    // ("This browser or app may not be secure"), even with Chrome's name. For
+    // accounts.google.com only, Vertex Browser introduces itself as Firefox, which
+    // Google lets sign in (the same fix qutebrowser and Falkon use).
+    static bool googleSignIn(const QUrl &u) { return u.host().toLower() == QLatin1String("accounts.google.com"); }
+    static QByteArray signInAgent()
+    {
+        return QByteArrayLiteral("Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0");
+    }
+
     void interceptRequest(QWebEngineUrlRequestInfo &info) override
     {
+        if (googleSignIn(info.requestUrl()))
+            info.setHttpHeader(QByteArrayLiteral("User-Agent"), signInAgent());
         if (!enabled) return;
         if (info.resourceType() == QWebEngineUrlRequestInfo::ResourceTypeMainFrame) return;   // never the page you asked for
         const QString first = site(info.firstPartyUrl());

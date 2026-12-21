@@ -34,6 +34,7 @@ echo "== corner styles (3.8.0)"; python3 -W ignore tests/test_corners_380.py 2>&
 echo "== notifications (3.8.1)"; python3 -W ignore tests/test_notify_381.py 2>&1 | tail -1
 echo "== accents (3.9.0)"; python3 -W ignore tests/test_accents_390.py 2>&1 | tail -1
 echo "== lit corners (3.9.2)"; python3 -W ignore tests/test_corners_392.py 2>&1 | tail -1
+echo "== Google sign-in (3.9.2)"; python3 -W ignore tests/test_google_signin_392.py 2>&1 | tail -1
 echo "== holiday themes (3.2.0)"; python3 -W ignore tests/test_holidays.py 2>&1 | tail -1
 echo "== accent colours (3.1.0)"; python3 -W ignore tests/test_accent.py 2>&1 | tail -1
 echo "== niri settings (3.0.1)"; python3 -W ignore tests/test_niri_config.py 2>&1 | tail -1
