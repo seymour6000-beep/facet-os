@@ -52,13 +52,13 @@ Rectangle {
             strokeWidth: 1.5
             strokeColor: Theme.lit(0.6)
             fillColor: "transparent"
-            PathPolyline { path: [Qt.point(0, glass.cutSize + glass.height * 0.25), Qt.point(0, glass.cutSize), Qt.point(glass.cutSize, 0), Qt.point(glass.cutSize + glass.width * 0.2, 0)] }
+            PathPolyline { path: Theme.litTL(Theme.cornerStyle, glass.cutSize, glass.width, glass.height) }
         }
         ShapePath {
             strokeWidth: 1.5
             strokeColor: Theme.lit2(0.6)   // 3.9.0: your accent's second colour
             fillColor: "transparent"
-            PathPolyline { path: [Qt.point(glass.width, glass.height - glass.cutSize - glass.height * 0.25), Qt.point(glass.width, glass.height - glass.cutSize), Qt.point(glass.width - glass.cutSize, glass.height), Qt.point(glass.width - glass.cutSize - glass.width * 0.2, glass.height)] }
+            PathPolyline { path: Theme.litBR(Theme.cornerStyle, glass.cutSize, glass.width, glass.height) }
         }
         ShapePath {
             strokeWidth: 0
@@ -68,7 +68,7 @@ Rectangle {
                 GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.06) }
                 GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
             }
-            PathPolyline { path: [Qt.point(glass.cutSize, 1), Qt.point(glass.width - 1, 1), Qt.point(glass.width - 1, glass.height * 0.45), Qt.point(1, glass.height * 0.45), Qt.point(1, glass.cutSize), Qt.point(glass.cutSize, 1)] }
+            PathPolyline { path: Theme.cutOutline(Theme.cornerStyle, glass.cutSize, glass.width, glass.height * 0.45) }
         }
     }
 

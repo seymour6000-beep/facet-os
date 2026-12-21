@@ -3,6 +3,9 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.9.2 — December 21, 2026
+- **No more shadowy corners.** With Mirror, Notch, Gem or Sharp corners, windows like Settings showed a dark wedge in a corner: the lit edge was always drawn as if the top-left and bottom-right corners were cut. The lit edges now follow your corner style.
+
 ## 3.9.1 — December 21, 2026
 - **Four new trucking wallpapers**, 16 in all, in Settings > Appearance > Background: Red Rock Sunset (desert mesas at sundown), Rocky Mountain Morning (snowy peaks and pines at dawn), Coast Highway (a seaside road past fir-covered headlands) and Mother Road Night (a roadside motel under the stars). Each comes in every screen shape, ultrawide included.
 

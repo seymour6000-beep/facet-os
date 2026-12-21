@@ -50,13 +50,13 @@ Item {
             strokeWidth: 1.5
             strokeColor: Theme.lit(0.6)
             fillColor: "transparent"
-            PathPolyline { path: [Qt.point(0, prism.cut + prism.height * 0.25), Qt.point(0, prism.cut), Qt.point(prism.cut, 0), Qt.point(prism.cut + prism.width * 0.2, 0)] }
+            PathPolyline { path: Theme.litTL(Theme.cornerStyle, prism.cut, prism.width, prism.height) }
         }
         ShapePath {
             strokeWidth: 1.5
             strokeColor: Theme.lit2(0.6)   // 3.9.0: your accent's second colour
             fillColor: "transparent"
-            PathPolyline { path: [Qt.point(prism.width, prism.height - prism.cut - prism.height * 0.25), Qt.point(prism.width, prism.height - prism.cut), Qt.point(prism.width - prism.cut, prism.height), Qt.point(prism.width - prism.cut - prism.width * 0.2, prism.height)] }
+            PathPolyline { path: Theme.litBR(Theme.cornerStyle, prism.cut, prism.width, prism.height) }
         }
         // sheen on the top half
         ShapePath {
