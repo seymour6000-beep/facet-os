@@ -3,6 +3,10 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.8.1 — December 20, 2026
+- **Pop-up notifications go away after 7 seconds**, including ones with buttons. Pointing at one still keeps it open, urgent ones still stay until you close them, and the ones you miss are still in the history (click the clock).
+- No restart needed.
+
 ## 3.8.0 — December 20, 2026
 - **Four new corner styles**, so there are six in Settings > Look & feel > Corner style. Each one shows a small preview:
   - **Cut**: two corners cut at the logo's angle (the Vertex 2 look).

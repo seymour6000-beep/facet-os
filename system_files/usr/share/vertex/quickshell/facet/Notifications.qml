@@ -7,8 +7,8 @@ import Quickshell.Services.Notifications
 // Vertex 3.0 (Niri): notification pop-ups at the top right, in the Vertex 2
 // design (docs/v2/screens/08-notify.jpg). On KDE, Plasma showed them; on Niri
 // the shell is the notification service. Cards stack down from the top right,
-// go away by themselves after a few seconds (not urgent ones, or ones with
-// buttons, which wait a little longer), pause while the pointer is on them,
+// go away by themselves after 7 seconds (3.8.1; not urgent ones), pause
+// while the pointer is on them,
 // and never show during a game (Do not disturb is respected too).
 Scope {
     id: root
@@ -144,7 +144,7 @@ Scope {
                     Timer {
                         // urgent ones stay until you close them
                         running: !card.urgent && !hover.hovered
-                        interval: card.acts.length > 0 ? 10000 : 6000
+                        interval: 7000   // 3.8.1 (Greg): every pop-up goes after 7 seconds
                         onTriggered: if (card.n) card.n.expire()
                     }
                     HoverHandler { id: hover }
