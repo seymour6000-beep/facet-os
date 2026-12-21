@@ -137,6 +137,36 @@ class BrowserHelper(unittest.TestCase):
         self.assertEqual(db.execute("SELECT COUNT(*) FROM bookmarks WHERE title = 'Mine'").fetchone()[0], 1)
         self.assertEqual(db.execute("SELECT COUNT(*) FROM logins").fetchone()[0], 0)   # never touches passwords
 
+    def test_account_bookmarks_come_across(self):
+        """3.9.2: a signed-in Chrome keeps its bookmarks in "Account Bookmarks"."""
+        env = dict(self.env, FAKE_KEYRING="/nonexistent/keyring.json", FAKE_CHROME_KEY="")
+        prof = os.path.join(self.chrome, "Default")
+        with open(os.path.join(prof, "Bookmarks"), encoding="utf-8") as f:
+            local = json.load(f)
+        acct = {"roots": {"bookmark_bar": {"type": "folder", "name": "Bookmarks bar", "children": [
+                    {"type": "url", "name": "Trucks", "url": "https://trucks.example/"},
+                    {"type": "folder", "name": "Games", "children": [
+                        {"type": "url", "name": "Steam", "url": "https://store.steampowered.com/"}]}]},
+                "other": {"type": "folder", "name": "Other", "children": []}}, "version": 1}
+        with open(os.path.join(prof, "Account Bookmarks"), "w", encoding="utf-8") as f:
+            json.dump(acct, f)
+        # only the account file (Chrome with nothing saved on the PC itself)
+        os.rename(os.path.join(prof, "Bookmarks"), os.path.join(prof, "Bookmarks.away"))
+        r = self.run_helper("bookmarks", env=env)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["bookmarks"], 2)
+        db = self.db()
+        games = db.execute("SELECT id FROM bookmarks WHERE title = 'Games' AND folder = 1").fetchone()[0]
+        self.assertEqual(db.execute("SELECT title FROM bookmarks WHERE parent = ?", (games,)).fetchone()[0], "Steam")
+        # both files: everything once, a bookmark in both only once
+        local_bar = local["roots"]["bookmark_bar"]["children"]
+        acct["roots"]["bookmark_bar"]["children"].append(dict(local_bar[0]) if local_bar else {})
+        with open(os.path.join(prof, "Account Bookmarks"), "w", encoding="utf-8") as f:
+            json.dump(acct, f)
+        os.rename(os.path.join(prof, "Bookmarks.away"), os.path.join(prof, "Bookmarks"))
+        r = self.run_helper("bookmarks", env=env)
+        self.assertEqual(r["bookmarks"], 12)
+
     def test_bookmarks_without_chrome_is_quiet(self):
         env = dict(self.env, VERTEX_CHROME_DIR=os.path.join(self.tmp, "nochrome"))
         r = self.run_helper("bookmarks", env=env)

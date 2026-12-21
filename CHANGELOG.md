@@ -6,6 +6,7 @@ Your PC shows its version in the control deck (under your name).
 ## 3.9.2 — December 21, 2026
 - **No more shadowy corners.** With Mirror, Notch, Gem or Sharp corners, windows like Settings showed a dark wedge in a corner: the lit edge was always drawn as if the top-left and bottom-right corners were cut. The lit edges now follow your corner style.
 - **Google sign-in works in Vertex Browser.** Google's sign-in page said "This browser or app may not be secure". On Google's sign-in page only, Vertex Browser now introduces itself the way Google accepts, so you can sign in to Gmail, YouTube and the rest. Close Vertex Browser and open it again after the update.
+- **Chrome bookmarks come over again.** Newer Chrome keeps the bookmarks of your Google account in a separate file, which Vertex Browser wasn't reading, so nothing came across. It now reads both, and a bookmark that's in both shows up once. They appear the next time you open Vertex Browser.
 
 ## 3.9.1 — December 21, 2026
 - **Four new trucking wallpapers**, 16 in all, in Settings > Appearance > Background: Red Rock Sunset (desert mesas at sundown), Rocky Mountain Morning (snowy peaks and pines at dawn), Coast Highway (a seaside road past fir-covered headlands) and Mother Road Night (a roadside motel under the stars). Each comes in every screen shape, ultrawide included.
