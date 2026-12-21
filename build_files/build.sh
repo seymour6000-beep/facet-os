@@ -154,8 +154,9 @@ if [ "$ENABLE_PLYMOUTH" = "1" ]; then
     if [ -n "$missing" ]; then
         echo "facet: the new boot image is missing:"; echo "$missing"; exit 1
     fi
-    lsinitrd "$INITRD" | grep -q "usr/share/plymouth/themes/facet/facet.script" \
-        || { echo "facet: Vertex boot screen not in the boot image"; exit 1; }
+    lsinitrd "$INITRD" > /tmp/initrd-list.txt 2>/dev/null || true   # (whole list first: grep -q on a pipe trips pipefail)
+    grep -q "usr/share/plymouth/themes/facet/facet.script" /tmp/initrd-list.txt \
+        || { echo "facet: Vertex boot screen not in the boot image:"; grep -i plymouth /tmp/initrd-list.txt | head -40; exit 1; }
     if ls /usr/lib/modules/"$KVER"/extra/nvidia* /usr/lib/modules/"$KVER"/extra/*/nvidia* >/dev/null 2>&1 \
        && grep -q "/nvidia" /tmp/initrd-before.txt; then
         grep -q "/nvidia.ko" /tmp/initrd-after.txt || { echo "facet: NVIDIA driver not in the boot image"; exit 1; }
