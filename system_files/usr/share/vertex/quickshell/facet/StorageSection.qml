@@ -35,7 +35,7 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: 74
             color: Qt.rgba(1, 1, 1, 0.035)
-            radius: Theme.roundCorners ? 8 : 0
+            radius: Theme.cornerR(8, 0)
             border.width: 1
             border.color: Theme.edge
             Text {

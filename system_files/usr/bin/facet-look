@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# facet-look corners cut|round|status — Vertex 2 corner style (2.0.0).
-# Cut corners (the Vertex 2 look) unless you choose Rounded in Settings >
-# Look & feel. The shell switches straight away; this remembers it for sign-in.
+# facet-look corners STYLE|status — corner style (2.0.0; 3.8.0 six styles):
+#   cut (Vertex 2, default), gem, sharp, round, soft, leaf. Settings > Look &
+#   feel. The shell switches straight away; this remembers it for sign-in.
+#   The rounded ones (round, soft, leaf) also keep the 2.0.0 "round-corners"
+#   marker, which app frames and the Vertex Browser follow.
 # facet-look accent NAME|status — 3.1.0: accent colour (vertex, ocean, aurora,
 #   ember, rose, gold, graphite). The shell and Vertex apps follow it straight
 #   away; KDE apps (Files…) get the same colour for highlights, and the window
@@ -15,6 +17,11 @@
 set -u
 source /usr/libexec/facet/common.sh
 F="$FACET_STATE/round-corners"
+STYLE="$FACET_STATE/corner-style"
+corner_style() {   # what you picked; before 3.8.0 only the marker existed
+    local s; s="$(cat "$STYLE" 2>/dev/null | head -1)"
+    case "$s" in cut|gem|sharp|round|soft|leaf) echo "$s" ;; *) [ -f "$F" ] && echo round || echo cut ;; esac
+}
 PLUGIN="${FACET_ROOT:-}/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so"
 
 frames() {
@@ -70,9 +77,14 @@ case "${1:-}:${2:-}" in
             kwriteconfig6 --file kdeglobals --group Colors:Button --key DecorationFocus "$rgb"
         fi
         ;;
-    corners:round)  touch "$F"; frames; [ "${VERTEX_COMPOSITOR:-}" = niri ] && /usr/libexec/facet/niri-config ;;
-    corners:cut)    rm -f "$F"; frames; [ "${VERTEX_COMPOSITOR:-}" = niri ] && /usr/libexec/facet/niri-config ;;
-    corners:status) [ -f "$F" ] && echo round || echo cut ;;
+    corners:status) corner_style ;;
+    corners:cut|corners:gem|corners:sharp|corners:round|corners:soft|corners:leaf)
+        mkdir -p "$FACET_STATE"
+        printf '%s\n' "$2" > "$STYLE.tmp" && mv -f "$STYLE.tmp" "$STYLE"
+        case "$2" in round|soft|leaf) touch "$F" ;; *) rm -f "$F" ;; esac
+        frames
+        [ "${VERTEX_COMPOSITOR:-}" = niri ] && /usr/libexec/facet/niri-config
+        true ;;
     frames:)        frames ;;
-    *) echo "usage: facet-look corners cut|round|status | facet-look accent NAME|status | facet-look frames" >&2; exit 2 ;;
+    *) echo "usage: facet-look corners cut|gem|sharp|round|soft|leaf|status | facet-look accent NAME|status | facet-look frames" >&2; exit 2 ;;
 esac

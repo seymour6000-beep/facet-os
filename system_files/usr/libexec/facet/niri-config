@@ -63,9 +63,14 @@ base() {
     base
     echo
     [ -s "$CONF/niri-outputs.kdl" ] && cat "$CONF/niri-outputs.kdl"
-    if [ -f "$STATE/round-corners" ]; then
-        echo 'window-rule { geometry-corner-radius 12; clip-to-geometry true; }'
-    fi
+    # 3.8.0: window corners follow Settings > Look & feel > Corner style
+    style="$(cat "$STATE/corner-style" 2>/dev/null | head -1)"
+    [ -z "$style" ] && [ -f "$STATE/round-corners" ] && style=round
+    case "$style" in
+        round) echo 'window-rule { geometry-corner-radius 12; clip-to-geometry true; }' ;;
+        soft)  echo 'window-rule { geometry-corner-radius 6; clip-to-geometry true; }' ;;
+        leaf)  echo 'window-rule { geometry-corner-radius 14 2 14 2; clip-to-geometry true; }' ;;
+    esac
 } > "$OUT.tmp"
 
 # A broken saved file must never stop you signing in: check it, and if the

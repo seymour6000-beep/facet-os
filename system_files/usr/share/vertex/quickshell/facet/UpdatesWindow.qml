@@ -57,8 +57,7 @@ PanelWindow {
     // 2.0.0: drawn in the Vertex 2 style. `cutPath` outlines a box with the
     // logo-angle cuts at top-left and bottom-right (square when corners are rounded).
     function cutPath(c, w, h) {
-        return [Qt.point(c, 0), Qt.point(w, 0), Qt.point(w, h - c), Qt.point(w - c, h),
-                Qt.point(0, h), Qt.point(0, c), Qt.point(c, 0)];
+        return Theme.cutOutline(Theme.cornerStyle, c, w, h);   // 3.8.0: follows the corner style
     }
     readonly property bool downloadingNow: (Updates.working && Updates.downloading) || Updates.busy
     readonly property bool progressKnown: Updates.downloading && Updates.progress >= 0

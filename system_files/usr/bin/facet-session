@@ -80,7 +80,8 @@ while :; do
     ah=0; [ -f "$FACET_STATE/taskbar-autohide" ] && ah=1
     rm_=0; [ -f "$FACET_STATE/reduce-motion" ] && rm_=1
     rc_=0; [ -f "$FACET_STATE/round-corners" ] && rc_=1     # 2.0.0: Look & feel > Corner style
-    FACET_LIVE=$LIVE FACET_SPLASH=$splash FACET_WELCOME=$welcome FACET_SETUP=$setup FACET_AUTOHIDE=$ah FACET_REDUCE_MOTION=$rm_ VERTEX_ROUND_CORNERS=$rc_ "$QS" -p /usr/share/vertex/quickshell/facet/shell.qml 9>&- &
+    cs_="$(facet-look corners status 2>/dev/null || echo cut)"  # 3.8.0: six corner styles
+    FACET_LIVE=$LIVE FACET_SPLASH=$splash FACET_WELCOME=$welcome FACET_SETUP=$setup FACET_AUTOHIDE=$ah FACET_REDUCE_MOTION=$rm_ VERTEX_ROUND_CORNERS=$rc_ VERTEX_CORNER_STYLE=$cs_ "$QS" -p /usr/share/vertex/quickshell/facet/shell.qml 9>&- &
     pid=$!
     splash=0
     welcome=0

@@ -29,9 +29,10 @@ Item {
     transform: Translate { id: lift; y: 0 }
 
     function outline(c, w, h) {
-        // top-left cut, square top-right, bottom-right cut, square bottom-left
-        return [Qt.point(c, 0), Qt.point(w, 0), Qt.point(w, h - c),
-                Qt.point(w - c, h), Qt.point(0, h), Qt.point(0, c), Qt.point(c, 0)];
+        // 3.8.0: follows the corner style. Cut: top-left and bottom-right cut;
+        // Gem: all four; Sharp (and the rounded styles, where Prism is a flat
+        // texture or a square card) none.
+        return Theme.cutOutline(Theme.cornerStyle, c, w, h);
     }
 
     Shape {

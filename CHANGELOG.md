@@ -3,6 +3,17 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.8.0 — December 20, 2026
+- **Four new corner styles**, so there are six in Settings > Look & feel > Corner style. Each one shows a small preview:
+  - **Cut**: two corners cut at the logo's angle (the Vertex 2 look).
+  - **Gem** (new): all four corners cut.
+  - **Sharp** (new): square corners.
+  - **Rounded**: smooth rounded corners (the 1.x look).
+  - **Soft** (new): gently rounded corners.
+  - **Leaf** (new): top-left and bottom-right rounded, a curved version of Cut.
+- The style changes panels, menus, the start menu, control deck, power menu, notifications, buttons and tiles straight away, and app windows' corners follow it too.
+- This update needs one restart.
+
 ## 3.7.0 — December 20, 2026
 - **All-new wallpapers.** The old backgrounds are gone, replaced by twelve new ones made for Vertex:
   - **Vertex Prism**: the Vertex mark as a glass prism, splitting a beam of light into colour.

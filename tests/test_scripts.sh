@@ -128,6 +128,23 @@ check "cut again: Vertex Prism frame" 'grep -q "kdecoration2 --key library org.v
 check "plugin missing: stays on Breeze" '! grep -q "org.vertex.prism" "$LOG"'
 rm -f "$ST/round-corners"
 
+echo "corner styles (3.8.0)"
+for st in gem sharp; do
+  : > "$LOG"; FACET_ROOT="$T/prismroot" facet-look corners $st
+  check "$st: remembered, Vertex Prism frame, no round marker" '[ "$(facet-look corners status)" = '$st' ] && [ ! -f "$ST/round-corners" ] && grep -q "kdecoration2 --key library org.vertex.prism" "$LOG"'
+done
+for st in soft leaf; do
+  : > "$LOG"; FACET_ROOT="$T/prismroot" facet-look corners $st
+  check "$st: remembered, rounded marker for apps, Breeze frame" '[ "$(facet-look corners status)" = '$st' ] && [ -f "$ST/round-corners" ] && grep -q "kdecoration2 --key library org.kde.breeze" "$LOG"'
+done
+facet-look corners bubbly >/dev/null 2>&1; rc=$?
+check "unknown style refused, choice kept" '[ $rc = 2 ] && [ "$(facet-look corners status)" = leaf ]'
+rm -f "$ST/corner-style"; touch "$ST/round-corners"
+check "from before 3.8.0: rounded marker alone reads as Rounded" '[ "$(facet-look corners status)" = round ]'
+rm -f "$ST/round-corners"
+check "nothing saved: Cut" '[ "$(facet-look corners status)" = cut ]'
+facet-look corners cut; rm -f "$ST/corner-style" "$ST/round-corners"
+
 echo "taskbar windows and screen corners (1.7.1)"
 rm -f "$ST/edges-v1"; : > "$LOG"; /usr/libexec/facet/firstlogin >/dev/null 2>&1
 check "KWin's previews script switched on" 'grep -q "kwriteconfig6 --file kwinrc --group Plugins --key facetwindowsEnabled --type bool true" "$LOG"'

@@ -152,9 +152,61 @@ Singleton {
     // Vertex 2 (2.0.0, design branch): cut corners at the logo's angle instead of
     // rounded ones. `cut` is the panel corner, `cutSmall` buttons and tiles.
     // Settings > Look & feel > Corner style can switch back to rounded (1.x).
-    property bool roundCorners: Quickshell.env("VERTEX_ROUND_CORNERS") === "1"
-    readonly property int cut: roundCorners ? 0 : 22
-    readonly property int cutSmall: roundCorners ? 0 : 10
+    // 3.8.0: six corner styles. The "cut" family (cut, gem, sharp) draws panels as
+    // straight-edged shapes; the "rounded" family (round, soft, leaf) uses curves.
+    readonly property var cornerStyles: [
+        { id: "cut",   label: "Cut",     blurb: "Two corners cut at the logo's angle (Vertex 2)" },
+        { id: "gem",   label: "Gem",     blurb: "All four corners cut" },
+        { id: "sharp", label: "Sharp",   blurb: "Square corners" },
+        { id: "round", label: "Rounded", blurb: "Smooth rounded corners (1.x)" },
+        { id: "soft",  label: "Soft",    blurb: "Gently rounded corners" },
+        { id: "leaf",  label: "Leaf",    blurb: "Top-left and bottom-right rounded" }
+    ]
+    function validCorner(s) {
+        for (var i = 0; i < cornerStyles.length; i++) if (cornerStyles[i].id === s) return true;
+        return false;
+    }
+    property string cornerStyle: {
+        var s = Quickshell.env("VERTEX_CORNER_STYLE") || "";
+        if (validCorner(s)) return s;
+        return Quickshell.env("VERTEX_ROUND_CORNERS") === "1" ? "round" : "cut";
+    }
+    readonly property bool roundCorners: isRounded(cornerStyle)
+    function isRounded(s) { return s === "round" || s === "soft" || s === "leaf"; }
+    // panel cut size and button/tile cut size for the cut family
+    function cutFor(s, small) { return s === "cut" ? (small ? 10 : 22) : (s === "gem" ? (small ? 7 : 15) : 0); }
+    readonly property int cut: cutFor(cornerStyle, false)
+    readonly property int cutSmall: cutFor(cornerStyle, true)
+    // cut sizes per corner, clockwise from the top left
+    function cutsFor(s, c) {
+        if (s === "gem") return [c, c, c, c];
+        if (s === "cut") return [c, 0, c, 0];
+        return [0, 0, 0, 0];
+    }
+    // outline of a cut-family shape (closed polyline)
+    function cutOutline(s, c, w, h) {
+        var k = cutsFor(s, c);
+        return [Qt.point(k[0], 0), Qt.point(w - k[1], 0), Qt.point(w, k[1]), Qt.point(w, h - k[2]),
+                Qt.point(w - k[2], h), Qt.point(k[3], h), Qt.point(0, h - k[3]), Qt.point(0, k[0]), Qt.point(k[0], 0)];
+    }
+    // radius of one corner ("tl", "tr", "br", "bl") for the rounded family;
+    // `r` is what Rounded uses there.
+    function radiusFor(s, r, corner) {
+        if (s === "round") return r;
+        if (s === "soft") return Math.round(r * 0.4);
+        if (s === "leaf") return (corner === "tl" || corner === "br") ? Math.round(r * 1.2) : Math.min(3, r);
+        return 0;
+    }
+    // A single radius for small things (buttons, tiles, chips): `round` is the
+    // Rounded value, `cut` the value the cut family used.
+    function cornerR(round, cutValue) {
+        var s = cornerStyle;
+        if (s === "round") return round;
+        if (s === "soft") return Math.round(round * 0.45);
+        if (s === "leaf") return Math.round(round * 0.8);
+        if (s === "sharp") return 0;
+        return cutValue;
+    }
     readonly property color ink: "#070a16"          // deepest navy (sign-in, game mode)
     readonly property color edgeLit: lit(0.55)
     readonly property int islandGap: 16             // space between the taskbar's three islands

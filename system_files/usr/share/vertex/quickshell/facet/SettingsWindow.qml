@@ -109,10 +109,10 @@ PanelWindow {
 
     // 2.0.0: Look & feel > Corner style. Changes the shell now and, through
     // facet-look, keeps it for the next sign-in.
-    function setCorners(round) {
-        if (Theme.roundCorners === round) return;
-        Theme.roundCorners = round;
-        Ui.run(["facet-look", "corners", round ? "round" : "cut"]);
+    function setCorners(style) {
+        if (Theme.cornerStyle === style || !Theme.validCorner(style)) return;
+        Theme.cornerStyle = style;   // 3.8.0: one of Theme.cornerStyles
+        Ui.run(["facet-look", "corners", style]);
     }
 
     // 1.3.3: accounts on this PC (Settings > Account)
@@ -443,7 +443,7 @@ PanelWindow {
                                 GradientStop { position: 0.55; color: "#1b1d48" }
                                 GradientStop { position: 1.0; color: "#2f2160" }
                             }
-                            PathPolyline { path: [Qt.point(hero.c, 0), Qt.point(hero.w, 0), Qt.point(hero.w, hero.h - hero.c), Qt.point(hero.w - hero.c, hero.h), Qt.point(0, hero.h), Qt.point(0, hero.c), Qt.point(hero.c, 0)] }
+                            PathPolyline { path: Theme.cutOutline(Theme.cornerStyle, hero.c, hero.w, hero.h) }
                         }
                         // far ridges (violet)
                         ShapePath {
@@ -499,7 +499,7 @@ PanelWindow {
                         Rectangle {
                             implicitWidth: 58
                             implicitHeight: 58
-                            radius: Theme.roundCorners ? 16 : 6
+                            radius: Theme.cornerR(16, 6)
                             gradient: Gradient {
                                 GradientStop { position: 0.0; color: Theme.accent }
                                 GradientStop { position: 1.0; color: Theme.accent2 }
@@ -566,49 +566,117 @@ PanelWindow {
                     Layout.fillWidth: true
                     visible: Ui.settingsPage === "look"
                     spacing: 10
+                    // 3.8.0: six corner styles, each with a small preview
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: Math.max(60, cornerBody.implicitHeight + 24)
+                        implicitHeight: cornerBody.implicitHeight + 32
                         radius: 16
                         color: Theme.field
                         border.width: 1
                         border.color: Theme.edge
-                        RowLayout {
-                            anchors.fill: parent
+                        ColumnLayout {
+                            id: cornerBody
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 16
                             anchors.leftMargin: 18
-                            anchors.rightMargin: 16
-                            spacing: 16
-                            ColumnLayout {
-                                id: cornerBody
+                            spacing: 12
+                            Text {
                                 Layout.fillWidth: true
-                                spacing: 3
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: "Corner style"
-                                    color: Theme.text
-                                    font.family: Theme.font
-                                    font.pixelSize: 15
-                                    font.weight: Font.DemiBold
-                                    wrapMode: Text.WordWrap
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: "Cut corners (Vertex 2) or rounded (1.x) on panels, buttons and tiles."
-                                    color: Theme.dim
-                                    font.family: Theme.font
-                                    font.pixelSize: 13
-                                    wrapMode: Text.WordWrap
-                                }
+                                text: "Corner style"
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
                             }
-                            FButton {
-                                text: "Cut"
-                                primary: !Theme.roundCorners
-                                onClicked: win.setCorners(false)
+                            Text {
+                                Layout.fillWidth: true
+                                text: "How panels, menus, buttons and tiles are shaped. Changes right away."
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 13
+                                wrapMode: Text.WordWrap
                             }
-                            FButton {
-                                text: "Rounded"
-                                primary: Theme.roundCorners
-                                onClicked: win.setCorners(true)
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 14
+                                Repeater {
+                                    model: Theme.cornerStyles
+                                    delegate: Item {
+                                        id: cs
+                                        required property var modelData
+                                        readonly property string sid: modelData.id
+                                        readonly property bool on: Theme.cornerStyle === sid
+                                        readonly property bool rounded: Theme.isRounded(sid)
+                                        width: 132
+                                        height: 112
+                                        Item {
+                                            id: sw
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: 112
+                                            height: 64
+                                            readonly property color fillC: cs.on ? Theme.lit(0.22) : Qt.rgba(1, 1, 1, 0.05)
+                                            readonly property color edgeC: cs.on ? "#ffffff" : (csHover.hovered ? Theme.lit(0.6) : Theme.edge)
+                                            Shape {
+                                                anchors.fill: parent
+                                                visible: !cs.rounded
+                                                antialiasing: true
+                                                preferredRendererType: Shape.CurveRenderer
+                                                ShapePath {
+                                                    strokeWidth: cs.on ? 2 : 1.5
+                                                    strokeColor: sw.edgeC
+                                                    fillColor: sw.fillC
+                                                    PathPolyline { path: Theme.cutOutline(cs.sid, Theme.cutFor(cs.sid, false) * 0.75, sw.width, sw.height) }
+                                                }
+                                            }
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                visible: cs.rounded
+                                                color: sw.fillC
+                                                border.width: cs.on ? 2 : 1.5
+                                                border.color: sw.edgeC
+                                                topLeftRadius: Theme.radiusFor(cs.sid, 18, "tl")
+                                                topRightRadius: Theme.radiusFor(cs.sid, 18, "tr")
+                                                bottomRightRadius: Theme.radiusFor(cs.sid, 18, "br")
+                                                bottomLeftRadius: Theme.radiusFor(cs.sid, 18, "bl")
+                                            }
+                                            Icon {
+                                                anchors.centerIn: parent
+                                                visible: cs.on
+                                                facet: "check"
+                                                size: 20
+                                            }
+                                        }
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            anchors.top: sw.bottom
+                                            anchors.topMargin: 8
+                                            text: cs.modelData.label
+                                            color: cs.on ? Theme.text : Theme.dim
+                                            font.family: Theme.font
+                                            font.pixelSize: 13
+                                            font.weight: cs.on ? Font.DemiBold : Font.Normal
+                                        }
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            anchors.top: sw.bottom
+                                            anchors.topMargin: 26
+                                            width: parent.width
+                                            horizontalAlignment: Text.AlignHCenter
+                                            text: cs.modelData.blurb
+                                            color: Theme.dim
+                                            opacity: 0.8
+                                            font.family: Theme.font
+                                            font.pixelSize: 10
+                                            wrapMode: Text.WordWrap
+                                            maximumLineCount: 2
+                                            elide: Text.ElideRight
+                                        }
+                                        HoverHandler { id: csHover; cursorShape: Qt.PointingHandCursor }
+                                        TapHandler { onTapped: win.setCorners(cs.sid) }
+                                    }
+                                }
                             }
                         }
                     }
@@ -665,7 +733,7 @@ PanelWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 64
                                             height: 48
-                                            radius: Theme.roundCorners ? 10 : 0
+                                            radius: Theme.cornerR(10, 0)
                                             clip: !Theme.roundCorners
                                             gradient: Gradient {
                                                 orientation: Gradient.Horizontal
@@ -873,7 +941,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: bgCol.implicitHeight + 32
-                        radius: Theme.roundCorners ? 12 : 0
+                        radius: Theme.cornerR(12, 0)
                         color: Theme.field
                         border.width: 1
                         border.color: Theme.edge
@@ -916,7 +984,7 @@ PanelWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 172
                                             height: 72
-                                            radius: Theme.roundCorners ? 10 : 0
+                                            radius: Theme.cornerR(10, 0)
                                             color: Theme.ink
                                             clip: true
                                             border.width: wp.on ? 2 : 1
