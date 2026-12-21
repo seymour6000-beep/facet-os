@@ -54,7 +54,7 @@ Item {
         }
         ShapePath {
             strokeWidth: 1.5
-            strokeColor: Qt.rgba(0.64, 0.55, 0.98, 0.6)
+            strokeColor: Theme.lit2(0.6)   // 3.9.0: your accent's second colour
             fillColor: "transparent"
             PathPolyline { path: [Qt.point(prism.width, prism.height - prism.cut - prism.height * 0.25), Qt.point(prism.width, prism.height - prism.cut), Qt.point(prism.width - prism.cut, prism.height), Qt.point(prism.width - prism.cut - prism.width * 0.2, prism.height)] }
         }

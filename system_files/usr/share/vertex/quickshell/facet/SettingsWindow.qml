@@ -726,13 +726,13 @@ PanelWindow {
                                         required property string modelData
                                         readonly property var p: Theme.accents[modelData]
                                         readonly property bool on: Theme.accentName === modelData
-                                        width: 92
-                                        height: 86
+                                        width: 84
+                                        height: 80
                                         Rectangle {
                                             id: chip
                                             anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 64
-                                            height: 48
+                                            width: 56
+                                            height: 42
                                             radius: Theme.cornerR(10, 0)
                                             clip: !Theme.roundCorners
                                             gradient: Gradient {
@@ -780,6 +780,17 @@ PanelWindow {
                                     }
                                 }
                             }
+                        }
+                    }
+                    // 3.9.0: animated versions of every accent colour
+                    SettingRow {
+                        title: "Animate accent colour"
+                        detail: "Your colour slowly shimmers between its two tones on every edge, glow and button. Holds still during games and with Reduce motion on."
+                        switchable: true
+                        checked: Theme.accentAnimate
+                        onToggled: on => {
+                            Theme.accentAnimate = on;
+                            Ui.run(["facet-look", "accent-animate", on ? "on" : "off"]);
                         }
                     }
                     SettingRow {

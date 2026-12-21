@@ -8,7 +8,7 @@ import unittest
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 QS = os.path.join(ROOT, "system_files/usr/share/vertex/quickshell/facet")
-STYLES = ["cut", "gem", "sharp", "round", "soft", "leaf"]
+STYLES = ["cut", "gem", "sharp", "round", "soft", "leaf", "notch", "mirror", "bubble"]   # 3.9.0: +3
 
 
 def read(*p):
