@@ -5,10 +5,11 @@ import Quickshell.Wayland
 
 // Vertex 3.0 (Niri): the desktop background. On KDE, Plasma drew it (the
 // org.facet.aurora wallpaper); on Niri the shell draws the very same thing on
-// the bottom-most layer: the animated Facet Aurora (pauses while a window is
-// maximised or full screen), the still Facet Aurora, or the Vertex 2 Ridgeline,
-// whichever you picked (facet-wallpaper keeps the choice in
-// ~/.local/state/facet/wallpaper).
+// the bottom-most layer: the animated background (pauses while a window is
+// maximised or full screen) or one of the still pictures, whichever you picked
+// (facet-wallpaper keeps the choice in ~/.local/state/facet/wallpaper).
+// 3.7.0: the new wallpaper set (Theme.wallpapers); the animated one drifts over
+// Vertex Glow. Choices from before 3.7.0 ("off", "ridgeline") show Vertex Prism.
 // 3.0.1: also the desktop itself: your desktop icons (~/Desktop, in columns from
 // the top left like KDE), double-click to open, right-click an icon for Open /
 // Show in Files / Move to Trash, right-click the background for the Vertex
@@ -28,36 +29,19 @@ PanelWindow {
     WlrLayershell.namespace: "vertex-wallpaper"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    property string mode: "on"          // on | off | ridgeline
+    property string mode: "on"          // on | a picture id from Theme.wallpapers
     FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/wallpaper"
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
             var m = text().trim();
-            root.mode = (m === "off" || m === "ridgeline") ? m : "on";
+            root.mode = m === "on" ? "on" : (Theme.wallpaperDir(m) !== "" ? m : (m === "" ? "on" : "prism"));
         }
         onLoadFailed: root.mode = "on"
     }
 
-    readonly property var sizes: [
-        [3440, 1440], [5120, 1440], [2560, 1080], [3840, 2160], [2560, 1600],
-        [2048, 1536], [1440, 2560], [2160, 3840]
-    ]
-    readonly property string picture: {
-        if (mode === "ridgeline") {
-            var r0 = width > 0 && height > 0 ? width / height : 16 / 9;
-            return "file:///usr/share/wallpapers/VertexRidgeline/contents/images/"
-                + (r0 > 2.1 ? "3440x1440" : (height > 1800 ? "3840x2160" : (height > 1200 ? "2560x1440" : "1920x1080"))) + ".jpg";
-        }
-        var r = width > 0 && height > 0 ? width / height : 16 / 9;
-        var best = sizes[0], bestDiff = 1e9;
-        for (var i = 0; i < sizes.length; i++) {
-            var d = Math.abs(Math.log((sizes[i][0] / sizes[i][1]) / r));
-            if (d < bestDiff) { bestDiff = d; best = sizes[i]; }
-        }
-        return "file:///usr/share/wallpapers/FacetAurora/contents/images/" + best[0] + "x" + best[1] + ".png";
-    }
+    readonly property string picture: Theme.wallpaperFile(mode === "on" ? "glow" : mode, width, height)
 
     // Pause the animation while any window is maximised or full screen (games).
     readonly property bool hold: {

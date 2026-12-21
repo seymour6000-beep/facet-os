@@ -1,42 +1,74 @@
 #!/usr/bin/env bash
-# facet-wallpaper on|off|status — Facet's animated aurora background.
-#   on      animated Facet Aurora on every screen (pauses during games)
-#   off     the still Facet Aurora picture
-#   ridgeline  the Vertex 2 "Ridgeline" picture (2.0.0)
-#   status  prints "on" or "off"
+# facet-wallpaper — your Vertex background.
+#   on        animated: Vertex Glow with slowly drifting light (pauses during games)
+#   off       a still picture (Vertex Prism, the 3.7.0 default picture)
+#   NAME      a still picture: prism, lattice, shards, shore, glow, horizon,
+#             constellation, neon, eclipse, peaks, waves or dunes (3.7.0)
+#   status    prints "on" (animated) or "off" (a still picture)
+#   current   prints "on" or the picture's NAME
+#   list      prints every NAME
+# 3.7.0: new wallpaper set. Choices from before 3.7.0 ("off", "ridgeline") become
+# Vertex Prism. Christmas snow and New Year fireworks are drawn on top of any of
+# them by the shell, so they're not here.
 set -u
 source /usr/libexec/facet/common.sh
 
 ANIM=org.facet.aurora
-STILL=/usr/share/wallpapers/FacetAurora
-RC="${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc"
+WALLS=/usr/share/wallpapers
+NAMES="prism lattice shards shore glow horizon constellation neon eclipse peaks waves dunes"
 
-# 3.0: the choice is also kept here; on Niri the shell draws the background
-# from it (Wallpaper.qml) and Plasma isn't there to ask.
-remember() { printf '%s\n' "$1" > "$FACET_STATE/wallpaper"; }
-if [ "${VERTEX_COMPOSITOR:-}" = niri ]; then
-    case "${1:-}" in
-        on) remember on; rm -f "$FACET_STATE/wallpaper-still"; exit 0 ;;
-        off|ridgeline) remember "$1"; touch "$FACET_STATE/wallpaper-still"; exit 0 ;;
-        status) if [ "$(cat "$FACET_STATE/wallpaper" 2>/dev/null)" = on ] || [ ! -f "$FACET_STATE/wallpaper-still" ]; then echo on; else echo off; fi; exit 0 ;;
+dir_of() {   # prism -> VertexPrism
+    case "$1" in
+        prism) echo VertexPrism ;; lattice) echo VertexLattice ;; shards) echo VertexShards ;;
+        shore) echo VertexShore ;; glow) echo VertexGlow ;; horizon) echo VertexHorizon ;;
+        constellation) echo VertexConstellation ;; neon) echo VertexNeon ;; eclipse) echo VertexEclipse ;;
+        peaks) echo VertexPeaks ;; waves) echo VertexWaves ;; dunes) echo VertexDunes ;;
+        *) return 1 ;;
     esac
+}
+
+# What you picked, with pre-3.7.0 choices moved to the new set.
+current() {
+    local v
+    v="$(cat "$FACET_STATE/wallpaper" 2>/dev/null | head -1)"
+    case "$v" in
+        on) echo on ;;
+        off|ridgeline) echo prism ;;
+        *) if dir_of "$v" >/dev/null; then echo "$v"
+           elif [ -f "$FACET_STATE/wallpaper-still" ]; then echo prism
+           else echo on; fi ;;
+    esac
+}
+
+remember() { mkdir -p "$FACET_STATE"; printf '%s\n' "$1" > "$FACET_STATE/wallpaper.tmp" && mv "$FACET_STATE/wallpaper.tmp" "$FACET_STATE/wallpaper"; }
+
+choice="${1:-}"
+[ "$choice" = off ] && choice=prism
+[ "$choice" = ridgeline ] && choice=prism
+
+case "$choice" in
+    status) [ "$(current)" = on ] && echo on || echo off; exit 0 ;;
+    current) current; exit 0 ;;
+    list) printf '%s\n' $NAMES; exit 0 ;;
+    on) ;;
+    *) dir_of "$choice" >/dev/null || { echo "usage: facet-wallpaper on|off|${NAMES// /|}|status|current|list" >&2; exit 2; } ;;
+esac
+
+# On Niri the shell draws the background from the remembered choice (Wallpaper.qml).
+if [ "${VERTEX_COMPOSITOR:-}" = niri ]; then
+    remember "$choice"
+    if [ "$choice" = on ]; then rm -f "$FACET_STATE/wallpaper-still"; else touch "$FACET_STATE/wallpaper-still"; fi
+    exit 0
 fi
 
-case "${1:-}" in
-    on)
-        facet_wait_plasma 20 || exit 1
-        facet_plasma_script "var ds = desktops(); for (var i = 0; i < ds.length; i++) { ds[i].wallpaperPlugin = \"$ANIM\"; }" >/dev/null || exit 1
-        rm -f "$FACET_STATE/wallpaper-still"; remember on ;;
-    off)
-        facet_wait_plasma 20 || exit 1
-        facet_plasma_script "var ds = desktops(); for (var i = 0; i < ds.length; i++) { ds[i].wallpaperPlugin = \"org.kde.image\"; ds[i].currentConfigGroup = [\"Wallpaper\", \"org.kde.image\", \"General\"]; ds[i].writeConfig(\"Image\", \"file://$STILL/\"); }" >/dev/null || exit 1
-        touch "$FACET_STATE/wallpaper-still"; remember off ;;
-    ridgeline)
-        facet_wait_plasma 20 || exit 1
-        facet_plasma_script "var ds = desktops(); for (var i = 0; i < ds.length; i++) { ds[i].wallpaperPlugin = \"org.kde.image\"; ds[i].currentConfigGroup = [\"Wallpaper\", \"org.kde.image\", \"General\"]; ds[i].writeConfig(\"Image\", \"file:///usr/share/wallpapers/VertexRidgeline/\"); }" >/dev/null || exit 1
-        touch "$FACET_STATE/wallpaper-still"; remember ridgeline ;;
-    status)
-        if grep -q "^wallpaperplugin=$ANIM" "$RC" 2>/dev/null; then echo on; else echo off; fi ;;
-    *)
-        echo "usage: facet-wallpaper on|off|ridgeline|status" >&2; exit 2 ;;
-esac
+# On KDE (the safety-net desktop) Plasma draws it.
+facet_wait_plasma 20 || exit 1
+if [ "$choice" = on ]; then
+    facet_plasma_script "var ds = desktops(); for (var i = 0; i < ds.length; i++) { ds[i].wallpaperPlugin = \"$ANIM\"; }" >/dev/null || exit 1
+    rm -f "$FACET_STATE/wallpaper-still"
+else
+    pkg="$WALLS/$(dir_of "$choice")"
+    facet_plasma_script "var ds = desktops(); for (var i = 0; i < ds.length; i++) { ds[i].wallpaperPlugin = \"org.kde.image\"; ds[i].currentConfigGroup = [\"Wallpaper\", \"org.kde.image\", \"General\"]; ds[i].writeConfig(\"Image\", \"file://$pkg/\"); }" >/dev/null || exit 1
+    touch "$FACET_STATE/wallpaper-still"
+fi
+remember "$choice"

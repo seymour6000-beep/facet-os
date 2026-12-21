@@ -77,7 +77,7 @@ done
 removed=0
 for w in /usr/share/wallpapers/*; do
     n="$(basename "$w")"
-    case "$n" in FacetAurora|FacetSignIn|VertexRidgeline|Default) continue ;; esac
+    case "$n" in Vertex*|Default) continue ;; esac   # 3.7.0: the Vertex wallpaper set
     stem="${n%.*}"
     rc=0
     # shellcheck disable=SC2086
@@ -90,7 +90,7 @@ for w in /usr/share/wallpapers/*; do
 done
 echo "facet: removed $removed unused stock wallpapers"
 set -x
-test -d /usr/share/wallpapers/FacetAurora && test -d /usr/share/wallpapers/FacetSignIn && test -d /usr/share/wallpapers/VertexRidgeline
+for w in VertexPrism VertexLattice VertexHorizon VertexShards VertexShore VertexGlow VertexConstellation VertexNeon VertexEclipse VertexPeaks VertexWaves VertexDunes; do test -f /usr/share/wallpapers/$w/contents/images/3440x1440.jpg; done
 
 # 1.0.3: don't pop up the "Bazzite Portal" welcome app for new accounts (Facet has
 # its own welcome). The app itself stays available in the launcher.

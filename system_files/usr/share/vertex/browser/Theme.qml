@@ -65,6 +65,6 @@ QtObject {
     readonly property int motionSlow: reduceMotion ? 0 : 460
 
     readonly property string iconDir: Host.env("VERTEX_ICON_DIR") || "/usr/share/facet/icons"
-    readonly property string wallpaper: Host.env("VERTEX_RIDGELINE") || "/usr/share/wallpapers/VertexRidgeline/contents/images/3440x1440.jpg"
+    readonly property string wallpaper: Host.env("VERTEX_RIDGELINE") || "/usr/share/wallpapers/VertexShore/contents/images/3440x1440.jpg"
     function icon(name) { return "file://" + iconDir + "/" + name + ".svg"; }
 }

@@ -10,5 +10,5 @@ LockGrace=5
 WallpaperPlugin=org.kde.image
 
 [Greeter][Wallpaper][org.kde.image][General]
-Image=file:///usr/share/wallpapers/VertexRidgeline/
-PreviewImage=file:///usr/share/wallpapers/VertexRidgeline/contents/images/1920x1080.jpg
+Image=file:///usr/share/wallpapers/VertexShore/
+PreviewImage=file:///usr/share/wallpapers/VertexShore/contents/screenshot.jpg

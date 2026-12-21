@@ -660,12 +660,9 @@ PanelWindow {
                     DeckRow {
                         Layout.fillWidth: true
                         icons: ["preferences-desktop-wallpaper-symbolic", "preferences-desktop-wallpaper"]
-                        label: "Use the Ridgeline background"
+                        label: "Choose a background"
                         facet: "background"
-                        onClicked: {
-                            deck.animatedBg = false;
-                            Ui.run(["facet-wallpaper", "ridgeline"]);
-                        }
+                        onClicked: Ui.openSettings("appearance")
                     }
                     DeckRow {
                         Layout.fillWidth: true

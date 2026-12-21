@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "VertexWaves",
+    "Name": "Silk Waves",
+    "Authors": [
+      {
+        "Name": "Vertex OS"
+      }
+    ],
+    "License": "CC-BY-SA-4.0"
+  }
+}

@@ -9,7 +9,7 @@ import org.kde.taskmanager as TaskManager
 WallpaperItem {
     id: root
 
-    // Closest-shaped Facet Aurora picture for this screen.
+    // Closest-shaped Vertex Glow picture for this screen (3.7.0; was Facet Aurora).
     readonly property var sizes: [
         [3440, 1440], [5120, 1440], [2560, 1080], [3840, 2160], [2560, 1600],
         [2048, 1536], [1440, 2560], [2160, 3840]
@@ -21,7 +21,7 @@ WallpaperItem {
             var d = Math.abs(Math.log((sizes[i][0] / sizes[i][1]) / r));
             if (d < bestDiff) { bestDiff = d; best = sizes[i]; }
         }
-        return "file:///usr/share/wallpapers/FacetAurora/contents/images/" + best[0] + "x" + best[1] + ".png";
+        return "file:///usr/share/wallpapers/VertexGlow/contents/images/" + best[0] + "x" + best[1] + ".jpg";
     }
 
     property bool hold: false

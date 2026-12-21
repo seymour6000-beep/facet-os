@@ -8,7 +8,7 @@ python3 -c 'import PySide6.QtWebEngineQuick' 2>/dev/null && command -v xvfb-run 
 R="$PWD"; T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 export HOME="$T" XDG_DATA_HOME="$T/data" XDG_CACHE_HOME="$T/cache" XDG_CONFIG_HOME="$T/config"
 export PATH="$R/tests/fake:$PATH" FAKE_KEYRING="$T/keyring.json" FAKE_CHROME_KEY=kde-wallet-key
-export VERTEX_RIDGELINE="$R/system_files/usr/share/wallpapers/VertexRidgeline/contents/images/1920x1080.jpg" VERTEX_ICON_DIR="$R/system_files/usr/share/facet/icons" VERTEX_DOWNLOADS="$T/Downloads"
+export VERTEX_RIDGELINE="$R/system_files/usr/share/wallpapers/VertexShore/contents/images/2560x1080.jpg" VERTEX_ICON_DIR="$R/system_files/usr/share/facet/icons" VERTEX_DOWNLOADS="$T/Downloads"
 export QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox" VERTEX_TEST_ECHO=1
 python3 tests/fake_chrome.py "$T/.var/app/com.google.Chrome/config/google-chrome" kde-wallet-key >/dev/null
 export VERTEX_TEST_STEPS='[[1500,"openImport()"],[3000,"importer.openTabs=true; importer.go()"],[8000,"importer.close(); tabs.length"],

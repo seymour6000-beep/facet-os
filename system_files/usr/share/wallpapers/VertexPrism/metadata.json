@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "VertexPrism",
+    "Name": "Vertex Prism",
+    "Authors": [
+      {
+        "Name": "Vertex OS"
+      }
+    ],
+    "License": "CC-BY-SA-4.0"
+  }
+}

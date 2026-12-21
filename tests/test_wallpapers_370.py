@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""3.7.0: the old wallpapers are gone and the new Vertex set is complete,
+everywhere refers to it, and the Christmas / New Year themes are untouched."""
+import json
+import os
+import re
+import struct
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..")
+SF = os.path.join(ROOT, "system_files")
+QS = os.path.join(SF, "usr/share/vertex/quickshell/facet")
+WALLS = os.path.join(SF, "usr/share/wallpapers")
+
+
+def read(*p):
+    return open(os.path.join(ROOT, *p), encoding="utf-8").read()
+
+
+def jpeg_size(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    assert data[:2] == b"\xff\xd8", path
+    i = 2
+    while i < len(data):
+        if data[i] != 0xFF:
+            i += 1
+            continue
+        marker = data[i + 1]
+        if marker in (0xC0, 0xC1, 0xC2):
+            h, w = struct.unpack(">HH", data[i + 5:i + 9])
+            return w, h
+        ln = struct.unpack(">H", data[i + 2:i + 4])[0]
+        i += 2 + ln
+    raise AssertionError("no size in " + path)
+
+
+def theme_wallpapers():
+    t = read("system_files/usr/share/vertex/quickshell/facet/Theme.qml")
+    walls = re.findall(r'\{ id: "(\w+)",\s+label: "([^"]+)",\s+dir: "(\w+)" \}', t)
+    block = t[t.index("wallpaperSizes:"):]
+    block = block[:block.index("]\n    ]") + 1]
+    sizes = [(int(a), int(b)) for a, b in re.findall(r"\[(\d+), (\d+)\]", block)]
+    return walls, sizes, t
+
+
+class T(unittest.TestCase):
+    def test_old_wallpapers_removed(self):
+        self.assertEqual(sorted(os.listdir(WALLS)),
+                         sorted(["VertexPrism", "VertexLattice", "VertexHorizon", "VertexShards", "VertexShore", "VertexGlow",
+                                 "VertexConstellation", "VertexNeon", "VertexEclipse", "VertexPeaks", "VertexWaves", "VertexDunes"]))
+
+    def test_every_picture_every_size(self):
+        walls, sizes, _ = theme_wallpapers()
+        self.assertEqual(len(walls), 12)
+        self.assertGreaterEqual(len(sizes), 8)
+        for wid, label, d in walls:
+            meta = json.load(open(os.path.join(WALLS, d, "metadata.json")))
+            self.assertEqual(meta["KPlugin"]["Id"], d)
+            self.assertEqual(meta["KPlugin"]["Name"], label)
+            self.assertTrue(os.path.isfile(os.path.join(WALLS, d, "contents", "screenshot.jpg")))
+            for w, h in sizes:
+                p = os.path.join(WALLS, d, "contents", "images", "%dx%d.jpg" % (w, h))
+                self.assertTrue(os.path.isfile(p), p)
+                self.assertEqual(jpeg_size(p), (w, h), p)
+                self.assertGreater(os.path.getsize(p), 20000, p)   # not blank
+
+    def test_helper_names_match_theme(self):
+        walls, _, t = theme_wallpapers()
+        helper = read("system_files/usr/bin/facet-wallpaper")
+        names = re.search(r'NAMES="([^"]+)"', helper).group(1).split()
+        self.assertEqual(sorted(names), sorted(w[0] for w in walls))
+        for wid, _, d in walls:
+            self.assertIn("%s) echo %s ;;" % (wid, d), helper)
+        settings = read("system_files/usr/bin/facet-settings")
+        for wid, _, _ in walls:
+            self.assertIn("wallpaper:" + wid, settings)
+        build = read("build_files/build.sh")
+        for _, _, d in walls:
+            self.assertIn(d, build)
+        self.assertIn('signInWallpaper: "shore"', t)
+
+    def test_nothing_points_at_old_pictures(self):
+        bad = re.compile(r"wallpapers/(FacetAurora|FacetSignIn|VertexRidgeline)")
+        for top in ("system_files", "build_files", "installer"):   # tests feed old paths in on purpose
+            for dp, _, files in os.walk(os.path.join(ROOT, top)):
+                for f in files:
+                    p = os.path.join(dp, f)
+                    if f.endswith((".jpg", ".png", ".svg", ".so")):
+                        continue
+                    try:
+                        s = open(p, encoding="utf-8").read()
+                    except UnicodeDecodeError:
+                        continue
+                    if os.path.basename(p) == "test_wallpapers_370.py":
+                        continue
+                    self.assertIsNone(bad.search(s), p)
+
+    def test_shell_uses_the_set(self):
+        w = open(os.path.join(QS, "Wallpaper.qml")).read()
+        self.assertIn('Theme.wallpaperFile(mode === "on" ? "glow" : mode, width, height)', w)
+        self.assertIn("Theme.wallpaperDir(m)", w)
+        s = open(os.path.join(QS, "SignInView.qml")).read()
+        self.assertIn("Theme.wallpaperFile(Theme.signInWallpaper", s)
+        st = open(os.path.join(QS, "SettingsWindow.qml")).read()
+        self.assertIn('model: [{ id: "on", label: "Animated" }].concat(Theme.wallpapers)', st)
+        self.assertIn('Ui.run(["facet-wallpaper", wp.modelData.id])', st)
+        deck = open(os.path.join(QS, "ControlDeck.qml")).read()
+        self.assertNotIn('"ridgeline"', deck)
+        self.assertIn('Ui.openSettings("appearance")', deck)
+
+    def test_holiday_themes_kept(self):
+        w = open(os.path.join(QS, "Wallpaper.qml")).read()
+        self.assertIn("Seasonal {", w)
+        self.assertIn("season: Theme.season", w)
+        self.assertTrue(os.path.isfile(os.path.join(QS, "Seasonal.qml")))
+        t = open(os.path.join(QS, "Theme.qml")).read()
+        self.assertIn("christmas:", t)
+        self.assertIn("newyear:", t)
+
+    def test_closest_shape_pick(self):
+        """Same rule as Theme.wallpaperFile: closest aspect ratio wins."""
+        import math
+        _, sizes, _ = theme_wallpapers()
+
+        def pick(w, h):
+            r = w / h
+            return min(sizes, key=lambda s: abs(math.log((s[0] / s[1]) / r)))
+        self.assertEqual(pick(3440, 1440), (3440, 1440))
+        self.assertEqual(pick(1920, 1080), (3840, 2160))
+        self.assertIn(pick(1080, 1920), [(1440, 2560), (2160, 3840)])
+        self.assertEqual(pick(1920, 1200), (2560, 1600))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)
