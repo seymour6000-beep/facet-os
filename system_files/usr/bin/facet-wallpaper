@@ -3,7 +3,9 @@
 #   on        animated: Vertex Glow with slowly drifting light (pauses during games)
 #   off       a still picture (Vertex Prism, the 3.7.0 default picture)
 #   NAME      a still picture: prism, lattice, shards, shore, glow, horizon,
-#             constellation, neon, eclipse, peaks, waves or dunes (3.7.0)
+#             constellation, neon, eclipse, peaks, waves or dunes (3.7.0),
+#             peggys, cabot, capesplit, lunenburg, amherst, amherstwinter,
+#             tantramar or sanctuary (3.9.0, Nova Scotia and Amherst)
 #   status    prints "on" (animated) or "off" (a still picture)
 #   current   prints "on" or the picture's NAME
 #   list      prints every NAME
@@ -15,7 +17,7 @@ source /usr/libexec/facet/common.sh
 
 ANIM=org.facet.aurora
 WALLS=/usr/share/wallpapers
-NAMES="prism lattice shards shore glow horizon constellation neon eclipse peaks waves dunes"
+NAMES="prism lattice shards shore glow horizon constellation neon eclipse peaks waves dunes peggys cabot capesplit lunenburg amherst amherstwinter tantramar sanctuary"
 
 dir_of() {   # prism -> VertexPrism
     case "$1" in
@@ -23,6 +25,9 @@ dir_of() {   # prism -> VertexPrism
         shore) echo VertexShore ;; glow) echo VertexGlow ;; horizon) echo VertexHorizon ;;
         constellation) echo VertexConstellation ;; neon) echo VertexNeon ;; eclipse) echo VertexEclipse ;;
         peaks) echo VertexPeaks ;; waves) echo VertexWaves ;; dunes) echo VertexDunes ;;
+        peggys) echo VertexPeggysCove ;; cabot) echo VertexCabotTrail ;; capesplit) echo VertexCapeSplit ;;
+        lunenburg) echo VertexLunenburg ;; amherst) echo VertexAmherstDowntown ;; amherstwinter) echo VertexAmherstWinter ;;
+        tantramar) echo VertexTantramar ;; sanctuary) echo VertexBirdSanctuary ;;
         *) return 1 ;;
     esac
 }

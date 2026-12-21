@@ -245,7 +245,9 @@ echo "wallpaper set (3.7.0)"
 check "KDE: a named picture is applied" 'grep -q "evaluateScript.*org.kde.image.*VertexShore" "$LOG" && [ "$(facet-wallpaper current)" = shore ] && [ "$(facet-wallpaper status)" = off ]'
 facet-wallpaper nonsense >/dev/null 2>&1; rc=$?
 check "unknown picture refused, choice unchanged" '[ $rc = 2 ] && [ "$(facet-wallpaper current)" = shore ]'
-check "lists all twelve" '[ "$(facet-wallpaper list | wc -l)" = 12 ]'
+check "lists all twenty" '[ "$(facet-wallpaper list | wc -l)" = 20 ]'
+VERTEX_COMPOSITOR=niri facet-wallpaper amherst
+check "Niri: Downtown Amherst can be picked" '[ "$(cat "$ST/wallpaper")" = amherst ]'
 VERTEX_COMPOSITOR=niri facet-wallpaper eclipse
 check "Niri: one of the newest pictures can be picked" '[ "$(cat "$ST/wallpaper")" = eclipse ]'
 : > "$LOG"; VERTEX_COMPOSITOR=niri facet-wallpaper lattice

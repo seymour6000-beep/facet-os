@@ -3,6 +3,18 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.9.0 — December 20, 2026
+- **Eight Nova Scotia and Amherst wallpapers.** They're drawn scenes, not photos:
+  - **Peggy's Cove**: the lighthouse on its granite at sunset.
+  - **Cabot Trail**: the highlands in fall colour, with the road winding down to the sea.
+  - **Cape Split**: green-topped cliffs and sea stacks over the Bay of Fundy.
+  - **Lunenburg**: the painted waterfront and a schooner at the wharf.
+  - **Downtown Amherst**: the red sandstone buildings at dusk, street lamps on.
+  - **Amherst in Winter**: the same street at night in falling snow.
+  - **Tantramar Marsh**: sunrise over the marsh and its old hay barns.
+  - **Amherst Point Sanctuary**: a still pond, spruce and cattails, geese overhead.
+- Pick them in Settings > Appearance > Background. There are 20 wallpapers in all.
+
 ## 3.8.0 — December 20, 2026
 - **Four new corner styles**, so there are six in Settings > Look & feel > Corner style. Each one shows a small preview:
   - **Cut**: two corners cut at the logo's angle (the Vertex 2 look).

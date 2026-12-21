@@ -38,7 +38,8 @@ def jpeg_size(path):
 
 def theme_wallpapers():
     t = read("system_files/usr/share/vertex/quickshell/facet/Theme.qml")
-    walls = re.findall(r'\{ id: "(\w+)",\s+label: "([^"]+)",\s+dir: "(\w+)" \}', t)
+    walls = re.findall(r'\{ id: "(\w+)",\s+label: "((?:[^"\\]|\\.)+)",\s+dir: "(\w+)" \}', t)
+    walls = [(i, l.replace('\\"', '"'), d) for i, l, d in walls]
     block = t[t.index("wallpaperSizes:"):]
     block = block[:block.index("]\n    ]") + 1]
     sizes = [(int(a), int(b)) for a, b in re.findall(r"\[(\d+), (\d+)\]", block)]
@@ -49,11 +50,13 @@ class T(unittest.TestCase):
     def test_old_wallpapers_removed(self):
         self.assertEqual(sorted(os.listdir(WALLS)),
                          sorted(["VertexPrism", "VertexLattice", "VertexHorizon", "VertexShards", "VertexShore", "VertexGlow",
-                                 "VertexConstellation", "VertexNeon", "VertexEclipse", "VertexPeaks", "VertexWaves", "VertexDunes"]))
+                                 "VertexConstellation", "VertexNeon", "VertexEclipse", "VertexPeaks", "VertexWaves", "VertexDunes",
+                                 "VertexPeggysCove", "VertexCabotTrail", "VertexCapeSplit", "VertexLunenburg",
+                                 "VertexAmherstDowntown", "VertexAmherstWinter", "VertexTantramar", "VertexBirdSanctuary"]))
 
     def test_every_picture_every_size(self):
         walls, sizes, _ = theme_wallpapers()
-        self.assertEqual(len(walls), 12)
+        self.assertEqual(len(walls), 20)   # 3.9.0: + Nova Scotia and Amherst
         self.assertGreaterEqual(len(sizes), 8)
         for wid, label, d in walls:
             meta = json.load(open(os.path.join(WALLS, d, "metadata.json")))

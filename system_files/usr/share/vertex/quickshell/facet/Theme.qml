@@ -115,7 +115,16 @@ Singleton {
         { id: "eclipse", label: "Eclipse",        dir: "VertexEclipse" },
         { id: "peaks",   label: "Violet Peaks",   dir: "VertexPeaks" },
         { id: "waves",   label: "Silk Waves",     dir: "VertexWaves" },
-        { id: "dunes",   label: "Moonlit Dunes",  dir: "VertexDunes" }
+        { id: "dunes",   label: "Moonlit Dunes",  dir: "VertexDunes" },
+        // 3.9.0: Nova Scotia and Amherst (drawn scenes)
+        { id: "peggys", label: "Peggy's Cove", dir: "VertexPeggysCove" },
+        { id: "cabot", label: "Cabot Trail", dir: "VertexCabotTrail" },
+        { id: "capesplit", label: "Cape Split", dir: "VertexCapeSplit" },
+        { id: "lunenburg", label: "Lunenburg", dir: "VertexLunenburg" },
+        { id: "amherst", label: "Downtown Amherst", dir: "VertexAmherstDowntown" },
+        { id: "amherstwinter", label: "Amherst in Winter", dir: "VertexAmherstWinter" },
+        { id: "tantramar", label: "Tantramar Marsh", dir: "VertexTantramar" },
+        { id: "sanctuary", label: "Amherst Point Sanctuary", dir: "VertexBirdSanctuary" }
     ]
     readonly property var wallpaperSizes: [
         [3440, 1440], [5120, 1440], [2560, 1080], [3840, 2160], [2560, 1600],
