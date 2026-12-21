@@ -127,17 +127,40 @@ mv /tmp/policy.json "$POLICY"
 
 # ---------------------------------------------------------------- branding
 # Only the display name changes; ID/VARIANT stay Bazzite's so its tools keep working.
-sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Vertex OS ${FACET_VERSION} (Bazzite)\"/" /usr/lib/os-release
+# 3.9.3: just "Vertex OS x.y.z" (shown in the boot menu); the base is still Bazzite.
+sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Vertex OS ${FACET_VERSION}\"/" /usr/lib/os-release
 
-# ---------------------------------------------------------------- boot splash (opt-in)
-# Rebuilding the initramfs is the one risky step, so it is off unless the
-# ENABLE_PLYMOUTH build argument is 1. A failure here fails the build, never the PC.
+# ---------------------------------------------------------------- boot splash (3.9.3: on)
+# The Vertex boot screen instead of Bazzite's. This rebuilds the boot image
+# (initramfs) the same way Bazzite builds its own, then checks that everything
+# that was in Bazzite's (every kernel module, the NVIDIA driver above all, and
+# every tool) is still in ours. Anything missing fails the build, never the PC.
+# A repository variable FACET_PLYMOUTH=0 still turns it off.
 if [ "$ENABLE_PLYMOUTH" = "1" ]; then
-    plymouth-set-default-theme facet
     KVER="$(find /usr/lib/modules -mindepth 1 -maxdepth 1 -printf '%f\n' | sort -V | tail -n1)"
-    dracut --no-hostonly --kver "$KVER" --reproducible --zstd -v --add ostree \
-        -f "/usr/lib/modules/$KVER/initramfs.img"
-    chmod 0600 "/usr/lib/modules/$KVER/initramfs.img"
+    INITRD="/usr/lib/modules/$KVER/initramfs.img"
+    lsinitrd "$INITRD" 2>/dev/null | awk '{print $NF}' | grep -E '\.ko(\.(xz|zst|gz))?$|^usr/(s?bin|lib/systemd)/' \
+        | sed -E 's/\.(xz|zst|gz)$//' | sort -u > /tmp/initrd-before.txt
+    [ -s /tmp/initrd-before.txt ] || { echo "facet: couldn't read Bazzite's boot image to compare"; exit 1; }
+    echo "facet: Bazzite's boot image has $(wc -l < /tmp/initrd-before.txt) modules and tools"
+    rpm -q plymouth-plugin-script plymouth-plugin-label >/dev/null 2>&1 \
+        || dnf5 -y install plymouth-plugin-script plymouth-plugin-label
+    plymouth-set-default-theme facet
+    dracut --no-hostonly --kver "$KVER" --reproducible --zstd -v --add ostree -f "$INITRD"
+    chmod 0600 "$INITRD"
+    lsinitrd "$INITRD" 2>/dev/null | awk '{print $NF}' | grep -E '\.ko(\.(xz|zst|gz))?$|^usr/(s?bin|lib/systemd)/' \
+        | sed -E 's/\.(xz|zst|gz)$//' | sort -u > /tmp/initrd-after.txt
+    missing="$(comm -23 /tmp/initrd-before.txt /tmp/initrd-after.txt)"
+    if [ -n "$missing" ]; then
+        echo "facet: the new boot image is missing:"; echo "$missing"; exit 1
+    fi
+    lsinitrd "$INITRD" | grep -q "usr/share/plymouth/themes/facet/facet.script" \
+        || { echo "facet: Vertex boot screen not in the boot image"; exit 1; }
+    if ls /usr/lib/modules/"$KVER"/extra/nvidia* /usr/lib/modules/"$KVER"/extra/*/nvidia* >/dev/null 2>&1 \
+       && grep -q "/nvidia" /tmp/initrd-before.txt; then
+        grep -q "/nvidia.ko" /tmp/initrd-after.txt || { echo "facet: NVIDIA driver not in the boot image"; exit 1; }
+    fi
+    echo "facet: Vertex boot screen on; boot image has $(wc -l < /tmp/initrd-after.txt) modules and tools, nothing missing"
 fi
 
 # ---------------------------------------------------------------- Facet Photos + Player (1.3.0)

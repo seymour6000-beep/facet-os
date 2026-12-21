@@ -264,8 +264,9 @@ PC could be stolen.
 
 ## Optional extras
 
-- **Boot-time splash (Plymouth):** set the repository variable `FACET_PLYMOUTH` to `1`, then
-  rebuild the image. It's off by default because it rebuilds the boot image.
+- **Boot-time splash (Plymouth):** on since 3.9.3 (the Vertex logo instead of Bazzite's). The build
+  checks the rebuilt boot image still has everything Bazzite's had. Set the repository variable
+  `FACET_PLYMOUTH` to `0` to go back to Bazzite's.
 - **Signed updates:** see `keys/README.md`.
 - **Try it first in a virtual machine:** VirtualBox → New → Fedora (64-bit), 8 GB RAM, 64 GB
   disk, **Enable EFI**, attach the ISO. It runs slowly without a real GPU, but you can test the installer and desktop.
