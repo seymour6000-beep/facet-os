@@ -25,10 +25,14 @@ live_reload() {
             age="$(ps -o etimes= -p "$pid" | tr -d ' ')"
             # started before the update went in: start it again (facet-session does that by itself)
             if [ -n "$age" ] && [ $(( $(date +%s) - age )) -lt "$t" ]; then
-                kill -TERM "$pid" 2>/dev/null
+                # 3.9.4: leave a note first so facet-session knows this stop is on
+                # purpose (not a crash: no "desktop crashed" report, not counted)
+                date +%s > "$FACET_STATE/shell-reload"
+                kill -TERM "$pid" 2>/dev/null || rm -f "$FACET_STATE/shell-reload"
                 sleep "${FACET_RELOAD_WAIT:-8}"
                 if ! pgrep -u "$(id -u)" -f "qs -p $SHELL_QML" >/dev/null; then
                     facet_log "shell didn't come back by itself; starting it"
+                    rm -f "$FACET_STATE/shell-reload"
                     systemd-run --user --collect --setenv=FACET_RESTARTED=1 /usr/bin/facet-session >/dev/null 2>&1 || true
                 fi
             fi

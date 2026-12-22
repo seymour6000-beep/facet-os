@@ -3,6 +3,9 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.9.4 — December 22, 2026
+- **No more false "desktop crashed" reports after updates.** When an update goes in without a restart, Vertex briefly restarts the taskbar so it uses the new files. That planned restart was being mistaken for a crash: it sent a "The Vertex desktop crashed" report and counted towards the three-strikes safety net. Now it's recognised as planned and the taskbar simply comes straight back. Real crashes are still caught and reported. Fixes #35.
+
 ## 3.9.3 — December 21, 2026
 - **Vertex boot screen.** While the PC starts you now see the Vertex logo on dark navy with a thin progress bar, instead of Bazzite's. (Your motherboard's own logo at power-on comes from the PC itself and stays.)
 - **Google sign-in, take two.** 3.9.2 changed what Vertex Browser tells Google's sign-in page, but the page also checks from inside; now both say the same, so you can sign in to Gmail and your YouTube channel. Close Vertex Browser and open it again after the update.

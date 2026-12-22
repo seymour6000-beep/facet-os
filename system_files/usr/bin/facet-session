@@ -106,6 +106,16 @@ while :; do
         exit 0
     fi
     [ -f "$FACET_STATE/classic" ] && exit 0
+    # 3.9.4: stopped on purpose so it uses an update that went in without a
+    # restart (auto-restart leaves this note just before): start it again
+    # straight away. Not a crash, so it isn't counted or reported.
+    reload_at="$(cat "$FACET_STATE/shell-reload" 2>/dev/null)"
+    rm -f "$FACET_STATE/shell-reload"
+    case "$reload_at" in ''|*[!0-9]*) reload_at=0 ;; esac
+    if [ "$reload_at" -gt 0 ] && [ $(( $(date +%s) - reload_at )) -le 60 ]; then
+        facet_log "shell restarted to use the new update"
+        continue
+    fi
     [ "$rc" -eq 0 ] && exit 0          # quit on purpose
 
     if [ $(( $(date +%s) - started )) -gt 60 ]; then fails=1; else fails=$((fails + 1)); fi
