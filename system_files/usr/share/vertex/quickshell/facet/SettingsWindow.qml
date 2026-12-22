@@ -749,8 +749,8 @@ PanelWindow {
                                                 anchors.bottom: parent.bottom
                                                 anchors.margins: 2
                                                 height: 13
-                                                color: tb.sid === "clear" ? Qt.rgba(Theme.panelStrong.r, Theme.panelStrong.g, Theme.panelStrong.b, 0.4)
-                                                     : tb.sid === "solid" ? Qt.darker(Theme.panelStrong, 1.35) : Theme.panelStrong
+                                                color: tb.sid === "clear" ? Qt.rgba(1, 1, 1, 0.06)
+                                                     : tb.sid === "solid" ? "#06080d" : Theme.panelStrong
                                                 Rectangle {
                                                     anchors.left: parent.left
                                                     anchors.right: parent.right

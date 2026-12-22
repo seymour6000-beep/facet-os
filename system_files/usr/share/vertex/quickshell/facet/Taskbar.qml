@@ -120,8 +120,8 @@ PanelWindow {
             id: rail
             visible: !bar.islands && !bar.floating
             anchors.fill: parent
-            color: bar.look === "clear" ? Qt.rgba(Theme.panelStrong.r, Theme.panelStrong.g, Theme.panelStrong.b, 0.42)
-                 : bar.look === "solid" ? Qt.darker(Theme.panelStrong, 1.35)
+            color: bar.look === "clear" ? Qt.rgba(Theme.panelStrong.r, Theme.panelStrong.g, Theme.panelStrong.b, 0.12)
+                 : bar.look === "solid" ? "#06080d"
                  : Theme.panelStrong
             // soft sheen and the faint crystal lines from the 1.4.0 texture
             Prism {
@@ -133,9 +133,9 @@ PanelWindow {
             }
             Rectangle {
                 anchors.fill: parent
-                visible: bar.look !== "solid"
+                visible: bar.look === "vertex"
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, bar.look === "clear" ? 0.08 : 0.06) }
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.06) }
                     GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.0) }
                 }
             }
@@ -145,12 +145,12 @@ PanelWindow {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                height: bar.look === "solid" ? 2 : 1.5
+                height: bar.look === "solid" ? 3 : 1.5
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: Theme.lit(bar.look === "solid" ? 1 : 0.75) }
-                    GradientStop { position: 0.3; color: bar.look === "solid" ? Theme.lit(0.9) : Qt.rgba(1, 1, 1, 0.10) }
-                    GradientStop { position: 0.7; color: bar.look === "solid" ? Theme.lit2(0.9) : Qt.rgba(1, 1, 1, 0.10) }
+                    GradientStop { position: 0.3; color: bar.look === "solid" ? Theme.lit(0.9) : Qt.rgba(1, 1, 1, bar.look === "clear" ? 0.22 : 0.10) }
+                    GradientStop { position: 0.7; color: bar.look === "solid" ? Theme.lit2(0.9) : Qt.rgba(1, 1, 1, bar.look === "clear" ? 0.22 : 0.10) }
                     GradientStop { position: 1.0; color: Theme.lit2(bar.look === "solid" ? 1 : 0.75) }
                 }
             }
