@@ -64,6 +64,13 @@ PanelWindow {
     readonly property int islandCut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? (Theme.cornerStyle === "gem" ? 10 : 14) : 0
     readonly property int islandRadius: 16
     readonly property int islandPad: 6
+    // 3.10.0: taskbar style (Settings > Look & feel > Taskbar)
+    readonly property string look: Theme.taskbarStyle
+    readonly property bool floating: look === "floating"
+    readonly property bool islands: look === "islands"
+    readonly property int floatSide: 10      // floating: gap to the screen's left/right edges
+    readonly property int islandInset: 5     // floating and islands: gap above and below
+    readonly property int edgePad: floating ? floatSide + 6 : 6
     // Facet's own status icons (1.2.0)
     readonly property string netIcon: Net.wired ? "net-wired"
         : Net.activeSsid === "" ? "wifi-off"
@@ -106,43 +113,86 @@ PanelWindow {
         HoverHandler { id: panelHover }
 
         // ── 2.0.3: one bar, edge to edge, flush with the bottom of the screen ──
+        // 3.10.0: five looks. Vertex (this), Floating (the same bar lifted off the
+        // edges), Islands (three pieces, drawn by each island below), Clear
+        // (see-through, no texture) and Solid (deep, plain, accent line on top).
         Rectangle {
             id: rail
+            visible: !bar.islands && !bar.floating
             anchors.fill: parent
-            color: Theme.panelStrong
+            color: bar.look === "clear" ? Qt.rgba(Theme.panelStrong.r, Theme.panelStrong.g, Theme.panelStrong.b, 0.42)
+                 : bar.look === "solid" ? Qt.darker(Theme.panelStrong, 1.35)
+                 : Theme.panelStrong
             // soft sheen and the faint crystal lines from the 1.4.0 texture
             Prism {
                 anchors.fill: parent
-                visible: !Theme.roundCorners
+                visible: !Theme.roundCorners && bar.look === "vertex"
                 cut: 0
                 facets: true
                 fill: "transparent"
             }
             Rectangle {
                 anchors.fill: parent
+                visible: bar.look !== "solid"
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.06) }
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, bar.look === "clear" ? 0.08 : 0.06) }
                     GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.0) }
                 }
             }
             // top edge lit blue on the left, fading to violet on the right
+            // (Solid: your accent all the way across)
             Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                height: 1.5
+                height: bar.look === "solid" ? 2 : 1.5
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Theme.lit(0.75) }
-                    GradientStop { position: 0.3; color: Qt.rgba(1, 1, 1, 0.10) }
-                    GradientStop { position: 0.7; color: Qt.rgba(1, 1, 1, 0.10) }
-                    GradientStop { position: 1.0; color: Theme.lit2(0.75) }
+                    GradientStop { position: 0.0; color: Theme.lit(bar.look === "solid" ? 1 : 0.75) }
+                    GradientStop { position: 0.3; color: bar.look === "solid" ? Theme.lit(0.9) : Qt.rgba(1, 1, 1, 0.10) }
+                    GradientStop { position: 0.7; color: bar.look === "solid" ? Theme.lit2(0.9) : Qt.rgba(1, 1, 1, 0.10) }
+                    GradientStop { position: 1.0; color: Theme.lit2(bar.look === "solid" ? 1 : 0.75) }
+                }
+            }
+        }
+        // Floating: one bar with your corner style, lifted off the edges
+        Item {
+            id: floatBar
+            visible: bar.floating
+            anchors.fill: parent
+            anchors.leftMargin: bar.floatSide
+            anchors.rightMargin: bar.floatSide
+            anchors.topMargin: bar.islandInset - 1
+            anchors.bottomMargin: bar.islandInset + 1
+            Prism {
+                anchors.fill: parent
+                visible: !Theme.roundCorners
+                strong: true
+                cut: bar.islandCut
+                facets: true
+            }
+            Rectangle {
+                anchors.fill: parent
+                visible: Theme.roundCorners
+                radius: bar.islandRadius
+                color: Theme.panelStrong
+                border.width: 1
+                border.color: Theme.edge
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 1
+                    radius: bar.islandRadius - 1
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.07) }
+                        GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.0) }
+                    }
                 }
             }
         }
         // thin dividers where the islands used to end
         Rectangle {
             x: startIsland.x + startIsland.width + Math.round(Theme.islandGap / 2)
+            visible: !bar.islands
             anchors.verticalCenter: parent.verticalCenter
             width: 1
             height: Math.round(parent.height * 0.5)
@@ -150,6 +200,7 @@ PanelWindow {
         }
         Rectangle {
             x: statusIsland.x - Math.round(Theme.islandGap / 2)
+            visible: !bar.islands
             anchors.verticalCenter: parent.verticalCenter
             width: 1
             height: Math.round(parent.height * 0.5)
@@ -166,19 +217,24 @@ PanelWindow {
         // ── Left island: Vertex button + search ────────────────────────────
         Item {
             id: startIsland
-            x: 6
+            x: bar.edgePad
             width: startRow.implicitWidth + bar.islandPad * 2
             height: parent.height
 
             Prism {
                 anchors.fill: parent
-                visible: false   // 2.0.3: the one-piece bar draws the background
+                anchors.topMargin: bar.islandInset - 1
+                anchors.bottomMargin: bar.islandInset + 1
+                visible: bar.islands && !Theme.roundCorners   // 3.10.0: Islands style
+                strong: true
                 cut: bar.islandCut
                 facets: true
             }
             Rectangle {
                 anchors.fill: parent
-                visible: false
+                anchors.topMargin: bar.islandInset - 1
+                anchors.bottomMargin: bar.islandInset + 1
+                visible: bar.islands && Theme.roundCorners
                 radius: bar.islandRadius
                 color: Theme.panel
                 border.width: 1
@@ -263,7 +319,7 @@ PanelWindow {
         // ── Middle-left island: pinned and open apps ──────────────────────
         Item {
             id: appsIsland
-            x: startIsland.width + Theme.islandGap
+            x: startIsland.x - 6 + startIsland.width + Theme.islandGap
             // never runs under the right island on narrow screens
             width: Math.min(appsRow.implicitWidth + bar.islandPad * 2,
                             Math.max(bar.btn + bar.islandPad * 2, parent.width - startIsland.width - statusIsland.width - Theme.islandGap * 2))
@@ -272,13 +328,18 @@ PanelWindow {
 
             Prism {
                 anchors.fill: parent
-                visible: false   // 2.0.3: the one-piece bar draws the background
+                anchors.topMargin: bar.islandInset - 1
+                anchors.bottomMargin: bar.islandInset + 1
+                visible: bar.islands && !Theme.roundCorners   // 3.10.0: Islands style
+                strong: true
                 cut: bar.islandCut
                 facets: true
             }
             Rectangle {
                 anchors.fill: parent
-                visible: false
+                anchors.topMargin: bar.islandInset - 1
+                anchors.bottomMargin: bar.islandInset + 1
+                visible: bar.islands && Theme.roundCorners
                 radius: bar.islandRadius
                 color: Theme.panel
                 border.width: 1
@@ -439,19 +500,24 @@ PanelWindow {
         Item {
             id: statusIsland
             anchors.right: parent.right
-            anchors.rightMargin: 6
+            anchors.rightMargin: bar.edgePad
             width: rightRow.implicitWidth + bar.islandPad * 2
             height: parent.height
 
             Prism {
                 anchors.fill: parent
-                visible: false   // 2.0.3: the one-piece bar draws the background
+                anchors.topMargin: bar.islandInset - 1
+                anchors.bottomMargin: bar.islandInset + 1
+                visible: bar.islands && !Theme.roundCorners   // 3.10.0: Islands style
+                strong: true
                 cut: bar.islandCut
                 facets: true
             }
             Rectangle {
                 anchors.fill: parent
-                visible: false
+                anchors.topMargin: bar.islandInset - 1
+                anchors.bottomMargin: bar.islandInset + 1
+                visible: bar.islands && Theme.roundCorners
                 radius: bar.islandRadius
                 color: Theme.panel
                 border.width: 1

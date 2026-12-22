@@ -3,6 +3,15 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.10.0 — December 22, 2026
+- **Five taskbar styles.** Settings → Look & feel → Taskbar:
+  - **Vertex**: edge to edge with the crystal texture (what you have now).
+  - **Floating**: one bar lifted off the bottom and sides of the screen.
+  - **Islands**: the start button, your apps and the tray as three separate floating pieces.
+  - **Clear**: see-through glass with no texture, so your wallpaper shows through.
+  - **Solid**: deep and plain, with your accent colour across the top.
+  Each one follows your corner style and accent colour, and changes right away.
+
 ## 3.9.4 — December 22, 2026
 - **No more false "desktop crashed" reports after updates.** When an update goes in without a restart, Vertex briefly restarts the taskbar so it uses the new files. That planned restart was being mistaken for a crash: it sent a "The Vertex desktop crashed" report and counted towards the three-strikes safety net. Now it's recognised as planned and the taskbar simply comes straight back. Real crashes are still caught and reported. Fixes #35.
 

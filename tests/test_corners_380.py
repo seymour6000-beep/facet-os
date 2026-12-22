@@ -18,7 +18,7 @@ def read(*p):
 class T(unittest.TestCase):
     def test_theme_lists_six(self):
         t = read("system_files/usr/share/vertex/quickshell/facet/Theme.qml")
-        ids = re.findall(r'\{ id: "(\w+)",\s+label: "[^"]+",\s+blurb:', t)
+        ids = re.findall(r'\{ id: "(\w+)",\s+label: "[^"]+",\s+blurb:', t.split("cornerStyles: [")[1].split("]")[0])
         self.assertEqual(ids, STYLES)
         self.assertIn("readonly property bool roundCorners: isRounded(cornerStyle)", t)
         self.assertIn('Quickshell.env("VERTEX_CORNER_STYLE")', t)
