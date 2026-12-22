@@ -57,6 +57,25 @@ QS_RC=0 timeout 30 facet-session; rc=$?
 check "clean exit stops the loop" '[ "$(cat $T/qsruns)" = 1 ] && [ $rc = 0 ]'
 check "welcome not shown on second login" 'grep -q "welcome=0" "$LOG" && ! grep -q "welcome=1" "$LOG"'
 check "look applied only once" '! grep -q plasma-apply-colorscheme "$LOG"'
+echo "taskbar restarted for an update is not a crash (3.9.4, #35)"
+# first run: auto-restart leaves its note and stops the shell (code 143); second run: quits cleanly
+cp "$FAKE/qs" "$T/qs.session"
+cat > "$FAKE/qs" <<EOF
+#!/usr/bin/env bash
+n=\$(cat "$T/qsruns" 2>/dev/null || echo 0); echo \$((n+1)) > "$T/qsruns"
+if [ "\$n" = 0 ] && [ -n "\${RELOAD_FIRST:-}" ]; then date +%s > "$ST/shell-reload"; exit 143; fi
+exit \${QS_RC:-0}
+EOF
+chmod +x "$FAKE/qs"
+rm -f "$T/qsruns"; RELOAD_FIRST=1 timeout 30 facet-session 2> "$T/sess.err"; rc=$?
+check "started again straight away, session carries on" '[ "$(cat $T/qsruns)" = 2 ] && [ $rc = 0 ]'
+check "not logged as a crash (no bug report)" '! grep -q "shell exited with code" "$T/sess.err" && grep -q "restarted to use the new update" "$T/sess.err"'
+check "note used up" '[ ! -f "$ST/shell-reload" ]'
+# an old note must not hide a real crash
+echo $(( $(date +%s) - 600 )) > "$ST/shell-reload"
+rm -f "$T/qsruns"; QS_RC=143 timeout 30 facet-session 2> "$T/sess.err"; rc=$?
+cp "$T/qs.session" "$FAKE/qs"
+check "old note: real crashes still counted and reported" '[ "$(cat $T/qsruns)" = 3 ] && [ $rc = 1 ] && grep -q "shell exited with code 143" "$T/sess.err"'
 : > "$LOG"
 facet-session --classic >/dev/null 2>&1
 check "--classic restores panel and remembers" '[ -f "$ST/classic" ] && grep -q loadTemplate "$LOG"'
@@ -215,6 +234,8 @@ check "during a game: the taskbar is left alone" '! grep -q notify-send "$LOG" &
 : > "$LOG"; bash "$AR"
 check "taskbar started again with the new files" '! kill -0 $SHELLPID 2>/dev/null'
 check "comes back even if the session doesn't restart it" 'grep -q "systemd-run --user --collect --setenv=FACET_RESTARTED=1 /usr/bin/facet-session" "$LOG"'
+check "leaves the on-purpose note before stopping it (3.9.4, #35)" 'grep -B1 "kill -TERM \"\$pid\"" "$SF/usr/libexec/facet/auto-restart" | grep -q "shell-reload"'
+check "note cleared when it had to start the session itself" '[ ! -f "$ST/shell-reload" ]'
 check "user services reloaded" 'grep -q "systemctl --user daemon-reload" "$LOG"'
 check "says it's installed, no restart needed" 'grep -q "notify-send.*Vertex OS 1.8.1 is installed No restart needed" "$LOG"'
 : > "$LOG"; bash "$AR"

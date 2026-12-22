@@ -80,6 +80,9 @@ class SteamRecent(unittest.TestCase):
 
     def test_newest_first_tools_and_uninstalled_skipped(self):
         st = self.native()
+        # 3.9.4: a fixed midday, so "2 h ago" is still today when the tests run
+        # between midnight and 2 am (it read "Yesterday" then and failed)
+        self.now = time.mktime(time.localtime()[:3] + (12, 0, 0, 0, 0, -1))
         n = int(self.now)
         write(os.path.join(st, "userdata/1234/config/localconfig.vdf"), localconfig({
             "1091500": n - 7200,        # Cyberpunk, 2 h ago
