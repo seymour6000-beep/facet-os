@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""3.8.1: pop-up notifications go away after 7 seconds."""
+"""3.8.1: pop-up notifications go away by themselves (3.10.1: after 15 seconds,
+urgent ones too; still waits while you point at it)."""
 import os
 import re
 import unittest
@@ -9,15 +10,12 @@ QML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
 
 
 class T(unittest.TestCase):
-    def test_seven_seconds(self):
+    def test_goes_by_itself(self):
         q = open(QML).read()
         timers = re.findall(r"interval: (\d+)", q)
-        self.assertIn("7000", timers)
-        self.assertNotIn("6000", q)
-        self.assertNotIn("10000", q)
-        # still waits while you point at it, and urgent ones still stay
-        self.assertIn("running: !card.urgent && !hover.hovered", q)
-        self.assertIn("onTriggered: if (card.n) card.n.expire()", q)
+        self.assertEqual(timers, ["15000"])
+        self.assertIn("running: !hover.hovered", q)
+        self.assertIn("gone.expire();", q)
 
 
 if __name__ == "__main__":

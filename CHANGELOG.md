@@ -3,6 +3,12 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.10.1 — December 22, 2026
+- **Pop-ups stay 15 seconds, then go.** Every notification pop-up now leaves by itself after 15 seconds (it was 7), including ones like YouTube's from Chrome that asked to stay until clicked. Hover over one to keep it. They're still in the list under the clock.
+- **No more pink and black squares.** When a notification's picture can't be found, it now shows the app's icon (or a bell) instead of the "missing picture" pattern. Video thumbnails from Chrome are looked for in the places the PC can see them and shown wide on the pop-up.
+- Problem reports now include where the last few pop-ups' pictures came from (app and file names only, never the text), so a missing thumbnail can be tracked down.
+- Tests: the Niri test gets more time on slow build machines.
+
 ## 3.10.0 — December 22, 2026
 - **Five taskbar styles.** Settings → Look & feel → Taskbar:
   - **Vertex**: edge to edge with the crystal texture (what you have now).

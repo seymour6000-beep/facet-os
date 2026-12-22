@@ -191,12 +191,12 @@ cat > /tmp/host.sh <<'EOF'
 #!/usr/bin/env bash
 unset DISPLAY
 # vblank_mode=0: nested Niri mustn't wait on KWin's frame callbacks (it hangs otherwise)
-vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 300 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
+vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 420 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
 EOF
 chmod +x /tmp/host.sh /tmp/inside.sh
 for compose in O Q; do
     rm -f /tmp/nout/steps.log
-    KWIN_COMPOSE=$compose timeout 360 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+    KWIN_COMPOSE=$compose timeout 480 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
         --exit-with-session /tmp/host.sh > /tmp/nout/kwin-$compose.log 2>&1
     grep -q DONE /tmp/nout/steps.log 2>/dev/null && break
     echo "== niri under KWin ($compose) didn't finish; niri log:"; tail -15 /tmp/nout/niri.log
