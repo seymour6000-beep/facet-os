@@ -292,15 +292,17 @@ PanelWindow {
                     color: Theme.accent
                     opacity: 0.8
                 }
-                Image {
+                NotifyPic {
                     id: ico
                     x: 12
                     y: 12
                     width: 22
                     height: 22
                     sourceSize: Qt.size(44, 44)
-                    source: row.modelData.icon || ""
-                    visible: status === Image.Ready
+                    fillMode: Image.PreserveAspectCrop
+                    // 3.10.1: tries each picture in turn, never the pink "missing" one
+                    sources: row.modelData.icons || (row.modelData.icon && row.modelData.icon.indexOf("image://icon/") !== 0
+                             ? [{ src: row.modelData.icon, picture: false }] : [])
                 }
                 Column {
                     id: col

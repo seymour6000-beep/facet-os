@@ -238,7 +238,10 @@ case "${1:-}" in
     detect) detect ;;
     manual)
         f="$(write_report "manual" "Problem report" "(describe what went wrong)" \
-             "$(echo "### Last 30 minutes"; journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell" | tail -n 25; echo; startup_logs)")"
+             "$(echo "### Last 30 minutes"; journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell" | tail -n 25; echo; startup_logs
+             # 3.10.1: where the last pop-ups' pictures came from (names only, no text)
+             np="${XDG_STATE_HOME:-$HOME/.local/state}/facet/notify-pictures.json"
+             [ -s "$np" ] && { echo; echo "### Last notification pictures"; head -c 2500 "$np"; })")"
         qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report review "$f" >/dev/null 2>&1 || printf '%s\n' "$f" ;;
     url)  url "${2:-Problem report}" ;;
     send)

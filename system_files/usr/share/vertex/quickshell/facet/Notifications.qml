@@ -7,7 +7,7 @@ import Quickshell.Services.Notifications
 // Vertex 3.0 (Niri): notification pop-ups at the top right, in the Vertex 2
 // design (docs/v2/screens/08-notify.jpg). On KDE, Plasma showed them; on Niri
 // the shell is the notification service. Cards stack down from the top right,
-// go away by themselves after 7 seconds (3.8.1; not urgent ones), pause
+// go away by themselves after 15 seconds (3.10.1, every one, urgent too), pause
 // while the pointer is on them,
 // and never show during a game (Do not disturb is respected too).
 Scope {
@@ -40,9 +40,21 @@ Scope {
         seenFile.setText(l.join("\n") + "\n");
     }
 
+    // 3.10.1: where the last few pop-ups' pictures came from (app, picture and
+    // icon names only; never the text), so a missing thumbnail can be traced.
+    FileView { id: picLog; path: root.stateDir + "/notify-pictures.json" }
+    property var picTrail: []
+    function notePicture(n) {
+        var t = picTrail.concat([{ app: n.appName || "", entry: n.desktopEntry || "", image: String(n.image || "").substring(0, 300),
+                                   appIcon: String(n.appIcon || "").substring(0, 200), urgent: n.urgency === NotificationUrgency.Critical }]).slice(-5);
+        picTrail = t;
+        picLog.setText(JSON.stringify(t, null, 1) + "\n");
+    }
+
     property int stampSeq: 0
     function add(n) {
         remember(n.appName || "");
+        notePicture(n);
         if (n.appName && muted.indexOf(n.appName) >= 0) {
             n.dismiss();
             return;
@@ -54,7 +66,8 @@ Scope {
             app: n.appName || "",
             summary: n.summary || n.appName || "",
             body: n.body || "",
-            icon: n.image || (n.appIcon ? Quickshell.iconPath(n.appIcon, true) : ""),
+            icon: (NotifyPics.candidates(n)[0] || { src: "" }).src,
+            icons: NotifyPics.candidates(n),
             time: Date.now()
         });
         n.tracked = true;
@@ -142,10 +155,17 @@ Scope {
                     }
 
                     Timer {
-                        // urgent ones stay until you close them
-                        running: !card.urgent && !hover.hovered
-                        interval: 7000   // 3.8.1 (Greg): every pop-up goes after 7 seconds
-                        onTriggered: if (card.n) card.n.expire()
+                        // 3.10.1 (Greg): every pop-up goes after 15 seconds, urgent
+                        // ones and ones the app asks to keep (Chrome/YouTube) too;
+                        // the pointer on it pauses it. It stays in the list.
+                        running: !hover.hovered
+                        interval: 15000
+                        onTriggered: {
+                            if (!card.n) return;
+                            var gone = card.n;
+                            root.remove(gone);
+                            gone.expire();
+                        }
                     }
                     HoverHandler { id: hover }
                     MouseArea {
@@ -168,31 +188,35 @@ Scope {
                         width: parent.width - 52
                         spacing: 16
 
-                        // the app's picture or icon in a small dark tile
+                        // the app's picture (a video thumbnail, shown wide) or its
+                        // icon in a small dark tile
                         Rectangle {
-                            width: 44
-                            height: 44
+                            id: tile
+                            width: pic.picture ? 112 : 44
+                            height: pic.picture ? 63 : 44
                             color: Qt.rgba(1, 1, 1, 0.06)
                             border.width: 1
                             border.color: Theme.edge
-                            Image {
+                            clip: true
+                            NotifyPic {
+                                id: pic
                                 anchors.centerIn: parent
-                                width: 24
-                                height: 24
-                                sourceSize: Qt.size(48, 48)
-                                visible: status === Image.Ready
-                                source: card.n ? (card.n.image || (card.n.appIcon ? Quickshell.iconPath(card.n.appIcon, true) : "")) : ""
+                                width: picture ? parent.width - 2 : 24
+                                height: picture ? parent.height - 2 : 24
+                                fillMode: picture ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+                                sourceSize: picture ? Qt.size(224, 126) : Qt.size(48, 48)
+                                sources: NotifyPics.candidates(card.n)
                             }
                             Icon {
                                 anchors.centerIn: parent
-                                visible: !card.n || (!card.n.image && !card.n.appIcon)
+                                visible: !pic.ok
                                 facet: "bell"
                                 size: 20
                             }
                         }
 
                         Column {
-                            width: parent.width - 60
+                            width: parent.width - tile.width - 16
                             spacing: 6
 
                             Item {
