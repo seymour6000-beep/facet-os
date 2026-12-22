@@ -75,6 +75,10 @@ step "accent colour (3.1.0)"; echo ember > "$HOME/.local/state/facet/accent"; sl
 $Q ipc call settings page look >> $L 2>&1; shot settings-accent-ember 3; $Q ipc call settings close >> $L 2>&1
 $Q ipc call launcher open >> $L 2>&1; shot start-menu-ember 2; $Q ipc call launcher close >> $L 2>&1
 echo vertex > "$HOME/.local/state/facet/accent"; sleep 2
+step "taskbar styles (3.10.0)"
+for t in floating islands clear solid; do echo $t > "$HOME/.local/state/facet/taskbar-style"; sleep 1; shot taskbar-$t 1; done
+echo vertex > "$HOME/.local/state/facet/taskbar-style"; sleep 1
+$Q ipc call settings page look >> $L 2>&1; shot settings-taskbar 3; $Q ipc call settings close >> $L 2>&1
 step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 3; $Q ipc call notify close >> $L 2>&1
 step "volume"; $Q ipc call osd open >> $L 2>&1; shot volume 1; $Q ipc call osd close >> $L 2>&1
 step "power & sleep page (3.4.0)"; $Q ipc call settings page power >> $L 2>&1; shot settings-power 3; $Q ipc call settings close >> $L 2>&1

@@ -35,7 +35,7 @@ PanelWindow {
         { id: "power",      label: "Power & sleep",  facet: "power",      headline: "Power & sleep",        blurb: "Screen off, sleep and waking from the network" },
         { id: "bluetooth",  label: "Bluetooth",      facet: "bluetooth",  headline: "Bluetooth",            blurb: "Headphones, controllers and other devices" },
         { id: "internet",   label: "Internet",       facet: "internet",   headline: "Get online",           blurb: "Cable, Wi-Fi and connection details" },
-        { id: "look",       label: "Look & feel",    facet: "write",      headline: "Make Vertex yours",    blurb: "Accent colour, corner style and motion" },
+        { id: "look",       label: "Look & feel",    facet: "write",      headline: "Make Vertex yours",    blurb: "Accent colour, corner style, taskbar and motion" },
         { id: "appearance", label: "Appearance",     facet: "background", headline: "Background and taskbar", blurb: "Background, taskbar and Chrome start-up" },
         { id: "weather",    label: "Weather",        facet: "weather-partly", headline: "Weather",          blurb: "Your town, °C or °F, on or off" },
         { id: "gaming",     label: "Gaming",         facet: "controller", headline: "Ready to play",        blurb: "Clips, FPS overlay, mouse and game boost" },
@@ -113,6 +113,13 @@ PanelWindow {
         if (Theme.cornerStyle === style || !Theme.validCorner(style)) return;
         Theme.cornerStyle = style;   // 3.8.0: one of Theme.cornerStyles
         Ui.run(["facet-look", "corners", style]);
+    }
+
+    // 3.10.0: Look & feel > Taskbar. Changes now; facet-look keeps it.
+    function setTaskbar(style) {
+        if (Theme.taskbarStyle === style || !Theme.validTaskbar(style)) return;
+        Theme.taskbarStyle = style;
+        Ui.run(["facet-look", "taskbar", style]);
     }
 
     // 1.3.3: accounts on this PC (Settings > Account)
@@ -675,6 +682,157 @@ PanelWindow {
                                         }
                                         HoverHandler { id: csHover; cursorShape: Qt.PointingHandCursor }
                                         TapHandler { onTapped: win.setCorners(cs.sid) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    // 3.10.0: taskbar style
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: tbBody.implicitHeight + 32
+                        radius: 16
+                        color: Theme.field
+                        border.width: 1
+                        border.color: Theme.edge
+                        ColumnLayout {
+                            id: tbBody
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 16
+                            anchors.leftMargin: 18
+                            spacing: 12
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Taskbar"
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: "How the taskbar along the bottom looks. It follows your corner style and accent colour. Changes right away."
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 13
+                                wrapMode: Text.WordWrap
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 14
+                                Repeater {
+                                    model: Theme.taskbarStyles
+                                    delegate: Item {
+                                        id: tb
+                                        required property var modelData
+                                        readonly property string sid: modelData.id
+                                        readonly property bool on: Theme.taskbarStyle === sid
+                                        width: 132
+                                        height: 112
+                                        Rectangle {
+                                            id: tbScreen
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: 112
+                                            height: 64
+                                            radius: 6
+                                            clip: true
+                                            color: Qt.rgba(1, 1, 1, 0.04)
+                                            border.width: tb.on ? 2 : 1.5
+                                            border.color: tb.on ? "#ffffff" : (tbHover.hovered ? Theme.lit(0.6) : Theme.edge)
+                                            // edge to edge (Vertex, Clear, Solid)
+                                            Rectangle {
+                                                visible: tb.sid === "vertex" || tb.sid === "clear" || tb.sid === "solid"
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.bottom: parent.bottom
+                                                anchors.margins: 2
+                                                height: 13
+                                                color: tb.sid === "clear" ? Qt.rgba(1, 1, 1, 0.06)
+                                                     : tb.sid === "solid" ? "#06080d" : Theme.panelStrong
+                                                Rectangle {
+                                                    anchors.left: parent.left
+                                                    anchors.right: parent.right
+                                                    height: tb.sid === "solid" ? 2 : 1
+                                                    gradient: Gradient {
+                                                        orientation: Gradient.Horizontal
+                                                        GradientStop { position: 0; color: Theme.lit(tb.sid === "solid" ? 1 : 0.7) }
+                                                        GradientStop { position: 0.5; color: tb.sid === "solid" ? Theme.lit(0.9) : Qt.rgba(1, 1, 1, 0.12) }
+                                                        GradientStop { position: 1; color: Theme.lit2(tb.sid === "solid" ? 1 : 0.7) }
+                                                    }
+                                                }
+                                            }
+                                            // floating
+                                            Rectangle {
+                                                visible: tb.sid === "floating"
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.bottom: parent.bottom
+                                                anchors.leftMargin: 8
+                                                anchors.rightMargin: 8
+                                                anchors.bottomMargin: 6
+                                                height: 11
+                                                radius: Theme.roundCorners ? 5 : 2
+                                                color: Theme.panelStrong
+                                                border.width: 1
+                                                border.color: Theme.lit(0.55)
+                                            }
+                                            // islands
+                                            Row {
+                                                visible: tb.sid === "islands"
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                anchors.bottom: parent.bottom
+                                                anchors.bottomMargin: 6
+                                                spacing: 6
+                                                Repeater {
+                                                    model: [20, 34, 30]
+                                                    delegate: Rectangle {
+                                                        required property int modelData
+                                                        width: modelData
+                                                        height: 11
+                                                        radius: Theme.roundCorners ? 5 : 2
+                                                        color: Theme.panelStrong
+                                                        border.width: 1
+                                                        border.color: Theme.lit(0.55)
+                                                    }
+                                                }
+                                            }
+                                            Icon {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                y: 14
+                                                visible: tb.on
+                                                facet: "check"
+                                                size: 20
+                                            }
+                                        }
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            anchors.top: tbScreen.bottom
+                                            anchors.topMargin: 8
+                                            text: tb.modelData.label
+                                            color: tb.on ? Theme.text : Theme.dim
+                                            font.family: Theme.font
+                                            font.pixelSize: 13
+                                            font.weight: tb.on ? Font.DemiBold : Font.Normal
+                                        }
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            anchors.top: tbScreen.bottom
+                                            anchors.topMargin: 26
+                                            width: parent.width
+                                            horizontalAlignment: Text.AlignHCenter
+                                            text: tb.modelData.blurb
+                                            color: Theme.dim
+                                            opacity: 0.8
+                                            font.family: Theme.font
+                                            font.pixelSize: 10
+                                            wrapMode: Text.WordWrap
+                                            maximumLineCount: 2
+                                            elide: Text.ElideRight
+                                        }
+                                        HoverHandler { id: tbHover; cursorShape: Qt.PointingHandCursor }
+                                        TapHandler { onTapped: win.setTaskbar(tb.sid) }
                                     }
                                 }
                             }

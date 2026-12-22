@@ -12,6 +12,8 @@
 # facet-look holidays on|off|status — 3.2.0: Christmas (Dec 24-26) and New Year
 #   (Dec 30 - Jan 2) themes switch on by themselves unless turned off.
 # facet-look preview christmas|newyear|off — try a holiday theme now.
+# facet-look taskbar STYLE|status — 3.10.0: vertex (edge to edge, default), floating,
+#   islands, clear, solid. The taskbar follows the file straight away.
 # facet-look frames — 2.0.2: app windows (Files, Settings, Konsole...) get the
 #   Vertex Prism frame with cut corners, or KDE's Breeze frame when Rounded.
 #   Only if the Vertex Prism plugin is installed; otherwise nothing changes.
@@ -98,6 +100,12 @@ case "${1:-}:${2:-}" in
         frames
         [ "${VERTEX_COMPOSITOR:-}" = niri ] && /usr/libexec/facet/niri-config
         true ;;
+    # 3.10.0: taskbar style (Settings > Look & feel > Taskbar)
+    taskbar:status) t="$(cat "$FACET_STATE/taskbar-style" 2>/dev/null | head -1)"
+                    case "$t" in vertex|floating|islands|clear|solid) echo "$t" ;; *) echo vertex ;; esac ;;
+    taskbar:vertex|taskbar:floating|taskbar:islands|taskbar:clear|taskbar:solid)
+        mkdir -p "$FACET_STATE"
+        printf '%s\n' "$2" > "$FACET_STATE/taskbar-style.tmp" && mv -f "$FACET_STATE/taskbar-style.tmp" "$FACET_STATE/taskbar-style" ;;
     frames:)        frames ;;
-    *) echo "usage: facet-look corners cut|gem|sharp|round|soft|leaf|notch|mirror|bubble|status | facet-look accent NAME|status | facet-look frames" >&2; exit 2 ;;
+    *) echo "usage: facet-look corners cut|gem|sharp|round|soft|leaf|notch|mirror|bubble|status | facet-look accent NAME|status | facet-look taskbar vertex|floating|islands|clear|solid|status | facet-look frames" >&2; exit 2 ;;
 esac

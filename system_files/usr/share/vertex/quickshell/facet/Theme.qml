@@ -151,6 +151,31 @@ Singleton {
         onLoadFailed: accentAnimate = false
     }
 
+    // 3.10.0: taskbar style (Settings > Look & feel > Taskbar). Kept in
+    // ~/.local/state/facet/taskbar-style (one word); "vertex" if missing.
+    readonly property var taskbarStyles: [
+        { id: "vertex",   label: "Vertex",   blurb: "Edge to edge with the crystal texture" },
+        { id: "floating", label: "Floating", blurb: "One bar lifted off the screen edges" },
+        { id: "islands",  label: "Islands",  blurb: "Three separate floating pieces" },
+        { id: "clear",    label: "Clear",    blurb: "See-through glass, no texture" },
+        { id: "solid",    label: "Solid",    blurb: "Deep and plain with an accent line" }
+    ]
+    function validTaskbar(s) {
+        for (var i = 0; i < taskbarStyles.length; i++) if (taskbarStyles[i].id === s) return true;
+        return false;
+    }
+    property string taskbarStyle: "vertex"
+    property FileView taskbarFile: FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/taskbar-style"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            var n = text().trim();
+            taskbarStyle = validTaskbar(n) ? n : "vertex";
+        }
+        onLoadFailed: taskbarStyle = "vertex"
+    }
+
     property FileView accentFile: FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/accent"
         watchChanges: true
