@@ -97,7 +97,7 @@ PanelWindow {
     function act(word) {
         busyHands();
         if (word === "pad" || word === "nopad") { pad = word === "pad"; return; }
-        if (starting) { if (word === "back") { starting = null; giveUp.stop(); } return; }
+        if (starting) { if (word === "back") Ui.bigOpen = false; return; }
         if (options) {
             if (word === "up") option = Math.max(0, option - 1);
             else if (word === "down") option = Math.min(choices.length - 1, option + 1);
@@ -164,21 +164,21 @@ PanelWindow {
     property var shotList: []
     FolderListModel {
         id: clips
-        folder: win.fileUrl(win.home + "/Videos/Clips")
+        folder: win.fileUrl(win.home + "/Videos" + (win.visible ? "/Clips" : ""))      // looked up afresh each time it opens
         nameFilters: ["*.mp4", "*.mkv", "*.webm"]
         showDirs: false
         sortField: FolderListModel.Time
-        onStatusChanged: if (status === FolderListModel.Ready) win.clipList = win.listed(clips)
-        onCountChanged: win.clipList = win.listed(clips)
+        onStatusChanged: if (win.visible && status === FolderListModel.Ready) win.clipList = win.listed(clips)
+        onCountChanged: if (win.visible) win.clipList = win.listed(clips)
     }
     FolderListModel {
         id: shots
-        folder: win.fileUrl(win.home + "/Pictures/Screenshots")
+        folder: win.fileUrl(win.home + "/Pictures" + (win.visible ? "/Screenshots" : ""))      // looked up afresh each time it opens
         nameFilters: ["*.png", "*.jpg"]
         showDirs: false
         sortField: FolderListModel.Time
-        onStatusChanged: if (status === FolderListModel.Ready) win.shotList = win.listed(shots)
-        onCountChanged: win.shotList = win.listed(shots)
+        onStatusChanged: if (win.visible && status === FolderListModel.Ready) win.shotList = win.listed(shots)
+        onCountChanged: if (win.visible) win.shotList = win.listed(shots)
     }
 
     // ── the picture behind everything ──
@@ -486,7 +486,7 @@ PanelWindow {
         anchors.bottomMargin: 42 * win.s
         spacing: 44 * win.s
         Repeater {
-            model: win.starting ? [[win.pad ? "B" : "Esc", "Cancel waiting"]]
+            model: win.starting ? [[win.pad ? "B" : "Esc", "Back to the desktop"]]
                  : win.pad ? [["A", win.options ? "Choose" : win.tab === 2 ? "Open" : "Play"]].concat(win.tab === 0 && !win.options ? [["X", "Options"]] : []).concat([["LB RB", "Tabs"], ["B", win.options ? "Back" : "Back to the desktop"]])
                  : [[win.options ? "↑ ↓" : "← →", "Choose"], ["Enter", win.options ? "OK" : win.tab === 2 ? "Open" : "Play"]].concat(win.tab === 0 && !win.options ? [["O", "Options"]] : []).concat([["Tab", "Next page"], ["Esc", win.options ? "Back" : "Back to the desktop"]])
             delegate: Row {

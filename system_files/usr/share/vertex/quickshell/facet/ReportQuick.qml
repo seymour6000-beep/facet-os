@@ -33,7 +33,12 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "vertex-report-quick"
-    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // Connecting happens in Chrome, and a locked keyring may ask for its password: then
+    // the card steps aside. It stays on top, but clicks and typing go where you want them.
+    readonly property bool aside: step === "connect" || step === "sending"
+    WlrLayershell.keyboardFocus: !visible ? WlrKeyboardFocus.None : aside ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+    mask: Region { item: win.aside ? card : whole }
+    Item { id: whole; anchors.fill: parent }
 
     onVisibleChanged: {
         if (!visible) return;
@@ -41,10 +46,11 @@ PanelWindow {
         withPicture = false;
         // what you typed stays if it couldn't be sent
         if (step === "sent") { words.text = ""; topic = ""; }
-        if (step !== "sending") step = "write";
+        if (step !== "sending" && step !== "connect") step = "write";      // half way through connecting: carry on there
         statusProc.running = true;
-        words.forceActiveFocus();
+        if (step === "write") words.forceActiveFocus();
     }
+    onStepChanged: if (step === "sent") esc.forceActiveFocus(); else if (step === "connect") tokenField.focusInput()
     function send() {
         if (step === "sending") return;
         if (words.text.trim() === "") { problem = "Type a line about what went wrong."; words.forceActiveFocus(); return; }
@@ -100,7 +106,7 @@ PanelWindow {
     }
 
     // click outside: close (never while it's being sent)
-    MouseArea { anchors.fill: parent; onClicked: if (win.step !== "sending") Ui.reportQuick = false }
+    MouseArea { anchors.fill: parent; onClicked: if (!win.aside) Ui.reportQuick = false }
 
     Glass {
         id: card
@@ -115,6 +121,7 @@ PanelWindow {
         height: col.implicitHeight + 48
 
         MouseArea { anchors.fill: parent }
+        Item { id: esc; Keys.onEscapePressed: Ui.reportQuick = false }      // for when there's nothing to type in
 
         ColumnLayout {
             id: col
@@ -317,6 +324,8 @@ PanelWindow {
                 password: true
                 icon: "key"
                 placeholder: "Paste it here"
+                closesPanels: false
+                onEscaped: Ui.reportQuick = false
                 onAccepted: win.connect()
             }
             Text {
@@ -356,7 +365,7 @@ PanelWindow {
                 spacing: 10
                 Text {
                     visible: win.step === "write" || win.step === "sending"
-                    text: win.connected ? "See what's sent" : "Connect GitHub once"
+                    text: win.connected ? (win.withPicture ? "See the words that are sent" : "See what's sent") : "Connect GitHub once"
                     color: linkMouse.containsMouse ? Theme.text : win.connected ? Theme.dim : Theme.accentLight
                     font.family: Theme.font
                     font.pixelSize: 13

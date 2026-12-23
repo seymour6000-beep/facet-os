@@ -7,6 +7,7 @@
   reports.py send TITLE [PICTURE]   the report's text on stdin -> {"ok", "number"} or {"ok": false, "why"}
   reports.py list              your reports, newest first: {"ok", "items": [{number, title, when, state, version}]}
                                state: sent, fixing (a fix is being tested), fixed or closed
+  reports.py opened            one was opened in Chrome instead: look for it
   reports.py check             (every 15 min, asks at most once an hour) a pop-up when one gets fixed
 
 Reports are public GitHub issues. facet-report has already taken the personal
@@ -125,7 +126,10 @@ def call(method, path, data=None, token=""):
         with urllib.request.build_opener(NoRedirect).open(req, timeout=15) as r:
             return r.status, json.loads(r.read(8_000_000) or b"null")
     except urllib.error.HTTPError as e:
-        return e.code, None
+        # "too many for now" also comes as 403: that's no reason to forget the token
+        h = e.headers or {}
+        busy = e.code == 403 and (h.get("Retry-After") or h.get("X-RateLimit-Remaining") == "0")
+        return (429 if busy else e.code), None
     except (OSError, ValueError):
         return 0, None
 
@@ -221,7 +225,9 @@ def refresh():
         state, version = "sent", was.get("version") or ""
         if i.get("state") == "closed":
             state = "fixed" if i.get("state_reason") in (None, "completed") else "closed"
-            if state == "fixed" and not version and not (was.get("state") == "fixed") and asked < 12:
+            # (the "Fixed in" note may come a while after it's closed)
+            fresh = time.time() - epoch(i.get("closed_at")) < 2 * 86400
+            if state == "fixed" and not version and (was.get("state") != "fixed" or fresh) and asked < 12:
                 asked += 1
                 _, comments = call("GET", "issues/%d/comments?per_page=50" % n)
                 for m in comments if isinstance(comments, list) else []:
@@ -261,17 +267,20 @@ def news(c, old):
 def cmd_check():
     c = load_cache()
     waiting = any(i.get("state") in ("sent", "fixing") for i in c["items"])
-    if c.get("seeded") and not waiting and not c.get("news"):
-        return 0
-    if time.time() - (c.get("checked") or 0) >= 3300:
+    # Nothing known to be waiting: still look now and then, as one may have been sent
+    # from the web page. Hourly for two days after "opened".
+    now = time.time()
+    often = waiting or not c.get("seeded") or now - (c.get("opened") or 0) < 2 * 86400
+    if now - (c.get("checked") or 0) >= (3300 if often else 6 * 3600):
         r = refresh()
         if r is not None:
             c, old = r
             c["news"] = sorted(set(c.get("news") or []) | news(c, old))
             c["seeded"] = True
     todo = set(c.get("news") or [])
-    c["news"] = []
-    save_cache(c)
+    if todo or c != load_cache():
+        c["news"] = []
+        save_cache(c)
     for i in c["items"]:
         if i["number"] in todo and i.get("state") == "fixed":
             v = "Fixed in Vertex OS %s. " % i["version"] if i.get("version") else ""
@@ -296,6 +305,11 @@ def main(argv):
         return cmd_send(args[0], args[1] if len(args) > 1 else "")
     if cmd == "list":
         return cmd_list()
+    if cmd == "opened":
+        c = load_cache()
+        c["opened"] = int(time.time())
+        save_cache(c)
+        return out({"ok": True})
     if cmd == "check":
         return cmd_check()
     print(__doc__.strip(), file=sys.stderr)

@@ -38,6 +38,7 @@ Scope {
         if (lockObj.locked) return;
         failed = false;
         message = "";
+        Ui.bigOpen = false;          // 4.1: a controller must not start games behind the lock
         lockObj.locked = true;
         remember(true);
     }

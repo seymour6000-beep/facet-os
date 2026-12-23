@@ -269,11 +269,12 @@ screen_picture() {
 }
 
 # "Sound" "No sound from my headset. It…" -> "Sound: No sound from my headset. It…"
+# (cleaned before it's shortened: half a network's name wouldn't be recognised)
 quick_title() {
     python3 -I -c 'import sys
 topic, text = sys.argv[1].strip(), " ".join(sys.argv[2].split())
 t = (topic + ": " if topic else "") + (text or "Problem report")
-print(t if len(t) <= 90 else t[:89].rsplit(" ", 1)[0] + "…")' "$1" "$2"
+print(t if len(t) <= 90 else t[:89].rsplit(" ", 1)[0] + "…")' "$1" "$(printf '%s' "$2" | clean)"
 }
 
 case "${1:-}" in
@@ -293,6 +294,7 @@ case "${1:-}" in
         case "$r" in
             *'"not-connected"'*)
                 facet-chrome "$(FACET_REPORT_BODY="$body" url "$title")" >/dev/null 2>&1 &
+                "$REPORTS_PY" opened >/dev/null 2>&1
                 echo '{"ok": true, "browser": true}' ;;
             "") echo '{"ok": false, "why": "refused"}' ;;
             *) printf '%s\n' "$r" ;;
@@ -309,6 +311,7 @@ case "${1:-}" in
             exit 0 ;;
         esac
         u="$(FACET_REPORT_BODY="${3:-}" url "${2:-Problem report}")"
+        "$REPORTS_PY" opened >/dev/null 2>&1
         exec facet-chrome "$u" ;;
     *) echo "usage: facet-report detect|quick|manual|url TITLE|send TITLE BODY" >&2; exit 2 ;;
 esac

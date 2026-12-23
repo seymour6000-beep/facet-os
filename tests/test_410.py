@@ -64,7 +64,7 @@ class GitHub(http.server.BaseHTTPRequestHandler):
         if auth != "Bearer " + TOKEN:
             return self.answer(401)
         if s.forbid:
-            return self.answer(403)
+            return self.answer(403, None, [("Retry-After", "60")] if s.forbid == "busy" else [])
         if self.path.endswith("/comments"):
             return self.answer(201, {})
         if not data.get("title"):
@@ -184,6 +184,12 @@ class Send(Case):
         self.assertEqual(self.reports("send", "x", stdin="b")["why"], "expired")
         self.assertFalse(self.reports("status")["connected"])
 
+    def test_too_many_for_now_keeps_the_token(self):
+        self.connect()
+        self.gh.forbid = "busy"
+        self.assertEqual(self.reports("send", "x", stdin="b")["why"], "refused")
+        self.assertTrue(self.reports("status")["connected"])
+
     def test_offline_and_locked_keep_the_connection(self):
         self.connect()
         self.assertEqual(self.reports("send", "x", stdin="b", FACET_GITHUB_API="http://127.0.0.1:9")["why"], "offline")
@@ -193,7 +199,7 @@ class Send(Case):
     def facet_report(self, *args, **env):
         for n in ("rpm-ostree", "lspci", "facet-display", "plasmashell", "hostname", "journalctl", "qs"):
             self.mk(n, "exit 0" if n != "qs" else "exit 1")
-        self.mk("nmcli", "echo MyHomeWifi")
+        self.mk("nmcli", "echo The Winter Family Network" if env.pop("NET", "") else "echo MyHomeWifi")
         self.mk("facet-chrome", 'printf "%s\\n" "$1" > "' + self.t + '/chrome"')
         return subprocess.run(["bash", BIN + "/facet-report"] + list(args), capture_output=True, text=True, timeout=60,
                               env=dict(self.env, FACET_REDACT=LIB + "/redact.py", FACET_REPORTS_PY=LIB + "/reports.py", FACET_REPORT_REALNAME="Greg Smith", **env))
@@ -225,6 +231,13 @@ class Send(Case):
         self.gh.seen.clear()
         self.facet_report("quick-send", "", "word " * 60)
         self.assertLessEqual(len(self.gh.seen[0][3]["title"]), 91)
+
+    def test_a_long_network_name_is_never_cut_in_half(self):
+        self.connect()
+        self.gh.seen.clear()
+        r = self.facet_report("quick-send", "Internet", "my laptop drops off all the time and the screen says it is The Winter Family Network again", NET="1")
+        t = self.gh.seen[0][3]["title"]
+        self.assertNotIn("Winter", t, r.stderr)
 
     def test_screen_picture_is_small_private_and_only_one(self):
         self.mk("grim", 'for a; do f="$a"; done; echo "$@" >> "' + self.log + '"; if [ "$2" = 0.4 ]; then head -c 90000 /dev/zero > "$f"; else head -c 30000 /dev/zero > "$f"; fi')
@@ -261,10 +274,10 @@ class List(Case):
         r = self.reports("list", FACET_GITHUB_API="http://127.0.0.1:9")
         self.assertEqual((r["ok"], [i["number"] for i in r["items"]]), (False, [72]))
 
-    def later(self):
+    def later(self, ago=10 ** 9):
         p = self.t + "/state/facet/reports.json"
         c = json.loads(read(p))
-        c["checked"] = 0
+        c["checked"] = max(0, int(time.time()) - ago)
         json.dump(c, open(p, "w"))
 
     def test_pop_up_once_when_one_is_fixed(self):
@@ -281,10 +294,30 @@ class List(Case):
         self.reports("check")
         self.assertIn("Fixed: No sound|Fixed in Vertex OS 4.1.1.", self.logged())
         n = len(self.gh.seen)
-        self.later()
+        self.later(4000)
         self.reports("check")
         self.assertEqual(self.logged().count("Fixed: "), 1)
-        self.assertEqual(len(self.gh.seen), n)                              # nothing waiting: GitHub isn't asked
+        self.assertEqual(len(self.gh.seen), n)                              # nothing waiting: only every six hours
+
+    def test_pop_up_for_one_sent_from_the_web_page(self):
+        self.gh.issues = [issue(35, "closed", "completed", "Old one")]
+        self.reports("check")
+        self.reports("opened")                                              # Chrome opened with a new one
+        self.gh.issues.insert(0, issue(73, title="From Chrome"))
+        self.later(4000)
+        self.reports("check")
+        self.gh.issues[0] = issue(73, "closed", "completed", "From Chrome")
+        self.later(4000)
+        self.reports("check")
+        self.assertIn("Fixed: From Chrome|", self.logged())
+        self.assertNotIn("Old one", self.logged())
+
+    def test_version_noted_after_closing_is_found(self):
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        self.gh.issues = [issue(72, "closed", "completed", closed_at=now)]
+        self.assertEqual(self.reports("list")["items"][0]["version"], "")
+        self.gh.comments = {72: [{"user": {"login": "seymour6000-beep"}, "body": "Fixed in Vertex OS 4.1.1"}]}
+        self.assertEqual(self.reports("list")["items"][0]["version"], "4.1.1")
 
     def test_service_runs_it(self):
         s = read(USR, "lib/systemd/user/facet-report.service")
@@ -382,6 +415,31 @@ class Screens(unittest.TestCase):
         self.assertIn('"bigscreen" "toggle"', read(USR, "share/vertex/niri/config.kdl"))
         for n in ("BigScreen", "ReportQuick", "ReportsWindow"):
             self.assertIn(n + " {}", read(QS, "shell.qml"))
+
+    def test_every_steam_page_it_asks_for_gets_there(self):
+        import re
+        verbs = set(re.findall(r'"(steam://[a-z/]+/)"', read(QS, "BigScreen.qml")))
+        self.assertEqual(len(verbs), 3)
+        with tempfile.TemporaryDirectory() as d:
+            open(d + "/steam", "w").write('#!/bin/sh\necho "[$*]"\n')
+            os.chmod(d + "/steam", 0o755)
+            go = lambda u: subprocess.run(["bash", BIN + "/facet-open", "steam", u], capture_output=True, text=True, env=dict(os.environ, PATH=d + ":" + os.environ["PATH"])).stdout.strip()
+            for v in verbs:
+                self.assertEqual(go(v + "20"), "[%s20]" % v)
+                for bad in ("", "20/x", "20 -shutdown", "x"):
+                    self.assertEqual(go(v + bad), "[]")
+            self.assertEqual(go("steam://uninstall/20"), "[]")
+
+    def test_connecting_leaves_chrome_usable(self):
+        q = read(QS, "ReportQuick.qml")
+        self.assertIn("mask: Region { item: win.aside ? card : whole }", q)
+        self.assertIn("aside ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive", q)
+        self.assertIn('step !== "sending" && step !== "connect") step = "write"', q)
+        self.assertIn("if (!win.aside) Ui.reportQuick = false", q)
+
+    def test_no_games_behind_the_lock(self):
+        k = read(QS, "LockScreen.qml")
+        self.assertLess(k.index("Ui.bigOpen = false"), k.index("lockObj.locked = true"))
 
     def test_desktop_menu_is_as_it_was(self):
         m = read(QS, "Menus.qml")
