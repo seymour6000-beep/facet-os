@@ -41,7 +41,8 @@ RULES = [
     (re.compile(r"(?<![0-9a-fA-F:])[0-9a-fA-F]{32}(?![0-9a-fA-F])"), "<id>"),
     (re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b"), "<uuid>"),
     # long random-looking strings (keys, cookies): letters AND digits, 32+ chars, not plain hex
-    (re.compile(r"(?<![\w/:.-])(?=[A-Za-z0-9+/_=-]*[A-Z])(?=[A-Za-z0-9+/_=-]*[a-z])(?=[A-Za-z0-9+/_=-]*\d)[A-Za-z0-9+/_=-]{32,}(?![\w/])"), "<token>"),
+    # (not the function names in a crash's stack, "#7 0x… _ZN…"; only right after the address. 4.0.1)
+    (re.compile(r"(?<![\w/:.-])(?!(?<=0x[0-9a-fA-F]{16} )_Z)(?=[A-Za-z0-9+/_=-]*[A-Z])(?=[A-Za-z0-9+/_=-]*[a-z])(?=[A-Za-z0-9+/_=-]*\d)[A-Za-z0-9+/_=-]{32,}(?![\w/])"), "<token>"),
 ]
 
 

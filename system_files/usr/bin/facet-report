@@ -164,7 +164,7 @@ detect() {
         if fresh "$key"; then
             ask "$(write_report "$key" "The Vertex desktop crashed" \
                 "The Vertex shell (taskbar, menus) stopped unexpectedly and was restarted." \
-                "$(grep -E "facet|quickshell|qs\b|qml" <<<"$logs")")" "The Vertex desktop crashed"
+                "$(grep -E "facet|quickshell|qs\b|qml|^ *#[0-9]+ +0x" <<<"$logs" | grep -v "^ *Module ")")" "The Vertex desktop crashed"
             found=1
         fi
     fi

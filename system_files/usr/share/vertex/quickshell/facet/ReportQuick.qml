@@ -20,6 +20,7 @@ PanelWindow {
     property bool connected: false
     property bool viaBrowser: false
     property int number: 0
+    readonly property bool done: step === "sent"
 
     visible: Ui.reportQuick
     anchors {
@@ -125,7 +126,7 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
-                Icon { facet: win.step === "sent" ? "check" : "bug"; size: 24; tint: win.step === "sent" ? Theme.good : Theme.text }
+                Icon { facet: win.done ? "check" : "bug"; size: 24; tint: win.done ? Theme.good : Theme.text }
                 Text {
                     Layout.fillWidth: true
                     text: win.step === "sent" ? "Sent. Thank you!" : win.step === "connect" ? "Connect GitHub once" : "What went wrong?"

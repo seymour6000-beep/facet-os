@@ -12,6 +12,10 @@ Your PC shows its version in the control deck (under your name).
 **Better**
 - The glow under the password box fades out softly now, without a faint straight edge.
 
+## 4.0.1 — December 23, 2026
+- **Clicking an app's window previews on and off quickly no longer crashes the taskbar.** You found this one (fixes #65). The preview card's window was being removed and made again in the middle of its own fade; now it stays put while you click.
+- Crash reports now say where in the code it happened, so the next one is quicker to fix.
+
 ## 4.0.0 — December 23, 2026
 Vertex OS 4 looks and feels the same, with a lot of polish, new tools and well over a hundred fixes from a slow read through all of its code.
 
