@@ -39,7 +39,7 @@ PanelWindow {
     readonly property bool hovering: panelHover.hovered || edgeHover.hovered
     readonly property bool shown: !Ui.taskbarAutoHide || hovering || hideDelay.running || Ui.taskbarPeek
                                   || Ui.launcherOpen || Ui.deckOpen || Ui.powerOpen || Ui.updatesOpen || Ui.settingsOpen || Updates.popup || Ui.menuOpen
-                                  || Ui.weatherOpen || Ui.calendarOpen
+                                  || Ui.weatherOpen || Ui.calendarOpen || peek.want
     onHoveringChanged: if (!hovering) hideDelay.restart()
     Timer {
         id: hideDelay
@@ -144,9 +144,10 @@ PanelWindow {
     function peekAt(item, pinned) {
         if (Ui.menuOpen) return;
         untip(tipOwner);
-        if (peekOwner === item && peek.want && pinned) { peekDone(); return; }   // click again: close
+        var again = peekOwner === item && peek.want && peekPinned;
+        if (again && pinned) { peekDone(); return; }   // click again: close
         peekOwner = item;
-        peekPinned = pinned;
+        peekPinned = pinned || again;        // (hovering doesn't undo a click)
         peek.pinId = item.pinId;
         peek.appName = item.entry.name || "";
         peek.appIcons = item.entry.icons || [];

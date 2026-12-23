@@ -58,6 +58,12 @@ def free_name(folder, name):
     return "%s (%d)%s" % (stem, i, ext)
 
 
+def same_but_case(s, t):
+    """photo.jpg -> Photo.jpg on a USB stick, where both names are the same file."""
+    a, b = os.lstat(s), os.lstat(t)
+    return s.lower() == t.lower() and (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino) and a.st_nlink == 1
+
+
 def drives():
     home = os.path.expanduser("~")
     res = []
@@ -235,7 +241,7 @@ def main(argv):
         s = real(args[0])
         n = plain_name(args[1])
         t = os.path.join(os.path.dirname(s), n)
-        if os.path.lexists(t) and t != s:
+        if os.path.lexists(t) and t != s and not same_but_case(s, t):
             fail("There's already something called “%s” here." % n)
         try:
             os.rename(s, t)

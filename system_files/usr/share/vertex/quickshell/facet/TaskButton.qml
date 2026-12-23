@@ -27,8 +27,8 @@ IconButton {
 
     onClicked: {
         if (drag.active) return;
-        if (taskbar) taskbar.peekDone();
         if (windowCount > 1 && taskbar) { taskbar.peekAt(tb, true); return; }
+        if (taskbar) taskbar.peekDone();
         if (windowCount === 1 && Windows.activate(pinId)) return;
         if (pinned) Apps.open(pinId);
     }

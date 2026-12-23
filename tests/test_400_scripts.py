@@ -505,6 +505,16 @@ class Files(Case):
         self.assertFalse(os.path.exists(self.src + "/private"))
         self.assertEqual(open(self.usb + "/private/a.txt").read(), "a")
 
+    def test_rename_only_changing_capitals(self):
+        a, b = self.src + "/photo.jpg", self.src + "/Photo.jpg"
+        open(a, "w").write("x")
+        open(b, "w").write("y")
+        self.assertFalse(self.fs.same_but_case(a, b))       # two files: never one over the other
+        self.assertTrue(self.fs.same_but_case(a, a))        # one file under both names (USB sticks)
+        os.unlink(b)
+        os.link(a, b)
+        self.assertFalse(self.fs.same_but_case(a, b))
+
     def test_never_into_itself_even_through_a_link(self):
         os.symlink(self.src + "/dir", self.t + "/link")
         r = self.fs.transfer("copy", self.t + "/link/sub", [self.src + "/dir"])

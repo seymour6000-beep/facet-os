@@ -209,6 +209,21 @@ class Shell(unittest.TestCase):
         self.assertIn("function isOpen(): bool", read(QS, "Snip.qml"))
         self.assertIn("isOpen", read(BIN, "facet-snip"))
 
+    def test_click_again_closes_the_window_previews(self):
+        b, t = read(QS, "Taskbar.qml"), read(QS, "TaskButton.qml")
+        # closing them first made a second click open them again
+        click = t[t.index("onClicked: {"):t.index("onMiddleClicked")]
+        self.assertLess(click.index("peekAt(tb, true)"), click.index("peekDone()"))
+        # previews from hovering stay when you click; ones from a click close
+        self.assertIn("var again = peekOwner === item && peek.want && peekPinned;", b)
+        # auto-hide: the taskbar stays while you're on the previews above it
+        self.assertIn("Ui.calendarOpen || peek.want", b)
+
+    def test_only_one_tray(self):
+        s = read(USR, "libexec", "facet", "niri-startup")
+        m = s.index("mask --runtime 'app-xapp\\x2dsn\\x2dwatcher@autostart.service'")
+        self.assertLess(m, s.index("start vertex-session.target"))
+
     def test_settings_links_stay_in_vertex(self):
         deck = read(QS, "ControlDeck.qml")
         self.assertIn('Ui.openSettings("bluetooth")', deck)

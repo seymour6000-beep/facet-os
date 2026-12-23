@@ -91,6 +91,18 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 44. **Lock screen** (also wrong in 3.x): if the shell stopped while locked (a crash, or auto-restart after a live update), Niri stayed locked with no password box. LockScreen.qml keeps a note ($XDG_RUNTIME_DIR/facet/locked) and the next shell locks again; auto-restart waits while it's there, for the reload and for the restart countdown. smoke-niri.sh kills the shell while locked and checks (RELOCKED / UNLOCKED). Note for the release: the old 3.x shell doesn't write the note, so it's best to send 4.0.0 while Greg is at his PC.
 45. vertex-snap woke up 20 times a second all the time; now only while a window is being dragged.
 
+## Final session (Wed Dec 23, 2 pm)
+Greg cancelled the 3 am session, so this one finishes the job. main had not moved; no open issues. Read again with fresh eyes: the sign-in and
+session scripts, lock screen, window bridge and service, taskbar and previews, Snip, Sound, Vertex Files, BandBox, the C++ browser host and the
+browser's pages, the window frame, Mail and Write helpers, start menu, notifications, Settings. Found and fixed (tests in test_400_shell.py, test_400_scripts.py):
+46. Now that start-up apps work on Niri, Cinnamon's tray service (xapp-sn-watcher) would have started too and could have taken tray icons away from
+    the taskbar. Kept off, as it was on 3.x. (Choice: off, because Vertex's taskbar is the tray.)
+47. Clicking an app with several windows a second time opened its previews again instead of closing them.
+48. With auto-hide on, the taskbar slid away under the previews as you moved up to them.
+49. Vertex Files: changing only the capitals of a name on a USB stick said the name was taken.
+RESTART_AFTER still not touched (choice: the normal "restart when you like" pop-up; a forced restart isn't needed and Greg should be at the PC).
+Results of the last trial build, the screenshots and the independent review are on PR #64, so this file doesn't start another build.
+
 ## Choices made on Greg's behalf ("just do the recommended option")
 - Minimised windows go to a named hidden workspace (needed so desktops and minimise can live together).
 - Window titles now go into the private taskbar file ($XDG_RUNTIME_DIR/facet/windows.json, folder 0700) for the previews; never into problem reports.
