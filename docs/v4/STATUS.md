@@ -20,16 +20,26 @@ Plan: session 1 (Wed Dec 23, 3 am Halifax), session 2 (Wed Dec 23, 2 pm), sessio
 - **5d Screenshot tool** (facet-snip, Snip.qml, SnipEditor.qml): Print / Super+Shift+S freeze the screen (grim, added to the image) → snip bar (Region / Window / Full screen) → editor (crop, pen, highlighter, arrow, box, 4 colours, undo, Copy, Save to Pictures/Screenshots, notification with "Open folder"). Alt+Print unchanged. Falls back to Niri's own picker if grim fails.
 - **5e Virtual desktops**: taskbar switcher after the overview button (numbered chips with window dots + "+"), Super+Ctrl+Left/Right (go), Super+Ctrl+Shift+Left/Right (take the window along), right-click an app → "Move to desktop N / a new desktop". Empty desktops close by themselves when you leave them (Niri). Max 9. Quick slide animation for switching (was off).
 
+- **5f Vertex Files** (facet-files, quickshell/facet-files/, libexec/facet/files.py, vertex-files.desktop): sidebar (places + drives with fullness bars), grid/list views with sorting, picture thumbnails, search (helper, hidden folders skipped), cut/copy/paste, rename, new folder, Move to Trash (gio trash only, never deletes), Properties, Copy path, open terminal here, Open in Dolphin, keyboard shortcuts. Default for folders (mimeapps inode/directory), facet-open files → facet-files → Dolphin fallback if Quickshell is missing.
+- **Start menu**: labelled Lock / Sleep / Restart / Shut down buttons (PowerPill.qml, two by two); the "Today" date now follows the clock (it froze at the day the shell started).
+- **Taskbar glass**: depth gradient toward the bottom edge and a soft accent glow under the lit top edge (Vertex style).
+- **VERSION 4.0.0** and a CHANGELOG "## 4.0.0" draft (no date) — keep it up to date as work lands.
+- **QML preview harness** (tools/qs-preview, dev only): PySide6 + stand-in Quickshell types, 3440×1440, prints every QML warning and saves a PNG. It caught a real bug (taskbar buttons' `bar: bar` binding to itself). Used to check by eye: taskbar, hover previews, start menu, Sound page, Vertex Files, screenshot editor (incl. drawing, crop and a full-size save). Run: `xvfb-run -a -s "-screen 0 3440x1440x24" python3 tools/qs-preview/preview.py out.png "Taskbar { id: tb; screen: Quickshell.screens[0] }" steps.json` (needs `pip install PySide6` and apt libxcb-cursor0 libgl1-mesa-dri).
+
 ## In progress / left to do
-- [ ] 5f Vertex Files (file manager), default for folders, Dolphin as fallback.
 - [ ] 5g HDR: **not doing it** — released Niri (25.11, 26.04) has no HDR output support (only resets HDR metadata). Switch stays hidden. Recorded for the changelog.
-- [ ] Rest of the slow code review (step 3): Launcher, ControlDeck, Notifications, SettingsWindow, Wallpaper, LockScreen, greeter, scripts in usr/bin and libexec, vertex-prism, installer, workflows.
-- [ ] Graphical upgrades (step 4): taskbar glass/texture/depth, start menu, crystal icon refresh (keep 1.6.0 folder icons), prism frames, notifications, settings, update app, sign-in, menus, animations.
+- [ ] Rest of the slow code review (step 3). Done so far: Windows/taskbar/bridge, Icon, Apps, Menus, facet-open, deck, facet-dnd, niri config + niri-startup, KDE-leftover sweep. Still to read slowly: ControlDeck, Notifications, SettingsWindow (SettingRow radius ignores corner styles), Wallpaper, LockScreen, greeter, Updates/UpdatesWindow, PowerMenu, the rest of usr/bin and libexec, build_files/vertex-prism + vertex-qtdeco, installer/, .github/workflows (don't touch their safety conditions). Open GitHub issues still unread (no access in session 1).
+- [ ] Graphical upgrades (step 4) still to do: crystal icon refresh via tools/make_icons.py (keep tools/make_folders.py output = 1.6.0 folder icons, light polish only); start menu search field + app grid tiles + open/close motion; tray/weather layout; prism window frames; notifications; Settings rows (corner styles); update app; sign-in screen; menus; animations. Use tools/qs-preview to check each by eye.
 - [ ] VERSION 4.0.0 + CHANGELOG "## 4.0.0" (no date).
 - [ ] Draft PR "Vertex OS 4.0.0 (HOLD — waiting for Greg)" + trial build (needs repo access).
 - [ ] Screenshots at 3440×1440 checked by eye.
 
 ## Bug fixes (4.0.0)
+(numbers continue below)
+9. Taskbar buttons: `bar: bar` inside the new TaskButton bound the property to itself (caught by the preview harness before it shipped).
+10. Start menu "Today" date never changed after the shell started (`new Date()` in a binding).
+11. Game mode wrote KDE's Do not disturb setting even on Niri (no effect there; Vertex pop-ups already hide in game mode).
+12. Vertex Files list/grid: search results vs folder detection.
 1. Clicking an open app on the taskbar never brought its window back, focused it or minimised it (it just launched the app again, e.g. a new Files window). Now: one window → restore / focus / minimise; several → pick from previews; middle-click → new window.
 2. Open apps that aren't pinned (Vertex Browser, Discord, …) never appeared on the taskbar, so once minimised they were unreachable. They now show after the pins while open (games stay in the game bar).
 3. Taskbar hover cards (weather, clock, update) were drawn outside the taskbar's window and cut off, so they never showed. Now their own layer (BarPopup).
@@ -46,6 +56,8 @@ Plan: session 1 (Wed Dec 23, 3 am Halifax), session 2 (Wed Dec 23, 2 pm), sessio
 - Desktop switcher always visible on Niri as a small "+" (chips appear from 2 desktops) rather than a separate settings switch.
 - No HDR switch (Niri can't do HDR yet).
 - grim added to the image for the screenshot tool.
+- Vertex Files is a Quickshell app like Vertex Write (same look, same build pattern), with Dolphin kept as fallback and under its menu. No drag-and-drop between windows yet (copy/cut/paste and keys instead); recorded as a possible later addition.
+- Start-menu power buttons: two-by-two labelled buttons in the Today column (same place, much easier to hit).
 
 ## Hand-off
 - Session 1 could not push. The full branch is saved as a git bundle inside a private artifact page ("Vertex OS 4.0.0 hand-off"), base = main @ c476f52. To restore: decode the base64 block to v4.bundle, then `git fetch v4.bundle release/4.0.0:release/4.0.0`.
