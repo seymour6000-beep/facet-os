@@ -249,8 +249,10 @@ VCard {
             }
             onPositionChanged: mouse => {
                 if (ed.cropping && cropBox.visible) {
-                    cropBox.x = Math.min(from.x, mouse.x); cropBox.y = Math.min(from.y, mouse.y);
-                    cropBox.width = Math.abs(mouse.x - from.x); cropBox.height = Math.abs(mouse.y - from.y);
+                    // (kept inside the picture, however far the mouse goes)
+                    var mx = Math.max(0, Math.min(ed.crop.width * ed.k, mouse.x)), my = Math.max(0, Math.min(ed.crop.height * ed.k, mouse.y));
+                    cropBox.x = Math.min(from.x, mx); cropBox.y = Math.min(from.y, my);
+                    cropBox.width = Math.abs(mx - from.x); cropBox.height = Math.abs(my - from.y);
                     return;
                 }
                 if (!ed.live) return;

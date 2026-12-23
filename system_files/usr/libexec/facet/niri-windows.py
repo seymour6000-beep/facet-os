@@ -364,7 +364,9 @@ def actions_for(cmd, state):
                 out.append([NIRI, "msg", "action", "focus-workspace", ref])
     elif a in ("movedesk", "movestep"):
         n = _ints(cmd.get("x"), -MAX_DESKTOPS, MAX_DESKTOPS + 1)
-        targets = ids or ([state.focused] if state.focused in state.windows else [])
+        # (the last window you used may be minimised by now: the keys leave that one alone)
+        front = state.focused in state.windows and not state.is_minimised(state.focused)
+        targets = ids or ([state.focused] if front else [])
         if n is not None and targets:
             if a == "movestep":
                 n = state.desktop_number() + (1 if n > 0 else -1)
@@ -457,7 +459,10 @@ class Bridge:
             except ValueError:
                 cmd = None
             if isinstance(cmd, dict):
-                self.run_actions(actions_for(cmd, self.state))
+                try:
+                    self.run_actions(actions_for(cmd, self.state))
+                except Exception as e:      # one odd request must not end all taskbar clicks
+                    print("niri-windows: request failed: %r" % e, file=sys.stderr, flush=True)
         self.ask()
 
     # Niri's events
@@ -538,13 +543,15 @@ class Bridge:
         while b"\n" in self.buf:
             line, self.buf = self.buf.split(b"\n", 1)
             try:
-                ev = json.loads(line)
-            except ValueError:
-                continue
-            changed = self.state.apply(ev) or changed
+                changed = self.state.apply(json.loads(line)) or changed
+            except Exception as e:          # an event we can't read: skip it, keep listening
+                print("niri-windows: event skipped: %r" % e, file=sys.stderr, flush=True)
         if changed:
-            self.push()
-            self.bounce()
+            try:
+                self.push()
+                self.bounce()
+            except Exception as e:
+                print("niri-windows: update failed: %r" % e, file=sys.stderr, flush=True)
         return True
 
     def run(self):

@@ -29,6 +29,7 @@ FloatingWindow {
     property string query: ""
     property var results: null               // search results, or null
     property bool searching: false
+    property int searchRun: 0
     property string toast: ""
     property var menuFor: null               // right-click: { x, y, path (or "") }
     property string dialog: ""               // "", "rename", "newfolder", "info"
@@ -85,6 +86,8 @@ FloatingWindow {
         path = p;
         selected = {};
         anchorIndex = -1;
+        searchRun++;                 // a search still running was for the folder you left
+        searching = false;
         results = null;
         query = "";
         searchField.text = "";
@@ -114,7 +117,7 @@ FloatingWindow {
             s = Object.assign({}, selected);
             if (s[p]) delete s[p]; else s[p] = true;
             anchorIndex = index;
-        } else if ((mods & Qt.ShiftModifier) && anchorIndex >= 0) {
+        } else if ((mods & Qt.ShiftModifier) && anchorIndex >= 0 && anchorIndex < count()) {
             var a = Math.min(anchorIndex, index), b = Math.max(anchorIndex, index);
             for (var i = a; i <= b; i++) s[pathAt(i)] = true;
         } else {
@@ -133,7 +136,7 @@ FloatingWindow {
         var n = count();
         if (n === 0) return;
         to = Math.max(0, Math.min(n - 1, to));
-        var from = anchorIndex;
+        var from = Math.min(anchorIndex, n - 1);
         if ((mods & Qt.ShiftModifier) && from >= 0) {
             var s = Object.assign({}, selected);
             for (var i = Math.min(from, to); i <= Math.max(from, to); i++) s[pathAt(i)] = true;
@@ -188,12 +191,15 @@ FloatingWindow {
     function paste(into) {
         if (clip.paths.length === 0 || busy) return;
         var dest = into || path;
+        var job = clip;              // you may copy or cut something else while a big one runs
         busy = true;
-        call([clip.cut ? "move" : "copy", dest].concat(clip.paths), function (r) {
+        call([job.cut ? "move" : "copy", dest].concat(job.paths), function (r) {
             win.busy = false;
-            if (r && r.failed && r.failed.length) win.say("Couldn't " + (win.clip.cut ? "move " : "copy ") + r.failed.join(", "));
-            else if (r && r.done) win.say((win.clip.cut ? "Moved " : "Copied ") + (r.done.length === 1 ? "1 item" : r.done.length + " items"));
-            if (win.clip.cut) win.clip = { paths: [], cut: false };
+            if (r && r.failed && r.failed.length) win.say("Couldn't " + (job.cut ? "move " : "copy ") + r.failed.join(", "));
+            else if (r && r.done && r.done.length) win.say((job.cut ? "Moved " : "Copied ") + (r.done.length === 1 ? "1 item" : r.done.length + " items"));
+            else if (r && r.done) win.say("Already in this folder");
+            else win.say(r && r.error ? r.error : "Couldn't " + (job.cut ? "move" : "copy") + " that");
+            if (job.cut && win.clip === job) win.clip = { paths: [], cut: false };
         });
     }
     function trashSel() {
@@ -203,6 +209,7 @@ FloatingWindow {
         call(["trash"].concat(ps), function (r) {
             win.busy = false;
             win.selected = {};
+            win.anchorIndex = -1;
             if (r && r.failed && r.failed.length) win.say("Couldn't move " + r.failed.join(", ") + " to the Trash");
             else win.say((ps.length === 1 ? "1 item" : ps.length + " items") + " moved to the Trash");
             if (win.results) win.runSearch();
@@ -223,7 +230,14 @@ FloatingWindow {
     function runSearch() {
         if (query.trim() === "") { results = null; return; }
         searching = true;
-        call(["search", path, query], function (r) { win.searching = false; win.results = Array.isArray(r) ? r : []; win.selected = {}; });
+        var run = ++searchRun;
+        call(["search", path, query], function (r) {
+            if (run !== win.searchRun) return;
+            win.searching = false;
+            win.results = Array.isArray(r) ? r : [];
+            win.selected = {};
+            win.anchorIndex = -1;
+        });
     }
     function showInfo(p) {
         dialog = "info"; dialogPath = p; infoData = null;
@@ -477,6 +491,7 @@ FloatingWindow {
                             Keys.onEscapePressed: { text = ""; win.go(win.path, false); keys.forceActiveFocus(); }
                             Text {
                                 visible: searchField.text === ""
+                                textFormat: Text.PlainText
                                 text: "Search " + win.folderName
                                 color: Theme.faint
                                 font: searchField.font
@@ -538,7 +553,7 @@ FloatingWindow {
                     onClicked: mouse => {
                         keys.forceActiveFocus();
                         win.selected = {};
-                        if (mouse.button === Qt.RightButton) win.menuFor = { x: mouse.x + 232, y: mouse.y + 60, path: "" };
+                        if (mouse.button === Qt.RightButton) { var p = mapToItem(win.contentItem, mouse.x, mouse.y); win.menuFor = { x: p.x, y: p.y, path: "" }; }
                         else win.menuFor = null;
                     }
                 }
@@ -578,6 +593,7 @@ FloatingWindow {
                 Text {
                     anchors.centerIn: parent
                     visible: win.count() === 0
+                    textFormat: Text.PlainText
                     text: win.searching ? "Searching…" : win.results ? "Nothing called “" + win.query + "” in " + win.folderName : "This folder is empty"
                     color: Theme.faint
                     font.family: Theme.font
@@ -603,6 +619,7 @@ FloatingWindow {
                     anchors.right: parent.right
                     anchors.rightMargin: 18
                     anchors.verticalCenter: parent.verticalCenter
+                    textFormat: Text.PlainText
                     text: win.toast
                     color: Theme.accentLight
                     font.family: Theme.font
@@ -716,7 +733,7 @@ FloatingWindow {
         anchors.fill: parent
         visible: win.dialog !== ""
         color: Qt.rgba(0.02, 0.03, 0.08, 0.55)
-        MouseArea { anchors.fill: parent; onClicked: win.dialog = "" }
+        MouseArea { anchors.fill: parent; onClicked: { win.dialog = ""; keys.forceActiveFocus(); } }
     }
     VCard {
         id: dlg
@@ -778,8 +795,8 @@ FloatingWindow {
                     model: win.dialog !== "info" ? [] : [
                         ["Name", win.dialogPath.substring(win.dialogPath.lastIndexOf("/") + 1) || "/"],
                         ["Where", win.dialogPath.substring(0, win.dialogPath.lastIndexOf("/")) || "/"],
-                        ["Size", win.infoData ? win.human(win.infoData.size) + (win.infoData.dir ? " · " + win.infoData.items + " items" : "") : "Working it out…"],
-                        ["Modified", win.infoData ? Qt.formatDateTime(new Date(win.infoData.mtime * 1000), "dddd, MMMM d, yyyy · " + Theme.timeFormat) : ""]
+                        ["Size", win.infoData && win.infoData.ok === false ? "Couldn't read it" : win.infoData ? win.human(win.infoData.size) + (win.infoData.dir ? " · " + win.infoData.items + " items" : "") : "Working it out…"],
+                        ["Modified", win.infoData && win.infoData.ok !== false ? Qt.formatDateTime(new Date(win.infoData.mtime * 1000), "dddd, MMMM d, yyyy · " + Theme.timeFormat) : ""]
                     ]
                     delegate: Row {
                         required property var modelData

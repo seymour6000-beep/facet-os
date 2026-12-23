@@ -46,6 +46,7 @@ Rectangle {
         spacing: 3
         Text {
             width: parent.width
+            textFormat: Text.PlainText
             text: row.label
             color: Theme.text
             font.family: Theme.font

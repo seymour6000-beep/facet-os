@@ -40,6 +40,7 @@ ColumnLayout {
             border.color: Theme.edge
             Text {
                 x: 16; y: 12
+                textFormat: Text.PlainText
                 text: disk.modelData.label
                 color: Theme.text
                 font.family: Theme.font

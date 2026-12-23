@@ -219,6 +219,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 4
                     Text {
+                        textFormat: Text.PlainText
                         text: win.ph.name
                         color: Theme.text
                         font.family: Theme.font
@@ -250,6 +251,7 @@ PanelWindow {
                         Text {
                             id: swText
                             anchors.centerIn: parent
+                            textFormat: Text.PlainText
                             text: "Switch to " + modelData.name
                             color: Theme.text
                             font.family: Theme.font
@@ -365,6 +367,7 @@ PanelWindow {
                             Icon { anchors.centerIn: parent; facet: win.appFacet(modelData.app); size: 16 }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: modelData.app
                             color: Theme.text
                             font.family: Theme.font

@@ -52,6 +52,7 @@ ColumnLayout {
             }
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: Net.summary + (Net.connectivity === "portal" ? " · sign-in page needed" : "")
                 color: Net.online ? Theme.good : Theme.dim
                 font.family: Theme.font

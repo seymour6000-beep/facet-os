@@ -139,6 +139,8 @@ for (const [name, fi] of Object.entries(info)) {
             }
             const ci = info[comp];
             const allowed = new Set(ci.signals.concat(ci.props.map(p => p + "Changed")).concat(baseHandlers[ci.root] || []));
+            // the file's own outermost block may also react to what the file itself declares
+            if (!s.slice(0, m.index).includes("{")) for (const x of fi.signals.concat(fi.props.map(p => p + "Changed"))) allowed.add(x);
             for (const h of body.matchAll(/\bon([A-Z]\w*)\s*:/g)) {
                 const sig = h[1][0].toLowerCase() + h[1].slice(1);
                 if (allowed.has(sig)) continue;

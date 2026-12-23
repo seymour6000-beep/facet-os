@@ -494,6 +494,21 @@ class Files(Case):
                 self.assertEqual(r["failed"], ["one.sh", "dir"])
         self.assertTrue(os.path.exists(self.src + "/one.sh"))
         self.assertTrue(os.path.exists(self.src + "/dir/sub/three.txt"))      # never deleted unless copied
+        self.assertEqual([f for _d, _s, fs in os.walk(self.usb) for f in fs], [])   # and no half files left
+
+    def test_move_a_private_folder_to_a_usb_stick(self):
+        self.on_usb_stick()
+        os.makedirs(self.src + "/private")
+        open(self.src + "/private/a.txt", "w").write("a")
+        r = self.fs.transfer("move", self.usb, [self.src + "/private"])
+        self.assertTrue(r["ok"], r)
+        self.assertFalse(os.path.exists(self.src + "/private"))
+        self.assertEqual(open(self.usb + "/private/a.txt").read(), "a")
+
+    def test_never_into_itself_even_through_a_link(self):
+        os.symlink(self.src + "/dir", self.t + "/link")
+        r = self.fs.transfer("copy", self.t + "/link/sub", [self.src + "/dir"])
+        self.assertEqual(r["failed"], ["dir"])
 
     def test_window_opens_with_the_corner_style_you_have_now(self):
         self.mk("qs", 'echo "corners=$VERTEX_CORNER_STYLE motion=$FACET_REDUCE_MOTION" >> "%s"' % self.log)

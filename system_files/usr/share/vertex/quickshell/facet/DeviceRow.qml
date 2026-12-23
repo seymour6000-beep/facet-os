@@ -24,6 +24,7 @@ Rectangle {
         Icon { facet: dr.facetIcon; size: 18; tint: dr.current ? Theme.accentLight : Theme.dim }
         Text {
             Layout.fillWidth: true
+            textFormat: Text.PlainText
             text: dr.label(dr.node)
             color: Theme.text
             font.family: Theme.font

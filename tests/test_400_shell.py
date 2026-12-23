@@ -168,6 +168,37 @@ class Shell(unittest.TestCase):
         self.assertGreater(len(pages), 15)
         self.assertEqual(sorted(pages), sorted(words))
 
+    def test_outside_names_are_shown_as_they_are(self):
+        """A web page's title or a file's name can't dress itself up as formatted text."""
+        for f, t in (("WindowPeek.qml", "text: card.w.title"), ("VolumeRow.qml", "text: vr.title"), ("Taskbar.qml", "text: modelData.name"),
+                     ("../facet-files/Files.qml", "text: win.toast"), ("../facet-files/SideRow.qml", "text: row.label"),
+                     ("../facet-media/Player.qml", "text: row.fileName")):
+            q = read(QS, f)
+            self.assertIn("textFormat: Text.PlainText", q[q.index(t) - 90:q.index(t)], f)
+
+    def test_buttons_and_previews_survive_a_changing_title(self):
+        w = read(QS, "Windows.qml")
+        self.assertIn("if (k !== extrasKey)", w)
+        i = w.index("readonly property var extrasNow")
+        self.assertNotIn("w.title", w[i:w.index("return out;", i)])      # titles change all the time
+        p = read(QS, "WindowPeek.qml")
+        self.assertIn("model: peek.ids", p)
+        self.assertNotIn("card.modelData", p)
+
+    def test_sound_lists_apps_that_play(self):
+        s = read(QS, "SoundSection.qml")
+        self.assertIn('c === "Stream/Output/Audio" : n.isSink === true', s)
+        self.assertNotIn("n.isStream && !n.isSink", s)
+        self.assertIn(".concat(sec.allStreams)", s)       # the words are only known once it's tracked
+
+    def test_second_read_of_files_and_snip(self):
+        q = read(QS, "..", "facet-files", "Files.qml")
+        self.assertIn("if (run !== win.searchRun) return;", q)      # an old search can't cover the folder you went to
+        self.assertIn("if (job.cut && win.clip === job)", q)        # a cut made while copying is kept
+        self.assertIn("ed.crop.width * ed.k, mouse.x", read(QS, "SnipEditor.qml"))      # crop stays in the picture
+        self.assertIn("function isOpen(): bool", read(QS, "Snip.qml"))
+        self.assertIn("isOpen", read(BIN, "facet-snip"))
+
     def test_settings_links_stay_in_vertex(self):
         deck = read(QS, "ControlDeck.qml")
         self.assertIn('Ui.openSettings("bluetooth")', deck)

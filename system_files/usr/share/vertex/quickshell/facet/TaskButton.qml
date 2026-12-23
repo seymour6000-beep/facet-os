@@ -32,7 +32,7 @@ IconButton {
         if (windowCount === 1 && Windows.activate(pinId)) return;
         if (pinned) Apps.open(pinId);
     }
-    onMiddleClicked: { if (pinned) Apps.open(pinId); else if (entry.entry) Apps.launch(entry); }
+    onMiddleClicked: { if (pinned) Apps.open(pinId); else { var e = Windows.entryFor(entry.app); if (e) Apps.launch(e); } }
     onRightClicked: if (taskbar) { taskbar.peekDone(); taskbar.menuAt(tb, Menus.pin(pinId, entry.name, pinned)); }
 
     // ── open / in front indicators ──

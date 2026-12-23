@@ -44,6 +44,7 @@ ColumnLayout {
             Text {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
+                textFormat: Text.PlainText
                 text: mon.modelData.name + (mon.modelData.current
                       ? "  ·  " + mon.modelData.current.w + "×" + mon.modelData.current.h
                         + "  ·  " + Math.round(mon.modelData.current.hz) + " Hz" : "")

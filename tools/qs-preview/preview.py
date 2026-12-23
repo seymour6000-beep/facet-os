@@ -236,10 +236,11 @@ def fixtures(tmp):
         {"description": "LG ULTRAGEAR (HDMI)", "name": "alsa_output.hdmi", "isSink": True, "isStream": False, "volume": 0.4},
         {"description": "HyperX QuadCast S", "name": "alsa_input.usb", "isSink": False, "isStream": False, "volume": 0.71},
         {"description": "Webcam microphone", "name": "alsa_input.cam", "isSink": False, "isStream": False, "volume": 0.5},
-        {"description": "Chrome", "name": "chrome", "isSink": False, "isStream": True, "volume": 0.8,
-         "properties": {"application.name": "Google Chrome", "application.icon-name": "google-chrome"}},
-        {"description": "Spotify", "name": "spotify", "isSink": False, "isStream": True, "volume": 0.45, "muted": True,
-         "properties": {"application.name": "Spotify", "application.icon-name": "spotify-client"}},
+        {"description": "Chrome", "name": "chrome", "isSink": True, "isStream": True, "volume": 0.8,
+         "properties": {"media.class": "Stream/Output/Audio", "application.name": "Google Chrome", "application.icon-name": "google-chrome"}},
+        {"description": "Spotify", "name": "spotify", "isSink": True, "isStream": True, "volume": 0.45, "muted": True,
+         "properties": {"media.class": "Stream/Output/Audio", "application.name": "Spotify", "application.icon-name": "spotify-client"}},
+        {"description": "OBS", "name": "obs", "isSink": False, "isStream": True, "volume": 1.0, "properties": {"media.class": "Stream/Input/Audio", "application.name": "OBS"}},
     ], open(os.path.join(tmp, "audio.json"), "w"))
     wp = os.path.join(ROOT, "system_files/usr/share/wallpapers")
     pick = None

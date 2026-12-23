@@ -18,13 +18,20 @@ ColumnLayout {
     function audioOf(n) { return n && n.audio ? n.audio : null; }
     readonly property var outputs: nodes.filter(n => n && audioOf(n) && n.isSink && !n.isStream)
     readonly property var inputs: nodes.filter(n => n && audioOf(n) && !n.isSink && !n.isStream)
-    readonly property var streams: nodes.filter(n => n && audioOf(n) && n.isStream && !n.isSink)
+    // Apps playing sound. PipeWire's own word for it decides ("Stream/Output/Audio");
+    // an app that is recording (a call, OBS) is "Stream/Input/Audio" and isn't listed.
+    readonly property var allStreams: nodes.filter(n => n && audioOf(n) && n.isStream)
+    readonly property var streams: allStreams.filter(n => plays(n))
+    function plays(n) {
+        var c = String((n.properties || {})["media.class"] || "");
+        return c !== "" ? c === "Stream/Output/Audio" : n.isSink === true;
+    }
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var source: Pipewire.defaultAudioSource
 
     // live volumes and names only while the page is open
     PwObjectTracker {
-        objects: sec.shown ? sec.outputs.concat(sec.inputs).concat(sec.streams) : []
+        objects: sec.shown ? sec.outputs.concat(sec.inputs).concat(sec.allStreams) : []
     }
 
     function label(n) {
@@ -48,8 +55,6 @@ ColumnLayout {
     }
     function toggleMute(n) { var a = audioOf(n); if (a) a.muted = !a.muted; }
     function isMuted(n) { var a = audioOf(n); return a ? a.muted : false; }
-
-
 
     // ── Output ──
     SectionHeading { text: "Output" }

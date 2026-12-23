@@ -48,6 +48,8 @@ PanelWindow {
         phase = "pick";
         mode = "region";
         sel = Qt.rect(0, 0, 0, 0);
+        hoverWin = Qt.rect(0, 0, 0, 0);
+        dragging = false;
         editor.reset();
         dirProc.running = true;
         open = true;
@@ -91,6 +93,7 @@ PanelWindow {
         target: "snip"
         function open(file: string, output: string): void { win.start(file, output); }
         function close(): void { win.close(); }
+        function isOpen(): bool { return win.open; }
     }
 
     // ── the frozen screen ──
@@ -157,8 +160,9 @@ PanelWindow {
             onPositionChanged: mouse => {
                 if (win.mode === "window") { win.hoverWin = win.windowAt(mouse.x, mouse.y); return; }
                 if (!win.dragging) return;
-                var x0 = Math.min(win.dragFrom.x, mouse.x), y0 = Math.min(win.dragFrom.y, mouse.y);
-                win.sel = Qt.rect(x0, y0, Math.abs(mouse.x - win.dragFrom.x), Math.abs(mouse.y - win.dragFrom.y));
+                // (never past the edge of the screen)
+                var mx = Math.max(0, Math.min(win.width, mouse.x)), my = Math.max(0, Math.min(win.height, mouse.y));
+                win.sel = Qt.rect(Math.min(win.dragFrom.x, mx), Math.min(win.dragFrom.y, my), Math.abs(mx - win.dragFrom.x), Math.abs(my - win.dragFrom.y));
             }
             onReleased: mouse => {
                 if (win.mode === "region" && win.dragging) { win.dragging = false; win.edit(win.sel); }
@@ -275,7 +279,7 @@ PanelWindow {
         shotsDir: win.shotsDir
         runDir: win.frozen !== "" ? win.frozen.substring(0, win.frozen.lastIndexOf("/")) : ""
         onDone: win.close()
-        onBack: { win.phase = "pick"; win.sel = Qt.rect(0, 0, 0, 0); }
+        onBack: { win.phase = "pick"; if (win.mode === "full") win.mode = "region"; win.sel = Qt.rect(0, 0, 0, 0); win.hoverWin = Qt.rect(0, 0, 0, 0); }
     }
 
     Item {

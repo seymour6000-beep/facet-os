@@ -93,7 +93,17 @@ Singleton {
     }
 
     // 4.0: open apps that aren't pinned, one button per app: [{ id: "win:<app>", app, name, icons }]
-    readonly property var extras: {
+    // Kept as it is until an app opens or closes: a new list makes new buttons, and
+    // a window's title can change many times a second (a click could fall in between).
+    property var extras: []
+    property string extrasKey: ""
+    onExtrasNowChanged: keepExtras()
+    Component.onCompleted: keepExtras()
+    function keepExtras() {
+        var k = JSON.stringify(extrasNow || []);
+        if (k !== extrasKey) { extrasKey = k; extras = extrasNow || []; }
+    }
+    readonly property var extrasNow: {
         var pins = Apps.pins;
         var taken = [];
         var out = [];
@@ -106,8 +116,9 @@ Singleton {
             if (key.indexOf("steam_app_") === 0) continue;      // games show in the game bar, not here
             seen[key] = true;
             var e = entryFor(key);
-            out.push({ id: "win:" + key, app: key, name: e ? e.name : (w.title || key),
-                       icons: [e ? e.icon : "", key, "application-x-executable"], entry: e ? e.entry : null });
+            var tail = key.split(".").pop();
+            out.push({ id: "win:" + key, app: key, name: e ? String(e.name) : tail.charAt(0).toUpperCase() + tail.substring(1),
+                       icons: [e ? String(e.icon) : "", key, "application-x-executable"] });
         }
         return out;
     }
@@ -156,7 +167,7 @@ Singleton {
         var ws = windowsFor(pinId);
         if (ws.length === 0) return;
         var pick = ws[ws.length - 1];
-        for (var i = 0; i < ws.length; i++) if (ws[i].active) pick = ws[i];
+        for (var i = 0; i < ws.length; i++) if (ws[i].active && !ws[i].min) pick = ws[i];
         run("close", [pick.id], 0, 0);
     }
     function closeAll(pinId) {

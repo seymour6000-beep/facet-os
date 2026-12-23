@@ -867,6 +867,7 @@ FloatingWindow {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: 12
+                                    textFormat: Text.PlainText
                                     text: modelData.name + (modelData.default ? "  (default)" : "")
                                     color: Theme.text; font.family: Theme.font; font.pixelSize: 14
                                 }
@@ -946,6 +947,7 @@ FloatingWindow {
             }
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: win.status
                 color: Theme.text; font.family: Theme.font; font.pixelSize: 12
                 elide: Text.ElideRight

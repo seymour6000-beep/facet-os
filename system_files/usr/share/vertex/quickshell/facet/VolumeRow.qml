@@ -44,6 +44,7 @@ Rectangle {
             spacing: 4
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: vr.title
                 color: Theme.text
                 font.family: Theme.font

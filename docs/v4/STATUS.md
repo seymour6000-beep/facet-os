@@ -30,7 +30,7 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 
 ## In progress / left to do
 - [ ] 5g HDR: **not doing it**: released Niri (25.11, 26.04) has no HDR output support. Switch stays hidden. In the changelog.
-- [ ] Sessions 2 and 3: nothing planned is left. Worth doing with the time: a second, fresh read of the biggest changes (`git diff origin/main...release/4.0.0`), above all niri-windows.py, Files.qml, Snip.qml, Write.qml, browser.py and vertex-session.target; merge main if it has moved; a last green build; then session 3 tells Greg it's done.
+- [ ] Sessions 2 and 3: nothing planned is left. The second read is done for niri-windows.py, windows.py, Files, Snip, taskbar/previews, Sound, Write, Mail, browser.py and BrowserWindow (bugs 38-43); worth a second look with the time: SettingsWindow.qml, BandBox, Photos/Player, vertex-snap; merge main if it has moved; a last green build; then session 3 tells Greg it's done.
 - [ ] CI's software drawing shows a faint ghost under the control deck and blank tinted symbols. Not real: the "gpu-" screenshots of the same panels are clean.
 - [ ] Things only a real PC can show (nobody can test these before release): drag-to-edge snapping, Steam starting at sign-in, screen sharing, the frame's minimise button with several desktops.
 
@@ -82,6 +82,12 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 35. Vertex Files (new in 4.0, before release): right-click Open, Rename, Properties and Paste into folder did nothing; folders with # or % in the name wouldn't open; closed windows kept running; USB sticks only showed after reopening; no arrow keys. All fixed, plus mouse back/forward buttons, type-a-letter, and a Trash menu that leads to Dolphin's restore/empty.
 36. Start menu: on an ultrawide the grid showed 20 apps across but Down jumped 14.
 37. Installer image: the live desktop could be picked from Vertex's own session file (not built or tested here; ISO builds are by hand).
+38. Settings > Sound: the Apps list would have shown apps that record, not apps that play. It now goes by PipeWire's own `media.class`. (The preview's stand-in and the old test had the same wrong guess; corrected.)
+39. Taskbar: buttons for apps you haven't pinned, and the hover previews, were rebuilt every time any window's title changed (flicker, lost clicks). Now only when an app or window opens or closes.
+40. Taskbar bridge: one odd Niri event or request could stop all taskbar clicks until sign-out.
+41. Vertex Files: a slow search no longer covers the folder you went to since; a cut made during a long copy is kept; half-copied files (full drive) are taken away; moving folders to a USB stick; never into itself through a link; keyboard works after clicking a dialog away.
+42. Screenshot tool: Print Screen pressed twice no longer photographs the tool itself; crop stays inside the picture.
+43. Web page titles, file names and device names are always shown as plain text (previews, taskbar, Files, Sound, Mail, Photos, Player).
 
 ## Choices made on Greg's behalf ("just do the recommended option")
 - Minimised windows go to a named hidden workspace (needed so desktops and minimise can live together).

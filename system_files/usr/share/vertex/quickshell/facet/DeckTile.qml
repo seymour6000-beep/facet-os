@@ -38,6 +38,7 @@ Rectangle {
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
+            textFormat: Text.PlainText
             text: tile.label
             color: Theme.text
             font.family: Theme.font

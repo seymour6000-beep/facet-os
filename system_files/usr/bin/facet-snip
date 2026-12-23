@@ -36,6 +36,8 @@ in_run_dir() {
 
 case "${1:-}" in
     open)
+        # Print Screen pressed again while it's open: keep the one you're working on
+        [ "$(timeout 2 "${QS[@]}" isOpen 2>/dev/null)" = true ] && exit 0
         mkdir -p "$RUN" "$SHOTS"; chmod 700 "$RUN"
         rm -f "$RUN"/frozen-*.png
         out="$(focused_output)"

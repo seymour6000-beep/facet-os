@@ -374,6 +374,7 @@ PanelWindow {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - webIcon.width - 10
+                            textFormat: Text.PlainText
                             text: "Search the web for “" + win.query.trim() + "”"
                             color: Theme.text
                             font.family: Theme.font
@@ -594,6 +595,7 @@ PanelWindow {
                                 Text {
                                     width: parent.width
                                     horizontalAlignment: Text.AlignHCenter
+                                    textFormat: Text.PlainText
                                     text: cell.modelData.name || ""
                                     color: Theme.text
                                     font.family: Theme.font
@@ -739,6 +741,7 @@ PanelWindow {
                                 spacing: 2
                                 Text {
                                     width: parent.width
+                                    textFormat: Text.PlainText
                                     text: gameCard.modelData.name || ""
                                     color: "#ffffff"
                                     font.family: Theme.font

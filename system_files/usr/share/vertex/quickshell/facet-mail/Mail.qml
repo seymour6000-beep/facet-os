@@ -275,6 +275,7 @@ FloatingWindow {
                     Layout.fillWidth: true
                     visible: win.status !== ""
                     wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
                     text: win.status
                     color: win.status.indexOf("added") > 0 ? Theme.good : Theme.warn
                     font.family: Theme.font
@@ -388,6 +389,7 @@ FloatingWindow {
                     Text {
                         x: 16
                         anchors.verticalCenter: parent.verticalCenter
+                        textFormat: Text.PlainText
                         text: modelData.name
                         color: Theme.text
                         font.family: Theme.font
@@ -617,6 +619,7 @@ FloatingWindow {
                         }
                         Text {
                             anchors.centerIn: parent
+                            textFormat: Text.PlainText
                             text: win.current ? String(win.current.from.name || "?").charAt(0).toUpperCase() : ""
                             color: "white"
                             font.family: Theme.font
@@ -773,6 +776,7 @@ FloatingWindow {
                     Layout.fillWidth: true
                     Text {
                         Layout.fillWidth: true
+                        textFormat: Text.PlainText
                         text: win.status
                         color: win.status === "Sent" ? Theme.good : Theme.dim
                         font.family: Theme.font

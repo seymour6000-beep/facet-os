@@ -374,6 +374,7 @@ FloatingWindow {
                             width: tile.width - 30
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
+                            textFormat: Text.PlainText
                             text: tile.fileName
                             color: Theme.text
                             font.family: Theme.font

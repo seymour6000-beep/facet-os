@@ -164,7 +164,24 @@ class V4(unittest.TestCase):
         self.assertEqual(nw.actions_for({"a": "deskstep", "x": "junk"}, s), [])
         # Super+Ctrl+Shift+Right: the focused window moves and you go with it
         self.assertEqual(nw.actions_for({"a": "movestep", "x": 1}, s), [nw._move(3, "3", focus=True)])
+        s.windows[3]["workspace_id"] = s.hidden_id()      # minimised since: the keys leave it where it is
+        self.assertEqual(nw.actions_for({"a": "movestep", "x": 1}, s), [])
         self.assertEqual(nw.actions_for({"a": "movedesk", "ids": nw.to_uuid(8), "x": 3}, s), [nw._move(8, "4")])
+
+    def test_one_bad_event_or_request_never_stops_the_bridge(self):
+        b = object.__new__(nw.Bridge)
+        b.state, b.buf, b.iface, asked = state4(), b"", None, []
+        b.ask = lambda: asked.append(1)
+        b.bounce = lambda: None
+        r, w = os.pipe()
+        os.write(w, b'{"WindowsChanged": {"windows": 5}}\nnot json\n{"WindowClosed": {"id": 3}}\n')
+        self.assertTrue(b.on_events(r, None))           # True keeps listening
+        self.assertNotIn(3, b.state.windows)
+        os.close(r)
+        os.close(w)
+        b.run_actions = lambda _a: 1 / 0
+        b.on_request('{"a": "showdesktop", "ids": ""}')
+        self.assertEqual(asked, [1])
 
     def test_never_stay_on_hidden_workspace(self):
         s = state4()

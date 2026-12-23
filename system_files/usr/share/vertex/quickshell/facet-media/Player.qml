@@ -367,6 +367,7 @@ FloatingWindow {
                                 Text {
                                     width: libGrid.cellWidth - 60
                                     elide: Text.ElideMiddle
+                                    textFormat: Text.PlainText
                                     text: row.fileName
                                     color: Theme.text
                                     font.family: Theme.font

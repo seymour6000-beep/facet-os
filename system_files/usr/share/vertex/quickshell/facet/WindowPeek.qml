@@ -18,6 +18,17 @@ BarPopup {
     property var appIcons: []
     readonly property var wins: pinId === "" ? [] : Windows.windowsFor(pinId)
     signal picked()
+    // One card per window id, so a title that keeps changing changes the words on the
+    // card and doesn't make a new card (which would flicker, and could lose a click).
+    property var ids: []
+    onWinsChanged: {
+        var now = wins.map(w => w.id);
+        if (now.join() !== ids.join()) ids = now;
+    }
+    function windowById(id) {
+        for (var i = 0; i < wins.length; i++) if (wins[i].id === id) return wins[i];
+        return { id: id, title: "", min: true, active: false, here: true, desk: 0 };
+    }
 
     readonly property int cardW: wins.length > 4 ? 200 : 248
     readonly property int thumbH: Math.round(cardW * 9 / 16)
@@ -37,12 +48,13 @@ BarPopup {
             spacing: 8
 
             Repeater {
-                model: peek.wins
+                model: peek.ids
                 delegate: Item {
                     id: card
-                    required property var modelData
-                    readonly property var g: modelData.g || null
-                    readonly property bool live: g !== null && !modelData.min && modelData.here !== false
+                    required property var modelData      // the window's id
+                    readonly property var w: peek.windowById(modelData)
+                    readonly property var g: card.w.g || null
+                    readonly property bool live: g !== null && !card.w.min && card.w.here !== false
                     width: peek.cardW
                     height: peek.thumbH + 40
 
@@ -51,7 +63,7 @@ BarPopup {
                         anchors.fill: parent
                         radius: Theme.cornerR(12, 3)
                         color: cardMouse.pressed ? Theme.pressed : cardMouse.containsMouse ? Theme.hover : "transparent"
-                        border.width: modelData.active && !modelData.min ? 1 : 0
+                        border.width: card.w.active && !card.w.min ? 1 : 0
                         border.color: Theme.lit(0.55)
                         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                     }
@@ -71,11 +83,12 @@ BarPopup {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             width: head.width - 16 - 26 - 16
-                            text: modelData.title !== "" ? modelData.title : peek.appName
+                            textFormat: Text.PlainText
+                            text: card.w.title !== "" ? card.w.title : peek.appName
                             color: Theme.text
                             font.family: Theme.font
                             font.pixelSize: 12
-                            font.weight: modelData.active ? Font.DemiBold : Font.Normal
+                            font.weight: card.w.active ? Font.DemiBold : Font.Normal
                             elide: Text.ElideRight
                         }
                         Rectangle {
@@ -97,7 +110,7 @@ BarPopup {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Windows.closeWindow(card.modelData.id)
+                                onClicked: Windows.closeWindow(card.w.id)
                             }
                         }
                     }
@@ -148,14 +161,14 @@ BarPopup {
                                 anchors.centerIn: parent
                                 names: peek.appIcons
                                 size: 48
-                                opacity: card.modelData.min ? 0.7 : 1
+                                opacity: card.w.min ? 0.7 : 1
                             }
                             Text {
                                 anchors.bottom: parent.bottom
                                 anchors.bottomMargin: 6
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                visible: card.modelData.min || card.modelData.here === false
-                                text: card.modelData.min ? "Minimised" : "On desktop " + card.modelData.desk
+                                visible: card.w.min || card.w.here === false
+                                text: card.w.min ? "Minimised" : "On desktop " + card.w.desk
                                 color: Theme.dim
                                 font.family: Theme.font
                                 font.pixelSize: 11
@@ -171,11 +184,11 @@ BarPopup {
                         cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                         onClicked: mouse => {
-                            if (mouse.button === Qt.MiddleButton) Windows.closeWindow(card.modelData.id);
+                            if (mouse.button === Qt.MiddleButton) Windows.closeWindow(card.w.id);
                             else {
                                 // a window that's already in front comes forward, not down
-                                if (card.modelData.active && !card.modelData.min) peek.picked();
-                                else { Windows.activateWindow(card.modelData.id); peek.picked(); }
+                                if (card.w.active && !card.w.min) peek.picked();
+                                else { Windows.activateWindow(card.w.id); peek.picked(); }
                             }
                         }
                     }

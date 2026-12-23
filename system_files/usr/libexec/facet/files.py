@@ -12,6 +12,7 @@ JSON. Paths are passed as separate arguments (never through a shell).
   files.py mkdir PARENT NAME      a new folder ("New folder", "New folder (2)"…)
   files.py info PATH              size (folders: total), items, dates, kind
 """
+import errno
 import json
 import os
 import shutil
@@ -117,8 +118,14 @@ def search(root, query):
 
 def copy_file(s, t, follow_symlinks=True):
     """Like shutil.copy2, but a USB stick (FAT, exFAT) that can't keep a file's
-    permissions is no reason to call the copy failed."""
-    shutil.copyfile(s, t, follow_symlinks=follow_symlinks)
+    permissions is no reason to call the copy failed. A file that stops half way
+    (a full drive) is taken away again: it would look whole."""
+    try:
+        shutil.copyfile(s, t, follow_symlinks=follow_symlinks)
+    except OSError:
+        if os.path.isfile(t):
+            os.unlink(t)
+        raise
     try:
         shutil.copystat(s, t, follow_symlinks=follow_symlinks)
     except OSError:
@@ -135,6 +142,29 @@ def copy_folder(s, t):
             raise
 
 
+def copy_any(s, target):
+    """Copy a file, link or folder."""
+    if os.path.isdir(s) and not os.path.islink(s):
+        copy_folder(s, target)
+    else:
+        copy_file(s, target, follow_symlinks=False)
+
+
+def move_any(s, target):
+    """Rename; to another drive, copy it all first and only then take the original away."""
+    try:
+        os.rename(s, target)
+        return
+    except OSError as e:
+        if e.errno != errno.EXDEV:
+            raise
+    copy_any(s, target)
+    if os.path.isdir(s) and not os.path.islink(s):
+        shutil.rmtree(s)
+    else:
+        os.unlink(s)
+
+
 def transfer(kind, dest, srcs):
     dest = real(dest)
     if not os.path.isdir(dest):
@@ -146,20 +176,15 @@ def transfer(kind, dest, srcs):
             errors.append(os.path.basename(s))
             continue
         # never into itself
-        if os.path.isdir(s) and (dest == s or dest.startswith(s.rstrip("/") + "/")):
+        rs, rd = os.path.realpath(s), os.path.realpath(dest)
+        if os.path.isdir(s) and not os.path.islink(s) and (rd == rs or rd.startswith(rs.rstrip("/") + "/")):
             errors.append(os.path.basename(s))
             continue
         if kind == "move" and os.path.dirname(s) == dest:
             continue                       # already there
         target = os.path.join(dest, free_name(dest, os.path.basename(s)))
         try:
-            if kind == "copy":
-                if os.path.isdir(s) and not os.path.islink(s):
-                    copy_folder(s, target)
-                else:
-                    copy_file(s, target, follow_symlinks=False)
-            else:
-                shutil.move(s, target, copy_function=copy_file)
+            (copy_any if kind == "copy" else move_any)(s, target)
             done.append(target)
         except OSError:
             errors.append(os.path.basename(s))

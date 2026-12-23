@@ -53,8 +53,8 @@ class Taskbar(unittest.TestCase):
         p = qml("WindowPeek.qml")
         self.assertIn("ScreencopyView {", p)
         self.assertIn("captureSource: card.live && peek.want ? peek.screen : null", p)   # only while shown
-        self.assertIn("onClicked: Windows.closeWindow(card.modelData.id)", p)
-        self.assertIn("Windows.activateWindow(card.modelData.id)", p)
+        self.assertIn("onClicked: Windows.closeWindow(card.w.id)", p)
+        self.assertIn("Windows.activateWindow(card.w.id)", p)
 
     def test_desktop_switcher(self):
         b = qml("Taskbar.qml")
@@ -75,11 +75,11 @@ class Sound(unittest.TestCase):
         s = qml("SoundSection.qml")
         self.assertIn("readonly property var outputs: nodes.filter(n => n && audioOf(n) && n.isSink && !n.isStream)", s)
         self.assertIn("readonly property var inputs: nodes.filter(n => n && audioOf(n) && !n.isSink && !n.isStream)", s)
-        self.assertIn("readonly property var streams: nodes.filter(n => n && audioOf(n) && n.isStream && !n.isSink)", s)
+        self.assertIn('c === "Stream/Output/Audio"', s)      # apps that play, by PipeWire's own word for it
         self.assertIn("onPicked: Pipewire.preferredDefaultAudioSink = modelData", s)
         self.assertIn("onPicked: Pipewire.preferredDefaultAudioSource = modelData", s)
         # only tracked (live) while the page is open
-        self.assertIn("objects: sec.shown ? sec.outputs.concat(sec.inputs).concat(sec.streams) : []", s)
+        self.assertIn("objects: sec.shown ? sec.outputs.concat(sec.inputs).concat(sec.allStreams) : []", s)
         v = qml("VolumeRow.qml")
         self.assertIn("a.volume = Math.max(0, Math.min(1, v));", v)
         # inline components can't see the page's ids: the rows are their own files
@@ -176,8 +176,17 @@ class Files(unittest.TestCase):
     def test_trash_never_deletes(self):
         h = read("system_files/usr/libexec/facet/files.py")
         self.assertIn('["gio", "trash", "--", s]', h)
+        # nothing here deletes, except: a half-written copy, and the original once
+        # a move to another drive has been copied whole (test_400_scripts tries both)
+        def part(name):
+            i = h.index("def %s(" % name)
+            return h[i:h.index("\n\n\n", i)]
+        rest = h.replace(part("copy_file"), "").replace(part("move_any"), "")
         for bad in ("os.remove", "os.unlink", "shutil.rmtree", "rmdir"):
-            self.assertNotIn(bad, h)
+            self.assertNotIn(bad, rest)
+        m = part("move_any")
+        self.assertLess(m.index("copy_any(s, target)"), m.index("shutil.rmtree(s)"))
+        self.assertLess(m.index("copy_any(s, target)"), m.index("os.unlink(s)"))
 
 
 class StartMenu(unittest.TestCase):

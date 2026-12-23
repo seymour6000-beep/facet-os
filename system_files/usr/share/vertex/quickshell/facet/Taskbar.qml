@@ -130,6 +130,7 @@ PanelWindow {
             Text {
                 id: tipLabel
                 anchors.centerIn: parent
+                textFormat: Text.PlainText
                 text: bar.tipText
                 color: Theme.text
                 font.family: Theme.font
@@ -642,6 +643,7 @@ PanelWindow {
                             }
                             Text {
                                 visible: bar.roomy
+                                textFormat: Text.PlainText
                                 text: modelData.name
                                 color: Theme.dim
                                 font.family: Theme.font

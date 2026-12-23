@@ -946,6 +946,7 @@ FloatingWindow {
                 spacing: 12
                 Text {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: win.status !== "" ? win.status : (win.fileName !== "" ? win.fileName : "Not saved yet")
                     color: win.status.indexOf("isn't") >= 0 || win.status.indexOf("Couldn't") >= 0 ? Theme.warn : Theme.dim
                     font.family: Theme.font
@@ -965,6 +966,7 @@ FloatingWindow {
         Text {
             anchors.centerIn: parent
             visible: win.song === null || win.info === null
+            textFormat: Text.PlainText
             text: win.status !== "" ? win.status : "Getting the band together…"
             color: Theme.dim
             font.family: Theme.font
