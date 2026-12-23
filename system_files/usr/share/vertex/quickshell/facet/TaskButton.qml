@@ -11,7 +11,7 @@ IconButton {
     id: tb
 
     required property var entry          // { id, name, icons }
-    property var bar: null               // the Taskbar, for previews, hints and dragging
+    property var taskbar: null           // the Taskbar, for previews, hints and dragging (not "bar": it would hide the id)
     property bool pinned: true
     readonly property string pinId: entry.id
     readonly property int windowCount: Windows.forPin(pinId).length
@@ -27,13 +27,13 @@ IconButton {
 
     onClicked: {
         if (drag.active) return;
-        if (bar) bar.peekDone();
-        if (windowCount > 1 && bar) { bar.peekAt(tb, true); return; }
+        if (taskbar) taskbar.peekDone();
+        if (windowCount > 1 && taskbar) { taskbar.peekAt(tb, true); return; }
         if (windowCount === 1 && Windows.activate(pinId)) return;
         if (pinned) Apps.open(pinId);
     }
     onMiddleClicked: { if (pinned) Apps.open(pinId); else if (entry.entry) Apps.launch(entry); }
-    onRightClicked: if (bar) { bar.peekDone(); bar.menuAt(tb, Menus.pin(pinId, entry.name, pinned)); }
+    onRightClicked: if (taskbar) { taskbar.peekDone(); taskbar.menuAt(tb, Menus.pin(pinId, entry.name, pinned)); }
 
     // ── open / in front indicators ──
     Shape {
@@ -105,18 +105,18 @@ IconButton {
     HoverHandler {
         id: hover
         onHoveredChanged: {
-            if (!tb.bar) return;
+            if (!tb.taskbar) return;
             if (hovered) wait.restart();
-            else { wait.stop(); tb.bar.peekLeave(); tb.bar.untip(tb); }
+            else { wait.stop(); tb.taskbar.peekLeave(); tb.taskbar.untip(tb); }
         }
     }
     Timer {
         id: wait
         interval: 420
         onTriggered: {
-            if (!hover.hovered || drag.active || Ui.menuOpen || !tb.bar) return;
-            if (tb.windowCount > 0) tb.bar.peekAt(tb, false);
-            else tb.bar.tip(tb, tb.entry.name);
+            if (!hover.hovered || drag.active || Ui.menuOpen || !tb.taskbar) return;
+            if (tb.windowCount > 0) tb.taskbar.peekAt(tb, false);
+            else tb.taskbar.tip(tb, tb.entry.name);
         }
     }
 
@@ -125,31 +125,31 @@ IconButton {
     readonly property real slot: width + 4
     z: drag.active ? 10 : 0
     transform: Translate {
-        x: !tb.bar || !tb.pinned ? 0
+        x: !tb.taskbar || !tb.pinned ? 0
            : drag.active ? drag.translation.x
-           : (tb.bar.dragFrom >= 0 && tb.myIndex !== tb.bar.dragFrom
-              && tb.myIndex >= Math.min(tb.bar.dragFrom, tb.bar.dragTo) && tb.myIndex <= Math.max(tb.bar.dragFrom, tb.bar.dragTo))
-             ? (tb.bar.dragTo > tb.bar.dragFrom ? -tb.slot : tb.slot) : 0
+           : (tb.taskbar.dragFrom >= 0 && tb.myIndex !== tb.taskbar.dragFrom
+              && tb.myIndex >= Math.min(tb.taskbar.dragFrom, tb.taskbar.dragTo) && tb.myIndex <= Math.max(tb.taskbar.dragFrom, tb.taskbar.dragTo))
+             ? (tb.taskbar.dragTo > tb.taskbar.dragFrom ? -tb.slot : tb.slot) : 0
         Behavior on x { enabled: !drag.active; NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
     }
     DragHandler {
         id: drag
         target: null
         yAxis.enabled: false
-        enabled: tb.pinned && tb.bar !== null && !Apps.live
+        enabled: tb.pinned && tb.taskbar !== null && !Apps.live
         onActiveChanged: {
             if (active) {
-                tb.bar.peekDone();
-                tb.bar.dragFrom = tb.myIndex;
-                tb.bar.dragTo = tb.myIndex;
+                tb.taskbar.peekDone();
+                tb.taskbar.dragFrom = tb.myIndex;
+                tb.taskbar.dragTo = tb.myIndex;
             } else {
-                var to = tb.bar.dragTo;
-                tb.bar.dragFrom = -1;
-                tb.bar.dragTo = -1;
+                var to = tb.taskbar.dragTo;
+                tb.taskbar.dragFrom = -1;
+                tb.taskbar.dragTo = -1;
                 Apps.movePin(tb.pinId, to);
             }
         }
-        onTranslationChanged: if (active) tb.bar.dragTo = Math.max(0, Math.min(Apps.orderedPins.length - 1,
+        onTranslationChanged: if (active) tb.taskbar.dragTo = Math.max(0, Math.min(Apps.orderedPins.length - 1,
                                                     tb.myIndex + Math.round(translation.x / tb.slot)))
     }
 

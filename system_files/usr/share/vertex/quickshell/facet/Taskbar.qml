@@ -391,7 +391,7 @@ PanelWindow {
                     delegate: TaskButton {
                         required property var modelData
                         entry: modelData
-                        bar: bar
+                        taskbar: bar
                         pinned: true
                         implicitWidth: bar.btn
                         implicitHeight: bar.btn
@@ -409,7 +409,7 @@ PanelWindow {
                     delegate: TaskButton {
                         required property var modelData
                         entry: modelData
-                        bar: bar
+                        taskbar: bar
                         pinned: false
                         implicitWidth: bar.btn
                         implicitHeight: bar.btn

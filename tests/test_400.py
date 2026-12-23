@@ -23,7 +23,7 @@ class Taskbar(unittest.TestCase):
     def test_click_on_open_app_restores_or_minimises(self):
         t = qml("TaskButton.qml")
         # one window: activate (restore / focus / minimise); several: the previews; none: open the app
-        self.assertIn("if (windowCount > 1 && bar) { bar.peekAt(tb, true); return; }", t)
+        self.assertIn("if (windowCount > 1 && taskbar) { taskbar.peekAt(tb, true); return; }", t)
         self.assertIn("if (windowCount === 1 && Windows.activate(pinId)) return;", t)
         self.assertIn("if (pinned) Apps.open(pinId);", t)
         w = qml("Windows.qml")
