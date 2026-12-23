@@ -55,6 +55,11 @@ def preprocess(src_dir, dst_dir):
         t = re.sub(r"^\s*WlrLayershell\.\w+:.*$", "", t, flags=re.M)
         t = re.sub(r"^\s*(exclusionMode|exclusiveZone):.*$", "", t, flags=re.M)
         t = re.sub(r"^\s*mask: Region \{.*\}\s*$", "", t, flags=re.M)
+        t = re.sub(r"^( +)mask: Region \{\n.*?^\1\}\n", "", t, flags=re.M | re.S)
+        t = re.sub(r"^    margins\.(top|bottom|left|right):", r"    panelMargins.\1:", t, flags=re.M)
+        t = re.sub(r"^    anchors\.(top|bottom|left|right): true$", r"    panelAnchors.\1: true", t, flags=re.M)
+        # windows inside a Scope: their `anchors {` is the window's too
+        t = re.sub(r"(PanelWindow \{(?:(?!\bItem\b|\bRectangle\b).)*?)\n( +)anchors \{", r"\1\n\2panelAnchors {", t, flags=re.S) if f != "Taskbar.qml" else t
         t = t.replace("ExclusionMode.Ignore", "0").replace("ExclusionMode.Normal", "1")
         for real in ("facet/icons", "wallpapers", "plasma/wallpapers"):      # this tree's files, not the PC's
             t = t.replace("file:///usr/share/" + real + "/", "file://" + os.path.join(ROOT, "system_files/usr/share", real) + "/")

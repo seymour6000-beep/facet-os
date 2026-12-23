@@ -18,8 +18,8 @@ Singleton {
             { title: "Vertex OS" },
             { label: "Search apps", action: () => Ui.toggleLauncher(), facet: "search" },
             { label: "Files", action: () => Apps.open("files"), facet: "files" },
-            { label: "Terminal", action: () => Apps.open("terminal"), facet: "apps" },
-            { label: "Task manager", action: () => Ui.run(["facet-open", "taskmanager"]), facet: "overview" },
+            { label: "Terminal", action: () => Apps.open("terminal"), facet: "terminal" },
+            { label: "Task manager", action: () => Ui.run(["facet-open", "taskmanager"]), facet: "activity" },
             { label: "Record the screen (Super+Alt+R)", action: () => Ui.run(["facet-record", "toggle"]), facet: "video" },
             { label: "Settings", action: () => Ui.openSettings(""), facet: "settings" },
             sep,
@@ -48,7 +48,7 @@ Singleton {
             { label: "Downloads", action: () => Ui.run(["facet-open", "steam", "steam://open/downloads"]), facet: "update" }
         ];
         else if (id === "terminal") m = [
-            { label: "New window", action: () => Apps.open("terminal"), facet: "apps" }
+            { label: "New window", action: () => Apps.open("terminal"), facet: "terminal" }
         ];
         else if (id === "store") m = [
             { label: "Open Software", action: () => Apps.open("store"), facet: "store" },
@@ -106,7 +106,7 @@ Singleton {
     function bar() {
         return [
             { title: "Taskbar" },
-            { label: "Task manager", action: () => Ui.run(["facet-open", "taskmanager"]), facet: "overview" },
+            { label: "Task manager", action: () => Ui.run(["facet-open", "taskmanager"]), facet: "activity" },
             { label: "Show desktop", action: () => Windows.showDesktop(), facet: "display" },
             { label: "Overview", action: () => Ui.run(["facet-open", "overview"]), facet: "overview" },
             sep,
@@ -179,10 +179,10 @@ Singleton {
             sep,
             { label: "Open Files", action: () => Apps.open("files"), facet: "files" },
             { label: "Open Desktop folder", action: () => Ui.run(["facet-open", "files", menus.home + "/Desktop"]), facet: "folder" },
-            { label: "Terminal", action: () => Apps.open("terminal"), facet: "apps" },
+            { label: "Terminal", action: () => Apps.open("terminal"), facet: "terminal" },
             sep,
             { label: "Overview", action: () => Ui.run(["facet-open", "overview"]), facet: "overview" },
-            { label: "Task manager", action: () => Ui.run(["facet-open", "taskmanager"]), facet: "overview" },
+            { label: "Task manager", action: () => Ui.run(["facet-open", "taskmanager"]), facet: "activity" },
             { label: "Settings", action: () => Ui.openSettings(""), facet: "settings" },
             sep,
             { label: "Lock", action: () => Ui.run(["facet-power", "lock"]), facet: "lock" },

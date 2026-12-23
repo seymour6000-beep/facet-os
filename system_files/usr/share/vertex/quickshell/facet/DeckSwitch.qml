@@ -51,8 +51,8 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.leftMargin: Math.max(12, parent.width * 0.06)
-        anchors.rightMargin: Math.max(12, parent.width * 0.06)
+        anchors.leftMargin: Theme.roundCorners ? Theme.cornerR(16, 2) + 2 : 12
+        anchors.rightMargin: Theme.roundCorners ? Theme.cornerR(16, 2) + 2 : 12
         height: 2
         opacity: sw.active ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.motionNormal } }

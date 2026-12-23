@@ -210,8 +210,8 @@ PanelWindow {
                 Repeater {
                     model: [
                         { id: "clip", label: "Save clip", icons: ["camera-video-symbolic", "media-record"], facet: "video" },
-                        { id: "overlay", label: "Overlay", icons: ["view-statistics", "utilities-system-monitor"], facet: "" },
-                        { id: "dnd", label: "Do not disturb", icons: ["notifications-disabled", "notification-disabled-symbolic"], facet: "" },
+                        { id: "overlay", label: "Overlay", icons: ["view-statistics", "utilities-system-monitor"], facet: "activity" },
+                        { id: "dnd", label: "Do not disturb", icons: ["notifications-disabled", "notification-disabled-symbolic"], facet: "bell-off" },
                         { id: "sound", label: "Sound", icons: [], facet: "" },
                         { id: "quit", label: "Quit game", icons: ["window-close-symbolic", "window-close"], facet: "close" }
                     ]
@@ -281,6 +281,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 spacing: 6
                                 Icon {
+                                    facet: Audio.muted ? "vol-muted" : Audio.volume < 0.34 ? "vol-0" : Audio.volume < 0.67 ? "vol-1" : "vol-2"
                                     name: Audio.icon
                                     names: ["audio-volume-high"]
                                     size: 16

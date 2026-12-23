@@ -9,6 +9,14 @@ Singleton {
     id: phone
 
     property var list: []          // [{id, name, type, reachable, battery, charging, notifications}]
+    // 4.0: just the ids, so an open Phone link window isn't closed and opened again
+    // each time the phone's battery or messages change
+    readonly property string idKey: list.map(p => p.id).join("\n")
+    readonly property var ids: idKey === "" ? [] : idKey.split("\n")
+    function byId(pid) {
+        for (var i = 0; i < list.length; i++) if (list[i].id === pid) return list[i];
+        return { id: pid, name: "", type: "phone", reachable: false, battery: -1, charging: false, notifications: [] };
+    }
     property bool home: false
     property string network: ""
     property var shown: ({})       // phone id -> true while its Phone link window is open

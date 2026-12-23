@@ -25,9 +25,10 @@ VCard {
     property var history: []          // what undo takes back: "stroke" or { crop: rect }
     property string tool: "pen"
     property color ink: Theme.accent
-    property bool cropping: tool === "crop"
+    readonly property bool cropping: tool === "crop"
     property var live: null           // the stroke being drawn
     property bool busy: false
+    property string problem: ""
 
     readonly property real k: crop.width > 0 && crop.height > 0 ? Math.min(1, maxW / crop.width, maxH / crop.height) : 1
 
@@ -38,6 +39,7 @@ VCard {
         live = null;
         tool = "pen";
         busy = false;
+        problem = "";
         canvas.requestPaint();
     }
     function undo() {
@@ -65,7 +67,7 @@ VCard {
             if (r.saveToFile(path)) {
                 Quickshell.execDetached(["facet-snip", "saved", path]);
                 ed.done();
-            }
+            } else ed.problem = "Couldn't save it. Is the drive full?";
         });
     }
     function copy() {
@@ -75,7 +77,7 @@ VCard {
             if (r.saveToFile(path)) {
                 Quickshell.execDetached(["facet-snip", "copy", path]);
                 ed.done();
-            }
+            } else ed.problem = "Couldn't copy it. Try Save.";
         });
     }
 
@@ -287,9 +289,9 @@ VCard {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 10
-        text: (ed.cropping ? "Drag a box to crop · " : "") + Math.round(ed.crop.width) + " × " + Math.round(ed.crop.height)
+        text: ed.problem !== "" ? ed.problem : (ed.cropping ? "Drag a box to crop · " : "") + Math.round(ed.crop.width) + " × " + Math.round(ed.crop.height)
               + " · Ctrl+C copies, Ctrl+S saves to Pictures › Screenshots"
-        color: Theme.dim
+        color: ed.problem !== "" ? Theme.bad : Theme.dim
         font.family: Theme.font
         font.pixelSize: 12
     }

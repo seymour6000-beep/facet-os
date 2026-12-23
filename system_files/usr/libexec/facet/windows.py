@@ -36,6 +36,7 @@ def out_file(name="windows.json"):
     base = os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid()
     d = os.path.join(base, "facet")
     os.makedirs(d, mode=0o700, exist_ok=True)
+    os.chmod(d, 0o700)
     return os.path.join(d, name)
 
 

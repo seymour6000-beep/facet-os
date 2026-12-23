@@ -78,7 +78,7 @@ Scope {
         // to six old ones popped up the moment the game closed)
         if (quiet) return;
         n.tracked = true;
-        var l0 = left; l0[n.id] = life; left = l0;
+        var l0 = timeLeft; l0[n.id] = life; timeLeft = l0;
         var list = cards.slice();
         list.unshift(n);
         while (list.length > 6) {
@@ -91,23 +91,23 @@ Scope {
     // 3.11.0: each alert's time left (ms), counted down together; paused while
     // the pointer is on the strip or a tab.
     readonly property int life: 15000
-    property var left: ({})
+    property var timeLeft: ({})
     property bool held: false
     property int tick: 0
-    function leftOf(n) { return (n && left[n.id] !== undefined) ? left[n.id] : life; }
+    function leftOf(n) { return (n && timeLeft[n.id] !== undefined) ? timeLeft[n.id] : life; }
     Timer {
         interval: 200
         repeat: true
         running: root.cards.length > 0 && !root.held && !root.quiet
         onTriggered: {
-            var l = root.left, list = [];
+            var l = root.timeLeft, list = [];
             for (var i = 0; i < root.cards.length; i++) {
                 var c = root.cards[i];
                 var v = (l[c.id] !== undefined ? l[c.id] : root.life) - 200;
                 l[c.id] = v;
                 if (v <= 0) list.push(c);
             }
-            root.left = l;
+            root.timeLeft = l;
             root.tick += 1;
             for (var j = 0; j < list.length; j++) { root.remove(list[j]); list[j].expire(); }
         }
@@ -121,7 +121,7 @@ Scope {
     function remove(n) {
         var list = cards.filter(function (c) { return c !== n; });
         if (list.length !== cards.length) cards = list;
-        if (n) delete left[n.id];
+        if (n) delete timeLeft[n.id];
         // 4.0: closing the last one with × leaves the pointer "on" a strip that's
         // gone, and the next pop-up would then never leave by itself
         if (list.length === 0) held = false;
@@ -248,6 +248,36 @@ Scope {
                     PathLine { x: strip.slope; y: strip.height }
                     PathLine { x: 0; y: 0 }
                 }
+                // 4.0: the beam runs down both slanted edges and fades
+                ShapePath {
+                    strokeWidth: 1.5
+                    fillColor: "transparent"
+                    strokeColor: win.urgent ? Qt.rgba(Theme.warn.r, Theme.warn.g, Theme.warn.b, 0.7) : Theme.lit(0.65)
+                    startX: 0; startY: 0
+                    PathLine { x: strip.slope; y: strip.height }
+                }
+                ShapePath {
+                    strokeWidth: 1.5
+                    fillColor: "transparent"
+                    strokeColor: win.urgent ? Qt.rgba(Theme.warn.r, Theme.warn.g, Theme.warn.b, 0.7) : Theme.lit2(0.65)
+                    startX: strip.width; startY: 0
+                    PathLine { x: strip.width - strip.slope; y: strip.height }
+                }
+                // light from the beam above, across the top half
+                ShapePath {
+                    strokeWidth: 0
+                    strokeColor: "transparent"
+                    fillGradient: LinearGradient {
+                        x1: 0; y1: 0; x2: 0; y2: strip.height * 0.6
+                        GradientStop { position: 0; color: win.urgent ? Qt.rgba(Theme.warn.r, Theme.warn.g, Theme.warn.b, 0.12) : Theme.acc(0.16) }
+                        GradientStop { position: 1; color: Theme.acc(0) }
+                    }
+                    startX: 0; startY: 0
+                    PathLine { x: strip.width; y: 0 }
+                    PathLine { x: strip.width - strip.slope * 0.6; y: strip.height * 0.6 }
+                    PathLine { x: strip.slope * 0.6; y: strip.height * 0.6 }
+                    PathLine { x: 0; y: 0 }
+                }
             }
             MouseArea {
                 anchors.fill: parent
@@ -263,6 +293,16 @@ Scope {
                 }
             }
 
+            // 4.0: a new alert drops in from the beam
+            Connections {
+                target: win
+                function onFrontChanged() { if (win.front && !Theme.reduceMotion) arrive.restart(); }
+            }
+            ParallelAnimation {
+                id: arrive
+                NumberAnimation { target: content; property: "opacity"; from: 0; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
+                NumberAnimation { target: content; property: "y"; from: -14; to: 0; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
+            }
             Row {
                 id: content
                 x: strip.slope + 28
@@ -282,6 +322,15 @@ Scope {
                         color: Qt.rgba(1, 1, 1, 0.06)
                         border.width: 1
                         border.color: Theme.edge
+                    }
+                    Rectangle {      // a thin lit frame around the thumbnail
+                        anchors.fill: parent
+                        anchors.margins: -1
+                        z: 2
+                        visible: pic.picture && pic.ok
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Theme.lit(0.35)
                     }
                     NotifyPic {
                         id: pic

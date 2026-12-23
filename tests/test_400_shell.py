@@ -91,6 +91,15 @@ class Shell(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(apps, m.group(1) + ".desktop")), m.group(1))
         self.assertIn('"vertex-files"', read(QS, "Windows.qml"))
 
+    def test_window_frame_minimise_hides_the_window(self):
+        # index 99 is the last desktop now that desktops exist: it must go to the hidden one
+        d = read(ROOT, "build_files", "vertex-qtdeco", "vertexdeco.cpp")
+        self.assertIn('QStringLiteral("vertex-hidden")', d)
+        self.assertNotIn('QStringLiteral("99")', d)
+        self.assertIn('workspace "vertex-hidden"', read(USR, "share", "vertex", "niri", "config.kdl"))
+        for style in ("cut", "notch", "mirror", "gem"):
+            self.assertIn('QLatin1String("%s")' % style, d)
+
     def test_pop_ups_do_not_pile_up_during_a_game(self):
         t = read(QS, "Notifications.qml")
         self.assertLess(t.index("Ui.addHistory("), t.index("if (quiet) return;"))

@@ -283,7 +283,7 @@ PanelWindow {
         focus: true
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Escape) {
-                if (win.phase === "edit" && editor.cropping) editor.cropping = false;
+                if (win.phase === "edit" && editor.cropping) editor.tool = "pen";
                 else win.close();
                 event.accepted = true;
             } else if (win.phase === "edit" && (event.modifiers & Qt.ControlModifier)) {

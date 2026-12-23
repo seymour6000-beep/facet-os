@@ -47,6 +47,12 @@ PanelWindow {
         onClicked: Ui.reportShown = false
     }
 
+    Item {
+        anchors.fill: parent
+        focus: true
+        Keys.onEscapePressed: Ui.reportShown = false       // 4.0
+    }
+
     Glass {
         id: card
         strong: true
@@ -103,7 +109,7 @@ PanelWindow {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 46
-                radius: 12
+                radius: Theme.cornerR(12, 4)
                 color: Theme.field
                 border.width: 1
                 border.color: title.activeFocus ? Theme.accent : Theme.edge
@@ -118,13 +124,15 @@ PanelWindow {
                     font.pixelSize: 16
                     font.weight: Font.DemiBold
                     clip: true
+                    selectionColor: Theme.accent
+                    Keys.onEscapePressed: Ui.reportShown = false
                 }
             }
 
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 14
+                radius: Theme.cornerR(14, 4)
                 color: Theme.field
                 border.width: 1
                 border.color: Theme.edge
@@ -143,6 +151,7 @@ PanelWindow {
                         selectionColor: Theme.accent
                         font.family: Theme.mono
                         font.pixelSize: 13
+                        Keys.onEscapePressed: Ui.reportShown = false
                     }
                 }
             }

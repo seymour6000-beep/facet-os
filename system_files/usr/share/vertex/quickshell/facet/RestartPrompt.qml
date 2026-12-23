@@ -9,7 +9,7 @@ import Quickshell.Wayland
 PanelWindow {
     id: ask
 
-    property int left: 60
+    property int secondsLeft: 60
 
     visible: Ui.restartAskVersion !== "" && Ui.splashDone
     anchors {
@@ -23,15 +23,15 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "facet-restart"
 
-    onVisibleChanged: if (visible) left = 60
+    onVisibleChanged: if (visible) secondsLeft = 60
 
     Timer {
         interval: 1000
         repeat: true
         running: ask.visible
         onTriggered: {
-            ask.left -= 1;
-            if (ask.left <= 0) {
+            ask.secondsLeft -= 1;
+            if (ask.secondsLeft <= 0) {
                 Ui.restartAskVersion = "";
                 Ui.run(["facet-power", "restart"]);
             }
@@ -52,8 +52,11 @@ PanelWindow {
         radius: 22
         clip: true
         Rectangle {
+            // 4.0: from the cut corner down, not poking out past it
+            readonly property var cuts: Theme.cutsFor(Theme.cornerStyle, card.cutSize)
+            y: cuts[0]
             width: 4
-            height: parent.height
+            height: parent.height - cuts[0] - cuts[3]
             gradient: Gradient {
                 GradientStop { position: 0; color: Theme.accent }
                 GradientStop { position: 1; color: Theme.accent2 }
@@ -62,9 +65,10 @@ PanelWindow {
         // the minute running out, along the bottom edge
         Rectangle {
             anchors.bottom: parent.bottom
-            x: 4
+            readonly property var cuts: Theme.cutsFor(Theme.cornerStyle, card.cutSize)
+            x: Math.max(4, cuts[3])
             height: 3
-            width: (parent.width - 4) * ask.left / 60
+            width: (parent.width - x - cuts[2]) * ask.secondsLeft / 60
             color: Theme.accent
             Behavior on width { NumberAnimation { duration: 1000 } }
         }
@@ -92,7 +96,7 @@ PanelWindow {
                     }
                     Text {
                         anchors.centerIn: parent
-                        text: ask.left
+                        text: ask.secondsLeft
                         color: "white"
                         font.family: Theme.font
                         font.pixelSize: 16

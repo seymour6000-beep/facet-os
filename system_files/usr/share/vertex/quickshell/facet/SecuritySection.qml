@@ -17,6 +17,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 10
         Icon {
+            facet: Security.protectedOk ? "shield-ok" : "shield-warn"
             names: Security.protectedOk ? ["security-high-symbolic", "security-high"] : ["security-medium-symbolic", "security-medium"]
             size: 20
             tint: Security.protectedOk ? Theme.good : Theme.warn

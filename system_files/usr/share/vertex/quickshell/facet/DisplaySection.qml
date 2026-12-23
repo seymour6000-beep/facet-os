@@ -13,6 +13,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 10
         Icon {
+            facet: "display"
             names: ["video-display-symbolic", "video-display"]
             size: 20
             tint: Theme.text

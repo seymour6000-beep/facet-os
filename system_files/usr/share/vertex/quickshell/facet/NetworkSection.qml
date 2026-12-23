@@ -34,6 +34,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 10
         Icon {
+            facet: Net.wired ? "net-wired" : Net.wifiEnabled && Net.activeSsid !== "" ? "wifi-" + Math.max(0, Math.min(3, Math.round(Net.activeSignal / 33))) : "wifi-off"
             name: Net.icon
             names: ["network-wireless"]
             size: 20
@@ -62,6 +63,7 @@ ColumnLayout {
             visible: Net.hasWifi && Net.wifiEnabled
             implicitWidth: 30
             implicitHeight: 30
+            facet: "restart"
             icons: ["view-refresh-symbolic", "view-refresh"]
             iconSize: 16
             tint: Theme.text
@@ -97,7 +99,7 @@ ColumnLayout {
             readonly property bool open: sec.expanded === modelData.ssid
             Layout.fillWidth: true
             implicitHeight: rowCol.implicitHeight + 16
-            radius: 12
+            radius: Theme.cornerR(12, 4)
             color: modelData.active ? Theme.acc(0.16) : (rowMouse.containsMouse || open ? Theme.hover : "transparent")
 
             MouseArea {
@@ -122,6 +124,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 10
                     Icon {
+                        facet: "wifi-" + Math.max(0, Math.min(3, Math.round(row.modelData.signal / 33)))
                         name: Logic.wifiIcon(row.modelData.signal, true)
                         names: ["network-wireless"]
                         size: 18
@@ -130,6 +133,7 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         text: row.modelData.ssid
+                        textFormat: Text.PlainText
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 13
@@ -144,6 +148,7 @@ ColumnLayout {
                     }
                     Icon {
                         visible: row.modelData.secure
+                        facet: "lock"
                         names: ["object-locked-symbolic", "lock", "object-locked"]
                         size: 13
                         tint: Theme.dim
