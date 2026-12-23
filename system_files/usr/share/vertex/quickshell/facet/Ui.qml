@@ -209,6 +209,13 @@ Singleton {
         function close(): void { ui.gamebarOpen = false; }
     }
 
+    // smoke test only: PeekHammer.qml
+    property int peekHammer: 0
+    IpcHandler {
+        target: "peeks"
+        function hammer(): void { if (Quickshell.env("FACET_SMOKE") === "1") ui.peekHammer += 1; }
+    }
+
     IpcHandler {
         target: "welcome"
         function open(): void { ui.closeAll(); ui.welcomeOpen = true; }

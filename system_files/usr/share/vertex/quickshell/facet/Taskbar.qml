@@ -179,6 +179,15 @@ PanelWindow {
         function onLauncherOpenChanged() { if (Ui.launcherOpen) bar.peekDone(); }
     }
 
+    // smoke test only
+    LazyLoader {
+        active: Quickshell.env("FACET_SMOKE") === "1"
+        PeekHammer {
+            taskbar: bar
+            button: { for (var i = 0; i < pinned.count; i++) { var b = pinned.itemAt(i); if (b && b.windowCount > 0) return b; } return null; }
+        }
+    }
+
     // The strip holding the three islands; slides down out of sight when auto-hidden.
     Item {
         id: panel
@@ -410,6 +419,7 @@ PanelWindow {
 
                 // 4.0: TaskButton.qml (pins, then open apps you haven't pinned)
                 Repeater {
+                    id: pinned
                     model: Apps.pins
                     delegate: TaskButton {
                         required property var modelData
