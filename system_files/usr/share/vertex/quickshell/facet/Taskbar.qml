@@ -184,7 +184,7 @@ PanelWindow {
         active: Quickshell.env("FACET_SMOKE") === "1"
         PeekHammer {
             taskbar: bar
-            button: { for (var i = 0; i < pinned.count; i++) { var b = pinned.itemAt(i); if (b && b.windowCount > 0) return b; } return null; }
+            button: { for (var i = 0; i < pinned.count; i++) { var b = pinned.itemAt(i); if (b && b.windowCount > 1) return b; } return null; }
         }
     }
 
