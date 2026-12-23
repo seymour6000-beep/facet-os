@@ -41,8 +41,9 @@ def preprocess(src_dir, dst_dir):
     # the apps get some of the shell's files at build time (build.sh); do the same
     for n in SHARED.get(os.path.basename(src_dir), []):
         shutil.copy(os.path.join(os.path.dirname(src_dir), "facet", n + ".qml"), os.path.join(dst_dir, n + ".qml"))
-    for f in os.listdir(src_dir):
-        s = os.path.join(src_dir, f)
+    own = os.listdir(src_dir)
+    for f in own + [n + ".qml" for n in SHARED.get(os.path.basename(src_dir), []) if n + ".qml" not in own]:
+        s = os.path.join(src_dir if f in own else dst_dir, f)
         if os.path.isdir(s):
             preprocess(s, os.path.join(dst_dir, f))
             continue
@@ -213,6 +214,9 @@ def fixtures(tmp):
                                        "secureBoot": "on", "selinux": "enforcing", "encrypted": True, "lastScan": None}
     canned["/usr/libexec/facet/deck status"] = "bt=on\nnight=off\ngame=off\nbright=none\n"
     canned["/usr/libexec/facet/deck media"] = "Playing\tRoll On (Eighteen Wheeler)\tAlabama\tChrome\n"
+    canned["facet-system pc"] = {"cpu": "AMD Ryzen 5 5600X", "threads": 12, "gpu": "NVIDIA GeForce RTX 3060", "memory": 32, "disk": 998000000000, "free": 612000000000}
+    canned["facet-display list"] = {"ok": True, "outputs": [{"name": "DP-1", "enabled": True, "scale": 1.0, "recommendedScale": 1.0, "hdrCapable": False,
+        "current": {"w": 3440, "h": 1440, "hz": 164.9}, "rates": [164.9, 144.0, 120.0, 100.0, 60.0], "ratesModes": {}}]}
     canned["facet-update notes"] = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read().split("\n## ")[1]
     canned["facet-update status"] = {"staged": os.environ.get("VP_STAGED", ""), "auto": True, "busy": False, "popup": False}
     json.dump(canned, open(os.path.join(tmp, "canned.json"), "w"))

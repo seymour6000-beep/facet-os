@@ -31,6 +31,8 @@ JSON (or nothing) so the Settings app can show it.
   facet-system notify APP on|off
 
   facet-system storage                    {disks: [...], clean: [{id, label, detail, bytes}]}
+  facet-system pc                         {cpu, gpu, memory, disk} for Settings > About (4.0)
+
   facet-system storage clean trash|thumbnails|cache|downloads|flatpak
 """
 import json
@@ -619,8 +621,51 @@ def cmd_storage(args):
     return 2
 
 
+# ------------------------------------------------------------------ this PC (4.0)
+def tidy_name(s):
+    """"AMD Ryzen 5 5600X 6-Core Processor" -> "AMD Ryzen 5 5600X"."""
+    s = re.sub(r"\((R|TM|C)\)", "", s, flags=re.I)
+    s = re.sub(r"\s+(\d+-Core Processor|Processor|CPU)\b.*$", "", s)
+    s = re.sub(r"\s+(w/|with) .*$", "", s)
+    s = re.sub(r"^\d+th Gen\s+", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def graphics():
+    if shutil.which("nvidia-smi"):
+        code, text = run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], timeout=6)
+        if code == 0 and text.strip():
+            return tidy_name(text.strip().splitlines()[0])
+    code, text = run(["lspci", "-mm"], timeout=6)
+    for line in text.splitlines():
+        f = re.findall(r'"([^"]*)"', line)
+        if len(f) >= 3 and re.search(r"VGA|3D|Display", f[0]):
+            nice = re.search(r"\[([^\]]+)\]", f[2])          # "GA106 [GeForce RTX 3060]"
+            brand = {"NV": "NVIDIA", "Ad": "AMD", "In": "Intel"}.get(f[1][:2], "")
+            return (brand + " " + (nice.group(1) if nice else f[2])).strip()
+    return ""
+
+
+def cmd_pc(args):
+    cpu, threads, kb = "", 0, 0
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if line.startswith("model name"):
+                    threads += 1
+                    cpu = cpu or tidy_name(line.split(":", 1)[1])
+        with open("/proc/meminfo", encoding="utf-8") as f:
+            kb = int(re.search(r"MemTotal:\s+(\d+)", f.read()).group(1))
+    except (OSError, AttributeError, ValueError):
+        pass
+    mine = [d for d in disks() if d["label"] == "This PC"][:1]
+    return out({"cpu": cpu, "threads": threads, "gpu": graphics(),
+                "memory": round(kb / 1048576 / 2 + 0.3) * 2 if kb > 6 * 1048576 else round(kb / 1048576),      # the size on the box
+                "disk": mine[0]["size"] if mine else 0, "free": mine[0]["free"] if mine else 0})
+
+
 def main(argv):
-    table = {"bluetooth": cmd_bluetooth, "apps": cmd_apps, "keyboard": cmd_keyboard, "time": cmd_time,
+    table = {"pc": cmd_pc, "bluetooth": cmd_bluetooth, "apps": cmd_apps, "keyboard": cmd_keyboard, "time": cmd_time,
              "printers": cmd_printers, "access": cmd_access, "notify": cmd_notify, "storage": cmd_storage}
     if not argv or argv[0] not in table:
         print(__doc__.strip(), file=sys.stderr)

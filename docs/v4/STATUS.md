@@ -21,13 +21,20 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 - **VERSION 4.0.0** and a CHANGELOG "## 4.0.0" draft (no date) — keep it up to date as work lands.
 - **QML preview harness** (tools/qs-preview, dev only): PySide6 + stand-in Quickshell types, 3440×1440, prints every QML warning and saves a PNG. It caught a real bug (taskbar buttons' `bar: bar` binding to itself). Used to check by eye: taskbar, hover previews, start menu, Sound page, Vertex Files, screenshot editor (incl. drawing, crop and a full-size save). Run: `xvfb-run -a -s "-screen 0 3440x1440x24" python3 tools/qs-preview/preview.py out.png "Taskbar { id: tb; screen: Quickshell.screens[0] }" steps.json` (needs `pip install PySide6` and apt libxcb-cursor0 libgl1-mesa-dri).
 
+## Done and tested (session 1, continued, Wed Dec 23 from 8:20 am)
+- **Code review finished.** Every file has now been read: the shell (all of quickshell/facet), greeter, usr/bin, usr/libexec/facet, Mail, Write, Photos, Player, BandBox, Browser, the two window-frame plugins, build.sh, Containerfile, installer and workflows (workflows not changed). Fixes are listed under "Bug fixes" (14 onward), tests in tests/test_400_scripts.py, test_400_apps.py and test_400_shell.py.
+- **Graphics**: crystal icons recut (tools/make_icons.py, families of shades; folders untouched), start menu, control deck, weather, notifications, Settings (search, hero in your accent, real glow, own-photo background, "This PC" tiles), Vertex Updates notes, sign-in / lock, window frames, phone link, game bar, tour, menus and 13 new symbols. All checked by eye with tools/qs-preview at 3440x1440, also in Bubble, Leaf and Sharp corners and another accent.
+- **qs-preview** now uses this tree's own icons and pictures and has realistic games, files, weather, updates, music and PC data, so it runs without anything installed in /usr. Notifications can be previewed too.
+- **tests/run-all.sh now really fails** when a check fails (it hid failures behind `| tail` before).
+- **CI smoke tests** cover the 4.0 pieces: open app on the taskbar, desktops, Show desktop, Vertex Files, Settings > Sound, snip bar.
+
 ## In progress / left to do
-- [ ] 5g HDR: **not doing it** — released Niri (25.11, 26.04) has no HDR output support (only resets HDR metadata). Switch stays hidden. Recorded for the changelog.
-- [ ] Rest of the slow code review (step 3). Done so far: Windows/taskbar/bridge, Icon, Apps, Menus, facet-open, deck, facet-dnd, niri config + niri-startup, KDE-leftover sweep. Still to read slowly: ControlDeck, Notifications, SettingsWindow (SettingRow radius ignores corner styles), Wallpaper, LockScreen, greeter, Updates/UpdatesWindow, PowerMenu, the rest of usr/bin and libexec, build_files/vertex-prism + vertex-qtdeco, installer/, .github/workflows (don't touch their safety conditions). Open GitHub issues still unread (no access in session 1).
-- [ ] Graphical upgrades (step 4) still to do: crystal icon refresh via tools/make_icons.py (keep tools/make_folders.py output = 1.6.0 folder icons, light polish only); start menu search field + app grid tiles + open/close motion; tray/weather layout; prism window frames; notifications; Settings rows (corner styles); update app; sign-in screen; menus; animations. Use tools/qs-preview to check each by eye.
-- [ ] VERSION 4.0.0 + CHANGELOG "## 4.0.0" (no date).
-- [ ] Draft PR "Vertex OS 4.0.0 (HOLD — waiting for Greg)" + trial build (needs repo access).
-- [ ] Screenshots at 3440×1440 checked by eye.
+- [ ] 5g HDR: **not doing it**: released Niri (25.11, 26.04) has no HDR output support. Switch stays hidden. In the changelog.
+- [ ] Trial build green on the latest commit and its screenshots looked at (see "Trial builds" below).
+- [ ] Things only a real PC can show (nobody can test these before release): drag-to-edge snapping, Steam starting at sign-in, screen sharing, the frame's minimise button with several desktops.
+
+## Trial builds
+(newest last)
 
 ## Bug fixes (4.0.0)
 (numbers continue below)
@@ -45,6 +52,29 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 7. facet-open screenshot only worked on KDE (Spectacle); facet-open show-desktop opened the overview on Niri.
 8. niri-windows.py: focus not cleared on a full window-list refresh; event buffer not reset when the event stream restarts; `is_active` not updated on WorkspaceActivated.
 
+14. The taskbar helper (niri-windows.py) crashed at sign-in, new in the 4.0 work: endless recursion before Niri had sent any workspaces. Everything on the taskbar would have been dead.
+15. Window frames' own minimise button (vertexdeco.cpp) still used "workspace 99", which with desktops means a new desktop, not hidden. Now `vertex-hidden`. The frame also only knew 7 of 37 accents and only the Cut corner.
+16. Start-up apps, clips and the portals never started on Niri (systemd refuses that target directly): new vertex-session.target. Steam's own "start at sign-in" works again. Chrome is masked so it never opens by itself.
+17. Dragging a window to a screen edge never snapped (vertex-snap crashed when Niri went quiet).
+18. After "go back to the previous version" the newer one was downloaded again within minutes.
+19. On Niri, crashes never reached the log, so no report card ever showed. They do now (expect a few real ones).
+20. "Classic Plasma desktop" on Niri removed the taskbar for good. Hidden on Niri; the KDE desktop is still the version number on the sign-in screen.
+21. All Vertex apps shared one taskbar button (all "org.quickshell"). Each has its own now (QS_APP_ID).
+22. Pop-ups piled up during a game or Do not disturb and then all showed; closing the last with × left the next one on screen for good.
+23. "Set as background" in Photos did nothing on Niri. Now works (facet-wallpaper picture FILE; a copy is kept).
+24. Screenshot tool: pressing Esc while cropping broke Crop until the next restart; a failed save said nothing.
+25. The phone link window closed and reopened whenever the phone's battery or messages changed.
+26. The "restarting to install" card only counted down the first time.
+27. Notification pictures reloaded in a loop (size and "loaded" chased each other).
+28. Text from other apps (titles, songs, file names, mail subjects, web pages) was treated as HTML in many places; plain text now.
+29. The Settings "glow" was a flat ellipse with a hard edge; cards' coloured edges stuck out past cut corners; the notification list cut off its last line.
+30. Bluetooth, Sound and Date & time links opened KDE pages; they open Vertex's own.
+31. Menus: Terminal and Task manager had other tools' symbols; "Taskbar settings" opened the wrong page (auto-hide moved next to the taskbar styles in Look & feel).
+32. Update texts said "once a day"; it's every few minutes.
+33. Scripts: 28 fixes (display settings kept when a screen is unplugged, KDE Connect commands kept, Trash on desktop links, copy to USB sticks, clipboard races, Latin American keyboard, recent KDE files, Wi-Fi names in reports, VPN profile deletion, scan wording, stalled update checks…).
+34. Apps: about 60 fixes in Browser, Write, BandBox, Mail, Photos and Player (the big ones are in the changelog; each has a test in tests/test_400_apps.py or is described in the commit "slow review of the system scripts and bundled apps").
+35. Installer image: the live desktop could be picked from Vertex's own session file (not built or tested here; ISO builds are by hand).
+
 ## Choices made on Greg's behalf ("just do the recommended option")
 - Minimised windows go to a named hidden workspace (needed so desktops and minimise can live together).
 - Window titles now go into the private taskbar file ($XDG_RUNTIME_DIR/facet/windows.json, folder 0700) for the previews; never into problem reports.
@@ -54,13 +84,14 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 - grim added to the image for the screenshot tool.
 - Vertex Files is a Quickshell app like Vertex Write (same look, same build pattern), with Dolphin kept as fallback and under its menu. No drag-and-drop between windows yet (copy/cut/paste and keys instead); recorded as a possible later addition.
 - Start-menu power buttons: two-by-two labelled buttons in the Today column (same place, much easier to hit).
+- Icons: kept the navy crystal look and only recut the edges; the shade families stay inside blue, cyan and violet.
+- Apps that start at sign-in: fixed as designed, so Steam starts quietly again. Chrome is held back because Greg said it must never open by itself.
+- Auto-hide taskbar moved from Appearance to Look & feel, next to the taskbar styles.
+- Your own picture as background: kept as a copy in ~/.local/state/facet/backgrounds, one at a time.
+- "This PC" tiles in About: small addition, because the page was called "This PC" and showed nothing about it.
+- RESTART_AFTER not touched: 4.0.0 changes the build, so it waits for a normal restart with the usual pop-up instead of restarting by itself. Session 3 can decide otherwise at release.
+- Left alone on purpose: Chrome bookmarks edited in Vertex Browser come back at the next start (they mirror Chrome); Write drops headers and footers when it re-saves someone else's Word file; game mode always returns to "balanced".
 
 ## Hand-off
-**Next session, start here:**
-1. If the repo is now attached with push access: clone, then restore this work (below), push `release/4.0.0`, and open the DRAFT PR "Vertex OS 4.0.0 (HOLD — waiting for Greg)" so the trial build runs. Watch both jobs; the Niri stage compiles the changed niri-minimize.patch (cargo check passed locally for v25.11 and v26.04) and `niri validate` checks the new `workspace "vertex-hidden"` and key binds.
-2. Check the CI smoke screenshots (tests/smoke-niri.sh) for the taskbar, previews, start menu, Settings > Sound, Files. Consider adding `qs ipc call snip open <file> <output>` and a facet-files start to smoke-niri.sh.
-3. Carry on with "left to do" above (code review of the remaining files, icon refresh, the other graphical upgrades), keeping CHANGELOG "## 4.0.0" in step.
-4. Read the open GitHub issues (session 1 had no access) and fix the real ones.
-
-- Session 1 ended about 4 am Halifax (it stopped early to keep the hand-off clean; plenty of the day's window was left).
-- Session 1 could not push. The full branch is saved as a git bundle inside a private artifact page ("Vertex OS 4.0.0 hand-off"), base = main @ c476f52. To restore: decode the base64 block to v4.bundle, then `git fetch v4.bundle release/4.0.0:release/4.0.0`.
+**Next session, start here:** clone, check out `release/4.0.0`, look at the newest trial build of PR #64 (both jobs) and at "In progress / left to do". The three rules: nothing merged, nothing tagged, nothing released until Greg says so.
+Screenshots of a trial build: run page → Artifacts → "screenshots" (`gh api repos/seymour6000-beep/facet-os/actions/runs/RUN/artifacts`), or the VERTEX-SHOT blocks in the job log.

@@ -81,6 +81,20 @@ class OwnPicture(unittest.TestCase):
         self.assertIn('"own"', read(QS, "Wallpaper.qml"))
 
 
+class ThisPc(unittest.TestCase):
+    def test_names_and_answer(self):
+        import json
+        ns = {"__name__": "x", "__file__": "x"}
+        exec(compile(read(BIN, "facet-system"), "facet-system", "exec"), ns)
+        for raw, want in (("AMD Ryzen 5 5600X 6-Core Processor", "AMD Ryzen 5 5600X"),
+                          ("12th Gen Intel(R) Core(TM) i7-12700K", "Intel Core i7-12700K"),
+                          ("Intel(R) Core(TM) i5-8400 CPU @ 2.80GHz", "Intel Core i5-8400")):
+            self.assertEqual(ns["tidy_name"](raw), want)
+        r = subprocess.run(["python3", os.path.join(BIN, "facet-system"), "pc"], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertGreater(json.loads(r.stdout)["memory"], 0)
+
+
 class Shell(unittest.TestCase):
     def test_every_vertex_app_has_its_own_taskbar_button(self):
         # they were all "org.quickshell", so they shared one button

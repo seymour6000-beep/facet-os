@@ -515,9 +515,10 @@ PanelWindow {
                             strokeColor: Theme.edge
                             fillGradient: LinearGradient {
                                 x1: 0; y1: 0; x2: hero.w; y2: hero.h
-                                GradientStop { position: 0.0; color: "#121a38" }
-                                GradientStop { position: 0.55; color: "#1b1d48" }
-                                GradientStop { position: 1.0; color: "#2f2160" }
+                                // 4.0: deep night, warmed by your accent (was always blue to violet)
+                                GradientStop { position: 0.0; color: Qt.tint("#0f1530", Theme.acc(0.08)) }
+                                GradientStop { position: 0.55; color: Qt.tint("#121536", Theme.acc(0.14)) }
+                                GradientStop { position: 1.0; color: Qt.tint("#17143c", Theme.acc2(0.24)) }
                             }
                             PathPolyline { path: Theme.cutOutline(Theme.cornerStyle, hero.c, hero.w, hero.h) }
                         }
@@ -1524,6 +1525,7 @@ PanelWindow {
                             Text { text: "Built on Bazzite · " + (Quickshell.env("VERTEX_COMPOSITOR") === "niri" ? "Niri" : "KDE Plasma") + " · Linux"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
                         }
                     }
+                    AboutSection { Layout.fillWidth: true; shown: win.visible && Ui.settingsPage === "about" }
                     SettingRow {
                         title: "Report a problem"
                         action: "Report"
