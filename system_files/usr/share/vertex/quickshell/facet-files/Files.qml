@@ -471,7 +471,7 @@ FloatingWindow {
                             font.family: Theme.font
                             font.pixelSize: 13
                             clip: true
-                            selectByMouse: true; selectionColor: Theme.accent
+                            selectByMouse: true
                             selectionColor: Theme.accent
                             onAccepted: { win.query = text; win.runSearch(); keys.forceActiveFocus(); }
                             Keys.onEscapePressed: { text = ""; win.go(win.path, false); keys.forceActiveFocus(); }

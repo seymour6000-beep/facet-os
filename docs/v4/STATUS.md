@@ -35,6 +35,9 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 
 ## Trial builds
 (newest last)
+- 1dfe8e2: cancelled (newer push). caf6eeb: failed (the KDE smoke test called the Niri-only snip panel; test fixed). d0b7386: failed (window test expected no title field; now checks the real privacy point).
+- b97129d (run 51344632898): **both jobs green**. 9930814 (run 51351243495): **both jobs green**, screenshots looked at (GPU-drawn control deck, weather, start menu, Settings, Updates; Vertex Files; frames; lock and sign-in; Christmas and New Year).
+- cf54dbe (run 51357427220): failed: Vertex Files had a property set twice (my quick edit). Fixed; `tools/qs-preview/compile_all.py` now catches this before pushing.
 
 ## Bug fixes (4.0.0)
 (numbers continue below)
@@ -54,7 +57,7 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 
 14. The taskbar helper (niri-windows.py) crashed at sign-in, new in the 4.0 work: endless recursion before Niri had sent any workspaces. Everything on the taskbar would have been dead.
 15. Window frames' own minimise button (vertexdeco.cpp) still used "workspace 99", which with desktops means a new desktop, not hidden. Now `vertex-hidden`. The frame also only knew 7 of 37 accents and only the Cut corner.
-16. Start-up apps, clips and the portals never started on Niri (systemd refuses that target directly): new vertex-session.target. Steam's own "start at sign-in" works again. Chrome is masked so it never opens by itself.
+16. Start-up apps, clips and the portals never started on Niri (systemd refuses that target directly): new vertex-session.target. Steam's own "start at sign-in" works again. Chrome is masked so it never opens by itself, and so is Bazzite's own news window (bazzite-announcement). The trial build log lists everything that would start ("AUTOSTART" lines).
 17. Dragging a window to a screen edge never snapped (vertex-snap crashed when Niri went quiet).
 18. After "go back to the previous version" the newer one was downloaded again within minutes.
 19. On Niri, crashes never reached the log, so no report card ever showed. They do now (expect a few real ones).

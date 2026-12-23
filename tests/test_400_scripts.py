@@ -106,6 +106,7 @@ class NiriSession(Case):
         self.assertIn("mask --runtime app-google\\x2dchrome@autostart.service", log)
         self.assertNotIn("Chrome@autostart", log)
         self.assertNotIn("steam@autostart", log)
+        self.assertIn("mask --runtime app-bazzite\\x2dannouncement@autostart.service", log)
 
     def test_best_mode_runs_inside_niri(self):
         # niri msg needs NIRI_SOCKET, which only exists once Niri has started

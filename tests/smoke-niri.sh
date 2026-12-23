@@ -168,6 +168,10 @@ mkdir -p "$HOME/Pictures" "$HOME/Music" "$HOME/Videos" "$HOME/Downloads"
 facet-files "$HOME" > /tmp/nout/files.log 2>&1 &
 sleep 5; shot vertex-files 1
 timeout 10 niri msg --json windows > /tmp/nout/windows-vfiles.json 2>&1
+# closing its window must end it, too
+vf=$(python3 -c 'import json; print([w["id"] for w in json.load(open("/tmp/nout/windows-vfiles.json")) if w["app_id"] == "vertex-files"][0])' 2>/dev/null)
+[ -n "$vf" ] && timeout 10 niri msg action close-window --id "$vf" >> $L 2>&1
+sleep 4; pgrep -f quickshell/facet-files >/dev/null && echo "FILES-STILL-RUNNING" >> $L || echo "FILES-ENDED" >> $L
 pkill -f quickshell/facet-files; sleep 1
 step "Settings > Sound (4.0)"; $Q ipc call settings page sound >> $L 2>&1; shot settings-sound 3; $Q ipc call settings close >> $L 2>&1
 step "screenshot tool (4.0)"
@@ -342,6 +346,7 @@ grep -qx ok /tmp/nout/min.txt || { echo "SMOKE FAIL: minimise/restore through th
 grep -q DESKTOPS-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: virtual desktops didn't switch"; fail=1; }
 grep -q SHOWDESK-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: Show desktop didn't hide and bring back the windows"; fail=1; }
 grep -q '"app_id":"vertex-files"' /tmp/nout/windows-vfiles.json || { echo "SMOKE FAIL: Vertex Files doesn't have its own taskbar name: $(head -c 400 /tmp/nout/windows-vfiles.json)"; fail=1; }
+grep -q FILES-ENDED /tmp/nout/steps.log || { echo "SMOKE FAIL: Vertex Files kept running after its window closed"; fail=1; }
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }

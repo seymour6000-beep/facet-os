@@ -62,6 +62,8 @@ for a in "${XDG_CONFIG_HOME:-$HOME/.config}"/autostart/*hrome*.desktop; do
     grep -q -- "--no-startup-window" "$a" && continue
     systemctl --user mask --runtime "app-$(systemd-escape -- "$(basename "$a" .desktop)")@autostart.service" >/dev/null 2>&1
 done
+# Bazzite's own news window: Vertex says what's new itself.
+systemctl --user mask --runtime 'app-bazzite\x2dannouncement@autostart.service' >/dev/null 2>&1
 systemctl --user start vertex-session.target 2>/dev/null
 
 facet_log "niri helpers started"

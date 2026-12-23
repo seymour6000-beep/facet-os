@@ -14,3 +14,6 @@ finds an item, ids in the snippet work (`tb.peekAt(…)`). `VP_ACCENT`, `VP_CORN
 `VP_W`, `VP_H` and `VP_DIR` (another app folder, e.g. facet-files) change the setup.
 The stand-ins are only good enough to draw; real behaviour is checked in CI
 (tests/smoke-niri.sh, inside the built image).
+
+`python3 tools/qs-preview/compile_all.py` compiles every QML file of the shell and
+the apps (seconds, no drawing); tests/run-all.sh runs it when PySide6 is there.
