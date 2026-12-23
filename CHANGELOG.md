@@ -3,7 +3,7 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
-## 4.0.0
+## 4.0.0 — December 23, 2026
 Vertex OS 4 looks and feels the same, with a lot of polish, new tools and well over a hundred fixes from a slow read through all of its code.
 
 **New**
