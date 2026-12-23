@@ -3,13 +3,8 @@
 Branch `release/4.0.0`. Nothing is merged, tagged or released until Greg says to send it.
 Plan: session 1 (Wed Dec 23, 3 am Halifax), session 2 (Wed Dec 23, 2 pm), session 3 (Thu Dec 24, 3 am) finishes and tells Greg.
 
-## Blocker (session 1)
-- **This run had no GitHub access to seymour6000-beep/facet-os** (the scheduled task wasn't given the repo).
-  Cloning works (public), but push, issues and pull requests were refused by the git proxy. So:
-  - the branch could not be pushed; the work is handed over as a patch series (see "Hand-off" below);
-  - open GitHub issues could not be read (the review below is of the code only);
-  - no draft PR / trial build could be started.
-- Greg was notified at ~3:05 am. Fix: in a new claude.ai chat, add the repo with push access and recreate the three scheduled tasks there.
+## GitHub access: solved (Wed Dec 23, 8:25 am)
+The continued session 1 has push access. The bundle was restored (checksum and tip 1dfe8e2 verified), pushed, and draft PR **#64** opened, so trial builds run on every push. Open GitHub issues: none (the only issue ever, #35, was fixed in 3.9.4).
 
 ## Done and tested (session 1)
 `bash tests/run-all.sh` is green after every step below. New checks: tests/test_400.py, more in tests/test_niri_windows.py and tests/test_windows.py.
