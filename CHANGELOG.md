@@ -3,6 +3,13 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.11.0 — December 22, 2026
+- **New "Light beam" notifications** (you picked it from five mock-ups). While something is showing, a thin beam of light runs across the top of your screen with a spark gliding along it. The newest alert hangs from the middle of the beam as one wide strip, with its thumbnail or icon, the title, its buttons and an × to close. A thin bar along the bottom counts down its 15 seconds.
+  - Other alerts wait as small tabs to the right, fading out. Click a tab to bring it to the front.
+  - Hover over the strip or a tab to pause them all.
+  - Only the strip and the tabs take clicks, so the rest of the top of your screen still works as usual.
+  - It stays hidden during games and Do not disturb, as before. An urgent alert turns the beam amber.
+
 ## 3.10.1 — December 22, 2026
 - **Pop-ups stay 15 seconds, then go.** Every notification pop-up now leaves by itself after 15 seconds (it was 7), including ones like YouTube's from Chrome that asked to stay until clicked. Hover over one to keep it. They're still in the list under the clock.
 - **No more pink and black squares.** When a notification's picture can't be found, it now shows the app's icon (or a bell) instead of the "missing picture" pattern. Video thumbnails from Chrome are looked for in the places the PC can see them and shown wide on the pop-up.

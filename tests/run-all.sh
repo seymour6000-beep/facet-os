@@ -38,6 +38,7 @@ echo "== Google sign-in (3.9.2)"; python3 -W ignore tests/test_google_signin_392
 echo "== boot screen (3.9.3)"; python3 -W ignore tests/test_boot_393.py 2>&1 | tail -1
 echo "== taskbar styles (3.10.0)"; python3 -W ignore tests/test_taskbar_3100.py 2>&1 | tail -1
 echo "== notifications (3.10.1)"; python3 -W ignore tests/test_notify_3101.py 2>&1 | tail -1
+echo "== light beam (3.11.0)"; python3 -W ignore tests/test_notify_3110.py 2>&1 | tail -1
 echo "== holiday themes (3.2.0)"; python3 -W ignore tests/test_holidays.py 2>&1 | tail -1
 echo "== accent colours (3.1.0)"; python3 -W ignore tests/test_accent.py 2>&1 | tail -1
 echo "== niri settings (3.0.1)"; python3 -W ignore tests/test_niri_config.py 2>&1 | tail -1

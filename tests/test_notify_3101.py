@@ -55,16 +55,14 @@ class Pictures(unittest.TestCase):
 class Timing(unittest.TestCase):
     def test_fifteen_seconds_for_every_popup(self):
         s = read("Notifications.qml")
-        self.assertIn("interval: 15000", s)
+        self.assertIn("readonly property int life: 15000", s)
         self.assertNotIn("interval: 7000", s)
-        t = s.split("interval: 15000")[0].rsplit("Timer {", 1)[1]
-        self.assertIn("running: !hover.hovered", t)
-        self.assertNotIn("urgent", t.split("running:")[1].split("\n")[0])
-        after = s.split("interval: 15000")[1].split("}")[0] + "}"
-        self.assertLess(after.index("root.remove(gone)"), after.index("gone.expire()"))
+        t = s.split("readonly property int life: 15000")[1].split("function bringForward")[0]
+        self.assertIn("running: root.cards.length > 0 && !root.held && !root.quiet", t)
+        self.assertIn("root.remove(list[j]); list[j].expire();", t)   # off screen even if the app ignores it
 
     def test_cards_and_list_use_the_picture_chain(self):
-        self.assertIn("sources: NotifyPics.candidates(card.n)", read("Notifications.qml"))
+        self.assertIn("sources: NotifyPics.candidates(win.front)", read("Notifications.qml"))
         self.assertIn("NotifyPic {", read("CalendarFlyout.qml"))
         self.assertNotIn("Quickshell.iconPath(card.n.appIcon", read("Notifications.qml"))
 
