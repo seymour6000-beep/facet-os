@@ -15,7 +15,7 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: Math.max(60, body.implicitHeight + 24)
-    radius: 16
+    radius: Theme.cornerR(16, 4)        // 4.0: follows Corner style (was always round)
     color: Theme.field
     border.width: 1
     border.color: Theme.edge

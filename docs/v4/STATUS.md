@@ -40,6 +40,7 @@ Plan: session 1 (Wed Dec 23, 3 am Halifax), session 2 (Wed Dec 23, 2 pm), sessio
 10. Start menu "Today" date never changed after the shell started (`new Date()` in a binding).
 11. Game mode wrote KDE's Do not disturb setting even on Niri (no effect there; Vertex pop-ups already hide in game mode).
 12. Vertex Files list/grid: search results vs folder detection.
+13. Settings rows, control-deck tiles, buttons and text fields were always round, whatever the Corner style; the main button's hover was fixed blue.
 1. Clicking an open app on the taskbar never brought its window back, focused it or minimised it (it just launched the app again, e.g. a new Files window). Now: one window → restore / focus / minimise; several → pick from previews; middle-click → new window.
 2. Open apps that aren't pinned (Vertex Browser, Discord, …) never appeared on the taskbar, so once minimised they were unreachable. They now show after the pins while open (games stay in the game bar).
 3. Taskbar hover cards (weather, clock, update) were drawn outside the taskbar's window and cut off, so they never showed. Now their own layer (BarPopup).

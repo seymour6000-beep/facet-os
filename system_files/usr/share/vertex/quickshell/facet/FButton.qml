@@ -11,10 +11,10 @@ Rectangle {
 
     implicitWidth: label.implicitWidth + 28
     implicitHeight: 34
-    radius: 10
+    radius: Theme.cornerR(10, 3)        // 4.0: follows Corner style
     opacity: enabled2 ? 1 : 0.45
     color: danger ? (m.containsMouse ? "#ef5a5a" : Qt.rgba(0.97, 0.44, 0.44, 0.85))
-         : primary ? (m.containsMouse ? "#6f9aff" : Theme.accent)
+         : primary ? (m.containsMouse ? Theme.accentMid : Theme.accent)      // 4.0: hover in your accent (was fixed blue)
          : (m.pressed ? Theme.pressed : (m.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field))
     border.width: primary || danger ? 0 : 1
     border.color: Theme.edge
