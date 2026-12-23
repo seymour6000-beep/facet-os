@@ -65,7 +65,9 @@ PanelWindow {
     readonly property var pins: Apps.pins
     readonly property var shown: home ? pins : results
     // Roughly 100 px per app tile, 3 to 8 columns depending on the space.
-    readonly property int columns: Math.max(3, Math.min(14, Math.floor(grid.width / tileW)))   // 3.12.0: up to 14 across the wide strip
+    // (4.0: exactly what the grid shows, so Down goes to the app right below; on an
+    // ultrawide it showed 20 across while the keys counted 14)
+    readonly property int columns: Math.max(3, Math.floor(grid.width / tileW))
     readonly property int tileW: home && pins.length <= 10 ? 128 : 110      // 4.0: roomier tiles while they fit in two rows
 
     // From the helpers (facet-steam-recent, facet-recent-files); empty hides the section.
@@ -484,7 +486,7 @@ PanelWindow {
                     Layout.fillHeight: true
                     clip: true
                     model: win.shown
-                    cellWidth: Math.min(win.tileW + 14, Math.floor(width / win.columns))
+                    cellWidth: Math.floor(width / win.columns)
                     cellHeight: Math.max(96, Math.min(126, cellWidth * 0.94))
                     boundsBehavior: Flickable.StopAtBounds
                     currentIndex: win.selected

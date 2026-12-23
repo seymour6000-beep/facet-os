@@ -159,7 +159,14 @@ class Env(QObject):
 
     @Slot(result="QVariant")
     def apps(self):
-        return []
+        rows = [("google-chrome", "Google Chrome", "internet-web-browser"), ("steam", "Steam", "applications-games-app"), ("vertex-files", "Files", "system-file-manager"),
+                ("org.gnome.Ptyxis", "Terminal", "utilities-terminal"), ("facet-mail", "Vertex Mail", "internet-mail"), ("facet-photos", "Vertex Photos", "image-viewer"),
+                ("facet-player", "Vertex Player", "multimedia-video-player"), ("facet-write", "Vertex Write", "accessories-text-editor"), ("facet-bandbox", "BandBox", "facet-bandbox"),
+                ("vertex-browser", "Vertex Browser", "vertex-browser"), ("org.kde.kcalc", "KCalc", "accessories-calculator"), ("org.kde.ark", "Ark", "utilities-file-archiver"),
+                ("discord", "Discord", "internet-mail"), ("lutris", "Lutris", "applications-games-app"), ("org.kde.okular", "Okular", "document-viewer"),
+                ("org.kde.spectacle", "Spectacle", "accessories-screenshot"), ("missioncenter", "Mission Center", "utilities-system-monitor"), ("kdeconnect", "KDE Connect", "kdeconnect"),
+                ("weather", "Weather", "weather-app"), ("clocks", "Clocks", "preferences-system-time"), ("printers", "Printers", "printer-app")]
+        return [{"id": i, "name": n, "icon": c, "genericName": "", "comment": "", "keywords": [], "execString": i, "noDisplay": False} for i, n, c in rows]
 
     @Slot(result="QVariant")
     def audioNodes(self):

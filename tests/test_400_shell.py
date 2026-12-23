@@ -152,6 +152,11 @@ class Shell(unittest.TestCase):
             i = t.index("text: " + ("win.front ? (" if what.startswith("win") else "") + what)
             self.assertIn("Text.PlainText", t[i:i + 160], f)
 
+    def test_start_menu_down_key_matches_the_grid(self):
+        t = read(QS, "Launcher.qml")
+        self.assertIn("columns: Math.max(3, Math.floor(grid.width / tileW))", t)
+        self.assertIn("cellWidth: Math.floor(width / win.columns)", t)
+
     def test_restart_card_counts_down_every_time(self):
         self.assertNotIn("running = false", read(QS, "RestartPrompt.qml"))
 
