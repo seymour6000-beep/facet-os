@@ -65,7 +65,10 @@ bright_set() {
     return 0
 }
 
-dnd() {   # on|off — Plasma's "Do not disturb" (until a far date, or cleared)
+dnd() {   # on|off — Plasma's "Do not disturb" during game mode (KDE only).
+    # 4.0: on Niri, Vertex's pop-ups already stay away in game mode by themselves,
+    # and touching your own Do not disturb here would switch it off after a game.
+    [ "${VERTEX_COMPOSITOR:-}" = niri ] && return 0
     has kwriteconfig6 || return 0
     if [ "$1" = on ]; then
         t kwriteconfig6 --notify --file plasmanotifyrc --group DoNotDisturb --key Until "2099,12,31,0,0,0"
