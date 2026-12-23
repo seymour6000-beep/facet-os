@@ -471,7 +471,7 @@ FloatingWindow {
                             font.family: Theme.font
                             font.pixelSize: 13
                             clip: true
-                            selectByMouse: true
+                            selectByMouse: true; selectionColor: Theme.accent
                             selectionColor: Theme.accent
                             onAccepted: { win.query = text; win.runSearch(); keys.forceActiveFocus(); }
                             Keys.onEscapePressed: { text = ""; win.go(win.path, false); keys.forceActiveFocus(); }
@@ -764,7 +764,7 @@ FloatingWindow {
                     color: Theme.text
                     font.family: Theme.font
                     font.pixelSize: 14
-                    selectByMouse: true
+                    selectByMouse: true; selectionColor: Theme.accent
                     clip: true
                     onAccepted: dlg.ok()
                     Keys.onEscapePressed: { win.dialog = ""; keys.forceActiveFocus(); }

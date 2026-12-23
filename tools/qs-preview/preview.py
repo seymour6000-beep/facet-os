@@ -33,7 +33,10 @@ H = int(os.environ.get("VP_H", "1440"))
 
 
 SHARED = {"facet-files": ["Theme", "Prism", "VCard", "Icon", "IconButton", "FButton"],
-          "facet-write": ["Theme", "Glass", "Icon", "IconButton", "FButton"]}
+          "facet-write": ["Theme", "Glass", "Icon", "IconButton", "FButton"],
+          "facet-mail": ["Theme", "Glass", "Icon", "IconButton"],
+          "facet-media": ["Theme", "Glass", "Icon", "IconButton", "FSlider"],
+          "facet-bandbox": ["Theme", "Glass", "Icon", "IconButton", "FButton", "FSlider", "FSwitch"]}
 
 
 def preprocess(src_dir, dst_dir):
