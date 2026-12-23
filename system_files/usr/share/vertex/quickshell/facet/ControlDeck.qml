@@ -726,7 +726,7 @@ PanelWindow {
                         icons: ["tools-report-bug-symbolic", "tools-report-bug", "dialog-warning"]
                         label: "Report a problem"
                         facet: "bug"
-                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-report", "manual"]); }
+                        onClicked: Ui.reportProblem()
                     }
                     DeckRow {
                         Layout.fillWidth: true

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 
 // Vertex 3.0: the sign-in screen's layout (Vertex 2 design,
@@ -104,21 +105,29 @@ Item {
         running: true
     }
 
-    // 4.0: the card stands on a soft glow of your accent
-    Rectangle {
+    // 4.0: the card stands on a soft glow of your accent (4.1: it fades out all
+    // around; it used to end in a faint straight line)
+    Shape {
         visible: view.main
         anchors.horizontalCenter: card.horizontalCenter
-        y: card.y + card.height - height * 0.5
-        width: card.width * 0.9
-        height: 90 * view.s
-        radius: height / 2
-        opacity: 0.55
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: Theme.acc(0.0) }
-            GradientStop { position: 0.35; color: Theme.acc(0.10) }
-            GradientStop { position: 0.65; color: Theme.acc2(0.10) }
-            GradientStop { position: 1.0; color: Theme.acc2(0.0) }
+        y: card.y + card.height - height / 2
+        width: card.width * 1.15
+        height: 150 * view.s
+        ShapePath {
+            id: glowPath
+            strokeWidth: 0
+            strokeColor: "transparent"
+            readonly property real w: card.width * 1.15
+            readonly property real h: 150 * view.s
+            fillGradient: LinearGradient {
+                x1: 0; y1: glowPath.h / 2; x2: 0; y2: glowPath.h
+                GradientStop { position: 0.0; color: Theme.acc(0.11) }
+                GradientStop { position: 0.35; color: Theme.acc2(0.06) }
+                GradientStop { position: 1.0; color: Theme.acc2(0.0) }
+            }
+            startX: 0; startY: glowPath.h / 2
+            PathArc { x: glowPath.w; y: glowPath.h / 2; radiusX: glowPath.w / 2; radiusY: glowPath.h / 2; direction: PathArc.Counterclockwise }
+            PathLine { x: 0; y: glowPath.h / 2 }
         }
     }
     Prism {

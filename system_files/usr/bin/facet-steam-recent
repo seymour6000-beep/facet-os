@@ -1,12 +1,13 @@
 #!/usr/bin/python3 -I
 """facet-steam-recent — your last-played Steam games for the start menu (2.0.0).
 
-  facet-steam-recent [--limit N]
+  facet-steam-recent [--limit N] [--all]     (--all: installed games you never started too)
 
 Prints a JSON list, newest first:
   [{"appid": "1091500", "name": "Cyberpunk 2077", "lastPlayed": 1766080000,
     "when": "2 h ago", "art": "/path/to/header.jpg" or "",
-    "poster": "/path/to/library_600x900.jpg" or ""}]
+    "poster": "/path/to/library_600x900.jpg" or "",
+    "hero": "/path/to/library_hero.jpg" or "", "minutes": 2520}]      (4.1)
 
 Reads Steam's own files only (localconfig.vdf for LastPlayed, appmanifest_*.acf
 in every library for names); never starts Steam and never touches the network.
@@ -153,8 +154,8 @@ def steam_roots(home):
     return out
 
 
-def last_played(roots):
-    """appid -> newest LastPlayed (unix seconds) over every Steam account."""
+def play_info(roots):
+    """appid -> [newest LastPlayed (unix seconds), minutes played] over every Steam account."""
     best = {}
     for root in roots:
         for cfg in sorted(glob.glob(os.path.join(root, "userdata", "*", "config", "localconfig.vdf"))):
@@ -166,13 +167,21 @@ def last_played(roots):
             for appid, info in apps.items():
                 if not isinstance(info, dict) or not str(appid).isdigit():
                     continue
-                try:
-                    lp = int(str(get(info, "LastPlayed") or "0").strip())
-                except ValueError:
-                    continue
-                if lp > 0 and lp > best.get(appid, 0):
-                    best[appid] = lp
+                def num(key):
+                    try:
+                        return max(0, int(str(get(info, key) or "0").strip()))
+                    except ValueError:
+                        return 0
+                lp, mins = num("LastPlayed"), num("Playtime")
+                if lp or mins:
+                    b = best.setdefault(appid, [0, 0])
+                    best[appid] = [max(b[0], lp), b[1] + mins]
     return best
+
+
+def last_played(roots):
+    """appid -> newest LastPlayed (unix seconds)."""
+    return {a: v[0] for a, v in play_info(roots).items() if v[0] > 0}
 
 
 def libraries(roots):
@@ -246,18 +255,22 @@ def art_for(roots, appid):
     return ""
 
 
-def poster_for(roots, appid):
-    """3.12.0: the tall cover (600x900) for the start menu's game posters, if cached."""
+def cached(roots, appid, name):
+    """One of Steam's own cached pictures, in any of its cache layouts."""
     for root in roots:
         cache = os.path.join(root, "appcache", "librarycache")
-        for p in (os.path.join(cache, appid + "_library_600x900.jpg"),
-                  os.path.join(cache, appid, "library_600x900.jpg")):
+        for p in (os.path.join(cache, appid + "_" + name), os.path.join(cache, appid, name)):
             if os.path.isfile(p):
                 return p
-        hits = sorted(glob.glob(os.path.join(cache, appid, "*", "library_600x900.jpg")))
+        hits = sorted(glob.glob(os.path.join(cache, appid, "*", name)))
         if hits:
             return hits[0]
     return ""
+
+
+def poster_for(roots, appid):
+    """3.12.0: the tall cover (600x900) for the start menu's game posters, if cached."""
+    return cached(roots, appid, "library_600x900.jpg")
 
 
 def ago(ts, now):
@@ -283,23 +296,28 @@ def ago(ts, now):
     return "%s %d, %d" % (dt.strftime("%b"), dt.day, dt.year)
 
 
-def recent(home, limit=DEFAULT_LIMIT, now=None):
+def recent(home, limit=DEFAULT_LIMIT, now=None, everything=False):
     now = time.time() if now is None else now
     roots = steam_roots(home)
     if not roots:
         return []
-    played = last_played(roots)
-    if not played:
+    info = play_info(roots)
+    played = {a: v[0] for a, v in info.items() if v[0] > 0}
+    if not played and not everything:
         return []
     names = installed(libraries(roots))
+    if everything:
+        for a in names:
+            played.setdefault(a, 0)
     out = []
-    for appid, lp in sorted(played.items(), key=lambda kv: (-kv[1], kv[0])):
+    for appid, lp in sorted(played.items(), key=lambda kv: (-kv[1], names.get(kv[0], "").lower(), kv[0])):
         name = names.get(appid)
         if not name or is_tool(appid, name):
             continue
         out.append({"appid": appid, "name": name, "lastPlayed": lp,
-                    "when": ago(lp, now), "art": art_for(roots, appid),
-                    "poster": poster_for(roots, appid)})
+                    "when": ago(lp, now) if lp else "", "art": art_for(roots, appid),
+                    "poster": poster_for(roots, appid),
+                    "hero": cached(roots, appid, "library_hero.jpg"), "minutes": info.get(appid, [0, 0])[1]})
         if len(out) >= limit:
             break
     return out
@@ -307,13 +325,15 @@ def recent(home, limit=DEFAULT_LIMIT, now=None):
 
 def main(argv):
     limit = DEFAULT_LIMIT
+    everything = "--all" in argv
+    argv = [a for a in argv if a != "--all"]
     if len(argv) >= 2 and argv[0] == "--limit":
         try:
-            limit = max(1, min(20, int(argv[1])))
+            limit = max(1, min(200 if everything else 20, int(argv[1])))
         except ValueError:
             pass
     try:
-        res = recent(os.path.expanduser("~"), limit)
+        res = recent(os.path.expanduser("~"), limit, everything=everything)
     except Exception:            # never break the start menu
         res = []
     print(json.dumps(res))

@@ -4,14 +4,20 @@
 #   facet-report detect            look for problems (run every 15 min by facet-report.timer);
 #                                  for each new one: write a report and ask "Report it?"
 #   facet-report manual            "Report a problem" button: write a report and open it
+#   facet-report quick             the quick card (4.1): takes a small picture of the screen
+#                                  first (only sent if you turn it on), then opens the card
+#   facet-report quick-review TOPIC TEXT     the report as it would be sent, in the review window
+#   facet-report quick-send TOPIC TEXT [PICTURE]   send it (JSON)
 #   facet-report url TITLE         print the pre-filled GitHub "new issue" link
 #                                  (body from $FACET_REPORT_BODY or stdin)
 #   facet-report send TITLE BODY   open that link in Chrome — you check it and press Submit
 #
 # Reports are public GitHub issues, so personal details (network names, IP/MAC
 # addresses, user and PC names, e-mails, serials, passwords, tokens) are removed
-# before anything is shown or sent. Nothing is uploaded by itself and no
-# password or token is stored on this PC: you press Submit on GitHub yourself.
+# before anything is shown or sent. Nothing is uploaded by itself: you press
+# Send. 4.1: connected to GitHub (once, with a token that can only write reports,
+# see reports.py) it goes straight there; otherwise it opens in Chrome, filled in,
+# and you press Submit yourself.
 set -u
 
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
@@ -84,6 +90,15 @@ write_report() {
         echo "_Sent from Vertex OS. Personal details were removed automatically._"
     } | clean > "$f"
     printf '%s\n' "$f"
+}
+
+# A report you write yourself. $1 title, $2 what went wrong. Prints the file.
+manual_report() {
+    write_report "manual" "$1" "$2" \
+         "$(echo "### Last 30 minutes"; journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell|niri" | tail -n 25; echo; startup_logs
+         # 3.10.1: where the last pop-ups' pictures came from (names only, no text)
+         np="${XDG_STATE_HOME:-$HOME/.local/state}/facet/notify-pictures.json"
+         [ -s "$np" ] && { echo; echo "### Last notification pictures"; head -c 2500 "$np"; })"
 }
 
 # Once per problem per day.
@@ -234,18 +249,66 @@ print(u)
 EOF
 }
 
+REPORTS_PY="${FACET_REPORTS_PY:-/usr/libexec/facet/reports.py}"
+SHELL_IPC=(qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report)
+
+# A small JPEG of the screen (at most 45 KB, so it fits in a report). Prints its path.
+screen_picture() {
+    local d="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet/report" f q
+    command -v grim >/dev/null || return 0
+    mkdir -p "$d" && chmod 700 "$d" || return 0
+    rm -f "$d"/screen-*.jpg
+    f="$d/screen-$(date +%s%N).jpg"
+    for q in "0.4 55" "0.35 45" "0.3 35" "0.25 25"; do
+        # shellcheck disable=SC2086
+        set -- $q
+        timeout 5 grim -s "$1" -t jpeg -q "$2" "$f" 2>/dev/null || { rm -f "$f"; return 0; }
+        [ "$(stat -c %s "$f" 2>/dev/null || echo 999999)" -le 45000 ] && { printf '%s\n' "$f"; return 0; }
+    done
+    rm -f "$f"
+}
+
+# "Sound" "No sound from my headset. It…" -> "Sound: No sound from my headset. It…"
+quick_title() {
+    python3 -I -c 'import sys
+topic, text = sys.argv[1].strip(), " ".join(sys.argv[2].split())
+t = (topic + ": " if topic else "") + (text or "Problem report")
+print(t if len(t) <= 90 else t[:89].rsplit(" ", 1)[0] + "…")' "$1" "$2"
+}
+
 case "${1:-}" in
     detect) detect ;;
+    quick)
+        sleep 0.3                    # the menu it was picked from has faded
+        pic="$(screen_picture)"
+        "${SHELL_IPC[@]}" quick "$pic" >/dev/null 2>&1 ;;
+    quick-review)
+        f="$(manual_report "$(quick_title "${2:-}" "${3:-}")" "${3:-}")"
+        "${SHELL_IPC[@]}" review "$f" >/dev/null 2>&1 || printf '%s\n' "$f" ;;
+    quick-send)
+        f="$(manual_report "$(quick_title "${2:-}" "${3:-}")" "${3:-}")"
+        title="$(head -n 1 "$f")"
+        body="$(tail -n +3 "$f")"
+        r="$(printf '%s' "$body" | "$REPORTS_PY" send "$title" ${4:+"$4"})"
+        case "$r" in
+            *'"not-connected"'*)
+                facet-chrome "$(FACET_REPORT_BODY="$body" url "$title")" >/dev/null 2>&1 &
+                echo '{"ok": true, "browser": true}' ;;
+            "") echo '{"ok": false, "why": "refused"}' ;;
+            *) printf '%s\n' "$r" ;;
+        esac ;;
     manual)
-        f="$(write_report "manual" "Problem report" "(describe what went wrong)" \
-             "$(echo "### Last 30 minutes"; journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell|niri" | tail -n 25; echo; startup_logs
-             # 3.10.1: where the last pop-ups' pictures came from (names only, no text)
-             np="${XDG_STATE_HOME:-$HOME/.local/state}/facet/notify-pictures.json"
-             [ -s "$np" ] && { echo; echo "### Last notification pictures"; head -c 2500 "$np"; })")"
-        qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report review "$f" >/dev/null 2>&1 || printf '%s\n' "$f" ;;
+        f="$(manual_report "Problem report" "(describe what went wrong)")"
+        "${SHELL_IPC[@]}" review "$f" >/dev/null 2>&1 || printf '%s\n' "$f" ;;
     url)  url "${2:-Problem report}" ;;
     send)
+        # connected: straight there (4.1)
+        r="$(printf '%s' "${3:-}" | clean | "$REPORTS_PY" send "$(printf '%s' "${2:-Problem report}" | clean)" 2>/dev/null)"
+        case "$r" in *'"ok": true'*)
+            notify-send -a "Vertex OS" -i dialog-ok "Report sent" "See how it's going in Your reports." >/dev/null 2>&1 || true
+            exit 0 ;;
+        esac
         u="$(FACET_REPORT_BODY="${3:-}" url "${2:-Problem report}")"
         exec facet-chrome "$u" ;;
-    *) echo "usage: facet-report detect|manual|url TITLE|send TITLE BODY" >&2; exit 2 ;;
+    *) echo "usage: facet-report detect|quick|manual|url TITLE|send TITLE BODY" >&2; exit 2 ;;
 esac

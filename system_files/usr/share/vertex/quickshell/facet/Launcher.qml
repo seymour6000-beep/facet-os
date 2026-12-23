@@ -667,13 +667,32 @@ PanelWindow {
                 Layout.fillHeight: true
                 Layout.margins: 26
                 spacing: 12
-                Text {
-                    text: "GAMES"
-                    color: Theme.dim
-                    font.family: Theme.font
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
-                    font.letterSpacing: 1.2
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 14
+                    Text {
+                        Layout.fillWidth: true
+                        text: "GAMES"
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 1.2
+                    }
+                    Text {      // 4.1
+                        text: "Big screen ›"
+                        color: bigMouse.containsMouse ? Theme.text : Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                        MouseArea {
+                            id: bigMouse
+                            anchors.fill: parent
+                            anchors.margins: -8
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Ui.openBig()
+                        }
+                    }
                 }
                 Row {
                     id: gameRow

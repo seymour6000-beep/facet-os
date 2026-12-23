@@ -30,6 +30,14 @@ Singleton {
     property string reportPath: ""
     property string reportAskPath: ""
     property string reportAskTitle: ""
+    // 4.1: the quick card, its small picture of the screen, and Your reports
+    property bool reportQuick: false
+    property string reportPicture: ""
+    property bool reportsOpen: false
+    property bool bigOpen: false        // 4.1: Big screen (your games, for a controller)
+    function reportProblem() { closeAll(); settingsOpen = false; run(["facet-report", "quick"]); }
+    function openReports() { closeAll(); settingsOpen = false; reportQuick = false; reportsOpen = true; }
+    function openBig() { closeAll(); settingsOpen = false; gamebarOpen = false; bigOpen = true; }
     // 1.7.1: "Restarting to install Vertex OS x.y.z" card with a countdown
     property string restartAskVersion: ""
     // "Needs Windows" card (1.4.0)
@@ -209,6 +217,14 @@ Singleton {
         function close(): void { ui.gamebarOpen = false; }
     }
 
+    // 4.1: Big screen (Super+Shift+G)
+    IpcHandler {
+        target: "bigscreen"
+        function toggle(): void { if (ui.bigOpen) ui.bigOpen = false; else ui.openBig(); }
+        function open(): void { ui.openBig(); }
+        function close(): void { ui.bigOpen = false; }
+    }
+
     IpcHandler {
         target: "welcome"
         function open(): void { ui.closeAll(); ui.welcomeOpen = true; }
@@ -234,7 +250,9 @@ Singleton {
         function review(p: string): void { ui.reportAskPath = ""; ui.reportPath = p; ui.reportShown = true; }
         function ask(p: string, title: string): void { ui.reportAskTitle = title; ui.reportAskPath = p; }
         function open(): void { ui.reportShown = true; }
-        function close(): void { ui.reportShown = false; ui.reportAskPath = ""; }
+        function close(): void { ui.reportShown = false; ui.reportAskPath = ""; ui.reportQuick = false; ui.reportsOpen = false; }
+        function quick(picture: string): void { ui.reportPicture = picture; ui.reportQuick = true; }
+        function list(): void { ui.openReports(); }
     }
     IpcHandler {
         target: "anticheat"
