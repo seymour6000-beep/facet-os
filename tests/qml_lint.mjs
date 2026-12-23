@@ -109,10 +109,11 @@ for (const [name, fi] of Object.entries(info)) {
 for (const [name, fi] of Object.entries(info)) {
     const f = name + ".qml";
     const s = fi.s;
-    // types used
+    // types used (4.0: and inline `component Name: Base {` types declared in the file)
+    const inline = new Set([...s.matchAll(/^\s*component\s+([A-Z]\w*)\s*:/gm)].map(m => m[1]));
     for (const m of s.matchAll(/(?:^|[\s:;{])([A-Z][A-Za-z0-9]*)\s*\{/g)) {
         const t = m[1];
-        if (!known.has(t) && !comps.has(t)) err(f, `unknown type '${t}'`);
+        if (!known.has(t) && !comps.has(t) && !inline.has(t)) err(f, `unknown type '${t}'`);
     }
     // singleton usage
     for (const m of s.matchAll(/\b(Theme|Ui|Net|Audio|Battery|Apps|Updates|Display|Security|Phone|Weather)\.(\w+)/g)) {

@@ -67,6 +67,24 @@ class Taskbar(unittest.TestCase):
         self.assertIn('[ "${VERTEX_COMPOSITOR:-}" = niri ] && exec facet-windows showdesktop -', o)
 
 
+class Sound(unittest.TestCase):
+    def test_sound_page(self):
+        sw = qml("SettingsWindow.qml")
+        self.assertIn('SoundSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "sound" }', sw)
+        s = qml("SoundSection.qml")
+        self.assertIn("readonly property var outputs: nodes.filter(n => n && audioOf(n) && n.isSink && !n.isStream)", s)
+        self.assertIn("readonly property var inputs: nodes.filter(n => n && audioOf(n) && !n.isSink && !n.isStream)", s)
+        self.assertIn("readonly property var streams: nodes.filter(n => n && audioOf(n) && n.isStream && !n.isSink)", s)
+        self.assertIn("onPicked: Pipewire.preferredDefaultAudioSink = modelData", s)
+        self.assertIn("onPicked: Pipewire.preferredDefaultAudioSource = modelData", s)
+        # only tracked (live) while the page is open
+        self.assertIn("objects: sec.shown ? sec.outputs.concat(sec.inputs).concat(sec.streams) : []", s)
+        v = qml("VolumeRow.qml")
+        self.assertIn("a.volume = Math.max(0, Math.min(1, v));", v)
+        # inline components can't see the page's ids: the rows are their own files
+        self.assertNotIn("component ", s)
+
+
 class Accent(unittest.TestCase):
     def test_no_fixed_vertex_blue_in_the_shell_and_apps(self):
         bad = []

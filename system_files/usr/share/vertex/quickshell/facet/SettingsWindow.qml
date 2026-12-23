@@ -31,7 +31,7 @@ PanelWindow {
     // 2.0.0: every page opens with a picture header ("hero"): `headline` is its big line.
     readonly property var pages: [
         { id: "display",    label: "Display",        facet: "display",    headline: "Your screen",          blurb: "Screen, resolution and night light" },
-        { id: "sound",      label: "Sound",          facet: "sound",      headline: "Sound",                blurb: "Volume and where sound plays" },
+        { id: "sound",      label: "Sound",          facet: "sound",      headline: "Sound",                blurb: "Speakers, microphone and each app's volume" },
         { id: "power",      label: "Power & sleep",  facet: "power",      headline: "Power & sleep",        blurb: "Screen off, sleep and waking from the network" },
         { id: "bluetooth",  label: "Bluetooth",      facet: "bluetooth",  headline: "Bluetooth",            blurb: "Headphones, controllers and other devices" },
         { id: "internet",   label: "Internet",       facet: "internet",   headline: "Get online",           blurb: "Cable, Wi-Fi and connection details" },
@@ -1030,26 +1030,8 @@ PanelWindow {
                     }
                 }
 
-                // Sound
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    visible: Ui.settingsPage === "sound"
-                    spacing: 12
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-                        IconButton {
-                            implicitWidth: 40; implicitHeight: 40
-                            facet: Audio.muted ? "vol-muted" : "vol-2"
-                            iconSize: 20; tint: Audio.muted ? Theme.bad : Theme.text
-                            onClicked: Audio.toggleMute()
-                        }
-                        FSlider { Layout.fillWidth: true; value: Audio.volume; onMoved: v => Audio.setVolume(v) }
-                        Text { text: Math.round(Audio.volume * 100) + "%"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
-                    }
-                    SettingRow { title: "Output"; detail: Audio.deviceName }
-                    FButton { text: "More sound settings"; onClicked: { Ui.settingsOpen = false; Ui.run(["facet-open", "sound-settings"]); } }
-                }
+                // Sound (4.0: SoundSection.qml: output, input and per-app volume)
+                SoundSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "sound" }
 
                 // Power & sleep (3.4.0)
                 ColumnLayout {
