@@ -59,6 +59,20 @@ shot() {
     fi
     [ -n "$f" ] && mv "$f" "/tmp/nshots/$1.png" && echo "shot $1 ok" >> $L || echo "shot $1 MISSING" >> $L
 }
+# Greg's crash (#65): two minimised windows of one app, its button clicked very fast.
+# (Minimised on purpose: a live picture of a window needs a graphics card, which this test PC hasn't got.)
+hammer() {
+    dolphin --new-window "$HOME/Desktop" > /tmp/nout/dolphin-2.log 2>&1 &
+    sleep 6
+    ids=$(python3 -c 'import json, os; print(",".join(w["id"] for w in json.load(open(os.environ["XDG_RUNTIME_DIR"] + "/facet/windows.json")) if w["app"] == "org.kde.dolphin"))' 2>/dev/null)
+    facet-windows minimize "$ids" >> $L 2>&1; sleep 3
+    echo "$1 windows: $ids" >> $L
+    $Q ipc call peeks hammer >> $L 2>&1; sleep 43
+    kill -0 $qpid 2>/dev/null && echo "$1-ALIVE" >> $L || echo "$1-CRASHED" >> $L
+    n=$(echo "$ids" | sed 's/.*,//; s/.*-0*\([0-9]*\)}/\1/')
+    timeout 10 niri msg action close-window --id "$n" >> $L 2>&1; sleep 2
+    facet-windows activate "${ids%%,*}" 0 0 >> $L 2>&1; sleep 3
+}
 step "outputs"; timeout 10 niri msg outputs >> $L 2>&1
 step "version"; timeout 10 niri msg version >> $L 2>&1
 $Q > /tmp/nout/qs.log 2>&1 &
@@ -144,8 +158,7 @@ if [ -n "$id" ]; then
 fi
 step "taskbar with an open app (4.0)"; shot taskbar-open-app 1
 step "window previews clicked on and off very fast (4.0.1, #65)"
-$Q ipc call peeks hammer >> $L 2>&1; sleep 45
-kill -0 $qpid 2>/dev/null && echo "PEEKS-ALIVE" >> $L || echo "PEEKS-CRASHED" >> $L
+hammer PEEKS
 step "virtual desktops (4.0)"
 facet-windows desk - 2 >> $L 2>&1; sleep 2
 timeout 10 niri msg --json workspaces > /tmp/nout/workspaces-desk2.json 2>&1
@@ -214,8 +227,7 @@ rm -f "$HOME/.local/state/facet/season-preview"; touch "$HOME/.local/state/facet
 step "4.0 drawn with the GPU path (tinted symbols, no leftovers from the software drawing)"
 dolphin "$HOME" > /tmp/nout/dolphin-gpu.log 2>&1 &
 sleep 7
-$Q ipc call peeks hammer >> $L 2>&1; sleep 45
-kill -0 $qpid 2>/dev/null && echo "PEEKS-GPU-ALIVE" >> $L || echo "PEEKS-GPU-CRASHED" >> $L
+hammer PEEKS-GPU
 pkill dolphin; sleep 1
 $Q ipc call notify close >> $L 2>&1
 $Q ipc call deck open >> $L 2>&1; shot gpu-control-deck 2; $Q ipc call deck close >> $L 2>&1
@@ -264,12 +276,12 @@ cat > /tmp/host.sh <<'EOF'
 #!/usr/bin/env bash
 unset DISPLAY
 # vblank_mode=0: nested Niri mustn't wait on KWin's frame callbacks (it hangs otherwise)
-vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 720 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
+vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 900 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
 EOF
 chmod +x /tmp/host.sh /tmp/inside.sh
 for compose in O Q; do
     rm -f /tmp/nout/steps.log
-    KWIN_COMPOSE=$compose timeout 780 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+    KWIN_COMPOSE=$compose timeout 960 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
         --exit-with-session /tmp/host.sh > /tmp/nout/kwin-$compose.log 2>&1
     grep -q DONE /tmp/nout/steps.log 2>/dev/null && break
     echo "== niri under KWin ($compose) didn't finish; niri log:"; tail -15 /tmp/nout/niri.log
@@ -330,6 +342,8 @@ PY
 echo "== niri-windows bridge log"; tail -20 /tmp/nout/niriwin.log 2>/dev/null; tail -5 /tmp/nout/winsvc.log 2>/dev/null
 echo "== workspaces"; cat /tmp/nout/workspaces.json 2>/dev/null; echo
 echo "== quickshell (niri) problems"; grep -iE "error|warn|failed" /tmp/nout/qs.log | grep -v "^$" | head -40
+echo "== how each shell ended"; for l in qs qs-holiday; do echo "-- $l"; tail -n 6 /tmp/nout/$l.log; done
+for d in "$HOME"/.cache/quickshell/crashes/*/; do [ -d "$d" ] || continue; echo "== crash report $d"; ls "$d"; head -c 12000 "$d"/report.txt 2>/dev/null; done
 echo "== fireworks"; grep -c "vertex-fireworks: burst" /tmp/nout/qs-holiday.log; grep -h "vertex-fireworks" /tmp/nout/qs-holiday.log /tmp/nout/qs.log | sort | uniq -c | sort -rn | head -8; grep -vE "Could not load icon|FileView|locale" /tmp/nout/qs-holiday.log | tail -15
 echo "== holiday shell problems"; grep -iE "error|failed" /tmp/nout/qs-holiday.log | grep -v pipewire | head -15
 echo "== sign-in screen problems"; grep -iE "error|warn|failed" /tmp/nout/greeter.log | head -20
