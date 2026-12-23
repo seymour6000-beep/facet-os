@@ -426,7 +426,7 @@ PanelWindow {
             ColumnLayout {
                 id: leftCol
                 Layout.fillWidth: !win.home || (!win.showGames && win.files.length === 0)
-                Layout.preferredWidth: win.home ? 6 * 104 : -1
+                Layout.preferredWidth: win.home ? 6 * 112 + 4 : -1
                 Layout.fillHeight: true
                 Layout.margins: 26
                 spacing: 10
