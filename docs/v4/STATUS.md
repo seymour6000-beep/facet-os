@@ -30,7 +30,8 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 
 ## In progress / left to do
 - [ ] 5g HDR: **not doing it**: released Niri (25.11, 26.04) has no HDR output support. Switch stays hidden. In the changelog.
-- [ ] Trial build green on the latest commit and its screenshots looked at (see "Trial builds" below).
+- [ ] Sessions 2 and 3: nothing planned is left. Worth doing with the time: a second, fresh read of the biggest changes (`git diff origin/main...release/4.0.0`), above all niri-windows.py, Files.qml, Snip.qml, Write.qml, browser.py and vertex-session.target; merge main if it has moved; a last green build; then session 3 tells Greg it's done.
+- [ ] CI's software drawing shows a faint ghost under the control deck and blank tinted symbols. Not real: the "gpu-" screenshots of the same panels are clean.
 - [ ] Things only a real PC can show (nobody can test these before release): drag-to-edge snapping, Steam starting at sign-in, screen sharing, the frame's minimise button with several desktops.
 
 ## Trial builds
@@ -38,6 +39,8 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 - 1dfe8e2: cancelled (newer push). caf6eeb: failed (the KDE smoke test called the Niri-only snip panel; test fixed). d0b7386: failed (window test expected no title field; now checks the real privacy point).
 - b97129d (run 51344632898): **both jobs green**. 9930814 (run 51351243495): **both jobs green**, screenshots looked at (GPU-drawn control deck, weather, start menu, Settings, Updates; Vertex Files; frames; lock and sign-in; Christmas and New Year).
 - cf54dbe (run 51357427220): failed: Vertex Files had a property set twice (my quick edit). Fixed; `tools/qs-preview/compile_all.py` now catches this before pushing.
+- ece55ad (run 51365545133): **both jobs green**, Vertex Files opens under its own name and ends when closed.
+- The commit after it (start menu arrow keys, this file) starts one more build; result below in "Hand-off".
 
 ## Bug fixes (4.0.0)
 (numbers continue below)
@@ -77,7 +80,8 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 33. Scripts: 28 fixes (display settings kept when a screen is unplugged, KDE Connect commands kept, Trash on desktop links, copy to USB sticks, clipboard races, Latin American keyboard, recent KDE files, Wi-Fi names in reports, VPN profile deletion, scan wording, stalled update checks…).
 34. Apps: about 60 fixes in Browser, Write, BandBox, Mail, Photos and Player (the big ones are in the changelog; each has a test in tests/test_400_apps.py or is described in the commit "slow review of the system scripts and bundled apps").
 35. Vertex Files (new in 4.0, before release): right-click Open, Rename, Properties and Paste into folder did nothing; folders with # or % in the name wouldn't open; closed windows kept running; USB sticks only showed after reopening; no arrow keys. All fixed, plus mouse back/forward buttons, type-a-letter, and a Trash menu that leads to Dolphin's restore/empty.
-36. Installer image: the live desktop could be picked from Vertex's own session file (not built or tested here; ISO builds are by hand).
+36. Start menu: on an ultrawide the grid showed 20 apps across but Down jumped 14.
+37. Installer image: the live desktop could be picked from Vertex's own session file (not built or tested here; ISO builds are by hand).
 
 ## Choices made on Greg's behalf ("just do the recommended option")
 - Minimised windows go to a named hidden workspace (needed so desktops and minimise can live together).
