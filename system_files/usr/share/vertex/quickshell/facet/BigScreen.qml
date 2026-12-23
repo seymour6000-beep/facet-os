@@ -487,8 +487,8 @@ PanelWindow {
         spacing: 44 * win.s
         Repeater {
             model: win.starting ? [[win.pad ? "B" : "Esc", "Cancel waiting"]]
-                 : win.pad ? [["A", win.options ? "Choose" : win.tab === 2 ? "Open" : "Play"]].concat(win.tab === 0 ? [["X", "Options"]] : []).concat([["LB RB", "Tabs"], ["B", win.options ? "Back" : "Back to the desktop"]])
-                 : [["← →", "Choose"], ["Enter", win.tab === 2 ? "Open" : "Play"]].concat(win.tab === 0 ? [["O", "Options"]] : []).concat([["Tab", "Next page"], ["Esc", win.options ? "Back" : "Back to the desktop"]])
+                 : win.pad ? [["A", win.options ? "Choose" : win.tab === 2 ? "Open" : "Play"]].concat(win.tab === 0 && !win.options ? [["X", "Options"]] : []).concat([["LB RB", "Tabs"], ["B", win.options ? "Back" : "Back to the desktop"]])
+                 : [[win.options ? "↑ ↓" : "← →", "Choose"], ["Enter", win.options ? "OK" : win.tab === 2 ? "Open" : "Play"]].concat(win.tab === 0 && !win.options ? [["O", "Options"]] : []).concat([["Tab", "Next page"], ["Esc", win.options ? "Back" : "Back to the desktop"]])
             delegate: Row {
                 required property var modelData
                 spacing: 14 * win.s

@@ -28,7 +28,7 @@ const comps = new Set(files.map(f => f.replace(".qml", "")));
 const errors = [];
 const err = (f, m) => errors.push(`${f}: ${m}`);
 
-const known = new Set(`Shape ShapePath PathPolyline PathArc PathLine PathMove LinearGradient RadialGradient IdleInhibitor Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
+const known = new Set(`Scale Shape ShapePath PathPolyline PathLine PathMove LinearGradient RadialGradient IdleInhibitor Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
 Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
 ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region QsMenuOpener
 PwObjectTracker QtObject Connections Flow SequentialAnimation FileView TextEdit HoverHandler TapHandler Binding ParallelAnimation PropertyAction PauseAnimation ScriptAction
@@ -158,7 +158,7 @@ for (const [name, fi] of Object.entries(info)) {
     for (const m of s.matchAll(/\b(\w+)\s*=>/g)) ids.add(m[1]);
     for (const m of s.matchAll(/(?<![\w.])([a-z]\w*)\.(\w+)/g)) {
         const id = m[1];
-        if (ids.has(id) || ["parent", "modelData", "event", "mouse", "wheel", "this", "console", "ctx", "e", "it", "item", "n", "r", "s", "p", "list", "out", "vals", "cmd", "net", "text", "status", "sink", "dev", "font", "anchors", "border", "easing", "data", "delta", "v", "checked", "x", "q", "o", "drop", "acct", "sourceSize", "margins", "grad", "r2", "when", "today", "yAxis", "translation", "drag"].includes(id)) continue;
+        if (ids.has(id) || ["parent", "modelData", "event", "mouse", "wheel", "this", "console", "ctx", "e", "it", "item", "n", "r", "s", "p", "list", "out", "vals", "cmd", "net", "text", "status", "sink", "dev", "font", "anchors", "border", "easing", "data", "delta", "v", "checked", "x", "q", "o", "drop", "acct", "sourceSize", "margins", "grad", "r2", "when", "today", "yAxis", "translation", "drag", "origin"].includes(id)) continue;
         if (/^(qsTr)$/.test(id)) continue;
         // property names of this file's root (e.g. `cur.art`) are fine
         if (info[name].props.includes(id)) continue;
