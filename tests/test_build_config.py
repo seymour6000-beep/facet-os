@@ -372,7 +372,7 @@ class AutoRestart(unittest.TestCase):
         self.assertIn("facet-auto-restart.timer", read("build_files", "build.sh"))
         prompt = read("system_files", "usr", "share", "vertex", "quickshell", "facet", "RestartPrompt.qml")
         self.assertIn("Not now (1 hour)", prompt)
-        self.assertIn("property int left: 60", prompt)
+        self.assertIn("property int secondsLeft: 60", prompt)
 
 
 class TaskbarWindows(unittest.TestCase):

@@ -38,6 +38,13 @@ FloatingWindow {
         onTriggered: if (!win.visible && !win.fullscreen) Qt.quit()
     }
 
+    // 4.0: a playing video keeps the screen on (music doesn't)
+    Loader {
+        id: awake
+        source: Qt.resolvedUrl("KeepAwake.qml")
+        onLoaded: { item.window = win; item.enabled = Qt.binding(() => win.playing && player.hasVideo && win.visible); }
+    }
+
     Component.onCompleted: {
         recentProc.running = true;
         if (startPath !== "") open(startPath);

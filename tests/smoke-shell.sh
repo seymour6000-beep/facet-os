@@ -212,7 +212,7 @@ if grep -qE "No such target|not found|[Nn]o running|not expected|Run with --help
     echo "SMOKE FAIL: an IPC call didn't work"; grep -B1 -E "No such target|not found|[Nn]o running|not expected|Run with --help|[Ee]rror" /tmp/ipc.log; fail=1
 fi
 echo "== facet photos"; cat /tmp/photos.log 2>/dev/null | tail -30
-echo "== facet player"; cat /tmp/ffmpeg.log 2>/dev/null; cat /tmp/player.log 2>/dev/null | tail -30
+echo "== facet player (a playing video keeps the screen on: $(grep -c "KeepAwake.qml" /tmp/player.log) problem lines)"; cat /tmp/ffmpeg.log 2>/dev/null; cat /tmp/player.log 2>/dev/null | tail -30
 grep -q "PHOTOS-ALIVE" /tmp/photos.log || { echo "SMOKE FAIL: Facet Photos didn't stay open"; fail=1; }
 grep -q "PLAYER-ALIVE" /tmp/player.log || { echo "SMOKE FAIL: Facet Player didn't stay open"; fail=1; }
 grep -qE "FACET-PHOTOS viewing=true count=[1-9].* image=1 " /tmp/photos.log || { echo "SMOKE FAIL: Facet Photos didn't show the pictures"; fail=1; }

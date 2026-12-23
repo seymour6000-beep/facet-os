@@ -55,6 +55,13 @@ fi
 
 # Apps you set to start at sign-in (Steam and so on; KDE-only entries are
 # skipped), clips, and the helpers that wait for a signed-in desktop (portals).
+# Chrome never opens by itself at sign-in (Greg's rule); one that only waits in the
+# background without a window may.
+for a in "${XDG_CONFIG_HOME:-$HOME/.config}"/autostart/*hrome*.desktop; do
+    [ -f "$a" ] || continue
+    grep -q -- "--no-startup-window" "$a" && continue
+    systemctl --user mask --runtime "app-$(systemd-escape -- "$(basename "$a" .desktop)")@autostart.service" >/dev/null 2>&1
+done
 systemctl --user start vertex-session.target 2>/dev/null
 
 facet_log "niri helpers started"

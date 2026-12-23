@@ -91,6 +91,22 @@ class NiriSession(Case):
         self.assertIn("systemctl --user start vertex-session.target", s)
         self.assertNotIn("start xdg-desktop-autostart.target", s)
 
+    def test_chrome_never_opens_by_itself(self):
+        s = read("usr/libexec/facet/niri-startup")
+        block = s[s.index("for a in "):s.index("systemctl --user start vertex-session.target")]
+        auto = os.path.join(self.t, "conf", "autostart")
+        os.makedirs(auto)
+        for name, ex in (("google-chrome", "google-chrome"), ("com.google.Chrome", "chrome --no-startup-window"), ("steam", "steam -silent")):
+            with open(os.path.join(auto, name + ".desktop"), "w") as f:
+                f.write("[Desktop Entry]\nExec=%s\n" % ex)
+        self.mk("systemctl")
+        self.mk("systemd-escape", 'shift; echo "$1" | sed "s/-/\\\\\\\\x2d/g"')
+        self.sh("bash", "-c", block, XDG_CONFIG_HOME=os.path.join(self.t, "conf"))
+        log = self.logged()
+        self.assertIn("mask --runtime app-google\\x2dchrome@autostart.service", log)
+        self.assertNotIn("Chrome@autostart", log)
+        self.assertNotIn("steam@autostart", log)
+
     def test_best_mode_runs_inside_niri(self):
         # niri msg needs NIRI_SOCKET, which only exists once Niri has started
         self.assertIn("start /usr/bin/vertex-niri-display auto", read("usr/libexec/facet/niri-startup"))
