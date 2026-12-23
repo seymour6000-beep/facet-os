@@ -32,6 +32,6 @@ Item {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: { s.checked = !s.checked; s.toggled(s.checked); }
+        onClicked: s.toggled(!s.checked)
     }
 }

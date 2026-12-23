@@ -12,9 +12,10 @@
 #                            song may carry "loop": [fromBar, toBar] (chart bars, 0-based)
 #   transpose SEMITONES      song -> song with the chart rewritten in the new key
 #   load FILE                a .bbox file -> song
-#   save FILE                song -> .bbox file
-#   export-midi FILE         song -> MIDI file
-#   export-wav FILE          song -> WAV file
+#   save FILE [new]          song -> .bbox file
+#   export-midi FILE [new]   song -> MIDI file
+#   export-wav FILE [new]    song -> WAV file
+#                            "new": never over an existing file, use "FILE (2)" and so on
 #   remember / last          keep / bring back the song you had open
 import glob
 import hashlib
@@ -26,6 +27,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import wave
 
 TPB = 480                       # MIDI ticks per beat
@@ -1714,6 +1716,9 @@ def render(song, out_wav=None, mode="play"):
     song, style, parts, mix, bars, bad, total = arrange(song, m)
     tail = TPB * 4
     d = cache_dir()
+    for left in glob.glob(os.path.join(d, "tmp*")):          # from a take that was cut short (the app was closed)
+        if os.path.isdir(left) and time.time() - os.path.getmtime(left) > 3600:
+            shutil.rmtree(left, ignore_errors=True)
     key = hashlib.sha256(json.dumps([song, m], sort_keys=True, default=str).encode()).hexdigest()[:16]
     wav = out_wav or os.path.join(d, "take-%s.wav" % key)
     bar_list = []
@@ -1788,17 +1793,44 @@ def info():
 
 def load(path):
     with open(path, encoding="utf-8") as f:
-        data = json.load(f)
+        try:
+            data = json.load(f)
+        except ValueError:
+            raise ValueError("That isn't a BandBox song, or the file is damaged.")
     if not isinstance(data, dict) or not isinstance(data.get("bars"), list):
         raise ValueError("That isn't a BandBox song.")
-    return normalise(data)
+    try:
+        return normalise(data)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError("That isn't a BandBox song, or the file is damaged.")
 
 
-def save(song, path):
+def last_song():
+    """The song you had open, which file it's from, and whether it had unsaved changes."""
+    p = os.path.join(config_dir(), "last.bbox")
+    if not os.path.isfile(p):
+        return dict(ok=True, song=None)
+    song = load(p)
+    with open(p, encoding="utf-8") as f:
+        was = json.load(f).get("session")
+    was = was if isinstance(was, dict) else {}
+    return dict(ok=True, song=song, path=str(was.get("path") or ""), modified=bool(was.get("modified")))
+
+
+def free_name(path):
+    stem, ext = os.path.splitext(path)
+    n = 2
+    while os.path.lexists(path):
+        path = "%s (%d)%s" % (stem, n, ext)
+        n += 1
+    return path
+
+
+def save(song, path, **extra):
     s = normalise(song)
     for p in s["parts"].values():
         p.pop("default", None)
-    s = dict(format="bandbox", version=FORMAT_VERSION, **s)
+    s = dict(format="bandbox", version=FORMAT_VERSION, **s, **extra)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(s, f, indent=1)
@@ -1813,6 +1845,9 @@ def main(argv):
         raw = sys.stdin.read()
         return json.loads(raw) if raw.strip() else default_song()
     try:
+        target = argv[2] if len(argv) > 2 else ""
+        if argv[3:] == ["new"]:
+            target = free_name(target)
         if cmd == "info":
             out = info()
         elif cmd == "render":
@@ -1822,18 +1857,19 @@ def main(argv):
         elif cmd == "load":
             out = dict(ok=True, song=load(argv[2]))
         elif cmd == "save":
-            out = save(song_in(), argv[2])
+            out = save(song_in(), target)
         elif cmd == "export-midi":
-            out = export_midi(song_in(), argv[2])
+            out = export_midi(song_in(), target)
         elif cmd == "export-wav":
-            out = render(song_in(), out_wav=argv[2], mode="export")
+            out = render(song_in(), out_wav=target, mode="export")
             if out.get("ok"):
-                out["path"] = argv[2]
+                out["path"] = target
         elif cmd == "remember":
-            out = save(song_in(), os.path.join(config_dir(), "last.bbox"))
+            song = song_in()
+            was = song.get("session") if isinstance(song.get("session"), dict) else {}
+            out = save(song, os.path.join(config_dir(), "last.bbox"), session=was)
         elif cmd == "last":
-            p = os.path.join(config_dir(), "last.bbox")
-            out = dict(ok=True, song=load(p) if os.path.isfile(p) else None)
+            out = last_song()
         else:
             out = dict(ok=False, message="Unknown command: " + cmd)
     except FileNotFoundError:

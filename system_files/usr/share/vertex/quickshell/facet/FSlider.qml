@@ -31,6 +31,19 @@ Item {
         }
     }
 
+    // 4.0: a soft ring of your accent around the handle while you use it
+    Rectangle {
+        width: 28
+        height: 28
+        radius: 14
+        color: Theme.acc(0.28)
+        anchors.verticalCenter: parent.verticalCenter
+        x: s.clamp(s.value) * (s.width - 16) - 6
+        scale: slide.pressed ? 1 : slide.containsMouse ? 0.85 : 0.5
+        opacity: slide.pressed || slide.containsMouse ? 1 : 0
+        Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+    }
     Rectangle {
         width: 16
         height: 16
@@ -43,7 +56,9 @@ Item {
     }
 
     MouseArea {
+        id: slide
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         function update(x) { s.moved(s.clamp(x / s.width)); }
         onPressed: mouse => update(mouse.x)

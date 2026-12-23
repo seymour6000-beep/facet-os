@@ -213,6 +213,10 @@ ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": false}' 1
 check "staged + asked: countdown card" 'grep -q "qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call updates restartask 1.7.1" "$LOG"'
 ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": false}' 0
 check "during a game: waits" '! grep -q restartask "$LOG"'
+RD="${XDG_RUNTIME_DIR:-}"; export XDG_RUNTIME_DIR="$T/xrd"; mkdir -p "$T/xrd/facet"; : > "$T/xrd/facet/locked"
+ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": false}' 1
+check "screen locked: waits (4.0)" '! grep -q restartask "$LOG"'
+rm -f "$T/xrd/facet/locked"
 ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": true}' 1
 check "Not now: waits" '! grep -q restartask "$LOG"'
 ar '{"want": true, "stage": "available", "version": "1.7.1", "snoozed": false}' 1
@@ -231,6 +235,9 @@ echo '{"version": "1.8.1", "time": 0}' > "$FACET_RUN_DIR/live.json"; touch -d "+
 rm -f "$ST/live-reloaded"
 : > "$LOG"; GAMING=0 bash "$AR"
 check "during a game: the taskbar is left alone" '! grep -q notify-send "$LOG" && kill -0 $SHELLPID'
+: > "$T/xrd/facet/locked"; : > "$LOG"; bash "$AR"
+check "screen locked: the shell (and its lock screen) is left alone (4.0)" '! grep -q notify-send "$LOG" && kill -0 $SHELLPID'
+rm -f "$T/xrd/facet/locked"; if [ -n "$RD" ]; then export XDG_RUNTIME_DIR="$RD"; else unset XDG_RUNTIME_DIR; fi
 : > "$LOG"; bash "$AR"
 check "taskbar started again with the new files" '! kill -0 $SHELLPID 2>/dev/null'
 check "comes back even if the session doesn't restart it" 'grep -q "systemd-run --user --collect --setenv=FACET_RESTARTED=1 /usr/bin/facet-session" "$LOG"'
@@ -409,17 +416,17 @@ facet-power bogus 2>/dev/null; check "unknown power action rejected" '[ $? = 2 ]
 out="$(facet-open --running)"; check "running list is valid JSON" 'echo "$out" | jq -e ".browser != null and .steam != null" >/dev/null'
 : > "$LOG"; facet-open overview; check "overview calls KWin" 'grep -q "invokeShortcut s Overview" "$LOG"'
 # Taskbar right-click menu targets (1.4.0)
-mk dolphin; mk steam; mk plasma-systemmonitor; mk systemsettings
+mk dolphin; mk steam; mk plasma-systemmonitor; mk systemsettings; mk facet-files   # 4.0: folders open in Vertex Files
 mkdir -p "$HOME/Downloads"
-: > "$LOG"; facet-open files "$HOME/Downloads"; check "files: opens the folder asked for" 'grep -q "^dolphin --new-window $HOME/Downloads$" "$LOG"'
-: > "$LOG"; facet-open files "$HOME/no-such-folder"; check "files: missing folder falls back to Home" 'grep -q "^dolphin --new-window $HOME$" "$LOG"'
+: > "$LOG"; facet-open files "$HOME/Downloads"; check "files: opens the folder asked for" 'grep -q "^facet-files $HOME/Downloads$" "$LOG"'
+: > "$LOG"; facet-open files "$HOME/no-such-folder"; check "files: missing folder falls back to Home" 'grep -q "^facet-files $HOME$" "$LOG"'
 : > "$LOG"; facet-open steam steam://open/games; check "steam: opens the Library page" 'grep -q "^steam steam://open/games$" "$LOG"'
 : > "$LOG"; facet-open steam "--evil-flag"; check "steam: ignores anything that isn't a steam:// page" 'grep -q "^steam $" "$LOG"'
 : > "$LOG"; facet-open steam "steam://run/123//-evil"; check "steam: only the Library, Store and Downloads pages" 'grep -q "^steam $" "$LOG"'
 : > "$LOG"; facet-open steam steam://rungameid/1091500; check "steam: Play from Jump back in (2.0.0)" 'grep -q "^steam steam://rungameid/1091500$" "$LOG"'
 : > "$LOG"; facet-open steam "steam://rungameid/12;-evil"; check "steam: game ids are digits only" 'grep -q "^steam $" "$LOG"'
 : > "$LOG"; facet-open steam "steam://rungameid/"; check "steam: empty game id ignored" 'grep -q "^steam $" "$LOG"'
-: > "$LOG"; facet-open files "Downloads"; check "files: only full folder paths" 'grep -q "^dolphin --new-window $HOME$" "$LOG"'
+: > "$LOG"; facet-open files "Downloads"; check "files: only full folder paths" 'grep -q "^facet-files $HOME$" "$LOG"'
 : > "$LOG"; facet-open taskmanager; check "task manager opens" 'grep -q "^plasma-systemmonitor" "$LOG"'
 : > "$LOG"; facet-open show-desktop; check "show desktop calls KWin" 'grep -q "invokeShortcut s Show Desktop" "$LOG"'
 : > "$LOG"; facet-open datetime-settings; check "date & time settings open" 'grep -q "^systemsettings kcm_clock" "$LOG"'

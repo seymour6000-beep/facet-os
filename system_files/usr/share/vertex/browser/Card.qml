@@ -32,6 +32,7 @@ Item {
             Text {
                 width: parent.width - 60
                 text: c.title
+                textFormat: Text.PlainText
                 color: Theme.text
                 font.family: Theme.font
                 font.pixelSize: 15
@@ -44,6 +45,7 @@ Item {
             visible: c.body !== ""
             width: parent.width
             text: c.body
+            textFormat: Text.PlainText          // partly written by the page
             color: Theme.dim
             font.family: Theme.font
             font.pixelSize: 12

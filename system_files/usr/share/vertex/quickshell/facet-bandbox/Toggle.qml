@@ -10,10 +10,10 @@ Rectangle {
 
     implicitWidth: row.implicitWidth + 20
     implicitHeight: 34
-    radius: 10
-    color: checked ? Qt.rgba(0.36, 0.55, 1, 0.20) : (m.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Theme.field)
+    radius: Theme.cornerR(10, 3)
+    color: checked ? Theme.acc(0.20) : (m.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Theme.field)
     border.width: 1
-    border.color: checked ? Qt.rgba(0.36, 0.55, 1, 0.5) : Theme.edge
+    border.color: checked ? Theme.acc(0.5) : Theme.edge
     Behavior on color { ColorAnimation { duration: Theme.anim } }
 
     Row {
@@ -43,13 +43,20 @@ Rectangle {
         onClicked: t.toggled(!t.checked)
     }
     Rectangle {
+        // on the window's own top layer: the toolbar's glass would cut it off
+        readonly property Item over: t.Window.window ? t.Window.window.contentItem : null
+        parent: over || t
         visible: m.containsMouse && t.tip !== ""
-        y: t.height + 8
-        x: (t.width - width) / 2
-        z: 10
+        onVisibleChanged: {
+            if (!visible) return;
+            var p = t.mapToItem(parent, t.width / 2, t.height + 8);
+            x = Math.max(6, Math.min(p.x - width / 2, parent.width - width - 6));
+            y = p.y;
+        }
+        z: 1000
         width: tipText.implicitWidth + 18
         height: 26
-        radius: 8
+        radius: Theme.cornerR(8, 2)
         color: Theme.panelStrong
         border.width: 1
         border.color: Theme.edge

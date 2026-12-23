@@ -18,6 +18,7 @@ const ownDir = path.join(qsRoot, target);
 const shared = target === "facet-mail" ? ["Theme", "Glass", "Icon", "IconButton"]
     : target === "facet-write" ? ["Theme", "Glass", "Icon", "IconButton", "FButton"]
     : target === "facet-bandbox" ? ["Theme", "Glass", "Icon", "IconButton", "FButton", "FSlider", "FSwitch"]
+    : target === "facet-files" ? ["Theme", "Prism", "VCard", "Icon", "IconButton", "FButton"]
     : ["Theme", "Glass", "Icon", "IconButton", "FSlider"];
 const where = {};
 for (const f of fs.readdirSync(ownDir).filter(f => f.endsWith(".qml"))) where[f] = path.join(ownDir, f);
@@ -27,11 +28,11 @@ const comps = new Set(files.map(f => f.replace(".qml", "")));
 const errors = [];
 const err = (f, m) => errors.push(`${f}: ${m}`);
 
-const known = new Set(`Shape ShapePath PathPolyline PathLine PathMove LinearGradient Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
+const known = new Set(`Shape ShapePath PathPolyline PathLine PathMove LinearGradient RadialGradient IdleInhibitor Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
 Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
 ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region QsMenuOpener
 PwObjectTracker QtObject Connections Flow SequentialAnimation FileView TextEdit HoverHandler TapHandler Binding ParallelAnimation PropertyAction PauseAnimation ScriptAction
-FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader ListView Grid Shortcut Translate DragHandler NotificationServer LazyLoader PamContext WlSessionLock WlSessionLockSurface ParticleSystem ImageParticle Emitter AngleDirection Wander Gravity`.split(/\s+/));
+FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader ListView Grid Shortcut Translate DragHandler NotificationServer LazyLoader PamContext WlSessionLock WlSessionLockSurface ParticleSystem ImageParticle Emitter AngleDirection Wander Gravity ScreencopyView`.split(/\s+/));
 const enums = new Set(`Qt Font Text TextInput Image GridView Flickable Easing Gradient WlrLayershell WlrLayer WlrKeyboardFocus ExclusionMode
 SystemClock UPowerDeviceState Math JSON Quickshell Pipewire UPower SystemTray DesktopEntries Logic Layout TextEdit ListView
 MediaPlayer VideoOutput FolderListModel ToplevelManager Greetd PamResult NotificationUrgency`.split(/\s+/));
@@ -109,10 +110,11 @@ for (const [name, fi] of Object.entries(info)) {
 for (const [name, fi] of Object.entries(info)) {
     const f = name + ".qml";
     const s = fi.s;
-    // types used
+    // types used (4.0: and inline `component Name: Base {` types declared in the file)
+    const inline = new Set([...s.matchAll(/^\s*component\s+([A-Z]\w*)\s*:/gm)].map(m => m[1]));
     for (const m of s.matchAll(/(?:^|[\s:;{])([A-Z][A-Za-z0-9]*)\s*\{/g)) {
         const t = m[1];
-        if (!known.has(t) && !comps.has(t)) err(f, `unknown type '${t}'`);
+        if (!known.has(t) && !comps.has(t) && !inline.has(t)) err(f, `unknown type '${t}'`);
     }
     // singleton usage
     for (const m of s.matchAll(/\b(Theme|Ui|Net|Audio|Battery|Apps|Updates|Display|Security|Phone|Weather)\.(\w+)/g)) {
@@ -137,6 +139,8 @@ for (const [name, fi] of Object.entries(info)) {
             }
             const ci = info[comp];
             const allowed = new Set(ci.signals.concat(ci.props.map(p => p + "Changed")).concat(baseHandlers[ci.root] || []));
+            // the file's own outermost block may also react to what the file itself declares
+            if (!s.slice(0, m.index).includes("{")) for (const x of fi.signals.concat(fi.props.map(p => p + "Changed"))) allowed.add(x);
             for (const h of body.matchAll(/\bon([A-Z]\w*)\s*:/g)) {
                 const sig = h[1][0].toLowerCase() + h[1].slice(1);
                 if (allowed.has(sig)) continue;

@@ -14,7 +14,7 @@ FloatingWindow {
     property bool modified: false
     property real zoom: 1.0
     property string status: ""
-    property string panel: ""           // "", "open", "find", "print", "spacing", "color", "highlight", "recover"
+    property string panel: ""           // "", "open", "find", "print", "spacing", "color", "highlight", "recover", "unsaved"
     property var recent: []
     property var printers: []
     property string printer: ""
@@ -22,6 +22,9 @@ FloatingWindow {
     property var recovery: null
     property bool loading: false
     property bool quitting: false
+    property bool probing: false        // looking through a selection's styles
+    property int rev: 0                 // bumps on every change
+    property var pending: null          // what to do once unsaved changes are saved or thrown away
     property int words: 0
     property int chars: 0
     // what the cursor is sitting on, for the toolbar's lit buttons
@@ -63,10 +66,8 @@ FloatingWindow {
 
     Component.onCompleted: {
         refreshRecent();
-        if (startPath !== "") openFile(startPath);
-        else call(["autosave", "check"], "", function (r) {
-            if (r && r.exists) { win.recovery = r; win.panel = "recover"; }
-        });
+        if (startPath !== "") loadFile(startPath, checkRecovery);
+        else checkRecovery();
         edit.forceActiveFocus();
     }
 
@@ -122,8 +123,40 @@ FloatingWindow {
         if (modified) call(["autosave", "save", path], edit.text, function () { Qt.quit(); });
         else call(["autosave", "clear"], "", function () { Qt.quit(); });
     }
-    function newDoc() {
-        if (modified) call(["autosave", "save", path], edit.text, null);
+    // work left behind by a window that was closed or crashed
+    function checkRecovery() {
+        call(["autosave", "check"], "", function (r) {
+            if (r && r.exists) { win.recovery = r; win.panel = "recover"; }
+        });
+    }
+    function recover() {
+        var r0 = recovery;
+        call(["load", r0.file], "", function (r) {
+            if (!r || !r.ok) { win.status = "Couldn't bring that work back."; return; }
+            win.loading = true;
+            edit.text = r.html;
+            win.loading = false;
+            win.path = r0.path || "";
+            win.modified = true;
+            win.panel = "";
+            win.status = "Recovered. Save it to keep it.";
+            win.call(["autosave", "save", win.path], edit.text, function (k) { if (k && k.ok) win.call(["autosave", "clear", r0.file], "", null); });
+        });
+    }
+    // unsaved changes: ask before they're replaced
+    function guard(next) {
+        if (!modified) { next(); return; }
+        pending = next;
+        panel = "unsaved";
+    }
+    function goOn() {
+        var next = pending;
+        pending = null;
+        panel = "";
+        if (next) next();
+    }
+    function newDoc() { guard(blankDoc); }
+    function blankDoc() {
         loading = true;
         edit.text = "";
         path = "";
@@ -133,10 +166,11 @@ FloatingWindow {
         status = "";
         edit.forceActiveFocus();
     }
-    function openFile(f) {
+    function openFile(f) { guard(function () { win.loadFile(f, null); }); }
+    function loadFile(f, then) {
         status = "Opening…";
         call(["load", f], "", function (r) {
-            if (!r || !r.ok) { win.status = r && r.message ? r.message : "Couldn't open that file."; return; }
+            if (!r || !r.ok) { win.status = r && r.message ? r.message : "Couldn't open that file."; if (then) then(); return; }
             win.loading = true;
             edit.text = r.html;
             win.loading = false;
@@ -147,6 +181,7 @@ FloatingWindow {
             edit.cursorPosition = 0;
             win.refreshRecent();
             win.updateCounts();
+            if (then) then();
         });
     }
     function browseOpen() {
@@ -155,26 +190,28 @@ FloatingWindow {
                   "*.docx *.odt *.rtf *.txt|Documents\n*.docx|Word document\n*.odt|OpenDocument text\n*.rtf|Rich text\n*.txt|Plain text"],
                  function (f) { win.openFile(f); });
     }
-    function saveTo(f) {
+    function saveTo(f, then) {
         status = "Saving…";
+        var at = rev;
         call(["save", "-", f], edit.text, function (r) {
             if (!r || !r.ok) { win.status = r && r.message ? r.message : "Couldn't save."; return; }
             win.path = r.path;
-            win.modified = false;
-            win.status = (r.format === "txt" ? "Saved as plain text (no formatting)" : "Saved") + " · " + Qt.formatTime(new Date(), "h:mm AP");
-            win.call(["autosave", "clear"], "", null);
+            win.modified = win.rev !== at;      // typed some more while it was saving
+            win.status = (r.format === "txt" ? "Saved as plain text (no formatting)" : "Saved") + " · " + Qt.formatTime(new Date(), Theme.timeFormat);
+            if (!win.modified) win.call(["autosave", "clear"], "", null);
             win.refreshRecent();
+            if (then) then();
         });
     }
-    function save() {
-        if (path === "") saveAs();
-        else saveTo(path);
+    function save(then) {
+        if (path === "") saveAs(then);
+        else saveTo(path, then);
     }
-    function saveAs() {
+    function saveAs(then) {
         var start = path !== "" ? path : home + "/Documents/Untitled.docx";
         pickFile(["--getsavefilename", start,
                   "*.docx|Word document (.docx)\n*.odt|OpenDocument text (.odt)\n*.rtf|Rich text (.rtf)\n*.txt|Plain text (.txt)"],
-                 function (f) { win.saveTo(f); });
+                 function (f) { win.saveTo(f, then); });
     }
     function refreshRecent() {
         call(["recent"], "", function (r) { win.recent = Array.isArray(r) ? r : []; });
@@ -191,22 +228,52 @@ FloatingWindow {
     // ---- formatting ----
     function sel() { return edit.cursorSelection; }
     function toggle(what) {
-        var s = sel();
-        var f = s.font;
-        if (what === "b") f.bold = !win.isBold;
-        else if (what === "i") f.italic = !win.isItalic;
-        else if (what === "u") f.underline = !win.isUnderline;
-        else if (what === "s") f.strikeout = !win.isStrike;
-        s.font = f;
+        var prop = { b: "bold", i: "italic", u: "underline", s: "strikeout" }[what];
+        var on = !{ b: isBold, i: isItalic, u: isUnderline, s: isStrike }[what];
+        setFont(prop, on);
+    }
+    function setFamily(fam) { setFont("family", fam); edit.forceActiveFocus(); }
+    function setSize(pt) { setFont("pointSize", pt); edit.forceActiveFocus(); }
+    // Qt sets a selection's whole font at once, which would give all of it one size
+    // and family: with several styles in the selection, go through it piece by piece.
+    function setFont(prop, value) {
+        var a = Math.min(edit.selectionStart, edit.selectionEnd);
+        var b = Math.max(edit.selectionStart, edit.selectionEnd);
+        var pieces = [[a, b]];
+        probing = true;
+        if (b - a > 1 && mixedStyles(a, b)) {
+            pieces = [];
+            var last = "";
+            for (var i = a; i < b; i++) {
+                edit.select(i, i + 1);
+                var c = sel().font;
+                var key = [c.family, c.pointSize, c.bold, c.italic, c.underline, c.strikeout].join("|");
+                if (key === last) pieces[pieces.length - 1][1] = i + 1;
+                else pieces.push([i, i + 1]);
+                last = key;
+            }
+        }
+        for (var k = 0; k < pieces.length; k++) {
+            if (b > a) edit.select(pieces[k][0], pieces[k][1]);
+            var f = sel().font;
+            f[prop] = value;
+            sel().font = f;
+        }
+        if (b > a) edit.select(a, b);
+        probing = false;
         syncState();
     }
-    function setFamily(fam) { var s = sel(); var f = s.font; f.family = fam; s.font = f; syncState(); edit.forceActiveFocus(); }
-    function setSize(pt) { var s = sel(); var f = s.font; f.pointSize = pt; s.font = f; syncState(); edit.forceActiveFocus(); }
+    function mixedStyles(a, b) {
+        var h = fragment(a, b), styles = {};
+        (h.match(/<span[^>]*>/g) || []).forEach(function (s) { styles[s] = true; });
+        if (h.replace(/<span[^>]*>[\s\S]*?<\/span>/g, "").replace(/<[^>]*>/g, "").trim() !== "") styles[""] = true;
+        return Object.keys(styles).length > 1;
+    }
     function setColor(c) { sel().color = c; panel = ""; edit.forceActiveFocus(); }
     function setAlign(a) { sel().alignment = a; syncState(); edit.forceActiveFocus(); }
     function syncState() {
         var s = sel();
-        if (!s) return;
+        if (!s || probing) return;
         var f = s.font;
         isBold = f.bold;
         isItalic = f.italic;
@@ -223,8 +290,9 @@ FloatingWindow {
         var t = edit.getText(0, edit.length);
         var a = Math.min(edit.selectionStart, edit.selectionEnd);
         var b = Math.max(edit.selectionStart, edit.selectionEnd);
-        var s = t.lastIndexOf("\n", a - 1) + 1;
-        var e = t.indexOf("\n", b);
+        // rich text hands out its paragraph ends as U+2029, not "\n"
+        var s = a > 0 ? t.lastIndexOf("\u2029", a - 1) + 1 : 0;
+        var e = t.indexOf("\u2029", b);
         if (e < 0) e = edit.length;
         return [s, e];
     }
@@ -238,7 +306,46 @@ FloatingWindow {
     function bodyOf(a, b) {
         var h = edit.getFormattedText(a, b);
         var m = /<body[^>]*>([\s\S]*)<\/body>/.exec(h);
-        return (m ? m[1] : h).replace(/<!--(Start|End)Fragment-->/g, "");
+        var body = m ? m[1] : h;
+        // Qt puts an empty paragraph in front when it starts with a list
+        if (body.indexOf("<!--StartFragment-->") < 0) body = body.replace(/^\s*<p[^>]*-qt-paragraph-type:empty[^>]*><br \/><\/p>\s*(?=<[uo]l\b)/, "");
+        return body.replace(/<!--(Start|End)Fragment-->|\n/g, "");
+    }
+    // the insides of a..b, which lies within one paragraph
+    function inlineOf(a, b) {
+        var h = edit.getFormattedText(a, b).replace(/<!--StartFragment-->/g, "");
+        var end = h.indexOf("<!--EndFragment-->"), at = 0, m;
+        if (end >= 0) h = h.substring(0, end);
+        var block = /<(?:p|li|h[1-6])\b[^>]*>/g;
+        while ((m = block.exec(h)) !== null) at = block.lastIndex;
+        return h.substring(at).replace(/<\/(?:p|li|h[1-6]|ul|ol|body|html)>/g, "").trim() === "" ? "" : h.substring(at);
+    }
+    // Whole paragraphs a..b with new ones. The first would melt into the paragraph
+    // that's there (and keep its style), so it goes after a throwaway one.
+    function replaceParas(a, b, html) {
+        edit.remove(a, b);
+        edit.insert(a, "<p>x</p>" + html);
+        edit.remove(a, a + 1);
+        edit.remove(a, a + 1);
+        win.modified = true;
+    }
+    // the paragraphs r, plus the ones next to them that are in the same kind of list,
+    // so a list stays one list (and keeps counting)
+    function wholeList(r, kind) {
+        var t = edit.getText(0, edit.length), s = r[0], e = r[1];
+        function there(a, b) { return new RegExp("<" + kind + "\\b").test(edit.getFormattedText(a, b)); }
+        while (s > 0) {
+            var a = s > 1 ? t.lastIndexOf("\u2029", s - 2) + 1 : 0;
+            if (!there(a, s - 1)) break;
+            s = a;
+        }
+        while (e < edit.length) {
+            var b = t.indexOf("\u2029", e + 1);
+            if (b < 0) b = edit.length;
+            if (!there(e + 1, b)) break;
+            e = b;
+        }
+        return [s, e];
     }
     function replaceRange(a, b, html) {
         edit.remove(a, b);
@@ -246,23 +353,26 @@ FloatingWindow {
         win.modified = true;
     }
     function toggleList(kind) {
-        var r = paraRange();
+        var r = paraRange(), at = r[0];
         var html = bodyOf(r[0], r[1]);
         var inList = /<(ul|ol)\b/.test(html);
         var same = new RegExp("<" + kind + "\\b").test(html);
+        if (!(inList && same)) { r = wholeList(r, kind); html = bodyOf(r[0], r[1]); }
         var stripped = html.replace(/<\/?(ul|ol)[^>]*>/g, "").replace(/<li\b/g, "<p").replace(/<\/li>/g, "</p>");
         var out = (inList && same) ? stripped
             : "<" + kind + ">" + stripped.replace(/<p\b/g, "<li").replace(/<\/p>/g, "</li>") + "</" + kind + ">";
-        replaceRange(r[0], r[1], out);
-        edit.cursorPosition = Math.min(edit.length, r[0]);
+        replaceParas(r[0], r[1], out);
+        edit.cursorPosition = Math.min(edit.length, at);
         edit.forceActiveFocus();
     }
     function setSpacing(pct) {
-        var r = paraRange();
+        var r = paraRange(), at = r[0];
+        if (/<ol\b/.test(bodyOf(r[0], r[1]))) r = wholeList(r, "ol");
         var html = bodyOf(r[0], r[1]).replace(/line-height:[^;\x22]*;?/g, "");
         html = html.replace(/<(p|li)\b([^>]*?)style=\x22/g, '<$1$2style="line-height:' + pct + '%; ')
                    .replace(/<(p|li)\b(?![^>]*style=)/g, '<$1 style="line-height:' + pct + '%;"');
-        replaceRange(r[0], r[1], html);
+        replaceParas(r[0], r[1], html);
+        edit.cursorPosition = Math.min(edit.length, at);
         panel = "";
         edit.forceActiveFocus();
     }
@@ -271,22 +381,29 @@ FloatingWindow {
         var b = Math.max(edit.selectionStart, edit.selectionEnd);
         panel = "";
         if (a === b) { status = "Select some text first, then pick a highlight."; return; }
-        var frag = fragment(a, b).replace(/background-color:[^;\x22]*;?/g, "");
-        var html = c === "" ? frag : '<span style="background-color:' + c + ';">' + frag + "</span>";
-        replaceRange(a, b, html);
+        var t = edit.getText(0, edit.length);
+        for (var e = b; e > a; ) {          // one paragraph at a time, from the end
+            var s = Math.max(a, t.lastIndexOf("\u2029", e - 1) + 1);
+            if (e > s) {
+                var frag = inlineOf(s, e).replace(/background-color:[^;\x22]*;?/g, "");
+                if (c !== "") frag = frag.replace(/<span style=\x22/g, '<span style="background-color:' + c + ';');
+                replaceRange(s, e, '<span style="white-space:pre-wrap;' + (c === "" ? "" : "background-color:" + c + ";") + '">' + frag + "</span>");
+            }
+            e = s - 1;
+        }
         edit.select(a, b);
         edit.forceActiveFocus();
     }
     function insertPicture() {
         pickFile(["--getopenfilename", home + "/Pictures", "*.png *.jpg *.jpeg *.gif|Pictures"], function (f) {
-            var url = "file://" + encodeURI(f);
+            var url = "file://" + f.split("/").map(encodeURIComponent).join("/");
             edit.insert(edit.cursorPosition, '<img src="' + url + '" width="320" />');
             win.modified = true;
             edit.forceActiveFocus();
         });
     }
     function insertDate() {
-        var t = Qt.formatDateTime(new Date(), "dddd, MMMM d, yyyy  h:mm AP");
+        var t = Qt.formatDateTime(new Date(), "dddd, MMMM d, yyyy  " + Theme.timeFormat);
         edit.insert(edit.cursorPosition, t.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
         edit.forceActiveFocus();
     }
@@ -306,22 +423,25 @@ FloatingWindow {
         var t = plain().toLowerCase();
         var ql = q.toLowerCase();
         var from = back ? Math.min(edit.selectionStart, edit.selectionEnd) - 1 : Math.max(edit.selectionStart, edit.selectionEnd);
-        var i = back ? t.lastIndexOf(ql, from) : t.indexOf(ql, from);
+        var i = back ? (from < 0 ? -1 : t.lastIndexOf(ql, from)) : t.indexOf(ql, from);
         if (i < 0) i = back ? t.lastIndexOf(ql) : t.indexOf(ql);     // wrap around
         if (i < 0) { status = "No matches for \"" + q + "\""; return false; }
         edit.select(i, i + q.length);
         status = "";
         return true;
     }
-    function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    // plain text in place of a..b, in the same style as what it replaces
+    function putText(a, b, text) {
+        edit.select(a, b);
+        edit.cursorSelection.text = text;
+        edit.cursorPosition = a + text.length;
+    }
     function replaceOne() {
         var q = findField.text;
         var a = Math.min(edit.selectionStart, edit.selectionEnd);
         var b = Math.max(edit.selectionStart, edit.selectionEnd);
         if (q !== "" && edit.getText(a, b).toLowerCase() === q.toLowerCase()) {
-            edit.remove(a, b);
-            edit.insert(a, escapeHtml(replaceField.text));
-            edit.cursorPosition = a + replaceField.text.length;
+            putText(a, b, replaceField.text);
             win.modified = true;
         }
         findNext(false);
@@ -333,10 +453,7 @@ FloatingWindow {
         var ql = q.toLowerCase();
         var hits = [];
         for (var i = t.indexOf(ql); i >= 0; i = t.indexOf(ql, i + ql.length)) hits.push(i);
-        for (var k = hits.length - 1; k >= 0; k--) {
-            edit.remove(hits[k], hits[k] + q.length);
-            edit.insert(hits[k], escapeHtml(replaceField.text));
-        }
+        for (var k = hits.length - 1; k >= 0; k--) putText(hits[k], hits[k] + q.length, replaceField.text);
         if (hits.length > 0) win.modified = true;
         status = hits.length === 0 ? "No matches for \"" + q + "\"" : "Replaced " + hits.length + (hits.length === 1 ? " time" : " times");
     }
@@ -385,7 +502,7 @@ FloatingWindow {
     Shortcut { sequence: "Ctrl+-"; onActivated: win.zoomBy(-0.1) }
     Shortcut { sequence: "Ctrl+0"; onActivated: win.zoom = 1 }
     Shortcut { sequence: "F5"; onActivated: win.insertDate() }
-    Shortcut { sequence: "Escape"; onActivated: { win.panel = ""; edit.forceActiveFocus(); } }
+    Shortcut { sequence: "Escape"; onActivated: { win.panel = ""; win.pending = null; edit.forceActiveFocus(); } }
 
     // ═══════════════════════════════ layout ═══════════════════════════════
     ColumnLayout {
@@ -518,7 +635,7 @@ FloatingWindow {
                             persistentSelection: true
                             font.family: "Noto Sans"
                             font.pointSize: 11
-                            onTextChanged: { if (!win.loading) win.modified = true; countLater.restart(); }
+                            onTextChanged: { if (!win.loading) { win.modified = true; win.rev++; } countLater.restart(); }
                             onCursorPositionChanged: win.syncState()
                             onSelectionStartChanged: win.syncState()
                             onCursorRectangleChanged: flick.follow(cursorRectangle)
@@ -540,7 +657,7 @@ FloatingWindow {
                 anchors.top: parent.top
                 anchors.topMargin: 8
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: win.panel === "find" ? 640 : (win.panel === "open" || win.panel === "recover" ? 620 : 440)
+                width: win.panel === "find" ? 640 : (win.panel === "open" || win.panel === "recover" || win.panel === "unsaved" ? 620 : 440)
                 height: dropBody.implicitHeight + 32
                 z: 5
 
@@ -569,7 +686,7 @@ FloatingWindow {
                                 required property string modelData
                                 Layout.fillWidth: true
                                 implicitHeight: 40
-                                radius: 10
+                                radius: Theme.cornerR(10, 3)
                                 color: rm.containsMouse ? Theme.hover : "transparent"
                                 RowLayout {
                                     anchors.fill: parent
@@ -613,8 +730,8 @@ FloatingWindow {
                                 required property string modelData
                                 width: ListView.view.width
                                 height: 36
-                                radius: 9
-                                color: win.curFamily === modelData ? Qt.rgba(0.36, 0.55, 1, 0.22) : (fm.containsMouse ? Theme.hover : "transparent")
+                                radius: Theme.cornerR(9, 3)
+                                color: win.curFamily === modelData ? Theme.acc(0.22) : (fm.containsMouse ? Theme.hover : "transparent")
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: 12
@@ -686,7 +803,7 @@ FloatingWindow {
                                     required property string modelData
                                     width: 34
                                     height: 34
-                                    radius: 9
+                                    radius: Theme.cornerR(9, 3)
                                     color: modelData
                                     border.width: sw.containsMouse ? 2 : 1
                                     border.color: sw.containsMouse ? Theme.accent : Qt.rgba(1, 1, 1, 0.3)
@@ -745,11 +862,12 @@ FloatingWindow {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 implicitHeight: 38
-                                radius: 10
-                                color: win.printer === modelData.name ? Qt.rgba(0.36, 0.55, 1, 0.22) : (pm.containsMouse ? Theme.hover : "transparent")
+                                radius: Theme.cornerR(10, 3)
+                                color: win.printer === modelData.name ? Theme.acc(0.22) : (pm.containsMouse ? Theme.hover : "transparent")
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: 12
+                                    textFormat: Text.PlainText
                                     text: modelData.name + (modelData.default ? "  (default)" : "")
                                     color: Theme.text; font.family: Theme.font; font.pixelSize: 14
                                 }
@@ -778,7 +896,7 @@ FloatingWindow {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             text: win.recovery ? "Vertex Write kept a copy of " + (win.recovery.path ? win.recovery.path.substring(win.recovery.path.lastIndexOf("/") + 1) : "an untitled document")
-                                  + " from " + Qt.formatDateTime(new Date(win.recovery.time * 1000), "ddd h:mm AP") + " that wasn't saved." : ""
+                                  + " from " + Qt.formatDateTime(new Date(win.recovery.time * 1000), "ddd " + Theme.timeFormat) + " that wasn't saved." : ""
                             color: Theme.dim; font.family: Theme.font; font.pixelSize: 13
                         }
                         RowLayout {
@@ -786,20 +904,30 @@ FloatingWindow {
                             FButton {
                                 text: "Recover"
                                 primary: true
-                                onClicked: {
-                                    win.call(["load", win.recovery.file], "", function (r) {
-                                        if (!r || !r.ok) return;
-                                        win.loading = true;
-                                        edit.text = r.html;
-                                        win.loading = false;
-                                        win.path = win.recovery.path || "";
-                                        win.modified = true;
-                                        win.panel = "";
-                                        win.status = "Recovered. Save it to keep it.";
-                                    });
-                                }
+                                onClicked: win.guard(win.recover)
                             }
-                            FButton { text: "Discard"; onClicked: { win.call(["autosave", "clear"], "", null); win.panel = ""; } }
+                            FButton { text: "Discard"; onClicked: { win.panel = ""; win.call(["autosave", "clear", win.recovery.file], "", win.checkRecovery); } }
+                        }
+                    }
+
+                    // Unsaved changes, and something else is about to take their place
+                    ColumnLayout {
+                        visible: win.panel === "unsaved"
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Text { text: "Save your changes first?"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
+                        Text {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            textFormat: Text.PlainText
+                            text: (win.path === "" ? "This document" : win.fileName) + " has changes that aren't saved yet."
+                            color: Theme.dim; font.family: Theme.font; font.pixelSize: 13
+                        }
+                        RowLayout {
+                            spacing: 8
+                            FButton { text: "Save"; primary: true; onClicked: { var next = win.pending; win.save(function () { win.pending = next; win.goOn(); }); } }
+                            FButton { text: "Don't save"; onClicked: win.goOn() }
+                            FButton { text: "Cancel"; onClicked: { win.pending = null; win.panel = ""; } }
                         }
                     }
                 }
@@ -819,6 +947,7 @@ FloatingWindow {
             }
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: win.status
                 color: Theme.text; font.family: Theme.font; font.pixelSize: 12
                 elide: Text.ElideRight

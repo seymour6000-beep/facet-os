@@ -25,7 +25,7 @@ QtObject {
     property int adTick: 0
     property bool adblock: Store.setting("adblock", true) !== false
     property var adAllowed: Store.setting("adblockAllow", [])
-    onAdblockChanged: { Host.adblockSetEnabled(adblock); Store.setSetting("adblock", adblock); adTick++; }
+    onAdblockChanged: { Host.adblockSetEnabled(adblock); Store.setSetting("adblock", adblock); adTick++; refreshScripts(); }
     function adAllowedOn(site) { return adAllowed.indexOf(site) >= 0; }
     function setAdsAllowed(site, allow) {
         var a = adAllowed.filter(x => x !== site);
@@ -34,6 +34,13 @@ QtObject {
         Store.setSetting("adblockAllow", a);
         Host.adblockSetAllowed(a);
         adTick++;
+        refreshScripts();
+    }
+    // the YouTube ad skipper is a script in the pages: takes effect from the next page load
+    function refreshScripts() {
+        var ps = [profile];
+        for (var i = 0; i < windows.length; i++) if (ps.indexOf(windows[i].profile) < 0) ps.push(windows[i].profile);
+        for (var j = 0; j < ps.length; j++) { ps[j].userScripts.clear(); addScripts(ps[j]); }
     }
 
     // The profile that keeps cookies, sign-ins and the cache on disk. From Qt 6.9 a
@@ -66,7 +73,7 @@ QtObject {
             offTheRecord: true
             httpCacheType: WebEngineProfile.MemoryHttpCache
             downloadPath: Host.downloadsDir
-            onDownloadRequested: d => browser.startDownload(d)
+            onDownloadRequested: d => browser.startDownload(d, true)
             Component.onCompleted: Host.adblockAttach(this)
         }
     }
@@ -83,8 +90,9 @@ QtObject {
         // 2.2.3: the shield on the toolbar counts what the ad blocker stopped
         function onAdBlocked(site, count) { browser.adTick++; }
         function onOpenRequested(urls, priv) {
-            if (priv || browser.windows.length === 0) { browser.openWindow(urls, priv); return; }
-            var w = browser.lastWindow();
+            if (priv) { browser.openWindow(urls, true); return; }
+            var w = browser.lastWindow(true);
+            if (!w) { browser.startNormal(urls); return; }       // only private windows are open
             if (urls.length === 0) { browser.openWindow([], false); return; }
             for (var i = 0; i < urls.length; i++) w.newTab(urls[i], { focus: true });
             w.raise(); w.requestActivate();
@@ -146,7 +154,9 @@ QtObject {
         return "(function(){if(!/(^|\.)youtube\.com$/.test(location.hostname))return;" +
         "var css=document.createElement('style');css.textContent='#player-ads,#masthead-ad,ytd-ad-slot-renderer,ytd-in-feed-ad-layout-renderer,ytd-banner-promo-renderer,ytd-promoted-sparkles-web-renderer,ytd-display-ad-renderer,ytd-companion-slot-renderer,.ytd-merch-shelf-renderer,.ytp-ad-overlay-container{display:none!important}';" +
         "(document.head||document.documentElement).appendChild(css);" +
-        "function tick(){var p=document.querySelector('.ad-showing');if(p){var v=p.querySelector('video');if(v){v.muted=true;if(isFinite(v.duration)&&v.duration>0)v.currentTime=v.duration;}}" +
+        "var was=null;function tick(){var p=document.querySelector('.ad-showing');var v=document.querySelector('.html5-video-player video');" +
+        "if(!p&&was!==null){if(v)v.muted=was;was=null}" +
+        "if(p){v=p.querySelector('video');if(v){if(was===null)was=v.muted;v.muted=true;if(isFinite(v.duration)&&v.duration>0)v.currentTime=v.duration;}}" +
         "var b=document.querySelector('.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern');if(b)b.click();}" +
         "setInterval(tick,300);})();";
     }
@@ -199,6 +209,7 @@ QtObject {
         } else if (list.length === 0) w.newTab("vertex://newtab", { focus: true });
         else for (var i = 0; i < list.length; i++) w.newTab(list[i], { focus: i === 0 });
         w.current = 0;
+        if (w.tab) w.tab.wake();        // it was the current one all along, so nothing has loaded it yet
         w.show();
         if (Host.env("VERTEX_BROWSER_MAXIMIZED") !== "0" && windows.length === 1) w.showMaximized();
         return w;
@@ -206,14 +217,19 @@ QtObject {
     function windowClosed(w) {
         if (!w.isPrivate) saveSession();
         windows = windows.filter(x => x !== w);
-        if (w.isPrivate && w.profile !== profile) w.profile.destroy();
+        if (windows.length === 0) return;       // the browser is quitting
+        // a closed window's pages would go on playing; its profile has to outlive them
+        var p = w.isPrivate && w.profile !== profile ? w.profile : null;
+        Qt.callLater(function () { w.destroy(); if (p) p.destroy(5000); });
     }
-    function lastWindow() {
-        for (var i = windows.length - 1; i >= 0; i--) if (windows[i].active) return windows[i];
-        return windows[windows.length - 1];
+    function lastWindow(normal) {
+        var list = normal ? windows.filter(w => !w.isPrivate) : windows;
+        for (var i = list.length - 1; i >= 0; i--) if (list[i].active) return list[i];
+        return list[list.length - 1];
     }
     function sessionChanged() { sessionTimer.restart(); }
     function saveSession() {
+        if (!lastWindow(true)) return;          // only private windows left: keep what was saved
         var list = [];
         for (var i = 0; i < windows.length; i++) {
             var w = windows[i];
@@ -223,7 +239,7 @@ QtObject {
                 if (t.url && t.url !== "vertex://newtab") list.push({ url: t.url, title: t.title, pinned: t.pinned });
             }
         }
-        if (list.length || windows.length) Store.saveSession(list);
+        Store.saveSession(list);
     }
 
     // ---- bringing everything over from Chrome
@@ -289,12 +305,13 @@ QtObject {
     }
 
     // ---- downloads (shared by every window)
-    function startDownload(d) {
+    function startDownload(d, priv) {
         var w = lastWindow();
         if (!d.downloadDirectory) d.downloadDirectory = Host.downloadsDir;
         d.accept();
         var item = { id: 0, download: d, name: d.downloadFileName, path: d.downloadDirectory + "/" + d.downloadFileName, url: d.url.toString(), state: "progress", total: d.totalBytes };
-        if (!d.isSavePageDownload) item.id = Store.addDownload({ url: item.url, path: item.path, name: item.name, state: "progress" });
+        // from a private window: shown while the browser is open, not written down
+        if (!d.isSavePageDownload && !priv) item.id = Store.addDownload({ url: item.url, path: item.path, name: item.name, state: "progress" });
         downloads = [item].concat(downloads);
         d.isFinishedChanged.connect(function () {
             item.state = d.state === WebEngineDownloadRequest.DownloadCompleted ? "done"
@@ -324,6 +341,7 @@ QtObject {
 
     Component.onCompleted: {
         Store.db();
+        Store.endDownloads();
         Host.adblockSetEnabled(adblock);
         Host.adblockSetAllowed(adAllowed);
         syncBookmarks();
@@ -331,7 +349,10 @@ QtObject {
         plainAgent(profile);
         refreshExtensions();
         var urls = Host.startUrls;
-        if (Host.startPrivate) { openWindow(urls, true); return; }
+        if (Host.startPrivate) openWindow(urls, true); else startNormal(urls);
+    }
+    // the first normal window: your tabs from last time, plus any address you opened
+    function startNormal(urls) {
         var restore = Store.setting("startup", "continue") === "continue" ? Store.loadSession() : [];
         if (restore.length) {
             var w = openWindow([], false, restore);

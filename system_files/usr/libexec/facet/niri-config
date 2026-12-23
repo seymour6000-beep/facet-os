@@ -32,7 +32,7 @@ highlight() {
 # Accessibility (pointer size). Anything odd in the files is ignored.
 kb_layout() {
     local l; l="$(head -c 64 "$STATE/kb-layout" 2>/dev/null | tr -d '\n')"
-    [[ "$l" =~ ^[a-z]{2,3}(\([a-z0-9_-]{1,24}\))?$ ]] || l=""
+    [[ "$l" =~ ^([a-z]{2,3}|latam|brai)(\([a-z0-9_-]{1,24}\))?$ ]] || l=""
     # "ca(fr)" -> layout ca, variant fr
     if [[ "$l" =~ ^([a-z]+)\((.+)\)$ ]]; then
         printf 'layout "%s"; variant "%s";' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"

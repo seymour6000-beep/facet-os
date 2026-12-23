@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-# facet-windows ACTION IDS [X Y] — ask KWin (through the windows service) to
-# peek|unpeek|activate|close|closeall the given windows. IDS: comma-separated
-# KWin window ids from $XDG_RUNTIME_DIR/facet/windows.json. Used by the taskbar.
+# facet-windows ACTION IDS [X Y] — ask KWin or Niri (through the windows service)
+# to peek|unpeek|activate|close|closeall|minimize the given windows. IDS:
+# comma-separated window ids from $XDG_RUNTIME_DIR/facet/windows.json. Used by
+# the taskbar. 4.0 (Niri): showdesktop (Super+D), desk N (go to desktop N),
+# deskstep +1/-1 (Super+Ctrl+Right/Left), movedesk IDS N, movestep +1/-1
+# (Super+Ctrl+Shift+Right/Left moves the window you're in). IDS may be "-" for none.
 set -u
 a="${1:-}"; ids="${2:-}"; x="${3:-0}"; y="${4:-0}"
-case "$a" in peek|unpeek|activate|close|closeall) ;; *) echo "usage: facet-windows peek|unpeek|activate|close|closeall IDS [X Y]" >&2; exit 2 ;; esac
+case "$a" in peek|unpeek|activate|close|closeall|minimize|showdesktop|desk|deskstep|movedesk|movestep) ;;
+    *) echo "usage: facet-windows peek|unpeek|activate|close|closeall|minimize|showdesktop|desk|deskstep|movedesk|movestep IDS [X Y]" >&2; exit 2 ;; esac
+[ "$ids" = "-" ] && ids=""
+x="${x#+}"; y="${y#+}"
 case "$x$y" in *[!0-9-]*) exit 2 ;; esac
 exec busctl --user --timeout=3 call org.facet.Windows /org/facet/Windows org.facet.Windows \
     Command ssii "$a" "$ids" "$x" "$y"

@@ -34,8 +34,11 @@ PanelWindow {
         radius: 22
         clip: true
         Rectangle {   // 1.7.0: same coloured edge as the other pop-ins
+            // 4.0: from the cut corner down, not poking out past it
+            readonly property var cuts: Theme.cutsFor(Theme.cornerStyle, card.cutSize)
+            y: cuts[0]
             width: 4
-            height: parent.height
+            height: parent.height - cuts[0] - cuts[3]
             gradient: Gradient {
                 GradientStop { position: 0; color: Theme.warn }
                 GradientStop { position: 1; color: Theme.accent2 }
@@ -54,6 +57,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 12
                 Icon {
+                    facet: "bug"
                     names: ["dialog-warning-symbolic", "dialog-warning"]
                     size: 28
                     tint: Theme.warn

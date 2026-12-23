@@ -1,0 +1,7 @@
+import QtQuick
+Item {
+    anchors.fill: parent
+    property bool active: true
+    property bool loading: false
+    visible: active
+}

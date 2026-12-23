@@ -70,6 +70,7 @@ Item {
                         width: parent.width - 38
                         anchors.verticalCenter: parent.verticalCenter
                         text: b.modelData.title || Store.prettyUrl(b.modelData.url)
+                        textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: Theme.dim
                         font.family: Theme.font
@@ -92,7 +93,7 @@ Item {
                             { text: "Delete folder", icon: "trash", action: function () { Store.removeBookmark(d.id); bb.win.reloadBookmarks(); } }
                         ] : [
                             { text: "Open in new tab", icon: "tab-new", action: function () { bb.win.newTab(d.url, { focus: true }); } },
-                            { text: "Open in new window", icon: "window-new", action: function () { bb.win.browser.openWindow([d.url], false); } },
+                            { text: "Open in new window", icon: "window-new", action: function () { bb.win.browser.openWindow([d.url], bb.win.isPrivate); } },
                             { text: "Open in private window", icon: "private", action: function () { bb.win.browser.openWindow([d.url], true); } },
                             { sep: true },
                             { text: "Edit…", icon: "write", action: function () { bb.win.editBookmark(d, b); } },

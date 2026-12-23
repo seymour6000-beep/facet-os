@@ -105,7 +105,7 @@ class T(unittest.TestCase):
         s = open(os.path.join(QS, "SignInView.qml")).read()
         self.assertIn("Theme.wallpaperFile(Theme.signInWallpaper", s)
         st = open(os.path.join(QS, "SettingsWindow.qml")).read()
-        self.assertIn('model: [{ id: "on", label: "Animated" }].concat(Theme.wallpapers)', st)
+        self.assertRegex(st, r'model: \[\{ id: "on", label: "Animated" \}\].*\.concat\(Theme\.wallpapers\)')
         self.assertIn('Ui.run(["facet-wallpaper", wp.modelData.id])', st)
         deck = open(os.path.join(QS, "ControlDeck.qml")).read()
         self.assertNotIn('"ridgeline"', deck)

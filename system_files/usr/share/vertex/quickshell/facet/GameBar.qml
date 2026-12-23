@@ -210,8 +210,8 @@ PanelWindow {
                 Repeater {
                     model: [
                         { id: "clip", label: "Save clip", icons: ["camera-video-symbolic", "media-record"], facet: "video" },
-                        { id: "overlay", label: "Overlay", icons: ["view-statistics", "utilities-system-monitor"], facet: "" },
-                        { id: "dnd", label: "Do not disturb", icons: ["notifications-disabled", "notification-disabled-symbolic"], facet: "" },
+                        { id: "overlay", label: "Overlay", icons: ["view-statistics", "utilities-system-monitor"], facet: "activity" },
+                        { id: "dnd", label: "Do not disturb", icons: ["notifications-disabled", "notification-disabled-symbolic"], facet: "bell-off" },
                         { id: "sound", label: "Sound", icons: [], facet: "" },
                         { id: "quit", label: "Quit game", icons: ["window-close-symbolic", "window-close"], facet: "close" }
                     ]
@@ -233,9 +233,9 @@ PanelWindow {
                         radius: Theme.cornerR(12, 4)
                         opacity: off ? 0.45 : 1
                         color: isSound ? Theme.field : tm.pressed ? Theme.pressed
-                             : (lit ? Qt.rgba(0.36, 0.55, 1, 0.22) : (tm.containsMouse ? Theme.hover : Theme.field))
+                             : (lit ? Theme.acc(0.22) : (tm.containsMouse ? Theme.hover : Theme.field))
                         border.width: 1
-                        border.color: lit ? Qt.rgba(0.36, 0.55, 1, 0.6) : Theme.edge
+                        border.color: lit ? Theme.acc(0.6) : Theme.edge
                         Behavior on color { ColorAnimation { duration: Theme.anim } }
 
                         Column {
@@ -281,6 +281,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 spacing: 6
                                 Icon {
+                                    facet: !Audio.ready || Audio.muted || Audio.volume <= 0.001 ? "vol-muted" : Audio.volume < 0.34 ? "vol-0" : Audio.volume < 0.67 ? "vol-1" : "vol-2"
                                     name: Audio.icon
                                     names: ["audio-volume-high"]
                                     size: 16

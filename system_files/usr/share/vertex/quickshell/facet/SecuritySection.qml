@@ -17,6 +17,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 10
         Icon {
+            facet: Security.protectedOk ? "shield-ok" : "shield-warn"
             names: Security.protectedOk ? ["security-high-symbolic", "security-high"] : ["security-medium-symbolic", "security-medium"]
             size: 20
             tint: Security.protectedOk ? Theme.good : Theme.warn
@@ -70,7 +71,7 @@ ColumnLayout {
         visible: card.st !== null && card.st.lastScan !== null
         wrapMode: Text.WordWrap
         text: card.st !== null && card.st.lastScan !== null
-              ? "Last scan " + Qt.formatDateTime(new Date(card.st.lastScan.when * 1000), "ddd MMM d, h:mm AP") + ": " + card.st.lastScan.message
+              ? "Last scan " + Qt.formatDateTime(new Date(card.st.lastScan.when * 1000), "ddd MMM d, " + Theme.timeFormat) + ": " + card.st.lastScan.message
               : ""
         color: card.st !== null && card.st.lastScan !== null && card.st.lastScan.found > 0 ? Theme.bad : Theme.faint
         font.family: Theme.font

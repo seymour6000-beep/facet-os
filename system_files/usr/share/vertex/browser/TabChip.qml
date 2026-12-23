@@ -29,11 +29,12 @@ Item {
     // a thin blue-to-violet line along the top of the tab you're on
     Rectangle {
         visible: chip.active
-        x: 11; y: 0; height: 2; width: parent.width - 11
+        readonly property var cuts: Theme.cutsFor(Theme.cornerStyle, 11)
+        x: cuts[0]; y: 0; height: 2; width: parent.width - cuts[0] - cuts[1]
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Qt.rgba(0.36, 0.55, 1, 0.9) }
-            GradientStop { position: 1; color: Qt.rgba(0.55, 0.36, 0.96, 0.25) }
+            GradientStop { position: 0; color: Theme.acc(0.9) }
+            GradientStop { position: 1; color: Theme.acc2(0.25) }
         }
     }
     Rectangle {
@@ -85,6 +86,7 @@ Item {
         anchors.rightMargin: 4
         anchors.verticalCenter: parent.verticalCenter
         text: chip.tab.title
+        textFormat: Text.PlainText
         color: chip.active ? Theme.text : Theme.dim
         font.family: Theme.font
         font.pixelSize: 12

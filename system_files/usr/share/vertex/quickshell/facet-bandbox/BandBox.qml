@@ -19,6 +19,7 @@ FloatingWindow {
     property bool modified: false
     property string status: ""
     property bool quitting: false
+    property var pending: null            // what to do once unsaved changes are saved or thrown away
 
     // drop-down lists
     property string menu: ""
@@ -59,7 +60,7 @@ FloatingWindow {
     readonly property string fileName: path === "" ? "" : path.substring(path.lastIndexOf("/") + 1)
     readonly property bool selfTest: Quickshell.env("FACET_BANDBOX_TEST") === "1"
 
-    title: (modified ? "• " : "") + (song ? song.title : "BandBox") + " — BandBox"
+    title: (modified ? "• " : "") + (rev >= 0 && song ? song.title : "BandBox") + " — BandBox"
     implicitWidth: 1480
     implicitHeight: 940
     color: "#0a0d17"
@@ -78,10 +79,11 @@ FloatingWindow {
             win.info = r;
             if (!r.sound) win.status = r.soundMessage + " Restart the PC to finish installing it.";
             if (win.selfTest) { win.setSong(r.demos[0], ""); win.play(); }
-            else if (win.startPath !== "") win.openFile(win.startPath);
             else win.call(["last"], "", function (l) {
-                win.setSong(l && l.ok && l.song ? l.song : r.demos[0], "");
-                win.modified = false;
+                var had = l && l.ok && l.song;
+                win.setSong(had ? l.song : r.demos[0], had ? l.path : "");
+                win.modified = !!(had && l.modified);
+                if (win.startPath !== "") win.openFile(win.startPath);
             });
         });
         keys.forceActiveFocus();
@@ -132,6 +134,18 @@ FloatingWindow {
     }
 
     // ---- the song ----
+    // unsaved changes: ask before another song takes their place
+    function guard(next) {
+        if (!modified) { next(); return; }
+        pending = next;
+    }
+    function goOn() {
+        var next = pending;
+        pending = null;
+        if (next) next();
+    }
+    // the song as it is, with where it came from, for next time
+    function remembered() { return JSON.stringify(Object.assign({}, song, { session: { path: path, modified: modified } })); }
     function copy(o) { return JSON.parse(JSON.stringify(o)); }
     function setSong(s, p) {
         stop();
@@ -197,14 +211,14 @@ FloatingWindow {
         for (var p in song.parts) if (song.parts[p].solo) return true;
         return false;
     }
-    function newSong() {
+    function newSong() { if (song) guard(blankSong); }
+    function blankSong() {
         var s = copy(song);
         s.title = "Untitled song";
         s.bars = ["C", "", "", "", "F", "", "C", "", "G7", "F", "C", "G7"];
         s.key = "C";
         s.transpose = 0;
         setSong(s, "");
-        modified = true;
         status = "New song: type chords into the bars.";
     }
     function newTake() {
@@ -214,7 +228,7 @@ FloatingWindow {
         if (!wantPlay) play();
     }
     function transposeChart() {
-        if (song.transpose === 0) return;
+        if (!song || song.transpose === 0) return;
         var n = song.transpose;
         call(["transpose", String(n)], JSON.stringify(song), function (r) {
             if (!r || !r.ok) { win.status = "Couldn't rewrite the chart."; return; }
@@ -228,7 +242,8 @@ FloatingWindow {
     }
 
     // ---- files ----
-    function openFile(f) {
+    function openFile(f) { guard(function () { win.loadFile(f); }); }
+    function loadFile(f) {
         call(["load", f], "", function (r) {
             if (!r || !r.ok) { win.status = r && r.message ? r.message : "Couldn't open that song."; return; }
             win.setSong(r.song, f);
@@ -240,28 +255,34 @@ FloatingWindow {
                  function (f) { win.openFile(f); });
     }
     function safeName() { return (song.title || "Untitled song").replace(/[\/\\:*?\x22<>|]/g, "").trim() || "Untitled song"; }
-    function saveTo(f) {
-        if (!/\.bbox$/i.test(f)) f += ".bbox";
-        call(["save", f], JSON.stringify(song), function (r) {
+    function saveTo(f, then) {
+        // the save window only asked about the name you typed, not the one with .bbox added
+        var args = /\.bbox$/i.test(f) ? ["save", f] : ["save", f + ".bbox", "new"];
+        var sent = JSON.stringify(song);
+        call(args, sent, function (r) {
             if (!r || !r.ok) { win.status = r && r.message ? r.message : "Couldn't save."; return; }
             win.path = r.path;
-            win.modified = false;
-            win.status = "Saved · " + Qt.formatTime(new Date(), "h:mm AP");
+            win.modified = JSON.stringify(win.song) !== sent;
+            win.status = "Saved · " + Qt.formatTime(new Date(), Theme.timeFormat);
+            rememberLater.restart();
+            if (then) then();
         });
     }
-    function save() { if (path === "") saveAs(); else saveTo(path); }
-    function saveAs() {
+    function save(then) { if (!song) return; if (path === "") saveAs(then); else saveTo(path, then); }
+    function saveAs(then) {
+        if (!song) return;
         pickFile(["--getsavefilename", path !== "" ? path : home + "/Music/" + safeName() + ".bbox", "*.bbox|BandBox song (*.bbox)"],
-                 function (f) { win.saveTo(f); });
+                 function (f) { win.saveTo(f, then); });
     }
     function exportAs(kind) {
         var ext = kind === "midi" ? ".mid" : ".wav";
         pickFile(["--getsavefilename", home + "/Music/" + safeName() + ext,
                   kind === "midi" ? "*.mid|MIDI file (*.mid)" : "*.wav|WAV audio (*.wav)"], function (f) {
-            if (f.toLowerCase().indexOf(ext) !== f.length - ext.length) f += ext;
+            var args = [kind === "midi" ? "export-midi" : "export-wav", f];
+            if (f.slice(-ext.length).toLowerCase() !== ext) args = [args[0], f + ext, "new"];
             win.status = kind === "midi" ? "Saving the MIDI file…" : "Recording the band to a WAV file…";
-            win.call([kind === "midi" ? "export-midi" : "export-wav", f], JSON.stringify(win.song), function (r) {
-                win.status = r && r.ok ? "Saved " + f.substring(f.lastIndexOf("/") + 1) : (r && r.message ? r.message : "Couldn't save that file.");
+            win.call(args, JSON.stringify(win.song), function (r) {
+                win.status = r && r.ok ? "Saved " + r.path.substring(r.path.lastIndexOf("/") + 1) : (r && r.message ? r.message : "Couldn't save that file.");
             });
         });
     }
@@ -269,13 +290,13 @@ FloatingWindow {
         if (quitting) return;
         quitting = true;
         player.stop();
-        if (song) call(["remember"], JSON.stringify(song), function () { Qt.quit(); });
+        if (song) call(["remember"], remembered(), function () { Qt.quit(); });
         else Qt.quit();
     }
     Timer {
         id: rememberLater
         interval: 2500
-        onTriggered: if (win.song) win.call(["remember"], JSON.stringify(win.song), null)
+        onTriggered: if (win.song) win.call(["remember"], win.remembered(), null)
     }
 
     // ---- playback ----
@@ -298,6 +319,7 @@ FloatingWindow {
         player.stop();
         curBar = -1;
         startBar = -1;
+        if (status.indexOf("getting ready") >= 0) status = "";
     }
     function toggle() { if (wantPlay) stop(); else play(); }
     function barSeconds() {
@@ -475,7 +497,7 @@ FloatingWindow {
     Shortcut { sequence: "Ctrl+Space"; onActivated: win.toggle() }
     Shortcut { sequence: "F5"; onActivated: win.toggle() }
     Shortcut { sequence: "Ctrl+L"; onActivated: { win.loopOn = !win.loopOn; if (win.wantPlay) win.render(true); } }
-    Shortcut { sequence: "Escape"; onActivated: { if (win.menu !== "") win.menu = ""; else keys.forceActiveFocus(); } }
+    Shortcut { sequence: "Escape"; onActivated: { if (win.menu !== "") win.menu = ""; else if (win.pending) win.pending = null; else keys.forceActiveFocus(); } }
 
     // ═══════════════════════════════ layout ═══════════════════════════════
     Item {
@@ -537,10 +559,10 @@ FloatingWindow {
                         font.weight: Font.Medium
                         clip: true
                         maximumLength: 80
-                        onTextEdited: { win.song.title = text; win.modified = true; rememberLater.restart(); }
+                        onTextEdited: { win.song.title = text; win.changed(false); }
                         Keys.onReturnPressed: keys.forceActiveFocus()
                     }
-                    FButton { id: songsBtn; text: "Songs ▾"; onClicked: win.openMenu("songs", songsBtn, win.demoItems(), function (v) { win.setSong(win.info.demos[v], ""); win.status = "Loaded " + win.info.demos[v].title + ". Press Play."; }, 300) }
+                    FButton { id: songsBtn; text: "Songs ▾"; onClicked: win.openMenu("songs", songsBtn, win.demoItems(), function (v) { win.guard(function () { win.setSong(win.info.demos[v], ""); win.status = "Loaded " + win.info.demos[v].title + ". Press Play."; }); }, 300) }
                     FButton { text: "New"; onClicked: win.newSong() }
                     FButton { text: "Open"; onClicked: win.browseOpen() }
                     FButton { text: "Save"; onClicked: win.save() }
@@ -573,7 +595,7 @@ FloatingWindow {
                         Rectangle {
                             implicitWidth: 112
                             implicitHeight: 40
-                            radius: 12
+                            radius: Theme.cornerR(12, 4)
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
                                 GradientStop { position: 0; color: win.wantPlay ? "#ef5a5a" : Theme.accent }
@@ -609,7 +631,7 @@ FloatingWindow {
                         Rectangle {
                             implicitWidth: 190
                             implicitHeight: 40
-                            radius: 12
+                            radius: Theme.cornerR(12, 4)
                             color: Theme.field
                             border.width: 1
                             border.color: Theme.edge
@@ -869,7 +891,7 @@ FloatingWindow {
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: soloCol.implicitHeight + 20
-                                radius: 12
+                                radius: Theme.cornerR(12, 4)
                                 color: Theme.field
                                 border.width: 1
                                 border.color: Theme.edge
@@ -924,6 +946,7 @@ FloatingWindow {
                 spacing: 12
                 Text {
                     Layout.fillWidth: true
+                    textFormat: Text.PlainText
                     text: win.status !== "" ? win.status : (win.fileName !== "" ? win.fileName : "Not saved yet")
                     color: win.status.indexOf("isn't") >= 0 || win.status.indexOf("Couldn't") >= 0 ? Theme.warn : Theme.dim
                     font.family: Theme.font
@@ -943,10 +966,50 @@ FloatingWindow {
         Text {
             anchors.centerIn: parent
             visible: win.song === null || win.info === null
+            textFormat: Text.PlainText
             text: win.status !== "" ? win.status : "Getting the band together…"
             color: Theme.dim
             font.family: Theme.font
             font.pixelSize: 15
+        }
+
+        // ── unsaved changes, and another song is about to take their place ──
+        MouseArea {
+            anchors.fill: parent
+            visible: win.pending !== null
+            hoverEnabled: true
+            z: 15
+        }
+        Glass {
+            visible: win.pending !== null
+            revealed: visible
+            strong: true
+            anchors.centerIn: parent
+            width: 460
+            height: askCol.implicitHeight + 40
+            z: 16
+            ColumnLayout {
+                id: askCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: 22
+                spacing: 10
+                Text { text: "Save your changes first?"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    textFormat: Text.PlainText
+                    text: "\"" + (win.song ? win.song.title : "") + "\" has changes that aren't saved yet."
+                    color: Theme.dim; font.family: Theme.font; font.pixelSize: 13
+                }
+                RowLayout {
+                    spacing: 8
+                    FButton { text: "Save"; primary: true; onClicked: win.save(win.goOn) }
+                    FButton { text: "Don't save"; onClicked: win.goOn() }
+                    FButton { text: "Cancel"; onClicked: win.pending = null }
+                }
+            }
         }
 
         // ── the open drop-down list ──
@@ -979,8 +1042,8 @@ FloatingWindow {
                 delegate: Rectangle {
                     width: menuList.width
                     height: modelData.header ? 28 : 34
-                    radius: 8
-                    color: modelData.header ? "transparent" : (mm.containsMouse ? Theme.hover : (modelData.on ? Qt.rgba(0.36, 0.55, 1, 0.18) : "transparent"))
+                    radius: Theme.cornerR(8, 2)
+                    color: modelData.header ? "transparent" : (mm.containsMouse ? Theme.hover : (modelData.on ? Theme.acc(0.18) : "transparent"))
                     Text {
                         anchors.left: parent.left
                         anchors.leftMargin: modelData.header ? 6 : 12

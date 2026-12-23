@@ -204,6 +204,7 @@ PanelWindow {
                         }
                         Text {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: row.modelData.label || ""
                             color: Theme.text
                             font.family: Theme.font

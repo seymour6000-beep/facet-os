@@ -35,6 +35,10 @@ PanelWindow {
         found = [];
         if (query.trim().length >= 2) findDelay.restart();
     }
+    SystemClock {
+        id: todayClock
+        precision: SystemClock.Minutes
+    }
     Timer {
         id: findDelay
         interval: 250
@@ -61,7 +65,10 @@ PanelWindow {
     readonly property var pins: Apps.pins
     readonly property var shown: home ? pins : results
     // Roughly 100 px per app tile, 3 to 8 columns depending on the space.
-    readonly property int columns: Math.max(3, Math.min(14, Math.floor(grid.width / 110)))   // 3.12.0: up to 14 across the wide strip
+    // (4.0: exactly what the grid shows, so Down goes to the app right below; on an
+    // ultrawide it showed 20 across while the keys counted 14)
+    readonly property int columns: Math.max(3, Math.floor(grid.width / tileW))
+    readonly property int tileW: home && pins.length <= 10 ? 128 : 110      // 4.0: roomier tiles while they fit in two rows
 
     // From the helpers (facet-steam-recent, facet-recent-files); empty hides the section.
     property var games: []
@@ -112,7 +119,7 @@ PanelWindow {
     }
     function parseGames(txt) {
         return parseList(txt).filter(g => g && typeof g.name === "string" && g.name !== ""
-                                       && /^[0-9]+$/.test(String(g.appid))).slice(0, 4);
+                                       && /^[0-9]+$/.test(String(g.appid))).slice(0, 6);
     }
     function parseFiles(txt) {
         return parseList(txt).filter(f => f && typeof f.path === "string" && f.path.charAt(0) === "/"
@@ -185,7 +192,7 @@ PanelWindow {
 
     Process {
         id: gamesProc
-        command: ["facet-steam-recent", "--limit", "4"]
+        command: ["facet-steam-recent", "--limit", "6"]
         stdout: StdioCollector {
             onStreamFinished: win.games = win.parseGames(this.text)
         }
@@ -225,7 +232,7 @@ PanelWindow {
         anchors.rightMargin: 16
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.barHeight + Theme.gap * 2
-        height: Math.max(320, Math.min(parent.height - anchors.bottomMargin - 24, 400))
+        height: Math.max(320, Math.min(parent.height - anchors.bottomMargin - 24, 408))
 
         // Swallow clicks so they don't reach the backdrop.
         MouseArea { anchors.fill: parent }
@@ -255,7 +262,20 @@ PanelWindow {
                     radius: win.tileRadius
                     color: Theme.field
                     border.width: 1
-                    border.color: input.activeFocus ? Qt.rgba(0.36, 0.55, 1, 0.6) : Theme.edge
+                    border.color: input.activeFocus ? Theme.acc(0.6) : Theme.edge
+                    // 4.0: a lit accent line under the field while you type in it
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        width: input.activeFocus ? parent.width - 2 : 0
+                        height: 2
+                        Behavior on width { NumberAnimation { duration: Theme.motionSlow; easing.type: Easing.OutCubic } }
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: Theme.accent }
+                            GradientStop { position: 1.0; color: Theme.accent2 }
+                        }
+                    }
 
                     Icon {
                         id: searchIcon
@@ -354,6 +374,7 @@ PanelWindow {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - webIcon.width - 10
+                            textFormat: Text.PlainText
                             text: "Search the web for “" + win.query.trim() + "”"
                             color: Theme.text
                             font.family: Theme.font
@@ -426,14 +447,14 @@ PanelWindow {
             ColumnLayout {
                 id: leftCol
                 Layout.fillWidth: !win.home || (!win.showGames && win.files.length === 0)
-                Layout.preferredWidth: win.home ? 6 * 112 + 4 : -1
+                Layout.preferredWidth: win.home ? 5 * 128 + 4 : -1
                 Layout.fillHeight: true
                 Layout.margins: 26
                 spacing: 10
                 // Section header: "Pinned · All apps ›" / "All apps · ‹ Back" / "N results"
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.topMargin: 6
+                    Layout.preferredHeight: 14
                     Text {
                         Layout.fillWidth: true
                         text: win.query !== "" ? (win.results.length + (win.results.length === 1 ? " RESULT" : " RESULTS"))
@@ -466,8 +487,8 @@ PanelWindow {
                     Layout.fillHeight: true
                     clip: true
                     model: win.shown
-                    cellWidth: Math.min(124, Math.floor(width / win.columns))
-                    cellHeight: Math.max(88, Math.min(104, cellWidth * 0.85))
+                    cellWidth: Math.floor(width / win.columns)
+                    cellHeight: Math.max(96, Math.min(126, cellWidth * 0.94))
                     boundsBehavior: Flickable.StopAtBounds
                     currentIndex: win.selected
 
@@ -508,29 +529,51 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.margins: 4
                             radius: win.tileRadius
-                            color: cell.index === win.selected ? Qt.rgba(0.36, 0.55, 1, 0.22)
-                                 : (cellMouse.containsMouse ? Theme.hover : "transparent")
+                            color: cellMouse.pressed ? Theme.pressed : cellMouse.containsMouse ? Theme.hover : "transparent"
                             border.width: cell.index === win.selected ? 1 : 0
-                            border.color: Qt.rgba(0.36, 0.55, 1, 0.45)
+                            border.color: Theme.lit(0.45)
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                            // the picked one: your accent rising from a lit edge at the bottom
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 1
+                                radius: parent.radius
+                                visible: cell.index === win.selected
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: Theme.acc(0.08) }
+                                    GradientStop { position: 1.0; color: Theme.acc(0.30) }
+                                }
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.bottom: parent.bottom
+                                    width: parent.width * 0.5
+                                    height: 2
+                                    gradient: Gradient {
+                                        orientation: Gradient.Horizontal
+                                        GradientStop { position: 0.0; color: Theme.lit(0.0) }
+                                        GradientStop { position: 0.5; color: Theme.lit(0.95) }
+                                        GradientStop { position: 1.0; color: Theme.lit2(0.0) }
+                                    }
+                                }
+                            }
 
                             Column {
                                 anchors.centerIn: parent
                                 spacing: 8
                                 width: parent.width - 12
-                                // icon on a small tile, like the mock-up
-                                Rectangle {
+                                // the icon, big, on its own (4.0: it has its own crystal edge now,
+                                // so no second box around it); it lifts a little under the pointer
+                                Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    width: 52
-                                    height: 52
-                                    radius: win.tileRadius
-                                    color: Theme.field
-                                    border.width: 1
-                                    border.color: Theme.edge
+                                    width: win.tileW > 110 ? 60 : 52
+                                    height: width
+                                    scale: cellMouse.pressed ? 0.95 : cellMouse.containsMouse ? 1.07 : 1
+                                    Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutBack } }
                                     Icon {
                                         anchors.centerIn: parent
                                         name: cell.modelData.icon || ""
                                         names: cell.modelData.icons || ["application-x-executable"]
-                                        size: 36
+                                        size: win.tileW > 110 ? 56 : 46
                                         letter: (cell.modelData.name || "?").charAt(0)
 
                                         // "Needs Windows" badge (1.4.0)
@@ -552,10 +595,12 @@ PanelWindow {
                                 Text {
                                     width: parent.width
                                     horizontalAlignment: Text.AlignHCenter
+                                    textFormat: Text.PlainText
                                     text: cell.modelData.name || ""
                                     color: Theme.text
                                     font.family: Theme.font
-                                    font.pixelSize: 12
+                                    font.pixelSize: 13
+                                    font.weight: cell.index === win.selected ? Font.DemiBold : Font.Normal
                                     elide: Text.ElideRight
                                     maximumLineCount: 1
                                 }
@@ -582,7 +627,7 @@ PanelWindow {
                                 height: 18
                                 width: pinHint.implicitWidth + 12
                                 radius: 9
-                                color: cell.pinnedApp ? Qt.rgba(0.36, 0.55, 1, 0.30) : Qt.rgba(1, 1, 1, 0.06)
+                                color: cell.pinnedApp ? Theme.acc(0.30) : Qt.rgba(1, 1, 1, 0.06)
                                 Text {
                                     id: pinHint
                                     anchors.centerIn: parent
@@ -647,10 +692,9 @@ PanelWindow {
                             // 3.12.0 Horizon: tall posters side by side
                             width: Math.round(height * 0.68)
                             height: gameRow.height
+                            visible: x + width <= gameRow.width + 1      // 4.0: up to six, only whole posters
                             radius: win.tileRadius
                             clip: true
-                            border.width: gameMouse.containsMouse ? 1 : 0
-                            border.color: Theme.edgeLit
                             // fallback colour when Steam has no picture cached
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
@@ -666,6 +710,8 @@ PanelWindow {
                                 cache: false
                                 sourceSize.width: 640
                                 visible: status === Image.Ready
+                                scale: gameMouse.containsMouse || playMouse.containsMouse ? 1.05 : 1
+                                Behavior on scale { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
                             }
                             // shade so the name stays readable over the picture
                             Rectangle {
@@ -685,20 +731,24 @@ PanelWindow {
                             }
 
                             Column {
+                                id: gameWords
                                 anchors.left: parent.left
                                 anchors.leftMargin: 14
-                                anchors.right: playBtn.left
-                                anchors.rightMargin: 10
+                                anchors.right: parent.right
+                                anchors.rightMargin: 14
                                 anchors.bottom: parent.bottom
                                 anchors.bottomMargin: 12
                                 spacing: 2
                                 Text {
                                     width: parent.width
+                                    textFormat: Text.PlainText
                                     text: gameCard.modelData.name || ""
                                     color: "#ffffff"
                                     font.family: Theme.font
                                     font.pixelSize: 15
                                     font.weight: Font.Bold
+                                    wrapMode: Text.WordWrap
+                                    maximumLineCount: 2
                                     elide: Text.ElideRight
                                 }
                                 Text {
@@ -711,14 +761,24 @@ PanelWindow {
                                 }
                             }
 
+                            // lit frame (drawn over the picture, so you can see it)
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: parent.radius
+                                color: "transparent"
+                                border.width: gameMouse.containsMouse || playMouse.containsMouse ? 2 : 1
+                                border.color: gameMouse.containsMouse || playMouse.containsMouse ? Theme.lit(0.9) : Theme.edge
+                                Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+                            }
+
                             // Play
                             Rectangle {
                                 id: playBtn
                                 visible: gameMouse.containsMouse || playMouse.containsMouse
-                                anchors.right: parent.right
-                                anchors.rightMargin: 12
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 12
+                                anchors.left: parent.left
+                                anchors.leftMargin: 14
+                                anchors.bottom: gameWords.top
+                                anchors.bottomMargin: 10
                                 width: playRow.implicitWidth + 24
                                 height: 32
                                 radius: win.tileRadius
@@ -769,7 +829,7 @@ PanelWindow {
                 // Recent files (home only; hidden when there are none)
                 Text {
                     visible: win.home ? win.files.length > 0 : win.found.length > 0
-                    Layout.topMargin: 10
+                    Layout.bottomMargin: 6
                     text: win.home ? "RECENT FILES" : "FILES"
                     color: Theme.dim
                     font.family: Theme.font
@@ -794,7 +854,7 @@ PanelWindow {
                             facet: win.kindIcon(fileRow.modelData.kind || "")
                             names: ["text-x-generic"]
                             size: 22
-                            tint: Theme.dim
+                            tint: fileMouse.containsMouse ? Theme.accentLight : Theme.dim
                         }
                         Column {
                             anchors.left: fileIcon.right
@@ -806,6 +866,7 @@ PanelWindow {
                             Text {
                                 width: parent.width
                                 text: fileRow.modelData.name || ""
+                                textFormat: Text.PlainText
                                 color: Theme.text
                                 font.family: Theme.font
                                 font.pixelSize: 13
@@ -862,7 +923,8 @@ PanelWindow {
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
                         facet: Weather.has ? "weather-" + Weather.data.current.icon : "weather-cloudy"
-                        size: 40
+                        size: 44
+                        tint: Weather.has ? Weather.tintOf(Weather.data.current.icon) : Theme.text
                     }
                     Text {
                         text: Weather.has ? Weather.data.current.temp + "°" : ""
@@ -883,43 +945,61 @@ PanelWindow {
                 }
                 Text {
                     visible: !Weather.has
-                    text: Qt.formatDateTime(new Date(), "dddd, MMMM d")
+                    // 4.0: follows the clock (it showed the day the shell started)
+                    text: Qt.formatDateTime(todayClock.date, "dddd, MMMM d")
                     color: Theme.text
                     font.family: Theme.font
                     font.pixelSize: 20
                 }
-                Item { Layout.fillHeight: true }
+                Text {
+                    visible: Weather.has
+                    Layout.fillWidth: true
+                    text: Qt.formatDateTime(todayClock.date, "dddd, MMMM d")
+                    color: Theme.faint
+                    font.family: Theme.font
+                    font.pixelSize: 13
+                }
+                // 4.0: the next few hours
                 Row {
-                    spacing: 6
-                    IconButton {
-                        facet: "lock"
-                        icons: ["system-lock-screen-symbolic"]
-                        iconSize: 18
-                        tint: Theme.dim
-                        onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "lock"]); }
+                    visible: Weather.has && !Weather.stale && nextHours.count > 0
+                    Layout.topMargin: 12
+                    Repeater {
+                        id: nextHours
+                        model: Weather.has && Weather.data.hourly ? Weather.data.hourly.filter((h, i) => i === 1 || i === 3 || i === 5 || i === 7) : []
+                        delegate: Column {
+                            required property var modelData
+                            width: 70
+                            spacing: 4
+                            Text {
+                                text: modelData.label
+                                color: Theme.faint
+                                font.family: Theme.font
+                                font.pixelSize: 11
+                            }
+                            Row {
+                                spacing: 5
+                                Icon { anchors.verticalCenter: parent.verticalCenter; facet: "weather-" + modelData.icon; size: 17; tint: Weather.tintOf(modelData.icon) }
+                                Text {
+                                    text: modelData.temp + "°"
+                                    color: Theme.text
+                                    font.family: Theme.font
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                }
+                            }
+                        }
                     }
-                    IconButton {
-                        facet: "sleep"
-                        icons: ["system-suspend-symbolic"]
-                        iconSize: 18
-                        tint: Theme.dim
-                        onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "sleep"]); }
-                    }
-                    // Restart and Shut down go through the power menu's 5-second countdown.
-                    IconButton {
-                        facet: "restart"
-                        icons: ["system-reboot-symbolic"]
-                        iconSize: 18
-                        tint: Theme.dim
-                        onClicked: Ui.powerAction("restart")
-                    }
-                    IconButton {
-                        facet: "power"
-                        icons: ["system-shutdown-symbolic"]
-                        iconSize: 18
-                        tint: Theme.dim
-                        onClicked: Ui.powerAction("shutdown")
-                    }
+                }
+                Item { Layout.fillHeight: true }
+                // 4.0: labelled power buttons, two by two, easy to hit.
+                // Restart and Shut down go through the power menu's 5-second countdown.
+                Grid {
+                    columns: 2
+                    spacing: 8
+                    PowerPill { label: "Lock"; onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "lock"]); } facet: "lock" }
+                    PowerPill { label: "Sleep"; onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "sleep"]); } facet: "sleep" }
+                    PowerPill { label: "Restart"; onClicked: Ui.powerAction("restart"); facet: "restart" }
+                    PowerPill { label: "Shut down"; danger: true; onClicked: Ui.powerAction("shutdown"); facet: "power" }
                 }
             }
         }

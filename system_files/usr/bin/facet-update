@@ -124,7 +124,7 @@ available() {
     local ref v=""
     ref="$(cat "$SHARE/image-ref" 2>/dev/null)"
     [ -n "$ref" ] || { echo '{"ok": false, "message": "Vertex has no address to get updates from. Report a problem in Settings > About."}'; return 1; }
-    if v="$(skopeo inspect --retry-times 2 "docker://$ref" 2>/dev/null \
+    if v="$(timeout 60 skopeo inspect --retry-times 2 "docker://$ref" 2>/dev/null \
             | python3 -c 'import json,sys; print(json.load(sys.stdin).get("Labels",{}).get("org.opencontainers.image.version",""))')" && [ -n "$v" ]; then
         local popup=false nw=false
         if newer "$v" "$(booted_version)" && [ -z "$(staged_version)" ]; then
@@ -171,7 +171,7 @@ restart_wanted() {
     fi
     local ref
     ref="$(cat "$SHARE/image-ref" 2>/dev/null)"
-    if [ -n "$ref" ] && lab="$(skopeo inspect --retry-times 1 "docker://$ref" 2>/dev/null | python3 -c '
+    if [ -n "$ref" ] && lab="$(timeout 60 skopeo inspect --retry-times 1 "docker://$ref" 2>/dev/null | python3 -c '
 import json, sys
 l = json.load(sys.stdin).get("Labels", {}) or {}
 print(l.get("org.opencontainers.image.version", ""), l.get("org.facet.restart-after", ""))')"; then

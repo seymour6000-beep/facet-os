@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
+import "lib/logic.js" as Logic
 
 // Vertex Updates (redrawn for Vertex 2 in 2.0.0): your version and what's new, check / download / restart,
 // app updates, automatic updates on or off, and going back a version.
@@ -237,7 +238,7 @@ PanelWindow {
                             : Updates.busy ? "Downloading the update in the background…"
                             : Updates.ready ? "Restart your PC to install it. Your apps and files won't change."
                             : Updates.canDownload ? "Download it now. It installs the next time you restart your PC."
-                            : Updates.autoOn ? "Vertex checks for updates once a day and downloads them for you." : "Automatic updates are off. Press Check for updates to look for one."
+                            : Updates.autoOn ? "Vertex looks for updates every few minutes and downloads them for you." : "Automatic updates are off. Press Check for updates to look for one."
                         color: Updates.messageIsError ? Theme.bad : Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 14
@@ -329,22 +330,71 @@ PanelWindow {
                         PathPolyline { path: win.cutPath(notesBox.c, notesBox.width, notesBox.height) }
                     }
                 }
+                Rectangle {
+                    visible: notesFlick.contentHeight > notesFlick.height
+                    anchors.right: parent.right
+                    anchors.rightMargin: 8
+                    y: 18 + notesFlick.visibleArea.yPosition * notesFlick.height
+                    width: 4
+                    height: Math.max(24, notesFlick.visibleArea.heightRatio * notesFlick.height)
+                    radius: Theme.cornerR(2, 1)
+                    color: Theme.lit(notesFlick.moving ? 0.6 : 0.25)
+                    Behavior on color { ColorAnimation { duration: Theme.motionNormal } }
+                }
                 Flickable {
                     id: notesFlick
                     anchors.fill: parent
                     anchors.margins: 18
-                    contentHeight: notesText.implicitHeight
+                    contentHeight: notesCol.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
-                    Text {
-                        id: notesText
-                        width: notesFlick.width
-                        wrapMode: Text.WordWrap
-                        textFormat: Text.MarkdownText
-                        text: Updates.notes !== "" ? Updates.notes : "Loading…"
-                        color: Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: 14
+                    onContentHeightChanged: contentY = 0
+                    // 4.0: laid out as versions, headings and points with room to breathe
+                    Column {
+                        id: notesCol
+                        width: notesFlick.width - 10
+                        spacing: 9
+                        Repeater {
+                            model: Updates.notes !== "" ? Logic.noteBlocks(Updates.notes) : [{ kind: "text", html: "Loading…" }]
+                            delegate: Item {
+                                id: note
+                                required property var modelData
+                                required property int index
+                                readonly property string kind: modelData.kind
+                                readonly property bool point: kind === "bullet" || kind === "sub"
+                                width: notesCol.width
+                                height: noteText.implicitHeight + ((kind === "version" || kind === "heading") && index > 0 ? 10 : 0)
+                                // the Vertex chevron as the point's mark
+                                Shape {
+                                    visible: note.point
+                                    x: note.kind === "sub" ? 24 : 2
+                                    y: 6
+                                    width: 6
+                                    height: 9
+                                    antialiasing: true
+                                    ShapePath {
+                                        strokeWidth: 1.8
+                                        strokeColor: note.kind === "sub" ? Theme.faint : Theme.accent
+                                        fillColor: "transparent"
+                                        PathPolyline { path: [Qt.point(1, 0.5), Qt.point(5, 4.5), Qt.point(1, 8.5)] }
+                                    }
+                                }
+                                Text {
+                                    id: noteText
+                                    x: note.kind === "sub" ? 40 : note.point ? 18 : 0
+                                    width: parent.width - x
+                                    anchors.bottom: parent.bottom
+                                    wrapMode: Text.WordWrap
+                                    textFormat: Text.StyledText
+                                    text: note.modelData.html
+                                    color: note.kind === "heading" ? Theme.accentLight : note.kind === "version" || note.point ? Theme.text : Theme.dim
+                                    font.family: Theme.font
+                                    font.pixelSize: note.kind === "version" ? 19 : note.kind === "heading" ? 15 : 14
+                                    font.weight: note.kind === "version" || note.kind === "heading" ? Font.DemiBold : Font.Normal
+                                    lineHeight: 1.18
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -370,7 +420,7 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: "Vertex checks once a day and downloads new versions for you. A pop-up tells you when one is ready to install."
+                        text: "Vertex looks for new versions every few minutes and downloads them for you. A pop-up tells you when one is ready to install."
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 13

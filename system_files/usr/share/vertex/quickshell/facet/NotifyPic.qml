@@ -6,7 +6,9 @@ Image {
     id: pic
     property var sources: []
     property int at: 0
-    readonly property bool picture: ok && at < sources.length && sources[at].picture === true
+    // what kind the one being tried is (4.0: not "has it loaded": its size follows
+    // this, a new size loads it again, and the two chased each other)
+    readonly property bool picture: at < sources.length && sources[at].picture === true
     readonly property bool ok: status === Image.Ready && at < sources.length
     onSourcesChanged: at = 0
     source: at < sources.length ? sources[at].src : ""

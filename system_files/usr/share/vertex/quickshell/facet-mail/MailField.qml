@@ -11,7 +11,7 @@ Rectangle {
     function focusIt() { input.forceActiveFocus(); }
 
     implicitHeight: 42
-    radius: Theme.smallRadius
+    radius: Theme.cornerR(12, 4)
     color: Theme.field
     border.width: 1
     border.color: input.activeFocus ? Theme.accent : Theme.edge
@@ -27,6 +27,7 @@ Rectangle {
         font.family: Theme.font
         font.pixelSize: 14
         clip: true
+        activeFocusOnTab: true
         onAccepted: field.accepted()
     }
     Text {

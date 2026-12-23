@@ -41,6 +41,8 @@ export QT_QPA_PLATFORM=wayland VERTEX_COMPOSITOR=niri FACET_SMOKE=1 FACET_SPLASH
 export QT_WAYLAND_DECORATION=vertex vblank_mode=0 QT_QPA_PLATFORMTHEME=kde
 # software drawing for the test PC (no GPU) and the still background, to keep it light
 export QT_QUICK_BACKEND=software
+# Vertex's own icons, as firstlogin sets them for you
+kwriteconfig6 --file kdeglobals --group Icons --key Theme Facet 2>/dev/null
 mkdir -p "$HOME/.local/state/facet"; echo off > "$HOME/.local/state/facet/wallpaper"
 Q="qs -p /usr/share/vertex/quickshell/facet/shell.qml"
 L=/tmp/nout/steps.log
@@ -140,6 +142,17 @@ if [ -n "$id" ]; then
     timeout 10 niri msg --json windows > /tmp/nout/windows-back.json 2>&1
     timeout 10 niri msg --json workspaces > /tmp/nout/workspaces.json 2>&1
 fi
+step "taskbar with an open app (4.0)"; shot taskbar-open-app 1
+step "virtual desktops (4.0)"
+facet-windows desk - 2 >> $L 2>&1; sleep 2
+timeout 10 niri msg --json workspaces > /tmp/nout/workspaces-desk2.json 2>&1
+facet-windows desk - 1 >> $L 2>&1; sleep 2
+timeout 10 niri msg --json workspaces > /tmp/nout/workspaces-desk1.json 2>&1
+step "show desktop (4.0)"
+facet-windows showdesktop - >> $L 2>&1; sleep 2
+timeout 10 niri msg --json windows > /tmp/nout/windows-showdesk.json 2>&1
+facet-windows showdesktop - >> $L 2>&1; sleep 2
+timeout 10 niri msg --json windows > /tmp/nout/windows-showdesk-back.json 2>&1
 step "snap (3.3.0)"
 timeout 10 niri msg action focus-window --id "$(python3 -c 'import json; w=json.load(open("/tmp/nout/windows.json")); print(w[0]["id"])' 2>/dev/null)" >> $L 2>&1
 vertex-snap left >> $L 2>&1; sleep 2
@@ -147,14 +160,38 @@ timeout 10 niri msg --json windows > /tmp/nout/windows-snap.json 2>&1
 shot snap-left 1
 vertex-snap restore >> $L 2>&1; sleep 2
 timeout 10 niri msg --json windows > /tmp/nout/windows-restore.json 2>&1
-pkill dolphin
+pkill dolphin; sleep 1
+
+step "Vertex Files (4.0)"
+mkdir -p "$HOME/Pictures" "$HOME/Music" "$HOME/Videos" "$HOME/Downloads"
+[ -n "$pic" ] && cp "$pic" "$HOME/Pictures/Cabin.jpg"
+facet-files "$HOME" > /tmp/nout/files.log 2>&1 &
+sleep 5; shot vertex-files 1
+timeout 10 niri msg --json windows > /tmp/nout/windows-vfiles.json 2>&1
+# closing its window must end it, too
+vf=$(python3 -c 'import json; print([w["id"] for w in json.load(open("/tmp/nout/windows-vfiles.json")) if w["app_id"] == "vertex-files"][0])' 2>/dev/null)
+[ -n "$vf" ] && timeout 10 niri msg action close-window --id "$vf" >> $L 2>&1
+sleep 4; pgrep -f quickshell/facet-files >/dev/null && echo "FILES-STILL-RUNNING" >> $L || echo "FILES-ENDED" >> $L
+pkill -f quickshell/facet-files; sleep 1
+step "Settings > Sound (4.0)"; $Q ipc call settings page sound >> $L 2>&1; shot settings-sound 3; $Q ipc call settings close >> $L 2>&1
+step "screenshot tool (4.0)"
+VERTEX_COMPOSITOR=niri facet-snip open >> $L 2>&1; echo "snip rc=$?" >> $L; shot snip-bar 2; $Q ipc call snip close >> $L 2>&1; sleep 1
 
 step "notification history (3.3.0)"
 notify-send -a Steam "Download complete" "Forza Horizon 5 is ready to play" >> $L 2>&1
 notify-send -a Vertex "Update ready" "Vertex OS 3.3.0 is ready. Restart when you like." >> $L 2>&1
 sleep 8
 $Q ipc call calendar open >> $L 2>&1; shot notification-history 2; $Q ipc call calendar close >> $L 2>&1
-step "lock"; $Q ipc call lock lock >> $L 2>&1; shot lock-screen 3; $Q ipc call lock close >> $L 2>&1; sleep 2
+step "lock"; $Q ipc call lock lock >> $L 2>&1; shot lock-screen 3
+# 4.0: the shell stops while the screen is locked: the next one must bring the lock screen back
+kill -9 $qpid 2>/dev/null; sleep 2
+$Q > /tmp/nout/qs-relock.log 2>&1 &
+qpid=$!
+for _ in $(seq 1 20); do sleep 1; [ "$($Q ipc call lock locked 2>/dev/null)" = true ] && break; done
+echo "RELOCKED=$($Q ipc call lock locked 2>&1 | tail -1)" >> $L
+shot lock-again 3
+$Q ipc call lock close >> $L 2>&1; sleep 2
+echo "UNLOCKED=$($Q ipc call lock locked 2>&1 | tail -1) note=$([ -e "$XDG_RUNTIME_DIR/facet/locked" ] && echo left || echo gone)" >> $L
 
 step "holiday themes (3.2.0), drawn with the GPU path so the snow and fireworks show"
 kill $qpid 2>/dev/null; sleep 2
@@ -170,7 +207,14 @@ shot newyear-desktop 1
 sleep 0.7; shot newyear-desktop-2 0
 sleep 0.9; shot newyear-desktop-3 0
 $Q ipc call lock lock >> $L 2>&1; shot newyear-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
-rm -f "$HOME/.local/state/facet/season-preview"
+rm -f "$HOME/.local/state/facet/season-preview"; touch "$HOME/.local/state/facet/holidays-off"; sleep 2
+step "4.0 drawn with the GPU path (tinted symbols, no leftovers from the software drawing)"
+$Q ipc call notify close >> $L 2>&1
+$Q ipc call deck open >> $L 2>&1; shot gpu-control-deck 2; $Q ipc call deck close >> $L 2>&1
+$Q ipc call weather open >> $L 2>&1; shot gpu-weather 2; $Q ipc call weather close >> $L 2>&1
+$Q ipc call launcher open >> $L 2>&1; shot gpu-start-menu 2; $Q ipc call launcher close >> $L 2>&1
+$Q ipc call settings page look >> $L 2>&1; shot gpu-settings 3; $Q ipc call settings close >> $L 2>&1
+$Q ipc call updates open >> $L 2>&1; shot gpu-updates 3; $Q ipc call updates close >> $L 2>&1
 
 step "sign-in screen"
 mkdir -p /tmp/gaccent; echo ember > /tmp/gaccent/greg
@@ -212,17 +256,24 @@ cat > /tmp/host.sh <<'EOF'
 #!/usr/bin/env bash
 unset DISPLAY
 # vblank_mode=0: nested Niri mustn't wait on KWin's frame callbacks (it hangs otherwise)
-vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 420 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
+vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 720 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
 EOF
 chmod +x /tmp/host.sh /tmp/inside.sh
 for compose in O Q; do
     rm -f /tmp/nout/steps.log
-    KWIN_COMPOSE=$compose timeout 480 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+    KWIN_COMPOSE=$compose timeout 780 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
         --exit-with-session /tmp/host.sh > /tmp/nout/kwin-$compose.log 2>&1
     grep -q DONE /tmp/nout/steps.log 2>/dev/null && break
     echo "== niri under KWin ($compose) didn't finish; niri log:"; tail -15 /tmp/nout/niri.log
 done
 
+echo "== starts at sign-in on Niri (system-wide, then new accounts)"
+for f in /etc/xdg/autostart/*.desktop /etc/skel/.config/autostart/*.desktop; do
+    [ -f "$f" ] || continue
+    grep -qE '^(Hidden=true|OnlyShowIn=)' "$f" && ! grep -qE '^OnlyShowIn=.*(niri|Vertex)' "$f" && continue
+    grep -qE '^NotShowIn=.*(niri|Vertex)' "$f" && continue
+    echo "AUTOSTART $f | $(grep -m1 '^Exec=' "$f") | $(grep -m1 -E '^(X-KDE-autostart-condition|TryExec|X-GNOME-Autostart-enabled)=' "$f")"
+done
 echo "== niri smoke steps"; cat /tmp/nout/steps.log 2>/dev/null
 echo "== niri log (tail)"; grep -vE "login1|locale1|os error 2|^$|Caused by" /tmp/nout/niri.log 2>/dev/null | tail -40
 echo "== snap"; python3 - <<'PY' 2>&1
@@ -252,12 +303,29 @@ if a and b and c:
     ws = lambda l: l[0].get("workspace_id")
     print("MINIMISE-OK" if ws(b) != ws(a) and ws(c) == ws(a) else "MINIMISE-BAD")
 PY
+python3 - <<'PY' 2>&1 | tee /tmp/nout/desks.txt
+import json
+def load(n):
+    try: return json.load(open("/tmp/nout/%s.json" % n))
+    except Exception: return []
+def desk(n):
+    # position of the desktop you're on, not counting the hidden one
+    w = sorted((x for x in load(n) if x.get("name") != "vertex-hidden"), key=lambda x: x.get("idx", 0))
+    return next((i + 1 for i, x in enumerate(w) if x.get("is_focused")), 0)
+d2, d1 = desk("workspaces-desk2"), desk("workspaces-desk1")
+print("DESKTOPS-OK" if (d2, d1) == (2, 1) else "DESKTOPS-BAD", d2, d1)
+hid = [x.get("id") for x in load("workspaces-desk1") if x.get("name") == "vertex-hidden"]
+a, b = load("windows-showdesk"), load("windows-showdesk-back")
+ok = hid and a and b and all(x.get("workspace_id") == hid[0] for x in a) and all(x.get("workspace_id") != hid[0] for x in b)
+print("SHOWDESK-OK" if ok else "SHOWDESK-BAD", hid, [x.get("workspace_id") for x in a], [x.get("workspace_id") for x in b])
+PY
 echo "== niri-windows bridge log"; tail -20 /tmp/nout/niriwin.log 2>/dev/null; tail -5 /tmp/nout/winsvc.log 2>/dev/null
 echo "== workspaces"; cat /tmp/nout/workspaces.json 2>/dev/null; echo
 echo "== quickshell (niri) problems"; grep -iE "error|warn|failed" /tmp/nout/qs.log | grep -v "^$" | head -40
 echo "== fireworks"; grep -c "vertex-fireworks: burst" /tmp/nout/qs-holiday.log; grep -h "vertex-fireworks" /tmp/nout/qs-holiday.log /tmp/nout/qs.log | sort | uniq -c | sort -rn | head -8; grep -vE "Could not load icon|FileView|locale" /tmp/nout/qs-holiday.log | tail -15
 echo "== holiday shell problems"; grep -iE "error|failed" /tmp/nout/qs-holiday.log | grep -v pipewire | head -15
 echo "== sign-in screen problems"; grep -iE "error|warn|failed" /tmp/nout/greeter.log | head -20
+echo "== Vertex Files problems"; grep -iE "error|warn|failed" /tmp/nout/files.log | head -20
 echo "== dolphin (frame plugin)"; grep -iE "decoration|vertex|error" /tmp/nout/dolphin.log | head -10
 
 # screenshots into the log (JPEG, base64)
@@ -284,12 +352,19 @@ ok = a and b and c and b[0].get("workspace_id") != a[0].get("workspace_id") and 
 print("ok" if ok else "bad")
 PY
 grep -qx ok /tmp/nout/min.txt || { echo "SMOKE FAIL: minimise/restore through the taskbar didn't work on Niri"; fail=1; }
+grep -q DESKTOPS-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: virtual desktops didn't switch"; fail=1; }
+grep -q SHOWDESK-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: Show desktop didn't hide and bring back the windows"; fail=1; }
+grep -q '"app_id":"vertex-files"' /tmp/nout/windows-vfiles.json || { echo "SMOKE FAIL: Vertex Files doesn't have its own taskbar name: $(head -c 400 /tmp/nout/windows-vfiles.json)"; fail=1; }
+grep -q "^RELOCKED=true" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock screen didn't come back after the shell stopped while locked"; fail=1; }
+grep -q "^UNLOCKED=false note=gone" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock left its note behind"; fail=1; }
+grep -q FILES-ENDED /tmp/nout/steps.log || { echo "SMOKE FAIL: Vertex Files kept running after its window closed"; fail=1; }
+grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }
 grep -q GREETER-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the sign-in screen stopped"; fail=1; }
-if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
+if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
     echo "SMOKE FAIL: QML problems on Niri:"
-    grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
+    grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
     fail=1
 fi
 [ "$fail" = 0 ] && echo "SMOKE OK: Vertex on Niri"

@@ -17,7 +17,7 @@ systemctl is-enabled --quiet uupd.timer 2>/dev/null || exit 0      # automatic u
 systemctl is-active --quiet uupd.service 2>/dev/null && exit 0     # the full update is running
 pgrep -f "bootc (upgrade|switch)|rpm-ostree (upgrade|rebase)" >/dev/null 2>&1 && exit 0
 
-out="$(bootc upgrade --check 2>&1)" || exit 0                       # offline: try again in 5 min
+out="$(timeout 300 bootc upgrade --check 2>&1)" || exit 0                       # offline: try again in 5 min
 grep -qiE "no changes|no update" <<<"$out" && exit 0                # up to date
 
 # 3.4.0: you went back a version: don't download the one you left again; only

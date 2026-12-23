@@ -7,7 +7,7 @@ Item {
     property string placeholder: "Search"
     signal edited()
     height: 40
-    CutRect { anchors.fill: parent; cut: 10; fill: Theme.field; stroke: input.activeFocus ? Qt.rgba(0.45, 0.55, 1, 0.6) : Theme.edge; lit: input.activeFocus }
+    CutRect { anchors.fill: parent; cut: 10; fill: Theme.field; stroke: input.activeFocus ? Theme.acc(0.6) : Theme.edge; lit: input.activeFocus }
     VIcon { x: 12; name: "search"; size: 16; anchors.verticalCenter: parent.verticalCenter; opacity: 0.7 }
     TextInput {
         id: input

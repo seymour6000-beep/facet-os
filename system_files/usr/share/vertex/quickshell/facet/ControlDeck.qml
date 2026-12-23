@@ -318,11 +318,11 @@ PanelWindow {
                         sub: deck.btState === "on" ? "On" : deck.btState === "off" ? "Off" : "Settings"
                         active: deck.btState === "on"
                         onClicked: {
-                            if (deck.btState === "none") { Ui.deckOpen = false; Ui.run(["facet-open", "bluetooth"]); return; }
+                            if (deck.btState === "none") { Ui.deckOpen = false; Ui.openSettings("bluetooth"); return; }
                             deck.btState = deck.btState === "on" ? "off" : "on";
                             deck.flip("bt", deck.btState === "on");
                         }
-                        onMore: { Ui.deckOpen = false; Ui.run(["facet-open", "bluetooth"]); }
+                        onMore: Ui.openSettings("bluetooth")
                     }
                     DeckSwitch {
                         Layout.fillWidth: true
@@ -363,6 +363,7 @@ PanelWindow {
                         IconButton {
                             implicitWidth: 30
                             implicitHeight: 30
+                            facet: !Audio.ready || Audio.muted || Audio.volume <= 0.001 ? "vol-muted" : Audio.volume < 0.34 ? "vol-0" : Audio.volume < 0.67 ? "vol-1" : "vol-2"
                             icon: Audio.icon
                             icons: ["audio-volume-high"]
                             iconSize: 17
@@ -388,7 +389,7 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "sound-settings"]); }
+                                onClicked: Ui.openSettings("sound")
                             }
                         }
                         Text {
@@ -488,6 +489,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: deck.mediaTitle
+                                textFormat: Text.PlainText
                                 color: Theme.text
                                 font.family: Theme.font
                                 font.pixelSize: 14
@@ -498,6 +500,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 visible: text !== ""
                                 text: [deck.mediaArtist, deck.mediaPlayer].filter(x => x !== "").join(" · ")
+                                textFormat: Text.PlainText
                                 color: Theme.dim
                                 font.family: Theme.font
                                 font.pixelSize: 12
@@ -693,7 +696,7 @@ PanelWindow {
                         label: "Sound settings"
                         facet: "sound"
                         value: Audio.deviceName
-                        onClicked: { Ui.deckOpen = false; Ui.run(["facet-open", "sound-settings"]); }
+                        onClicked: Ui.openSettings("sound")
                     }
                     DeckRow {
                         Layout.fillWidth: true
@@ -713,6 +716,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         icons: ["go-bottom-symbolic", "go-bottom", "view-split-top-bottom"]
                         label: "Auto-hide taskbar"
+                        facet: "fullscreen"
                         value: Ui.taskbarAutoHide ? "On" : "Off"
                         valueColor: Ui.taskbarAutoHide ? Theme.good : Theme.dim
                         onClicked: Ui.setTaskbarAutoHide(!Ui.taskbarAutoHide)
@@ -726,6 +730,10 @@ PanelWindow {
                     }
                     DeckRow {
                         Layout.fillWidth: true
+                        // KDE sessions only: inside Vertex on Niri there's no Plasma to switch to
+                        // (click the version number on the sign-in screen for the KDE desktop)
+                        visible: Quickshell.env("VERTEX_COMPOSITOR") !== "niri"
+                        facet: "logout"
                         icons: ["preferences-desktop-symbolic", "preferences-desktop"]
                         label: deck.confirm === "classic" ? "Click again to switch" : "Classic Plasma desktop"
                         value: deck.confirm === "classic" ? "" : "Turns Vertex off"

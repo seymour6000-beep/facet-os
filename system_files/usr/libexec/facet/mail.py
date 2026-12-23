@@ -16,6 +16,7 @@ the system keyring (secret-tool / Secret Service), and never printed or logged.
   mail.py check                             new unread mail since last check (for pop-ups)
 """
 import email
+import email.errors
 import email.header
 import email.policy
 import email.utils
@@ -36,6 +37,7 @@ GMAIL = {"imap": ("imap.gmail.com", 993), "smtp": ("smtp.gmail.com", 465),
                      ("[Gmail]/Spam", "Spam"), ("[Gmail]/Trash", "Trash")]}
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$")
 TIMEOUT = 25
+imaplib._MAXLINE = max(imaplib._MAXLINE, 20000000)      # "All mail" can list a very long line of numbers
 
 
 def cfg_dir():
@@ -76,9 +78,12 @@ def fail(msg):
 
 # ---------------------------------------------------------------- keyring
 def secret_store(account, password):
-    p = subprocess.run(["secret-tool", "store", "--label", "Vertex Mail " + account,
-                        "service", "facet-mail", "account", account],
-                       input=password, text=True, capture_output=True, timeout=30)
+    try:
+        p = subprocess.run(["secret-tool", "store", "--label", "Vertex Mail " + account,
+                            "service", "facet-mail", "account", account],
+                           input=password, text=True, capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
     return p.returncode == 0
 
 
@@ -92,8 +97,11 @@ def secret_lookup(account):
 
 
 def secret_clear(account):
-    subprocess.run(["secret-tool", "clear", "service", "facet-mail", "account", account],
-                   capture_output=True, timeout=30)
+    try:
+        subprocess.run(["secret-tool", "clear", "service", "facet-mail", "account", account],
+                       capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 # ---------------------------------------------------------------- IMAP
@@ -118,24 +126,45 @@ def decode(value):
     if not value:
         return ""
     try:
-        return str(email.header.make_header(email.header.decode_header(value)))
-    except (ValueError, LookupError):
-        return value
+        text = str(email.header.make_header(email.header.decode_header(value)))
+    except (ValueError, LookupError, email.errors.MessageError):
+        text = str(value)
+    return re.sub(r"\s*[\r\n]+\s*", " ", text)
 
 
 def who(value):
-    name, addr = email.utils.parseaddr(decode(value))
-    return {"name": name or addr, "address": addr}
+    # split name and address first: a decoded name can hold a comma ("Smith, John")
+    name, addr = email.utils.parseaddr(str(value or ""))
+    return {"name": decode(name) or addr, "address": addr}
+
+
+def people(*values):
+    """Address headers -> [{"name", "address"}]."""
+    return [{"name": decode(n), "address": a} for n, a in email.utils.getaddresses([str(v) for v in values if v]) if "@" in a]
+
+
+def when(msg):
+    try:
+        return email.utils.parsedate_to_datetime(str(msg.get("Date"))).isoformat()
+    except (TypeError, ValueError, IndexError):
+        return ""
+
+
+def filename(part):
+    try:
+        return decode(part.get_filename())
+    except (ValueError, LookupError, TypeError, AttributeError):
+        return "attachment"
+
+
+def disposition(part):
+    return str(part.get("Content-Disposition") or "").lower()
 
 
 def summary(uid, flags, header_bytes):
     msg = email.message_from_bytes(header_bytes, policy=email.policy.compat32)
-    try:
-        when = email.utils.parsedate_to_datetime(msg.get("Date")).isoformat()
-    except (TypeError, ValueError, IndexError):
-        when = ""
     return {"uid": uid, "from": who(msg.get("From")), "to": decode(msg.get("To", ""))[:300],
-            "subject": decode(msg.get("Subject", "")) or "(no subject)", "date": when,
+            "subject": decode(msg.get("Subject", "")) or "(no subject)", "date": when(msg),
             "unread": b"\\Seen" not in flags, "starred": b"\\Flagged" in flags}
 
 
@@ -166,9 +195,14 @@ def cmd_list(account, folder, n=60, query=None):
             return fail("That folder isn't available.")
         if query:
             q = query.replace("\\", " ").replace('"', " ")[:200]
-            typ, data = m.uid("SEARCH", None, "X-GM-RAW", '"' + q + '"')
-            if typ != "OK":
-                typ, data = m.uid("SEARCH", None, "TEXT", '"' + q + '"')
+            for how in ("X-GM-RAW", "TEXT"):
+                if q.isascii():
+                    typ, data = m.uid("SEARCH", None, how, '"' + q + '"')
+                else:                                       # é and friends go as a UTF-8 literal
+                    m.literal = q.encode("utf-8")
+                    typ, data = m.uid("SEARCH", "CHARSET", "UTF-8", how)
+                if typ == "OK":
+                    break
         else:
             typ, data = m.uid("SEARCH", None, "ALL")
         uids = data[0].split() if typ == "OK" and data and data[0] else []
@@ -184,17 +218,30 @@ def cmd_list(account, folder, n=60, query=None):
 class _Strip:
     """HTML to plain text. Nothing from the mail is ever loaded or run:
     no images, no scripts, no styles, links shown as text."""
-    BLOCK = re.compile(r"</?(p|div|br|tr|li|h[1-6]|table|blockquote)\b[^>]*>", re.I)
+    BLOCK = re.compile(r"</?(p|div|br|tr|li|h[1-6]|table|blockquote)\b[^<>]*>", re.I)
 
     @classmethod
     def text(cls, src):
-        src = re.sub(r"(?is)<(script|style|head)\b.*?</\1>", " ", src)
-        src = re.sub(r'(?is)<a\b[^>]*href="(https?://[^"]+)"[^>]*>(.*?)</a>', r"\2 (\1)", src)
+        src = re.sub(r"(?s)<!--.*?(?:-->|\Z)", " ", src)
+        head = re.search(r"(?i)<head\b", src)
+        end = re.search(r"(?i)</head\s*>", src)
+        if head and end and head.start() < end.start():
+            src = src[:head.start()] + " " + src[end.end():]
+        src = re.sub(r"(?is)<(script|style)\b.*?(?:</\1\s*>|\Z)", " ", src)
+        src = re.sub(r'(?is)<a\b[^<>]*href="(https?://[^"<>]+)"[^<>]*>((?:(?!<a\b).)*?)</a>', r"\2 (\1)", src)
         src = cls.BLOCK.sub("\n", src)
-        src = re.sub(r"(?s)<[^>]+>", "", src)
+        src = re.sub(r"(?s)<(?=[/!?A-Za-z])[^>]*(?:>|\Z)", "", src)
         src = html.unescape(src)
         src = re.sub(r"[ \t\r\f\v]+", " ", src)
         return re.sub(r"\n\s*\n\s*\n+", "\n\n", src).strip()
+
+
+def part_text(part):
+    raw = part.get_payload(decode=True) or b""
+    try:
+        return raw.decode(part.get_content_charset() or "utf-8", "replace")
+    except (LookupError, ValueError):            # a charset Python doesn't know
+        return raw.decode("utf-8", "replace")
 
 
 def body_and_attachments(msg):
@@ -202,18 +249,18 @@ def body_and_attachments(msg):
     for part in msg.walk():
         if part.is_multipart():
             continue
-        disp = (part.get("Content-Disposition") or "").lower()
         ctype = part.get_content_type()
-        fname = part.get_filename()
-        if fname or disp.startswith("attachment"):
+        fname = filename(part)
+        if fname or disposition(part).startswith("attachment"):
             payload = part.get_payload(decode=True) or b""
-            atts.append({"name": decode(fname) or "attachment", "size": len(payload), "type": ctype})
+            atts.append({"name": fname or "attachment", "size": len(payload), "type": ctype})
             continue
         if ctype == "text/plain" and plain is None:
-            plain = (part.get_payload(decode=True) or b"").decode(part.get_content_charset() or "utf-8", "replace")
+            plain = part_text(part)
         elif ctype == "text/html" and htm is None:
-            htm = (part.get_payload(decode=True) or b"").decode(part.get_content_charset() or "utf-8", "replace")
-    text = plain if plain is not None else (_Strip.text(htm) if htm else "")
+            htm = part_text(part)
+    # some senders put in an empty plain-text part next to the real HTML one
+    text = plain if plain and plain.strip() else (_Strip.text(htm) if htm else "")
     return text, atts
 
 
@@ -235,13 +282,11 @@ def cmd_read(account, folder, uid):
     try:
         msg = fetch_message(m, folder, uid)
         text, atts = body_and_attachments(msg)
-        try:
-            when = email.utils.parsedate_to_datetime(msg.get("Date")).isoformat()
-        except (TypeError, ValueError, IndexError):
-            when = ""
         return out({"ok": True, "uid": uid, "from": who(msg.get("From")), "to": decode(msg.get("To", "")),
                     "cc": decode(msg.get("Cc", "")), "subject": decode(msg.get("Subject", "")) or "(no subject)",
-                    "date": when, "message_id": msg.get("Message-ID", ""), "body": text[:200000],
+                    "reply_to": (people(msg.get("Reply-To")) or [who(msg.get("From"))])[0]["address"],
+                    "others": [p["address"] for p in people(*(msg.get_all("To", []) + msg.get_all("Cc", [])))],
+                    "date": when(msg), "message_id": str(msg.get("Message-ID", "")).strip(), "body": text[:200000],
                     "attachments": atts})
     finally:
         try:
@@ -252,7 +297,10 @@ def cmd_read(account, folder, uid):
 
 def safe_name(name):
     name = os.path.basename(name.replace("\\", "/")).strip().lstrip(".") or "attachment"
-    return re.sub(r"[\x00-\x1f/]", "_", name)[:180]
+    name = re.sub(r"[\x00-\x1f/]", "_", name)
+    stem, ext = os.path.splitext(name)
+    ext = ext.encode("utf-8", "replace")[:40].decode("utf-8", "ignore")
+    return stem.encode("utf-8", "replace")[:180].decode("utf-8", "ignore") + ext       # room for " (2)"; 255 bytes is the limit
 
 
 def cmd_attachment(account, folder, uid, idx):
@@ -265,13 +313,12 @@ def cmd_attachment(account, folder, uid, idx):
         for part in msg.walk():
             if part.is_multipart():
                 continue
-            disp = (part.get("Content-Disposition") or "").lower()
-            if not (part.get_filename() or disp.startswith("attachment")):
+            if not (filename(part) or disposition(part).startswith("attachment")):
                 continue
             if n == int(idx):
                 dl = os.path.expanduser("~/Downloads")
                 os.makedirs(dl, exist_ok=True)
-                base = safe_name(decode(part.get_filename()) or "attachment")
+                base = safe_name(filename(part) or "attachment")
                 path, k = os.path.join(dl, base), 1
                 while os.path.exists(path):
                     stem, ext = os.path.splitext(base)
@@ -294,8 +341,9 @@ def cmd_send(account, payload):
         req = json.loads(payload)
     except ValueError:
         return fail("Bad message.")
-    to = [a.strip() for a in str(req.get("to", "")).replace(";", ",").split(",") if a.strip()]
-    cc = [a.strip() for a in str(req.get("cc", "")).replace(";", ",").split(",") if a.strip()]
+    def split(text):         # on , and ; but not inside "Smith, John" <…>
+        return [a.strip() for a in re.findall(r'(?:"[^"]*"|[^",;])+', str(text)) if a.strip()]
+    to, cc = split(req.get("to", "")), split(req.get("cc", ""))
     bad = [a for a in to + cc if not EMAIL_RE.match(email.utils.parseaddr(a)[1] or "")]
     if not to or bad:
         return fail("Check the address: " + (", ".join(bad) if bad else "nobody to send to") + ".")
@@ -354,7 +402,7 @@ def cmd_add_gmail(account, password):
 def cmd_check():
     """For the new-mail pop-up: unread messages in each Inbox that we haven't told you about."""
     st = load_state()
-    seen = st.setdefault("notified", {})
+    seen = dict(st.get("notified") or {})
     new = []
     for a in st.get("accounts", []):
         acct = a.get("email", "")
@@ -378,11 +426,16 @@ def cmd_check():
                 typ, data = m.uid("SEARCH", None, "ALL")
                 ids = data[0].split() if typ == "OK" and data and data[0] else []
                 seen[acct] = int(ids[-1]) if ids else 0
+        except (OSError, imaplib.IMAP4.error):
+            continue                         # the other accounts still get their pop-ups
         finally:
             try:
                 m.logout()
             except Exception:
                 pass
+    st = load_state()        # again: an account may have been added or removed while Gmail was answering
+    known = {a.get("email") for a in st.get("accounts", [])}
+    st["notified"] = {k: v for k, v in seen.items() if k in known}
     save_state(st)
     return out({"ok": True, "new": new})
 

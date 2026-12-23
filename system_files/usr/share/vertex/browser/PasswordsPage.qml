@@ -38,10 +38,11 @@ PageShell {
                 MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                 Favicon { x: 16; anchors.verticalCenter: parent.verticalCenter; url: pr.modelData.origin; title: pr.modelData.host; size: 20 }
                 Text { x: 50; width: parent.width * 0.3 - 50; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: pr.modelData.host.replace(/^www\./, ""); color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
-                Text { x: parent.width * 0.3; width: parent.width * 0.3 - 12; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: pr.modelData.username || "(no user name)"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
+                Text { x: parent.width * 0.3; width: parent.width * 0.3 - 12; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: pr.modelData.username || "(no user name)"; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
                 Text {
                     x: parent.width * 0.6; width: parent.width * 0.4 - 150; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
                     text: pr.pw !== "" ? pr.pw : "••••••••••"
+                    textFormat: Text.PlainText
                     color: Theme.text; font.family: pr.pw !== "" ? Theme.mono : Theme.font; font.pixelSize: 13
                 }
                 Row {
@@ -59,11 +60,11 @@ PageShell {
                     }
                     IconBtn {
                         icon: "copy"; iconSize: 15; tip: "Copy password"
-                        onClicked: pp.win.browser.call(["password-get", String(pr.modelData.id)], "", function (r) { if (r.ok) { Host.copy(r.password); pp.win.toast("Password copied", "It's on the clipboard."); } })
+                        onClicked: pp.win.browser.call(["password-get", String(pr.modelData.id)], "", function (r) { if (r.ok) { Host.copy(r.password); pp.win.toast("Password copied", "It's on the clipboard."); } else pp.win.toast("Couldn't copy it", r.message || ""); })
                     }
                     IconBtn {
                         icon: "trash"; iconSize: 15; tip: "Delete"
-                        onClicked: pp.win.browser.call(["password-delete", String(pr.modelData.id)], "", function () { pp.reload(); })
+                        onClicked: pp.win.browser.call(["password-delete", String(pr.modelData.id)], "", function (r) { if (!r.ok) pp.win.toast("Password not deleted", r.message || ""); pp.reload(); })
                     }
                 }
             }

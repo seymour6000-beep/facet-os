@@ -13,10 +13,10 @@ PageShell {
         for (var i = 0; i < live.length; i++) ids[live[i].id] = true;
         past = Store.downloads().filter(d => !ids[d.id]);
     }
-    Component.onCompleted: reload()
+    onWinChanged: reload()
     Connections { target: dp.win ? dp.win.browser : null; function onDownloadsChanged() { dp.reload(); } }
     tools: [
-        VButton { text: "Open Downloads folder"; icon: "folder"; onClicked: Qt.openUrlExternally("file://" + Host.downloadsDir) },
+        VButton { text: "Open Downloads folder"; icon: "folder"; onClicked: Qt.openUrlExternally(Store.fileUrl(Host.downloadsDir)) },
         VButton { text: "Clear list"; onClicked: { Store.clearDownloads(); dp.reload(); } }
     ]
     Column {

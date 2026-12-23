@@ -1,0 +1,15 @@
+module Quickshell
+singleton Quickshell 1.0 Quickshell.qml
+singleton DesktopEntries 1.0 DesktopEntries.qml
+ShellRoot 1.0 ShellRoot.qml
+Scope 1.0 Scope.qml
+Variants 1.0 Variants.qml
+LazyLoader 1.0 LazyLoader.qml
+PanelWindow 1.0 PanelWindow.qml
+FloatingWindow 1.0 FloatingWindow.qml
+Singleton 1.0 Singleton.qml
+SystemClock 1.0 SystemClock.qml
+Region 1.0 Region.qml
+QsMenuOpener 1.0 QsMenuOpener.qml
+PanelAnchors 1.0 PanelAnchors.qml
+PanelMargins 1.0 PanelMargins.qml

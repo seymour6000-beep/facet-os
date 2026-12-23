@@ -93,7 +93,9 @@ def new_folder(folder):
 def main(argv):
     folder = desktop_folder()
     if argv[:1] == ["trash"] and len(argv) == 2:
-        p = os.path.realpath(argv[1])
+        # the item itself, not what a link points to
+        a = os.path.abspath(argv[1])
+        p = os.path.join(os.path.realpath(os.path.dirname(a)), os.path.basename(a))
         if os.path.dirname(p) != os.path.realpath(folder):
             return 2          # only things that sit on the desktop
         return subprocess.run(["gio", "trash", "--", p], timeout=20).returncode

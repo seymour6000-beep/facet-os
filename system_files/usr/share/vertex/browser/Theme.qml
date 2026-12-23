@@ -72,6 +72,9 @@ QtObject {
     readonly property color accentDeep: pal.deep
     readonly property color accentDeep2: pal.deep2
     function lit(a) { return Qt.rgba(accentLight.r, accentLight.g, accentLight.b, a); }
+    function lit2(a) { return Qt.rgba(accentLight2.r, accentLight2.g, accentLight2.b, a); }
+    function acc(a) { return Qt.rgba(accent.r, accent.g, accent.b, a); }
+    function acc2(a) { return Qt.rgba(accent2.r, accent2.g, accent2.b, a); }
     readonly property color edgeLit: lit(0.55)
 
     // Browser surfaces: the tab strip sits on ink, the toolbar and active tab share one navy.
@@ -83,9 +86,60 @@ QtObject {
     readonly property string font: "Inter"
     readonly property string mono: "JetBrains Mono"
 
-    property bool roundCorners: Host.env("VERTEX_ROUND_CORNERS") === "1"
-    readonly property int cut: roundCorners ? 0 : 22
-    readonly property int cutSmall: roundCorners ? 0 : 10
+    // Settings > Look & feel > Corner style, as in the shell's Theme (Prism.qml is
+    // the shell's own and draws with cutOutline, litTL and litBR). The browser has no
+    // separate rounded cards, so here the rounded styles are outlines with curves.
+    readonly property string cornerStyle: {
+        var s = Host.env("VERTEX_CORNER_STYLE");
+        if (["cut", "gem", "sharp", "round", "soft", "leaf", "notch", "mirror", "bubble"].indexOf(s) >= 0) return s;
+        return Host.env("VERTEX_ROUND_CORNERS") === "1" ? "round" : "cut";
+    }
+    readonly property bool roundCorners: ["round", "soft", "leaf", "bubble"].indexOf(cornerStyle) >= 0
+    readonly property int cut: 22
+    readonly property int cutSmall: 10
+    // how much of each corner is cut (or curved), clockwise from the top left
+    function cutsFor(s, c) {
+        switch (s) {
+        case "cut": return [c, 0, c, 0];
+        case "gem": return [c * 0.7, c * 0.7, c * 0.7, c * 0.7];
+        case "notch": return [c, 0, 0, 0];
+        case "mirror": return [0, c, 0, c];
+        case "round": return [c, c, c, c];
+        case "soft": return [c * 0.45, c * 0.45, c * 0.45, c * 0.45];
+        case "bubble": return [c * 1.5, c * 1.5, c * 1.5, c * 1.5];
+        case "leaf": return [c * 1.2, Math.min(3, c), c * 1.2, Math.min(3, c)];
+        }
+        return [0, 0, 0, 0];
+    }
+    // the points along corner i (0 top left … 3 bottom left), going clockwise
+    function corner(s, k, i, w, h) {
+        k = Math.max(0, Math.min(k, w / 2, h / 2));
+        var x = i === 0 || i === 3 ? 0 : w, y = i < 2 ? 0 : h;
+        if (k === 0) return [Qt.point(x, y)];
+        var cx = x === 0 ? k : w - k, cy = y === 0 ? k : h - k, n = roundCorners ? 8 : 1, out = [];
+        for (var j = 0; j <= n; j++) {
+            var a = Math.PI * (1 + i / 2 + j / n / 2);
+            out.push(Qt.point(cx + k * Math.cos(a), cy + k * Math.sin(a)));
+        }
+        return out;
+    }
+    function outline(s, c, w, h, bottom) {
+        var k = cutsFor(s, c), p = [];
+        for (var i = 0; i < 4; i++) p = p.concat(corner(s, i < 2 || bottom ? k[i] : 0, i, w, h));
+        return p.concat([p[0]]);
+    }
+    function cutOutline(s, c, w, h) { return outline(s, c, w, h, true); }
+    // the lit edges: around the top left corner, and around the bottom right one
+    function litStart(s, c, w, h, down, along) {
+        var p = corner(s, cutsFor(s, c)[0], 0, w, h);
+        return [Qt.point(0, Math.min(h, p[0].y + down))].concat(p, [Qt.point(Math.min(w, p[p.length - 1].x + along), 0)]);
+    }
+    function litEnd(s, c, w, h, up, along) {
+        var p = corner(s, cutsFor(s, c)[2], 2, w, h);
+        return [Qt.point(w, Math.max(0, p[0].y - up))].concat(p, [Qt.point(Math.max(0, p[p.length - 1].x - along), h)]);
+    }
+    function litTL(s, c, w, h) { return litStart(s, c, w, h, h * 0.25, w * 0.2); }
+    function litBR(s, c, w, h) { return litEnd(s, c, w, h, h * 0.25, w * 0.2); }
     readonly property int radius: 18
     readonly property int smallRadius: 12
 

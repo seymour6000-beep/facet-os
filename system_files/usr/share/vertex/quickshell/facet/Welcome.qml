@@ -28,15 +28,17 @@ PanelWindow {
         { art: "logo",  title: "Welcome to the future of operating systems",
           body: "This is Vertex OS — a fast, gaming-ready system built on Bazzite and Linux, wearing Vertex's glass design. Here is a one-minute tour." },
         { art: "bar",   title: "The taskbar",
-          body: "Everything lives in the bar along the bottom. On the left: the Vertex button and your favourite apps (a dot means the app is running). On the right: tray icons, Wi-Fi and sound, the clock and the power button." },
+          body: "Everything lives in the bar along the bottom. On the left: the Vertex button and your favourite apps (a small chevron means the app is open; point at it to see its windows). On the right: tray icons, Wi-Fi and sound, the clock and the power button." },
         { art: "search", title: "Find anything",
           body: "Press the Windows key (or click the Vertex button) and start typing. Enter opens the top app. If nothing matches, Enter searches the web in Chrome." },
         { art: "wifi",  title: "Get online",
           body: "Click the status icons at the bottom right, then Internet. Pick your Wi-Fi network, type the password, and you're connected. Ethernet just works." },
         { art: "games", title: "Play your Steam games",
           body: "Open Steam and sign in. Windows games run through Proton, which turns DirectX 9, 10, 11 and 12 into Vulkan. Epic and GOG games go through Heroic. For online games, check areweanticheatyet.com first." },
-        { art: "hdr",   title: "HDR and smooth motion",
-          body: "On an HDR monitor, turn on HDR in the control deck (Display). Then add  facet-game %command%  to a game's Steam launch options. The ★ size and fastest refresh rate are already picked for every screen." },
+        { art: "hdr",   title: "Sharp and smooth",
+          body: "The ★ size and the fastest refresh rate are already picked for every screen; change them in Settings, Display. For the most from a game, add  facet-game %command%  to its Steam launch options." },
+        { art: "bar",   title: "Desktops, windows and screenshots",
+          body: "Super+D shows the desktop and brings your windows back. The + on the taskbar opens another desktop. Super+Left and Right fill half the screen. Print Screen or Super+Shift+S takes a picture of any part of it." },
         { art: "security", title: "Protected from day one",
           body: "A firewall blocks incoming connections, downloads are scanned for viruses every week, and the system's core files can't be changed by apps. The Security card in the control deck shows everything at a glance." },
         { art: "windows", title: "Windows is still there",
@@ -86,7 +88,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.max(110, Math.min(220, tour.height * 0.25))
                 implicitHeight: 220
-                radius: 18
+                radius: Theme.cornerR(18, 6)
                 gradient: Gradient {
                     GradientStop { position: 0; color: "#121a3a" }
                     GradientStop { position: 1; color: "#1c1440" }
@@ -178,7 +180,7 @@ PanelWindow {
                                     required property var modelData
                                     required property int index
                                     spacing: 4
-                                    Rectangle { width: 52; height: 44; radius: 10; color: index === 0 ? Qt.rgba(0.36, 0.55, 1, 0.35) : Qt.rgba(1, 1, 1, 0.08) }
+                                    Rectangle { width: 52; height: 44; radius: 10; color: index === 0 ? Theme.acc(0.35) : Qt.rgba(1, 1, 1, 0.08) }
                                     Text { width: 52; horizontalAlignment: Text.AlignHCenter; text: modelData; color: Theme.dim; font.pixelSize: 9; font.family: Theme.font }
                                 }
                             }
@@ -196,14 +198,14 @@ PanelWindow {
                         Column {
                             x: 12; y: 12; spacing: 6
                             width: parent.width - 24
-                            Text { text: tour.cur.art === "wifi" ? "Internet · Connected" : (tour.cur.art === "hdr" ? "Display · 144 Hz" : (tour.cur.art === "security" ? "Security · Protected" : "Power")); color: Theme.good; font.pixelSize: 11; font.family: Theme.font }
+                            Text { text: tour.cur.art === "wifi" ? "Internet · Connected" : (tour.cur.art === "hdr" ? "Display · 165 Hz" : (tour.cur.art === "security" ? "Security · Protected" : "Power")); color: Theme.good; font.pixelSize: 11; font.family: Theme.font }
                             Repeater {
-                                model: tour.cur.art === "wifi" ? ["Home-WiFi", "Neighbour-5G", "Cafe Guest"] : (tour.cur.art === "hdr" ? ["HDR  ●", "100% ★", "144 Hz"] : (tour.cur.art === "security" ? ["✓ Firewall on", "✓ No threats found", "✓ Updates automatic"] : ["Shut down", "Restart into Windows", "Restart"]))
+                                model: tour.cur.art === "wifi" ? ["Home-WiFi", "Neighbour-5G", "Cafe Guest"] : (tour.cur.art === "hdr" ? ["3440 × 1440", "100% ★", "165 Hz"] : (tour.cur.art === "security" ? ["✓ Firewall on", "✓ No threats found", "✓ Updates automatic"] : ["Shut down", "Restart into Windows", "Restart"]))
                                 delegate: Rectangle {
                                     required property var modelData
                                     required property int index
                                     width: parent.width; height: 24; radius: 7
-                                    color: index === (tour.cur.art === "windows" ? 1 : 0) ? Qt.rgba(0.36, 0.55, 1, 0.3) : Qt.rgba(1, 1, 1, 0.06)
+                                    color: index === (tour.cur.art === "windows" ? 1 : 0) ? Theme.acc(0.3) : Qt.rgba(1, 1, 1, 0.06)
                                     Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: modelData; color: Theme.text; font.pixelSize: 10; font.family: Theme.font }
                                 }
                             }

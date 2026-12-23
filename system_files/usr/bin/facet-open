@@ -6,12 +6,17 @@ set -u
 have() { command -v "$1" >/dev/null 2>&1; }
 flat() { flatpak info "$1" >/dev/null 2>&1; }
 
+# 4.0: Vertex's own Settings page; KDE's only if the Vertex desktop isn't running
+page() { qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page "$1" >/dev/null 2>&1 && exit 0; }
+
 running_json() {
     local out="{" first=1 name pat
     for pair in "browser:chrome" "steam:steam" "files:dolphin" "terminal:ptyxis|konsole" \
                 "store:bazaar|plasma-discover" "settings:systemsettings"; do
         name="${pair%%:*}"; pat="${pair#*:}"
-        if pgrep -u "$(id -u)" -x "$pat" >/dev/null 2>&1; then v=true; else v=false; fi
+        if pgrep -u "$(id -u)" -x "$pat" >/dev/null 2>&1; then v=true
+        elif [ "$name" = files ] && pgrep -u "$(id -u)" -f "^[^ ]*(qs|quickshell) -p [^ ]*/facet-files/" >/dev/null 2>&1; then v=true   # Vertex Files
+        else v=false; fi
         if [ $first = 1 ]; then first=0; else out+=","; fi
         out+="\"$name\":$v"
     done
@@ -34,6 +39,8 @@ case "${1:-}" in
     files)
         # Optional folder to open (taskbar right-click, 1.4.0); must exist.
         dir="$HOME"; case "${2:-}" in /*) [ -d "$2" ] && dir="$2" ;; esac
+        # 4.0: Vertex Files (it falls back to Dolphin by itself)
+        have facet-files && exec facet-files "$dir"
         have dolphin && exec dolphin --new-window "$dir"
         have nautilus && exec nautilus "$dir"
         exec xdg-open "$dir" ;;
@@ -57,14 +64,20 @@ case "${1:-}" in
     network-settings)
         exec systemsettings kcm_networkmanagement ;;
     display-settings)
+        # KDE's screen page only works with KWin
+        if [ "${VERTEX_COMPOSITOR:-}" = niri ]; then
+            exec qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page display
+        fi
         exec systemsettings kcm_kscreen ;;
     install)
         # Live USB: start the installer (same as the desktop's install icon).
         have liveinst && exec liveinst
         exec gtk-launch liveinst ;;
     bluetooth)
+        page bluetooth
         exec systemsettings kcm_bluetooth ;;
     sound-settings)
+        page sound
         exec systemsettings kcm_pulseaudio ;;
     nightlight)
         # 3.6.0: on Niri, Vertex's own night light is in Settings > Display
@@ -75,6 +88,8 @@ case "${1:-}" in
     controllers)
         exec systemsettings kcm_gamecontroller ;;
     screenshot)
+        # 4.0: the Vertex screenshot tool on Niri (Spectacle only works on KDE)
+        [ "${VERTEX_COMPOSITOR:-}" = niri ] && exec facet-snip open
         have spectacle && exec spectacle --region
         exit 1 ;;
     update|updates)
@@ -90,11 +105,13 @@ case "${1:-}" in
         have konsole && exec konsole -e top
         exec xterm -e top ;;
     show-desktop)
-        # 3.0 (Niri): Niri has no "show desktop"; the overview is the closest.
-        [ "${VERTEX_COMPOSITOR:-}" = niri ] && exec niri msg action toggle-overview
+        # 4.0 (Niri): a real "show desktop": every window on your desktop is
+        # minimised, and the same ones come back when you ask again.
+        [ "${VERTEX_COMPOSITOR:-}" = niri ] && exec facet-windows showdesktop -
         exec busctl --user call org.kde.kglobalaccel /component/kwin \
             org.kde.kglobalaccel.Component invokeShortcut s "Show Desktop" ;;
     datetime-settings)
+        page time
         have systemsettings && exec systemsettings kcm_clock
         exec kcmshell6 kcm_clock ;;
     overview)

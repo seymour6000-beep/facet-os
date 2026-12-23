@@ -26,6 +26,7 @@ ColumnLayout {
                 spacing: 10
                 clip: true
                 Text {
+                    textFormat: Text.PlainText
                     text: row.modelData.name
                     color: Theme.text
                     font.family: Theme.font

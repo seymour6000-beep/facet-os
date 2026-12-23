@@ -1,23 +1,19 @@
 import QtQuick
 import QtQuick.Shapes
 
-// A rectangle with Vertex's cut corners (top-left and bottom-right, at the
-// logo's angle). `lit` adds the blue top-left / violet bottom-right edges.
+// A rectangle with your corner style (Vertex's own: top-left and bottom-right cut
+// at the logo's angle). `lit` adds the lit top-left / bottom-right edges.
 Item {
     id: r
     property color fill: "transparent"
     property color stroke: "transparent"
     property real strokeWidth: 1
     property real cut: Theme.cutSmall
-    property bool cutTopLeft: true
-    property bool cutBottomRight: true
+    property bool cutBottomRight: true     // off: the bottom corners stay square (tabs, the window)
     property bool lit: false
     property bool litEnd: true             // the violet bottom-right edge too
     property real litAlpha: 0.6
     property var gradient: null           // optional fill gradient (Gradient stops via fillGradient)
-
-    readonly property real a: cutTopLeft ? Math.min(cut, height / 2) : 0
-    readonly property real b: cutBottomRight ? Math.min(cut, height / 2) : 0
 
     Shape {
         anchors.fill: parent
@@ -29,22 +25,19 @@ Item {
             strokeColor: r.stroke
             strokeWidth: r.stroke.a > 0 ? r.strokeWidth : -1
             joinStyle: ShapePath.MiterJoin
-            PathPolyline {
-                path: [Qt.point(r.a, 0), Qt.point(r.width, 0), Qt.point(r.width, r.height - r.b), Qt.point(r.width - r.b, r.height),
-                       Qt.point(0, r.height), Qt.point(0, r.a), Qt.point(r.a, 0)]
-            }
+            PathPolyline { path: Theme.outline(Theme.cornerStyle, r.cut, r.width, r.height, r.cutBottomRight) }
         }
         ShapePath {
             fillColor: "transparent"
             strokeColor: r.lit ? Theme.lit(r.litAlpha) : "transparent"
             strokeWidth: r.lit ? 1.25 : -1
-            PathPolyline { path: [Qt.point(0, r.a + r.height * 0.3), Qt.point(0, r.a), Qt.point(r.a, 0), Qt.point(r.a + Math.min(r.width * 0.25, 160), 0)] }
+            PathPolyline { path: Theme.litStart(Theme.cornerStyle, r.cut, r.width, r.height, r.height * 0.3, Math.min(r.width * 0.25, 160)) }
         }
         ShapePath {
             fillColor: "transparent"
-            strokeColor: r.lit && r.litEnd ? Qt.rgba(0.64, 0.55, 0.98, r.litAlpha) : "transparent"
+            strokeColor: r.lit && r.litEnd ? Theme.lit2(r.litAlpha) : "transparent"
             strokeWidth: r.lit && r.litEnd ? 1.25 : -1
-            PathPolyline { path: [Qt.point(r.width, r.height - r.b - r.height * 0.3), Qt.point(r.width, r.height - r.b), Qt.point(r.width - r.b, r.height), Qt.point(r.width - r.b - Math.min(r.width * 0.25, 160), r.height)] }
+            PathPolyline { path: Theme.litEnd(Theme.cornerStyle, r.cut, r.width, r.height, r.height * 0.3, Math.min(r.width * 0.25, 160)) }
         }
     }
 }

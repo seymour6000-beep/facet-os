@@ -143,6 +143,11 @@ Singleton {
     function lit(a) { return Qt.rgba(accentLight.r, accentLight.g, accentLight.b, a); }
     // 3.9.0: the second light accent (the bottom-right cut's edge, etc.)
     function lit2(a) { return Qt.rgba(accentLight2.r, accentLight2.g, accentLight2.b, a); }
+    // 4.0: the accent itself (and its second colour) with see-through-ness `a`:
+    // selected rows, switches, focus rings. These were fixed Vertex blue before,
+    // so they ignored the accent colour you picked.
+    function acc(a) { return Qt.rgba(accent.r, accent.g, accent.b, a); }
+    function acc2(a) { return Qt.rgba(accent2.r, accent2.g, accent2.b, a); }
     property FileView accentAnimFile: FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/accent-animated"
         watchChanges: true
@@ -211,6 +216,16 @@ Singleton {
         [3440, 1440], [5120, 1440], [2560, 1080], [3840, 2160], [2560, 1600],
         [2048, 1536], [1440, 2560], [2160, 3840]
     ]
+    // 4.0: your own picture (facet-wallpaper picture FILE; "" = none kept)
+    property string ownPicture: ""
+    property FileView ownFile: FileView {
+        path: stateDir + "/own-picture"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: ownPicture = text().trim().charAt(0) === "/" ? "file://" + encodeURI(text().trim()).replace(/#/g, "%23").replace(/\?/g, "%3F") : ""
+        onLoadFailed: ownPicture = ""
+    }
     // the sign-in and lock screens' picture
     readonly property string signInWallpaper: "shore"
     function wallpaperDir(id) {

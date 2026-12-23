@@ -24,7 +24,7 @@ MAX_URL=7400
 mkdir -p "$REPORTS"
 
 host_name() { printf '%s' "${FACET_REPORT_HOST:-$(hostname 2>/dev/null)}"; }
-networks() { nmcli -t -f NAME connection show 2>/dev/null; }
+networks() { nmcli -t -f NAME connection show 2>/dev/null | sed 's/\\\(.\)/\1/g'; }   # nmcli writes ":" as "\:"
 
 # The account's real name and its parts ("Greg Smith", "Greg", "Smith").
 real_names() {
@@ -127,11 +127,11 @@ startup_logs() {
     grep -E "ksplashqml|Qt platform plugin|dumped core" <<<"$sys" | head -n 6
     echo
     echo "### Sign-in screen, KWin and graphics"
-    grep -E "plasma-?login|kwin|startplasma|plasma_session|kscreenlocker|nvidia|NVRM|\bdrm\b|facet" <<<"$sys" | tail -n 25
+    grep -E "plasma-?login|greetd|niri|kwin|startplasma|plasma_session|kscreenlocker|nvidia|NVRM|\bdrm\b|facet" <<<"$sys" | tail -n 25
     echo
     echo "### Desktop start in your session"
     journalctl --user -b -1 -q -o short-monotonic 2>/dev/null | grep -vE "$NOISE" \
-        | grep -E "ksplash|plasma|kwin|kded|xdg-desktop-portal|startplasma|facet|quickshell" | tail -n 15
+        | grep -E "ksplash|plasma|kwin|niri|kded|xdg-desktop-portal|startplasma|facet|quickshell" | tail -n 15
 }
 
 # The id of the previous start-up ("" if there is none or it can't be read).
@@ -238,7 +238,7 @@ case "${1:-}" in
     detect) detect ;;
     manual)
         f="$(write_report "manual" "Problem report" "(describe what went wrong)" \
-             "$(echo "### Last 30 minutes"; journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell" | tail -n 25; echo; startup_logs
+             "$(echo "### Last 30 minutes"; journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell|niri" | tail -n 25; echo; startup_logs
              # 3.10.1: where the last pop-ups' pictures came from (names only, no text)
              np="${XDG_STATE_HOME:-$HOME/.local/state}/facet/notify-pictures.json"
              [ -s "$np" ] && { echo; echo "### Last notification pictures"; head -c 2500 "$np"; })")"

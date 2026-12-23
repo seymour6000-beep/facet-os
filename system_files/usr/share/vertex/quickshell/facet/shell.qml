@@ -49,7 +49,7 @@ ShellRoot {
 
     // Phone link (2.0.1): one Vertex 2 window per paired phone.
     Variants {
-        model: Phone.list
+        model: Phone.ids
         delegate: Component {
             PhoneWindow {}
         }
@@ -65,6 +65,7 @@ ShellRoot {
             Notifications {}
             VolumeOsd {}
             ClipboardPanel {}
+            Snip {}                 // 4.0: the screenshot tool (Print Screen, Super+Shift+S)
         }
     }
 }

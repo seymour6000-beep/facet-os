@@ -13,6 +13,7 @@ Writes:
   system_files/usr/share/vertex/browser/Theme.qml            (accents)
   system_files/usr/bin/facet-look                            (accent_rgb)
   system_files/usr/libexec/facet/niri-config                 (Alt+Tab highlight)
+  build_files/vertex-qtdeco/vertexdeco.cpp                   (window frame edges, 4.0)
 """
 import os
 import re
@@ -137,12 +138,19 @@ def main():
         hl_rows.append("        " + " ".join(line))
     hl = "highlight() {\n    case \"$(cat \"$STATE/accent\" 2>/dev/null)\" in\n" + "\n".join(hl_rows) + "\n        *) echo 8fb0ff ;;\n    esac\n}"
 
+    def cpp(c):
+        return "QColor(0x%s, 0x%s, 0x%s)" % (c[1:3], c[3:5], c[5:7])
+    frame = "static const QHash<QString, Edge> edges = {\n" + "".join(
+        '        {QStringLiteral("%s"), {%s, %s}},\n' % (e[0], cpp(e[4]), cpp(e[5]))
+        for e in [full(x) for x in ACCENTS] + list(HOLIDAYS) if e[0] != "vertex") + "    };"
+
     jobs = [
         ("system_files/usr/share/vertex/quickshell/facet/Theme.qml", r"    readonly property var accents: \(\{.*?\n    \}\)", qml_block(True)),
         ("system_files/usr/share/vertex/quickshell/facet/Theme.qml", r"    readonly property var accentOrder: \[[^\]]*\]", order),
         ("system_files/usr/share/vertex/browser/Theme.qml", r"    readonly property var accents: \(\{.*?\n    \}\)", qml_block(False)),
         ("system_files/usr/bin/facet-look", r"accent_rgb\(\) \{\n    case .*?\n    esac\n\}", look),
         ("system_files/usr/libexec/facet/niri-config", r"highlight\(\) \{\n    case .*?\n    esac\n\}", hl),
+        ("build_files/vertex-qtdeco/vertexdeco.cpp", r"static const QHash<QString, Edge> edges = \{.*?\n    \};", frame),
     ]
     stale = []
     files = {}

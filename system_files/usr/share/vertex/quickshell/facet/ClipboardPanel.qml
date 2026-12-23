@@ -79,7 +79,7 @@ PanelWindow {
         revealed: win.open
         revealOrigin: Item.Bottom
         width: 520
-        height: Math.min(660, head.height + 40 + (win.items.length > 0 ? list.contentHeight : 60))
+        height: Math.min(660, head.height + 46 + (win.items.length > 0 ? list.contentHeight : 60))
         anchors.horizontalCenter: parent.horizontalCenter
         y: win.height - Theme.barHeight - Theme.gap - height - 12
 
@@ -149,7 +149,7 @@ PanelWindow {
                 color: index === win.current ? Theme.lit(0.16) : (rowMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.035))
                 border.width: index === win.current ? 1 : 0
                 border.color: Theme.lit(0.45)
-                radius: Theme.cornerR(8, 0)
+                radius: Theme.cornerR(8, 3)
                 Image {
                     visible: row.modelData.kind === "image"
                     x: 12

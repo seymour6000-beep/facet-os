@@ -72,9 +72,17 @@ case $rc in
         emit 1 0 "$scanned" "No threats found ($scanned files checked)."
         [ $quiet = 1 ] || notify security-high "No threats found" "$scanned files checked." ;;
     1)
-        names="$(grep ' FOUND$' "$log" | head -n 3 | sed -E 's#^.*/([^/]+): (.*) FOUND$#\1 (\2)#' | paste -sd ', ')"
-        emit 1 "$found" "$scanned" "Found $found threat(s) and moved them to quarantine: $names"
-        notify security-low "Threat found and quarantined" "$names — moved to ~/.local/share/facet/quarantine." ;;
+        names="$(grep ' FOUND$' "$log" | head -n 3 | sed -E 's#^.*/([^/]+): (.*) FOUND$#\1 (\2)#' | paste -sd ',' | sed 's/),/), /g')"
+        # a read-only drive (Windows' C:) keeps its file: don't say it was moved
+        left=0
+        while IFS= read -r f; do [ -e "$f" ] && left=$((left + 1)); done < <(sed -nE 's#^(/.*): .* FOUND$#\1#p' "$log")
+        if [ "$left" -gt 0 ]; then
+            emit 1 "$found" "$scanned" "Found $found threat(s), but $left couldn't be moved to quarantine: $names"
+            notify security-low "Threat found, not moved" "$names — $left couldn't be moved to quarantine (read-only drive?). Don't open it."
+        else
+            emit 1 "$found" "$scanned" "Found $found threat(s) and moved them to quarantine: $names"
+            notify security-low "Threat found and quarantined" "$names — moved to ~/.local/share/facet/quarantine."
+        fi ;;
     *)
         if grep -qiE 'no supported database|cvd' "$log"; then
             msg="Virus definitions aren't downloaded yet. Connect to the internet and try again in a few minutes."

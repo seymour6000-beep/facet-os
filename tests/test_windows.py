@@ -56,10 +56,31 @@ class Commands(unittest.TestCase):
 
 
 class List(unittest.TestCase):
-    def test_only_known_keys_no_titles(self):
+    def test_only_known_keys(self):
+        # 4.0: titles come through for the hover previews (control characters
+        # dropped, cut to 160); unknown keys still don't. The file is private (0700 dir).
         out = ws.clean_list('[{"id":"%s","app":"org.kde.konsole","cls":"konsole","min":true,'
-                            '"active":false,"title":"secret","x":1},{"id":"bad","app":"x"}]' % ID)
-        self.assertEqual(out, [{"id": ID, "app": "org.kde.konsole", "cls": "konsole", "min": True, "active": False}])
+                            '"active":false,"title":"Inbox\\u0007 (3)","x":1,"desk":2,"here":false,'
+                            '"g":[10,20,800,600]},{"id":"bad","app":"x"}]' % ID)
+        self.assertEqual(out, [{"id": ID, "app": "org.kde.konsole", "cls": "konsole", "min": True, "active": False,
+                                "title": "Inbox (3)", "desk": 2, "here": False, "g": [10, 20, 800, 600]}])
+        out = ws.clean_list('[{"id":"%s","title":"%s","desk":"9","g":[1,2,0,5]}]' % (ID, "x" * 500))
+        self.assertEqual(len(out[0]["title"]), 160)
+        self.assertEqual(out[0]["desk"], 0)
+        self.assertNotIn("g", out[0])
+
+    def test_desktops(self):
+        out = ws.clean_desktops('[{"n":1,"active":true,"count":2},{"n":"2"},{"n":12},"x",{"n":2,"count":-1}]')
+        self.assertEqual(out, [{"n": 1, "active": True, "count": 2}, {"n": 2, "active": False, "count": 0}])
+        with self.assertRaises(ValueError):
+            ws.clean_desktops('{"n":1}')
+
+    def test_new_actions(self):
+        self.assertIsNotNone(ws.clean_command("showdesktop", "", 0, 0))
+        self.assertEqual(ws.clean_command("desk", "", 3, 0)["x"], 3)
+        self.assertIsNotNone(ws.clean_command("movestep", "", -1, 0))
+        self.assertIsNone(ws.clean_command("movedesk", "", 2, 0))       # needs a window
+        self.assertIsNone(ws.clean_command("minimize", "", 0, 0))
 
     def test_odd_names_dropped(self):
         out = ws.clean_list('[{"id":"%s","app":"a/../../b","cls":"<x>"}]' % ID)

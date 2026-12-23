@@ -14,8 +14,8 @@ Item {
         width: parent.width - holder.width - 30
         anchors.verticalCenter: parent.verticalCenter
         spacing: 3
-        Text { text: sr.title; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
-        Text { visible: sr.sub !== ""; width: parent.width; wrapMode: Text.Wrap; text: sr.sub; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
+        Text { text: sr.title; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+        Text { visible: sr.sub !== ""; width: parent.width; wrapMode: Text.Wrap; text: sr.sub; textFormat: Text.PlainText; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
     }
     Item {
         id: holder

@@ -24,7 +24,8 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     function poke() {
-        if (!armed) return;
+        // 4.0: not while you're moving the slider that's right in front of you
+        if (!armed || Ui.deckOpen || (Ui.settingsOpen && Ui.settingsPage === "sound")) return;
         shown = true;
         hide.restart();
     }
@@ -48,17 +49,19 @@ PanelWindow {
             spacing: 16
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
-                facet: Audio.muted ? "vol-muted" : (Audio.volume < 0.01 ? "vol-0" : (Audio.volume < 0.5 ? "vol-1" : "vol-2"))
+                facet: Audio.muted || Audio.volume <= 0.001 ? "vol-muted" : Audio.volume < 0.34 ? "vol-0" : Audio.volume < 0.67 ? "vol-1" : "vol-2"
                 size: 22
             }
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 240
                 height: 6
+                radius: Theme.cornerR(3, 1)
                 color: Qt.rgba(1, 1, 1, 0.1)
                 Rectangle {
                     width: parent.width * (Audio.muted ? 0 : Math.min(1, Audio.volume))
                     height: parent.height
+                    radius: parent.radius
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
                         GradientStop { position: 0; color: Theme.accent }

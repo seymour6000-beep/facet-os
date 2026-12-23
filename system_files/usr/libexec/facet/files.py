@@ -1,0 +1,297 @@
+#!/usr/bin/python3 -I
+"""Vertex Files helper (4.0). Runs as you, does one thing per call and prints
+JSON. Paths are passed as separate arguments (never through a shell).
+
+  files.py drives                 your drives: {name, path, icon, free, size, readonly}
+  files.py search ROOT QUERY      files and folders under ROOT whose name has QUERY
+                                  (hidden folders skipped, at most 400, 8 levels)
+  files.py copy DEST SRC...       copy into folder DEST ("name (2)" if taken)
+  files.py move DEST SRC...       move into folder DEST
+  files.py trash SRC...           to the Trash (never deletes for good)
+  files.py rename SRC NEWNAME     rename in place (a plain name, no slashes)
+  files.py mkdir PARENT NAME      a new folder ("New folder", "New folder (2)"…)
+  files.py info PATH              size (folders: total), items, dates, kind
+"""
+import errno
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+MAX_RESULTS = 400
+MAX_DEPTH = 8
+
+
+def out(obj):
+    print(json.dumps(obj))
+
+
+def fail(msg, code=1):
+    out({"ok": False, "error": msg})
+    sys.exit(code)
+
+
+def real(p):
+    if not isinstance(p, str) or not p.startswith("/") or "\0" in p:
+        fail("not a full path", 2)
+    return os.path.normpath(p)
+
+
+def plain_name(n):
+    n = (n or "").strip()
+    if not n or n in (".", "..") or "/" in n or "\0" in n or len(n.encode()) > 255:
+        fail("That name can't be used.", 2)
+    return n
+
+
+def free_name(folder, name):
+    """name, or "name (2)", "name (3)"… if it's taken (the extension kept)."""
+    if not os.path.lexists(os.path.join(folder, name)):
+        return name
+    stem, ext = os.path.splitext(name)
+    if stem == "" or name.startswith(".") and ext == name:
+        stem, ext = name, ""
+    i = 2
+    while os.path.lexists(os.path.join(folder, "%s (%d)%s" % (stem, i, ext))):
+        i += 1
+    return "%s (%d)%s" % (stem, i, ext)
+
+
+def same_but_case(s, t):
+    """photo.jpg -> Photo.jpg on a USB stick, where both names are the same file."""
+    a, b = os.lstat(s), os.lstat(t)
+    return s.lower() == t.lower() and (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino) and (a.st_nlink == 1 or os.path.isdir(s))
+
+
+def drives():
+    home = os.path.expanduser("~")
+    res = []
+
+    def add(name, path, icon, readonly=False):
+        try:
+            st = os.statvfs(path)
+        except OSError:
+            return
+        res.append({"name": name, "path": path, "icon": icon, "readonly": readonly,
+                    "size": st.f_blocks * st.f_frsize, "free": st.f_bavail * st.f_frsize})
+
+    add("This PC", home, "drive-harddisk")
+    seen = set()
+    try:
+        with open("/proc/self/mounts") as f:
+            mounts = [l.split() for l in f]
+    except OSError:
+        mounts = []
+    user = os.environ.get("USER") or ""
+    roots = ["/run/media/%s/" % user, "/var/mnt/", "/mnt/", "/media/"]
+    for m in mounts:
+        if len(m) < 4:
+            continue
+        path = m[1].replace("\\040", " ")
+        if path in seen or not any(path.startswith(r) for r in roots):
+            continue
+        seen.add(path)
+        ro = "ro" in m[3].split(",")
+        removable = path.startswith("/run/media/")
+        add(os.path.basename(path) or path, path, "drive-removable-media" if removable else "drive-harddisk", ro)
+    return res
+
+
+def search(root, query):
+    q = query.lower().strip()
+    found = []
+    if not q:
+        return found
+    base_depth = root.rstrip("/").count("/")
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
+        if dirpath.count("/") - base_depth >= MAX_DEPTH:
+            dirnames[:] = []
+        for name in dirnames + sorted(f for f in filenames if not f.startswith(".")):
+            if q in name.lower():
+                p = os.path.join(dirpath, name)
+                try:
+                    st = os.stat(p)
+                except OSError:
+                    continue
+                found.append({"name": name, "path": p, "dir": os.path.isdir(p),
+                              "size": st.st_size, "mtime": int(st.st_mtime), "in": dirpath})
+                if len(found) >= MAX_RESULTS:
+                    return found
+    return found
+
+
+def copy_file(s, t, follow_symlinks=True):
+    """Like shutil.copy2, but a USB stick (FAT, exFAT) that can't keep a file's
+    permissions is no reason to call the copy failed. A file that stops half way
+    (a full drive) is taken away again: it would look whole."""
+    if os.path.lexists(t):
+        raise FileExistsError(errno.EEXIST, "already there", t)
+    try:
+        shutil.copyfile(s, t, follow_symlinks=follow_symlinks)
+    except OSError:
+        if os.path.isfile(t):
+            os.unlink(t)
+        raise
+    try:
+        shutil.copystat(s, t, follow_symlinks=follow_symlinks)
+    except OSError:
+        pass
+    return t
+
+
+def copy_folder(s, t):
+    """All of it, or an error (the caller then keeps the original). The new folder and
+    everything in it must be new: a USB stick takes "A.txt" and "a.txt" for one name,
+    and the second would quietly write over the first."""
+    os.mkdir(t)
+    problem = None
+    with os.scandir(s) as entries:
+        for e in list(entries):
+            try:
+                if e.is_dir(follow_symlinks=False):
+                    copy_folder(e.path, os.path.join(t, e.name))
+                else:
+                    copy_file(e.path, os.path.join(t, e.name), follow_symlinks=False)
+            except OSError as err:
+                problem = problem or err
+    try:
+        shutil.copystat(s, t)
+    except OSError:
+        pass                 # folder permissions a drive can't keep don't count
+    if problem:
+        raise problem
+
+
+def flush(folder):
+    """Really on the drive, not just in memory: a stick may be pulled out right after "Moved"."""
+    try:
+        return subprocess.run(["sync", "-f", folder], capture_output=True).returncode == 0
+    except OSError:
+        return False
+
+
+def copy_any(s, target):
+    """Copy a file, link or folder."""
+    if os.path.isdir(s) and not os.path.islink(s):
+        copy_folder(s, target)
+    else:
+        copy_file(s, target, follow_symlinks=False)
+
+
+def move_any(s, target):
+    """Rename; to another drive, copy it all first and only then take the original away."""
+    try:
+        os.rename(s, target)
+        return
+    except OSError as e:
+        if e.errno != errno.EXDEV:
+            raise
+    copy_any(s, target)
+    if not flush(os.path.dirname(target)):
+        raise OSError(errno.EIO, "not written to the drive")       # keep the original
+    if os.path.isdir(s) and not os.path.islink(s):
+        shutil.rmtree(s)
+    else:
+        os.unlink(s)
+
+
+def transfer(kind, dest, srcs):
+    dest = real(dest)
+    if not os.path.isdir(dest):
+        fail("That folder isn't there any more.")
+    done, errors = [], []
+    for s in srcs:
+        s = real(s)
+        if not os.path.lexists(s):
+            errors.append(os.path.basename(s))
+            continue
+        # never into itself
+        rs, rd = os.path.realpath(s), os.path.realpath(dest)
+        if os.path.isdir(s) and not os.path.islink(s) and (rd == rs or rd.startswith(rs.rstrip("/") + "/")):
+            errors.append(os.path.basename(s))
+            continue
+        if kind == "move" and os.path.dirname(s) == dest:
+            continue                       # already there
+        target = os.path.join(dest, free_name(dest, os.path.basename(s)))
+        try:
+            (copy_any if kind == "copy" else move_any)(s, target)
+            done.append(target)
+        except OSError:
+            errors.append(os.path.basename(s))
+    if kind == "copy" and done:
+        flush(dest)
+    return {"ok": not errors, "done": done, "failed": errors}
+
+
+def trash(srcs):
+    done, errors = [], []
+    for s in srcs:
+        s = real(s)
+        r = subprocess.run(["gio", "trash", "--", s], capture_output=True)
+        (done if r.returncode == 0 else errors).append(os.path.basename(s))
+    return {"ok": not errors, "done": done, "failed": errors}
+
+
+def info(p):
+    p = real(p)
+    st = os.lstat(p)
+    total, items = st.st_size, 0
+    if os.path.isdir(p):
+        total = 0
+        for dirpath, dirnames, filenames in os.walk(p):
+            for f in filenames:
+                items += 1
+                try:
+                    total += os.lstat(os.path.join(dirpath, f)).st_size
+                except OSError:
+                    pass
+            items += len(dirnames)
+            if items > 200000:
+                break
+    return {"ok": True, "size": total, "items": items, "mtime": int(st.st_mtime), "dir": os.path.isdir(p)}
+
+
+def main(argv):
+    if len(argv) < 2:
+        fail("usage", 2)
+    cmd, args = argv[1], argv[2:]
+    if cmd == "drives":
+        out(drives())
+    elif cmd == "search" and len(args) == 2:
+        out(search(real(args[0]), args[1]))
+    elif cmd in ("copy", "move") and len(args) >= 2:
+        out(transfer(cmd, args[0], args[1:]))
+    elif cmd == "trash" and args:
+        out(trash(args))
+    elif cmd == "rename" and len(args) == 2:
+        s = real(args[0])
+        n = plain_name(args[1])
+        t = os.path.join(os.path.dirname(s), n)
+        if os.path.lexists(t) and t != s and not same_but_case(s, t):
+            fail("There's already something called “%s” here." % n)
+        try:
+            os.rename(s, t)
+        except OSError:
+            fail("Couldn't rename it.")
+        out({"ok": True, "path": t})
+    elif cmd == "mkdir" and len(args) == 2:
+        parent = real(args[0])
+        n = free_name(parent, plain_name(args[1]))
+        try:
+            os.mkdir(os.path.join(parent, n))
+        except OSError:
+            fail("Couldn't make a folder here.")
+        out({"ok": True, "path": os.path.join(parent, n)})
+    elif cmd == "info" and len(args) == 1:
+        try:
+            out(info(args[0]))
+        except OSError:
+            fail("Couldn't read it.")
+    else:
+        fail("usage", 2)
+
+
+if __name__ == "__main__":
+    main(sys.argv)

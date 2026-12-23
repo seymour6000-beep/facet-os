@@ -9,7 +9,7 @@ WALL=/usr/share/wallpapers/VertexPrism   # 3.7.0 (was Facet Aurora)
 
 # 1. Look: dark colours + Facet wallpaper (once).
 if [ ! -f "$FACET_STATE/look-v1" ] && facet_wait_plasma 30; then
-    command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme BreezeDark >/dev/null 2>&1
+    [ -f "$FACET_STATE/files-look-v1" ] || { command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme BreezeDark >/dev/null 2>&1; }
     command -v plasma-apply-wallpaperimage >/dev/null && plasma-apply-wallpaperimage "$WALL" >/dev/null 2>&1
     touch "$FACET_STATE/look-v1"
 fi
@@ -23,7 +23,8 @@ fi
 
 # 1a1. 1.3.4: the Facet look for Files and KDE apps (Facet Glass colours, Facet
 #      folder icons, tidier Files window). Once; "facet-files-look undo" reverts it.
-if [ ! -f "$FACET_STATE/files-look-v1" ] && facet_wait_plasma 30; then
+#      On Niri too: it only writes settings files, Plasma isn't needed.
+if [ ! -f "$FACET_STATE/files-look-v1" ] && { [ "${VERTEX_COMPOSITOR:-}" = niri ] || facet_wait_plasma 30; }; then
     facet-files-look apply >/dev/null 2>&1 || true
     touch "$FACET_STATE/files-look-v1"
 fi
@@ -38,6 +39,12 @@ if [ ! -f "$FACET_STATE/icons-v2" ] && facet_wait_plasma 30; then
         /usr/libexec/plasma-changeicons Facet >/dev/null 2>&1 || true
     fi
     touch "$FACET_STATE/icons-v2"
+fi
+
+# 1a1c. 4.0: the recut crystal icons: clear the old pictures once (Niri too).
+if [ ! -f "$FACET_STATE/icons-v3" ]; then
+    rm -f "$HOME/.cache/icon-cache.kcache" 2>/dev/null
+    touch "$FACET_STATE/icons-v3"
 fi
 
 # 1a2. Mouse acceleration (1.1.1): off ("flat") unless you choose otherwise.

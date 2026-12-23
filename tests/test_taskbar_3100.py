@@ -57,7 +57,8 @@ class Shell(unittest.TestCase):
     def test_taskbar_follows_it(self):
         b = read(QS, "Taskbar.qml")
         self.assertIn("readonly property string look: Theme.taskbarStyle", b)
-        self.assertEqual(b.count("visible: bar.islands && !Theme.roundCorners"), 3)   # three islands
+        # three islands (4.0: VCard draws each one in your corner style)
+        self.assertEqual(b.count("visible: bar.islands\n"), 3)
         self.assertIn("visible: bar.floating", b)
         self.assertIn("visible: !bar.islands && !bar.floating", b)
         # the default (Vertex) keeps the old spacing

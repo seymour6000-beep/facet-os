@@ -12,6 +12,7 @@ Item {
 
     property string userName: ""
     property bool busy: false
+    property string busyText: "Signing in…"
     property bool failed: false
     property string message: ""
     property string version: ""
@@ -103,6 +104,23 @@ Item {
         running: true
     }
 
+    // 4.0: the card stands on a soft glow of your accent
+    Rectangle {
+        visible: view.main
+        anchors.horizontalCenter: card.horizontalCenter
+        y: card.y + card.height - height * 0.5
+        width: card.width * 0.9
+        height: 90 * view.s
+        radius: height / 2
+        opacity: 0.55
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Theme.acc(0.0) }
+            GradientStop { position: 0.35; color: Theme.acc(0.10) }
+            GradientStop { position: 0.65; color: Theme.acc2(0.10) }
+            GradientStop { position: 1.0; color: Theme.acc2(0.0) }
+        }
+    }
     Prism {
         id: card
         visible: view.main
@@ -131,13 +149,20 @@ Item {
                         var c = getContext("2d"), w = width, h = height, k = 18 * view.s;
                         c.reset();
                         var g = c.createLinearGradient(0, 0, w, h);
-                        g.addColorStop(0, Theme.accentDeep.toString());
-                        g.addColorStop(1, Theme.accentDeep2.toString());
+                        // 4.0: a cut crystal in your accent, lit from the top left
+                        g.addColorStop(0, Theme.accent.toString());
+                        g.addColorStop(1, Theme.accent2.toString());
                         c.fillStyle = g;
                         c.beginPath();
                         c.moveTo(k, 0); c.lineTo(w, 0); c.lineTo(w, h - k);
                         c.lineTo(w - k, h); c.lineTo(0, h); c.lineTo(0, k); c.closePath();
                         c.fill();
+                        c.save(); c.clip();
+                        c.fillStyle = "rgba(255,255,255,0.20)";
+                        c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w * 0.5, h * 0.42); c.lineTo(0, h * 0.62); c.closePath(); c.fill();
+                        c.fillStyle = "rgba(6,10,26,0.26)";
+                        c.beginPath(); c.moveTo(w, h * 0.30); c.lineTo(w, h); c.lineTo(w * 0.22, h); c.lineTo(w * 0.5, h * 0.42); c.closePath(); c.fill();
+                        c.restore();
                     }
                 }
                 Text {
@@ -169,18 +194,33 @@ Item {
             Rectangle {
                 width: 500 * view.s
                 height: 60 * view.s
+                id: field
                 color: Qt.rgba(1, 1, 1, 0.06)
+                radius: Theme.cornerR(12, 4)
+                // a wrong password gives the field a small shake
+                transform: Translate { id: nudge }
+                SequentialAnimation {
+                    id: shake
+                    NumberAnimation { target: nudge; property: "x"; to: -9 * view.s; duration: 45 }
+                    NumberAnimation { target: nudge; property: "x"; to: 8 * view.s; duration: 70 }
+                    NumberAnimation { target: nudge; property: "x"; to: -5 * view.s; duration: 60 }
+                    NumberAnimation { target: nudge; property: "x"; to: 0; duration: 60 }
+                }
+                Connections {
+                    target: view
+                    function onFailedChanged() { if (view.failed && !Theme.reduceMotion) shake.restart(); }
+                }
                 border.width: pw.activeFocus || view.failed ? 1 : 0
                 border.color: view.failed ? Theme.bad : Theme.edgeLit
 
                 TextInput {
                     id: pw
                     anchors.left: parent.left
-                    anchors.right: go.left
+                    anchors.right: eye.left
                     anchors.leftMargin: 22 * view.s
                     anchors.rightMargin: 12 * view.s
                     anchors.verticalCenter: parent.verticalCenter
-                    echoMode: TextInput.Password
+                    echoMode: eyeMouse.pressed ? TextInput.Normal : TextInput.Password
                     passwordCharacter: "•"
                     color: Theme.text
                     font.family: Theme.font
@@ -200,8 +240,33 @@ Item {
                     font.family: Theme.font
                     font.pixelSize: 20 * view.s
                 }
+                // hold to see what you typed
+                Item {
+                    id: eye
+                    anchors.right: go.left
+                    anchors.rightMargin: 10 * view.s
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 32 * view.s
+                    height: 44 * view.s
+                    visible: pw.text !== ""
+                    Icon {
+                        anchors.centerIn: parent
+                        facet: eyeMouse.pressed ? "eye" : "eye-off"
+                        size: 20 * view.s
+                        tint: eyeMouse.containsMouse ? Theme.text : Theme.dim
+                    }
+                    MouseArea {
+                        id: eyeMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                    }
+                }
                 Rectangle {
                     id: go
+                    radius: Theme.cornerR(9, 3)
+                    scale: goMouse.pressed ? 0.94 : 1
+                    Behavior on scale { NumberAnimation { duration: 90 } }
                     anchors.right: parent.right
                     anchors.rightMargin: 10 * view.s
                     anchors.verticalCenter: parent.verticalCenter
@@ -219,6 +284,7 @@ Item {
                         size: 20 * view.s
                     }
                     MouseArea {
+                        id: goMouse
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: { view.submit(pw.text); pw.text = ""; }
@@ -228,7 +294,7 @@ Item {
             Item { width: 1; height: 12 * view.s }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: view.busy ? "Signing in…" : view.message
+                text: view.busy ? view.busyText : view.message
                 color: view.failed ? "#fca5a5" : Theme.dim
                 font.family: Theme.font
                 font.pixelSize: 17 * view.s

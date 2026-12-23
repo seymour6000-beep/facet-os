@@ -19,8 +19,8 @@ cat > /tmp/session.sh <<'EOF'
 qs -p /usr/share/vertex/quickshell/facet/shell.qml > /tmp/qs.log 2>&1 &
 pid=$!
 sleep 12
-# (3.0: lock, notify, osd and clipboard only exist on Niri; tests/smoke-niri.sh covers them)
-for t in $(grep -rhoE 'target: "[a-z]+"' /usr/share/vertex/quickshell/facet | cut -d\" -f2 | sort -u | grep -vxE 'lock|notify|osd|clipboard'); do
+# (3.0: lock, notify, osd, clipboard and snip only exist on Niri; tests/smoke-niri.sh covers them)
+for t in $(grep -rhoE 'target: "[a-z]+"' /usr/share/vertex/quickshell/facet | cut -d\" -f2 | sort -u | grep -vxE 'lock|notify|osd|clipboard|snip'); do
     echo "== open $t" >> /tmp/ipc.log
     qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call "$t" open >> /tmp/ipc.log 2>&1
     sleep 3
@@ -212,7 +212,7 @@ if grep -qE "No such target|not found|[Nn]o running|not expected|Run with --help
     echo "SMOKE FAIL: an IPC call didn't work"; grep -B1 -E "No such target|not found|[Nn]o running|not expected|Run with --help|[Ee]rror" /tmp/ipc.log; fail=1
 fi
 echo "== facet photos"; cat /tmp/photos.log 2>/dev/null | tail -30
-echo "== facet player"; cat /tmp/ffmpeg.log 2>/dev/null; cat /tmp/player.log 2>/dev/null | tail -30
+echo "== facet player (a playing video keeps the screen on: $(grep -c "KeepAwake.qml" /tmp/player.log) problem lines)"; cat /tmp/ffmpeg.log 2>/dev/null; cat /tmp/player.log 2>/dev/null | tail -30
 grep -q "PHOTOS-ALIVE" /tmp/photos.log || { echo "SMOKE FAIL: Facet Photos didn't stay open"; fail=1; }
 grep -q "PLAYER-ALIVE" /tmp/player.log || { echo "SMOKE FAIL: Facet Player didn't stay open"; fail=1; }
 grep -qE "FACET-PHOTOS viewing=true count=[1-9].* image=1 " /tmp/photos.log || { echo "SMOKE FAIL: Facet Photos didn't show the pictures"; fail=1; }

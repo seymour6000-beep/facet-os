@@ -128,3 +128,26 @@ function greeting(hour) {
     if (hour < 18) return "Good afternoon";
     return "Good evening";
 }
+
+// 4.0: release notes (CHANGELOG markdown) as blocks for Vertex Updates:
+//   { kind: "version" | "heading" | "bullet" | "sub" | "text", html }
+// Only bold and plain text survive; everything else is escaped, so nothing in
+// the notes can load a picture or a link.
+function noteBlocks(md) {
+    function html(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "$1");
+    }
+    var out = [], lines = String(md || "").split("\n");
+    for (var i = 0; i < lines.length; i++) {
+        var l = lines[i], m;
+        if (l.trim() === "") continue;
+        if ((m = l.match(/^#+\s+(.*)$/))) out.push({ kind: "version", html: html(m[1]) });
+        else if ((m = l.match(/^\*\*([^*]+)\*\*$/))) out.push({ kind: "heading", html: html(m[1]) });
+        else if ((m = l.match(/^[-*]\s+(.*)$/))) out.push({ kind: "bullet", html: html(m[1]) });
+        else if ((m = l.match(/^\s+[-*]\s+(.*)$/))) out.push({ kind: "sub", html: html(m[1]) });
+        else if (/^\s/.test(l) && out.length > 0) out[out.length - 1].html += " " + html(l.trim());
+        else out.push({ kind: "text", html: html(l.trim()) });
+    }
+    return out;
+}

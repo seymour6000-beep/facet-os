@@ -1,8 +1,9 @@
 #!/usr/bin/python3
 """Vertex taskbar windows service (1.7.1), on the session bus as org.facet.Windows.
 
-KWin's facetwindows script sends the list of open windows (ids and app names, no
-titles) with Update(); the taskbar sends requests with Command(); the script
+KWin's facetwindows script (or Niri's bridge, niri-windows.py) sends the list of
+open windows (ids, app names and, from 4.0, titles for the hover previews) with
+Update(), and on Niri the virtual desktops with Desktops(); the taskbar sends requests with Command(); the script
 picks them up with Next(), a long poll answered as soon as a request arrives.
 Only fixed actions and well-formed window ids get through. The list is kept in
 $XDG_RUNTIME_DIR/facet/windows.json (private to you) for the taskbar to read.
@@ -22,16 +23,35 @@ PATH = "/org/facet/Windows"
 IFACE = "org.facet.Windows"
 UUID = re.compile(r"^\{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\}$")
 APP = re.compile(r"^[A-Za-z0-9 ._+-]{0,128}$")
-ACTIONS = ("peek", "unpeek", "activate", "close", "closeall")
+ACTIONS = ("peek", "unpeek", "activate", "close", "closeall",
+           # 4.0
+           "minimize", "showdesktop", "desk", "deskstep", "movedesk", "movestep")
+NO_IDS = ("unpeek", "showdesktop", "desk", "deskstep", "movestep")   # these work without window ids
+CTRL = re.compile(r"[\x00-\x1f\x7f]")
 MAX_IDS = 32
 WAIT_S = 20
 
 
-def out_file():
+def out_file(name="windows.json"):
     base = os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid()
     d = os.path.join(base, "facet")
     os.makedirs(d, mode=0o700, exist_ok=True)
-    return os.path.join(d, "windows.json")
+    os.chmod(d, 0o700)
+    return os.path.join(d, name)
+
+
+def _int(v, lo, hi):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    v = int(v)
+    return v if lo <= v <= hi else None
+
+
+def write_json(path, data):
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f)
+    os.replace(tmp, path)
 
 
 def clean_list(text):
@@ -44,13 +64,39 @@ def clean_list(text):
         if not isinstance(w, dict) or not UUID.match(str(w.get("id", ""))):
             continue
         app, cls = str(w.get("app", "")), str(w.get("cls", ""))
-        out.append({
+        item = {
             "id": w["id"],
             "app": app if APP.match(app) else "",
             "cls": cls if APP.match(cls) else "",
             "min": w.get("min") is True,
             "active": w.get("active") is True,
-        })
+            # 4.0 (Niri): title for the previews, desktop number, on this desktop, where
+            "title": CTRL.sub("", str(w.get("title", "")))[:160],
+            "desk": _int(w.get("desk"), 0, 99) or 0,
+            "here": w.get("here", True) is not False,
+        }
+        g = w.get("g")
+        if isinstance(g, list) and len(g) == 4:
+            g = [_int(v, -100000, 100000) for v in g]
+            if None not in g and g[2] > 0 and g[3] > 0:
+                item["g"] = g
+        out.append(item)
+    return out
+
+
+def clean_desktops(text):
+    """The virtual desktops from Niri's bridge: [{n, active, count}]."""
+    data = json.loads(text)
+    if not isinstance(data, list):
+        raise ValueError("not a list")
+    out = []
+    for d in data[:9]:
+        if not isinstance(d, dict):
+            continue
+        n = _int(d.get("n"), 1, 9)
+        if n is None:
+            continue
+        out.append({"n": n, "active": d.get("active") is True, "count": _int(d.get("count"), 0, 999) or 0})
     return out
 
 
@@ -62,7 +108,7 @@ def clean_command(action, ids, x, y):
     parts = [p for p in str(ids).split(",") if p] if ids else []
     if len(parts) > MAX_IDS or not all(UUID.match(p) for p in parts):
         return None
-    if action != "unpeek" and not parts:
+    if action not in NO_IDS and not parts:
         return None
     return {"a": action, "ids": ",".join(parts),
             "x": max(-100000, min(100000, int(x))), "y": max(-100000, min(100000, int(y)))}
@@ -95,10 +141,15 @@ class Service(dbus.service.Object):
             data = clean_list(text)
         except (ValueError, TypeError):
             return
-        tmp = self.out + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(data, f)
-        os.replace(tmp, self.out)
+        write_json(self.out, data)
+
+    @dbus.service.method(IFACE, in_signature="s", out_signature="")
+    def Desktops(self, text):
+        try:
+            data = clean_desktops(text)
+        except (ValueError, TypeError):
+            return
+        write_json(os.path.join(os.path.dirname(self.out), "desktops.json"), data)
 
     @dbus.service.method(IFACE, in_signature="", out_signature="s",
                          async_callbacks=("reply", "error"))

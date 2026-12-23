@@ -165,7 +165,8 @@ class Version(unittest.TestCase):
     def test_version_and_changelog(self):
         v = read("VERSION").strip()
         self.assertRegex(v, r"^\d+\.\d+\.\d+$")
-        self.assertIn("## " + v + " ", read("CHANGELOG.md"))        # every version has notes
+        # every version has notes (4.0.0: "## X.Y.Z" with no date until it's released)
+        self.assertTrue(("## " + v + " ") in read("CHANGELOG.md") or ("## " + v + "\n") in read("CHANGELOG.md"))
         self.assertIn("COPY VERSION /VERSION", read("Containerfile"))
         self.assertIn("/usr/share/facet/version", read("build_files", "build.sh"))
         self.assertIn('/usr/share/facet/version', read("system_files", "usr", "share", "vertex", "quickshell", "facet", "Ui.qml"))
@@ -371,7 +372,7 @@ class AutoRestart(unittest.TestCase):
         self.assertIn("facet-auto-restart.timer", read("build_files", "build.sh"))
         prompt = read("system_files", "usr", "share", "vertex", "quickshell", "facet", "RestartPrompt.qml")
         self.assertIn("Not now (1 hour)", prompt)
-        self.assertIn("property int left: 60", prompt)
+        self.assertIn("property int secondsLeft: 60", prompt)
 
 
 class TaskbarWindows(unittest.TestCase):

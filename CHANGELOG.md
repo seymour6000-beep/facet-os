@@ -3,6 +3,53 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 4.0.0 — December 23, 2026
+Vertex OS 4 looks and feels the same, with a lot of polish, new tools and well over a hundred fixes from a slow read through all of its code.
+
+**New**
+- **Show desktop that really shows the desktop.** Super+D (or right-click the taskbar → Show desktop) tucks every window away; press it again and the same windows come back.
+- **Window previews on the taskbar.** Point at an open app and a glass card rises with a live picture of each of its windows and its title. Click one to bring it to the front, or the × to close it. An app with several windows shows them all; clicking it lets you pick one.
+- **Clicking an open app does what you'd expect.** It brings the window back, puts it in front, or (if it's already in front) minimises it. Middle-click opens a new window.
+- **Open apps you haven't pinned now show on the taskbar** after your pinned ones (Vertex Browser, Discord and so on), so a minimised window is never lost. Right-click one → Pin to taskbar.
+- **Virtual desktops.** A small switcher on the taskbar next to the overview button: click + for a new desktop, click a number to go there. Super+Ctrl+Left/Right moves between desktops, and with Shift takes the window you're in along. Right-click an app → Move to desktop. An empty desktop closes by itself when you leave it. No hot corners.
+- **Settings → Sound, all in Vertex:** pick your speakers or headset and microphone, set the volume and microphone level, and give every app that's playing its own volume and mute.
+- **Vertex screenshot tool.** Print Screen or Super+Shift+S freezes the screen and shows the snip bar: Region, Window or Full screen. Then a small editor lets you crop, draw, highlight, add arrows and boxes, and Copy or Save to Pictures › Screenshots. Alt+Print still saves the window you're in straight away.
+- **Vertex Files,** a new file manager in the Vertex glass look: your places and drives on the left (with how full each drive is), big icons or a detailed list, search, and copy, cut, paste, rename and Move to Trash from the right-click menu or the usual keys. Folders open in it from now on; Dolphin is still there ("Open in Dolphin" in its menu), for example to eject a USB stick. Copy and paste works inside one Files window for now, not between two.
+- **Your own photo as the background.** Open it in Vertex Photos and click the background button. It then also shows as "Your picture" in Settings → Appearance.
+- **Find a setting.** A search box at the top of Settings finds the right page by what you type ("volume", "corners", "sleep").
+
+**Looks**
+- **Icons, recut.** The same crystal style, now with real bevelled edges that catch the light. Each kind of app leans to its own shade (files blue, web and mail cyan, music and pictures violet, games purple), so they're easier to tell apart on the taskbar. The folder icons are the ones you had.
+- **Start menu:** bigger app icons, up to six game posters that zoom gently with their full names, the date and the next few hours' weather, and labelled power buttons.
+- **Weather in colour,** with a bar for each day's low to high.
+- **Control deck:** switches that are on glow in your accent colour.
+- **Notifications** drop in from the light beam, and the beam runs down their edges.
+- **Vertex Updates** lays out what's new as clear points instead of one block of text.
+- **Sign-in and lock screen:** your initial on a cut crystal in your colour, an eye button to check what you typed, and a small shake when the password is wrong.
+- **Window frames** (Files, Terminal and other KDE apps) follow all your corner styles and all 37 accent colours, and change along with you. The window in front has a soft glow of your accent in its title bar.
+- Everything follows your accent colour and corner style now, including the browser, Mail, Photos, Write and BandBox. Many parts were stuck on Vertex blue or on plain round corners.
+- The app you're in gets a lit underline on the taskbar that slides out, and apps with several windows get a second, fainter chevron.
+- New Vertex symbols for the new tools and for menus that shared one (terminal, task manager, keyboard, colours, clipboard…).
+
+**Fixes you may notice**
+- If the desktop had to restart while your PC was locked (an update going in overnight, say), you could wake it to a blank screen with no password box. The lock screen now always comes back, and updates wait until you've unlocked.
+- Snapping by dragging a window to the side of the screen works again.
+- Steam and other apps you set to start at sign-in do start (that had stopped with 3.0). Chrome never opens by itself.
+- Clicking an open app on the taskbar used to open it again instead of bringing its window back, and minimised windows of apps that aren't pinned could only be found with Alt+Tab.
+- Pop-ups no longer pile up during a game and then all show at once when it closes. They're in the list under the clock.
+- Mail, Write, Photos, Player and BandBox each have their own button on the taskbar.
+- Vertex Write no longer spoils plain text files when it saves them, and asks before throwing away unsaved work. So does BandBox.
+- Mail replies go to the right address, one odd message can't break the list any more, and your second account can be reached.
+- Vertex Browser: menus have their background back, saved passwords are safe while the keyring is locked, "continue where I left off" survives closing windows, and "Save as PDF" never overwrites another file.
+- A video in Vertex Player keeps the screen on.
+- Going back to an earlier version stays put; the newer one isn't downloaded again right away.
+- Real crashes can be reported again. (On the new desktop they were never noticed, so you may see a "report it?" card now and then.)
+- Your own KDE Connect commands on the phone aren't wiped at each sign-in.
+
+**Not in this version**
+- HDR: Niri (the window manager) can't do HDR yet, so the switch stays hidden.
+- The window previews show the window's spot on your screen (so a window on top of it shows too) until Niri can hand Vertex a picture of one window by itself.
+
 ## 3.12.0 — December 23, 2026
 - **New "Horizon" start menu** (you picked it from ten mock-ups). Press the Vertex button or the Windows key and one long glass strip rises across the whole width of your screen, just above the taskbar. Everything sits side by side:
   - **Search.** Just start typing.

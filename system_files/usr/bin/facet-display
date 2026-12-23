@@ -82,6 +82,13 @@ def niri_save(outs):
         lines.append('output "%s" {\n    mode "%dx%d@%.3f"\n    scale %g\n    variable-refresh-rate on-demand=true\n}'
                      % (name, m["width"], m["height"], m["refresh_rate"] / 1000.0, scale))
     path = os.path.join(conf, "niri-outputs.kdl")
+    # A screen that's unplugged or off right now keeps what was saved for it.
+    done = set(re.findall(r'^output "([^"]+)"', "\n".join(lines), re.M))
+    try:
+        with open(path) as f:
+            lines += [b for b, name in re.findall(r'^(output "([^"]+)" \{\n.*?^\})', f.read(), re.M | re.S) if name not in done]
+    except OSError:
+        pass
     with open(path + ".tmp", "w") as f:
         f.write("\n".join(lines) + "\n")
     os.replace(path + ".tmp", path)

@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# facet-snip — the Vertex screenshot tool (4.0).
+#   open           Print Screen / Super+Shift+S: freezes the screen you're on and
+#                  opens the snip bar (region, window or full screen), then the
+#                  small editor (crop, draw, highlight, copy, save).
+#   copy FILE      put a PNG from the editor on the clipboard (FILE must be in the
+#                  private snip folder)
+#   saved FILE     tell you a screenshot was saved (with "Open folder")
+#   dir            print the folder screenshots are saved in
+# Alt+Print still saves the window you're in straight away (Niri does that).
+set -u
+source /usr/libexec/facet/common.sh 2>/dev/null || facet_notify() { notify-send -a "Screenshot" "$1" "${2:-}" 2>/dev/null || true; }
+
+RUN="${XDG_RUNTIME_DIR:-/run/user/$UID}/facet/snip"
+SHOTS="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Screenshots"
+QS=(qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call snip)
+
+# only plain output names (DP-1, HDMI-A-2, eDP-1…)
+clean_output() { [[ "${1:-}" =~ ^[A-Za-z0-9._-]{1,32}$ ]] && printf '%s' "$1"; }
+
+focused_output() {
+    local o=""
+    if [ "${VERTEX_COMPOSITOR:-}" = niri ] && command -v niri >/dev/null; then
+        o="$(niri msg --json focused-output 2>/dev/null | python3 -I -c 'import json,sys
+try: print(json.load(sys.stdin).get("name") or "")
+except Exception: print("")' 2>/dev/null)"
+    fi
+    clean_output "$o"
+}
+
+in_run_dir() {
+    # a real file directly inside the private snip folder, nothing else
+    local f; f="$(realpath -e -- "${1:-}" 2>/dev/null)" || return 1
+    [ "$(dirname -- "$f")" = "$(realpath -e -- "$RUN" 2>/dev/null)" ] && [ -f "$f" ]
+}
+
+case "${1:-}" in
+    open)
+        # Print Screen pressed again while it's open: keep the one you're working on
+        [ "$(timeout 2 "${QS[@]}" isOpen 2>/dev/null)" = true ] && exit 0
+        mkdir -p "$RUN" "$SHOTS"; chmod 700 "$RUN"
+        rm -f "$RUN"/frozen-*.png
+        out="$(focused_output)"
+        file="$RUN/frozen-$(date +%s%N).png"
+        if [ -n "$out" ]; then grim -o "$out" "$file" 2>/dev/null || grim "$file" 2>/dev/null
+        else grim "$file" 2>/dev/null; fi
+        if [ ! -s "$file" ]; then
+            # no grim (or it failed): Niri's own screenshot picker, as in 3.x
+            [ "${VERTEX_COMPOSITOR:-}" = niri ] && exec niri msg action screenshot
+            facet_notify "Couldn't take a screenshot" "Please try again."
+            exit 1
+        fi
+        exec "${QS[@]}" open "$file" "${out:-}" ;;
+    copy)
+        in_run_dir "${2:-}" || exit 2
+        wl-copy --type image/png < "$2" ;;
+    saved)
+        f="$(realpath -e -- "${2:-}" 2>/dev/null)" || exit 2
+        case "$f" in "$(realpath -e -- "$SHOTS")"/*.png) ;; *) exit 2 ;; esac
+        if command -v notify-send >/dev/null; then
+            ( a="$(notify-send -a "Screenshot" -i "$f" -A open="Open folder" "Screenshot saved" "${f##*/}" 2>/dev/null)"
+              [ "$a" = open ] && facet-open files "$SHOTS" ) >/dev/null 2>&1 &
+        fi ;;
+    dir)
+        mkdir -p "$SHOTS"; printf '%s\n' "$SHOTS" ;;
+    *)
+        echo "usage: facet-snip open|copy FILE|saved FILE|dir" >&2; exit 2 ;;
+esac

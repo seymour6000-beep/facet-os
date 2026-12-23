@@ -364,7 +364,7 @@ def copy_db(src, tmp):
     for ext in ("-wal", "-journal"):
         if os.path.exists(src + ext):
             shutil.copyfile(src + ext, dst + ext)
-    con = sqlite3.connect("file:%s?mode=ro" % dst, uri=True)
+    con = sqlite3.connect(dst)          # not read-only: a copy made mid-write needs its journal rolled back first
     con.row_factory = sqlite3.Row
     return con
 
@@ -386,6 +386,7 @@ def bookmark_files(prof):
 
 
 def read_bookmarks(prof):
+    """The bookmarks, or None if a file couldn't be read (so nothing gets thrown away over it)."""
     items = []          # (root_id, path_tuple_of_parents, index, node)
     seen = {}           # (root, folder names, kind, url or name) -> item index
 
@@ -404,8 +405,8 @@ def read_bookmarks(prof):
         try:
             with open(path, encoding="utf-8") as f:
                 roots = json.load(f).get("roots", {})
-        except (OSError, ValueError):
-            continue
+        except (OSError, ValueError, AttributeError):
+            return None
         for key, rid in (("bookmark_bar", 1), ("other", 2), ("synced", 3)):
             if isinstance(roots.get(key), dict):
                 walk(roots[key], rid, (), ())
@@ -712,11 +713,18 @@ def keyring_load():
     except (OSError, subprocess.SubprocessError):
         return None
     if p.returncode != 0 or not p.stdout.strip():
-        return {}
+        # Nothing saved yet, or the keyring is locked? "search" lists the entry without
+        # opening it. Taking a locked one for empty would overwrite every saved password.
+        try:
+            s = subprocess.run(["secret-tool", "search"] + KEYRING_ATTRS, capture_output=True, text=True, timeout=40)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return None if "vertex-browser" in s.stdout + s.stderr else {}
     try:
-        return json.loads(p.stdout)
+        store = json.loads(p.stdout)
+        return store if isinstance(store, dict) else None
     except ValueError:
-        return {}
+        return None
 
 
 def keyring_save(store):
@@ -739,8 +747,23 @@ def import_bookmarks(con, prof):
     """Mirror Chrome's bookmarks (bar, other, mobile) into ours; your own stay put.
     Chrome's are replaced as a whole each time, so nothing is ever doubled."""
     items = read_bookmarks(prof)
+    if items is None:
+        return con.execute("SELECT COUNT(*) FROM bookmarks WHERE source = 'chrome' AND folder = 0").fetchone()[0]
+    # Your own bookmarks that you put inside one of Chrome's folders: remember which,
+    # as that folder is about to be replaced by a new copy of itself.
+    rows = {r[0]: r[1:] for r in con.execute("SELECT id, parent, title, source FROM bookmarks")}
+
+    def folder_path(i):
+        names = []
+        while i in rows and i > 3:
+            names.insert(0, rows[i][1])
+            i = rows[i][0]
+        return (i if i in (1, 2, 3) else 1, tuple(names))
+    mine = [(i, folder_path(parent)) for i, (parent, _t, source) in rows.items()
+            if source != "chrome" and i > 3 and (rows.get(parent) or (0, "", "chrome"))[2] == "chrome"]
     con.execute("DELETE FROM bookmarks WHERE source = 'chrome'")
     idmap = {}
+    paths = {}
     n = 0
     base = con.execute("SELECT COALESCE(MAX(pos), 0) FROM bookmarks").fetchone()[0] + 1
     for k, (rid, parents, i, node) in enumerate(items):
@@ -750,8 +773,12 @@ def import_bookmarks(con, prof):
                           (parent, 1 if is_folder else 0, node.get("name", ""), "" if is_folder else node.get("url", ""),
                            base + i))
         idmap[k] = cur.lastrowid
+        if is_folder:
+            paths[(rid, tuple(items[p][3].get("name", "") for p in parents) + (node.get("name", ""),))] = cur.lastrowid
         if not is_folder:
             n += 1
+    for i, (root, names) in mine:
+        con.execute("UPDATE bookmarks SET parent = ? WHERE id = ?", (paths.get((root, names), root), i))
     return n
 
 
@@ -793,6 +820,7 @@ def cmd_import(profile=None):
     try:
         # bookmarks
         counts["bookmarks"] = import_bookmarks(con, prof)
+        con.commit()        # between steps: the browser waits for this file while a step is half done
 
         # history
         hcon = copy_db(os.path.join(prof, "History"), tmp)
@@ -821,16 +849,18 @@ def cmd_import(profile=None):
         if engine:
             con.execute("INSERT OR REPLACE INTO settings(key, value) VALUES('engine', ?)", (json.dumps(engine),))
         counts["engines"] = len(engines)
+        con.commit()
 
         # passwords
         logins, never = read_passwords(prof, tmp, dec)
         for h in never:
             con.execute("INSERT OR IGNORE INTO never(host) VALUES(?)", (h,))
+        con.commit()        # the keyring may ask you something next, and take its time
         counts["passwords"] = 0
         if logins:
             store = keyring_load()
             if store is None:
-                notes.append("Passwords weren't brought over: this PC's keyring isn't available.")
+                notes.append("Passwords weren't brought over: this PC's keyring is locked or isn't available.")
             else:
                 for lg in logins:
                     store[login_key(lg["origin"], lg["username"])] = lg["password"]
@@ -839,6 +869,7 @@ def cmd_import(profile=None):
                         con.execute("INSERT INTO logins(origin, host, username, updated) VALUES(?, ?, ?, ?) "
                                     "ON CONFLICT(origin, username) DO UPDATE SET updated = excluded.updated",
                                     (lg["origin"], lg["host"], lg["username"], lg["updated"]))
+                    con.commit()
                     counts["passwords"] = len(logins)
                 else:
                     notes.append("Passwords weren't brought over: the keyring said no.")
@@ -878,7 +909,7 @@ def cmd_password_get(lid):
         return fail("That password isn't saved any more.")
     store = keyring_load()
     if store is None:
-        return fail("The keyring isn't available.")
+        return fail("The keyring is locked or isn't available.")
     pw = store.get(login_key(r[0], r[1]))
     if pw is None:
         return fail("That password isn't in the keyring.")
@@ -897,7 +928,7 @@ def cmd_password_save():
     origin = m.group(1).lower()
     store = keyring_load()
     if store is None:
-        return fail("The keyring isn't available, so the password wasn't saved.")
+        return fail("The keyring is locked or isn't available, so the password wasn't saved.")
     store[login_key(origin, username)] = password
     if not keyring_save(store):
         return fail("The keyring said no, so the password wasn't saved.")
@@ -917,9 +948,12 @@ def cmd_password_delete(lid):
     r = con.execute("SELECT origin, username FROM logins WHERE id = ?", (int(lid),)).fetchone()
     if r:
         store = keyring_load()
-        if store:
-            store.pop(login_key(r[0], r[1]), None)
-            keyring_save(store)
+        if store is None and shutil.which("secret-tool"):
+            con.close()
+            return fail("The keyring is locked, so the password wasn't deleted.")
+        if store and store.pop(login_key(r[0], r[1]), None) is not None and not keyring_save(store):
+            con.close()
+            return fail("The keyring said no, so the password wasn't deleted.")
         con.execute("DELETE FROM logins WHERE id = ?", (int(lid),))
         con.commit()
     con.close()

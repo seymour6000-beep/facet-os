@@ -24,6 +24,12 @@ PanelWindow {
 
     readonly property var d: Weather.data
     readonly property var cur: d ? d.current : null
+    // the coldest and warmest of the days shown
+    readonly property var week: {
+        var l = d && d.daily ? d.daily : [], lo = 99, hi = -99;
+        for (var i = 0; i < l.length; i++) { lo = Math.min(lo, l[i].lo); hi = Math.max(hi, l[i].hi); }
+        return { min: lo, max: hi };
+    }
 
     onVisibleChanged: if (visible) keys.forceActiveFocus()
 
@@ -88,8 +94,8 @@ PanelWindow {
                 spacing: 18
                 Icon {
                     facet: win.cur ? "weather-" + win.cur.icon : "weather-cloudy"
-                    size: 64
-                    tint: Theme.text
+                    size: 72
+                    tint: win.cur ? Weather.tintOf(win.cur.icon) : Theme.text
                 }
                 ColumnLayout {
                     spacing: 0
@@ -115,7 +121,7 @@ PanelWindow {
                         model: win.cur ? [
                             { icon: "feels", text: "Feels like " + win.cur.feels + "°" },
                             { icon: "wind", text: win.cur.wind + " " + win.cur.windUnit + (win.cur.windDir !== "" ? " " + win.cur.windDir : "") },
-                            { icon: "droplet", text: win.cur.pop + "% chance" }
+                            { icon: "droplet", text: win.cur.pop + "% chance of " + (/snow|sleet/.test(win.cur.icon) || win.cur.temp <= (win.d.unit === "f" ? 28 : -2) ? "snow" : "rain") }
                         ] : []
                         delegate: RowLayout {
                             required property var modelData
@@ -161,8 +167,8 @@ PanelWindow {
                         Icon {
                             anchors.horizontalCenter: parent.horizontalCenter
                             facet: "weather-" + modelData.icon
-                            size: 20
-                            tint: Theme.text
+                            size: 22
+                            tint: Weather.tintOf(modelData.icon)
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -203,7 +209,7 @@ PanelWindow {
                             font.pixelSize: 13
                             font.weight: modelData.label === "Today" ? Font.DemiBold : Font.Normal
                         }
-                        Icon { facet: "weather-" + modelData.icon; size: 20; tint: Theme.text }
+                        Icon { facet: "weather-" + modelData.icon; size: 20; tint: Weather.tintOf(modelData.icon) }
                         Text {
                             Layout.fillWidth: true
                             text: modelData.word + (modelData.pop >= 20 ? "  ·  " + modelData.pop + "%" : "")
@@ -212,21 +218,42 @@ PanelWindow {
                             font.pixelSize: 13
                             elide: Text.ElideRight
                         }
+                        // 4.0: the day's low to high, on one scale for the five days
                         Text {
-                            text: modelData.hi + "°"
-                            color: Theme.text
-                            font.family: Theme.font
-                            font.pixelSize: 13
-                            font.weight: Font.DemiBold
-                            font.features: { "tnum": 1 }
-                        }
-                        Text {
-                            Layout.preferredWidth: 34
+                            Layout.preferredWidth: 30
                             horizontalAlignment: Text.AlignRight
                             text: modelData.lo + "°"
                             color: Theme.faint
                             font.family: Theme.font
                             font.pixelSize: 13
+                            font.features: { "tnum": 1 }
+                        }
+                        Item {
+                            id: span
+                            implicitWidth: 110
+                            implicitHeight: 6
+                            readonly property real per: width / Math.max(1, win.week.max - win.week.min)
+                            Rectangle { anchors.fill: parent; radius: Theme.cornerR(3, 1); color: Qt.rgba(1, 1, 1, 0.07) }
+                            Rectangle {
+                                x: (modelData.lo - win.week.min) * span.per
+                                width: Math.max(6, (modelData.hi - modelData.lo) * span.per)
+                                height: parent.height
+                                radius: Theme.cornerR(3, 1)
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0; color: Theme.accent }
+                                    GradientStop { position: 1; color: Theme.accent2 }
+                                }
+                            }
+                        }
+                        Text {
+                            Layout.preferredWidth: 30
+                            horizontalAlignment: Text.AlignRight
+                            text: modelData.hi + "°"
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
                             font.features: { "tnum": 1 }
                         }
                     }

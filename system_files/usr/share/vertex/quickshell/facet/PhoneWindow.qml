@@ -12,7 +12,7 @@ PanelWindow {
     id: win
 
     required property var modelData
-    readonly property var ph: modelData
+    readonly property var ph: Phone.byId(modelData)      // modelData: the phone's id
     readonly property var notes: ph.notifications || []
     readonly property bool iphone: String(ph.name).toLowerCase().indexOf("iphone") >= 0
     readonly property var others: {
@@ -45,7 +45,7 @@ PanelWindow {
         if (a.indexOf("photo") >= 0 || a.indexOf("camera") >= 0) return "photo";
         if (a.indexOf("music") >= 0 || a.indexOf("spotify") >= 0) return "music";
         if (a.indexOf("calendar") >= 0) return "calendar";
-        return "compose";   // texts and everything else: a speech bubble
+        return "chat";   // texts and everything else: a speech bubble
     }
 
     SystemClock {
@@ -150,7 +150,7 @@ PanelWindow {
                         spacing: 2
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: Qt.formatDateTime(sysclock.date, "h:mm")
+                            text: (Theme.clock24 ? sysclock.date.getHours() : (sysclock.date.getHours() + 11) % 12 + 1) + ":" + ("0" + sysclock.date.getMinutes()).slice(-2)
                             color: Theme.text
                             font.family: Theme.font
                             font.pixelSize: Math.round(screenArea.width * 0.25)
@@ -183,6 +183,7 @@ PanelWindow {
                                     y: 8
                                     width: parent.width - 16
                                     text: modelData.app + " · " + modelData.text
+                                    textFormat: Text.PlainText
                                     color: Theme.text
                                     font.family: Theme.font
                                     font.pixelSize: 11
@@ -218,6 +219,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 4
                     Text {
+                        textFormat: Text.PlainText
                         text: win.ph.name
                         color: Theme.text
                         font.family: Theme.font
@@ -242,13 +244,14 @@ PanelWindow {
                         required property var modelData
                         implicitWidth: swText.implicitWidth + 32
                         implicitHeight: 40
-                        radius: 4
+                        radius: Theme.cornerR(10, 4)
                         color: swMouse.pressed ? Theme.pressed : (swMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.06))
                         border.width: 1
                         border.color: Theme.edge
                         Text {
                             id: swText
                             anchors.centerIn: parent
+                            textFormat: Text.PlainText
                             text: "Switch to " + modelData.name
                             color: Theme.text
                             font.family: Theme.font
@@ -276,11 +279,11 @@ PanelWindow {
                 rowSpacing: 14
                 Repeater {
                     model: [
-                        { label: "Texts",         cmd: "texts",     facet: "compose" },
+                        { label: "Texts",         cmd: "texts",     facet: "chat" },
                         { label: "Phone files",   cmd: "browse",    facet: "folder" },
                         { label: "Send a file",   cmd: "send-pick", facet: "send" },
                         { label: "Ring it",       cmd: "ring",      facet: "sound" },
-                        { label: "Clipboard",     cmd: "clipboard", facet: "screenshot" },
+                        { label: "Clipboard",     cmd: "clipboard", facet: "clipboard" },
                         { label: "Recent photos", cmd: "browse",    facet: "photo" }
                     ]
                     Prism {
@@ -300,8 +303,8 @@ PanelWindow {
                             Rectangle {
                                 implicitWidth: 40
                                 implicitHeight: 40
-                                radius: 4
-                                color: Qt.rgba(0.36, 0.55, 1, 0.14)
+                                radius: Theme.cornerR(10, 4)
+                                color: Theme.acc(0.14)
                                 border.width: 1
                                 border.color: Theme.lit(0.25)
                                 Icon { anchors.centerIn: parent; facet: tile.modelData.facet; size: 20 }
@@ -357,13 +360,14 @@ PanelWindow {
                         Rectangle {
                             implicitWidth: 32
                             implicitHeight: 32
-                            radius: 4
+                            radius: Theme.cornerR(10, 4)
                             color: Qt.rgba(1, 1, 1, 0.05)
                             border.width: 1
                             border.color: Theme.edge
                             Icon { anchors.centerIn: parent; facet: win.appFacet(modelData.app); size: 16 }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: modelData.app
                             color: Theme.text
                             font.family: Theme.font
@@ -375,6 +379,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             text: modelData.text
+                            textFormat: Text.PlainText
                             color: Theme.dim
                             font.family: Theme.font
                             font.pixelSize: 15

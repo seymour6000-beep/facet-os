@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""Vertex QML preview (4.0, for development; not part of the image).
+
+Loads pieces of the Vertex shell in PySide6 with small stand-ins for the
+Quickshell types (tools/qs-preview/stubs), on a 3440x1440 "screen" with a
+Vertex wallpaper, runs a few steps, prints every QML warning and saves a PNG.
+Quickshell itself isn't needed, so this runs anywhere PySide6 does.
+
+  xvfb-run -a python3 tools/qs-preview/preview.py OUT.png "Taskbar {}" [steps.json]
+
+The QML after OUT.png is put inside the preview screen (any shell component,
+with properties). steps.json: [[ms, "js expression"], ...] run against the
+root (ids of the snippet are reachable). Env: VP_ACCENT, VP_CORNERS, VP_W, VP_H.
+"""
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+import time
+
+from PySide6.QtCore import QObject, Property, QTimer, QUrl, Slot, Signal, QDateTime
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQuick import QQuickItem
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
+QS = os.path.join(ROOT, "system_files", "usr", "share", "vertex", "quickshell")
+W = int(os.environ.get("VP_W", "3440"))
+H = int(os.environ.get("VP_H", "1440"))
+
+
+SHARED = {"facet-files": ["Theme", "Prism", "VCard", "Icon", "IconButton", "FButton"],
+          "facet-write": ["Theme", "Glass", "Icon", "IconButton", "FButton"],
+          "facet-mail": ["Theme", "Glass", "Icon", "IconButton"],
+          "facet-media": ["Theme", "Glass", "Icon", "IconButton", "FSlider"],
+          "facet-bandbox": ["Theme", "Glass", "Icon", "IconButton", "FButton", "FSlider", "FSwitch"]}
+
+
+def preprocess(src_dir, dst_dir):
+    os.makedirs(dst_dir, exist_ok=True)
+    # the apps get some of the shell's files at build time (build.sh); do the same
+    for n in SHARED.get(os.path.basename(src_dir), []):
+        shutil.copy(os.path.join(os.path.dirname(src_dir), "facet", n + ".qml"), os.path.join(dst_dir, n + ".qml"))
+    own = os.listdir(src_dir)
+    for f in own + [n + ".qml" for n in SHARED.get(os.path.basename(src_dir), []) if n + ".qml" not in own]:
+        s = os.path.join(src_dir if f in own else dst_dir, f)
+        if os.path.isdir(s):
+            preprocess(s, os.path.join(dst_dir, f))
+            continue
+        if not f.endswith(".qml"):
+            shutil.copy(s, os.path.join(dst_dir, f))
+            continue
+        t = open(s, encoding="utf-8").read().replace("/usr/share/facet/version", os.path.join(ROOT, "VERSION"))
+        if os.path.exists(os.path.join(dst_dir, f)) and f[:-4] in SHARED.get(os.path.basename(src_dir), []):
+            t = open(os.path.join(dst_dir, f), encoding="utf-8").read()
+        t = re.sub(r"^\s*WlrLayershell\.\w+:.*$", "", t, flags=re.M)
+        t = re.sub(r"^\s*(exclusionMode|exclusiveZone):.*$", "", t, flags=re.M)
+        t = re.sub(r"^\s*mask: Region \{.*\}\s*$", "", t, flags=re.M)
+        t = re.sub(r"^( +)mask: Region \{\n.*?^\1\}\n", "", t, flags=re.M | re.S)
+        t = re.sub(r"^    margins\.(top|bottom|left|right):", r"    panelMargins.\1:", t, flags=re.M)
+        t = re.sub(r"^    anchors\.(top|bottom|left|right): true$", r"    panelAnchors.\1: true", t, flags=re.M)
+        # windows inside a Scope: their `anchors {` is the window's too
+        t = re.sub(r"(PanelWindow \{(?:(?!\bItem\b|\bRectangle\b).)*?)\n( +)anchors \{", r"\1\n\2panelAnchors {", t, flags=re.S) if f != "Taskbar.qml" else t
+        t = t.replace("ExclusionMode.Ignore", "0").replace("ExclusionMode.Normal", "1")
+        for real in ("facet/icons", "wallpapers", "plasma/wallpapers"):      # this tree's files, not the PC's
+            t = t.replace("file:///usr/share/" + real + "/", "file://" + os.path.join(ROOT, "system_files/usr/share", real) + "/")
+        t = t.replace("Qt.quit()", "void 0")            # apps that end when their window closes
+        root = re.search(r"^([A-Z]\w*)\s*\{", t, flags=re.M)
+        if root and root.group(1) in ("PanelWindow", "BarPopup"):
+            t = re.sub(r"^    anchors \{", "    panelAnchors {", t, count=1, flags=re.M)
+            t = re.sub(r"^    margins \{", "    panelMargins {", t, count=1, flags=re.M)
+        open(os.path.join(dst_dir, f), "w", encoding="utf-8").write(t)
+    # plain Qt needs a qmldir for singletons (Quickshell reads `pragma Singleton` itself)
+    lines = ["module " + os.path.basename(dst_dir).replace("-", "_")]
+    for f in sorted(os.listdir(dst_dir)):
+        if f.endswith(".qml") and f != "shell.qml":
+            body = open(os.path.join(dst_dir, f), encoding="utf-8").read()
+            lines.append(("singleton " if "pragma Singleton" in body else "") + "%s 1.0 %s" % (f[:-4], f))
+    if os.path.isdir(os.path.join(dst_dir, "lib")):
+        pass
+    open(os.path.join(dst_dir, "qmldir"), "w").write("\n".join(lines) + "\n")
+
+
+class Env(QObject):
+    def __init__(self, tmp):
+        super().__init__()
+        self.tmp = tmp
+        self._root = None
+        self.vars = {
+            "HOME": os.path.join(tmp, "home"), "XDG_RUNTIME_DIR": os.path.join(tmp, "run"),
+            "XDG_STATE_HOME": os.path.join(tmp, "state"), "VERTEX_COMPOSITOR": "niri", "USER": "greg",
+            "VERTEX_CORNER_STYLE": os.environ.get("VP_CORNERS", "cut"), "FACET_SPLASH": "0", "FACET_WELCOME": "0",
+        }
+
+    rootChanged = Signal()
+
+    def getRoot(self):
+        return self._root
+
+    def setRoot(self, r):
+        self._root = r
+        self.rootChanged.emit()
+
+    root = Property(QQuickItem, getRoot, setRoot, notify=rootChanged)
+
+    @Property(int, constant=True)
+    def screenW(self):
+        return W
+
+    @Property(int, constant=True)
+    def screenH(self):
+        return H
+
+    @Property(str, constant=True)
+    def screenShot(self):
+        return "file://" + os.path.join(self.tmp, "screen.png")
+
+    @Slot(str, result=str)
+    def env(self, n):
+        return self.vars.get(n, "")
+
+    @Slot(str)
+    def log(self, s):
+        print("LOG", s, flush=True)
+
+    @Slot(str, result=str)
+    def iconPath(self, name):
+        if not name:
+            return ""
+        if name.startswith("/"):
+            return "file://" + name if os.path.exists(name) else ""
+        for base in (os.path.join(ROOT, "system_files/usr/share/icons/Facet"), "/usr/share/icons/Facet/scalable", "/usr/share/icons/breeze-dark", "/usr/share/icons/breeze",
+                     "/usr/share/icons/hicolor", os.path.join(ROOT, "system_files/usr/share/icons/hicolor")):
+            for dirpath, _, files in os.walk(base):
+                for ext in (".svg", ".png"):
+                    if name + ext in files:
+                        return "file://" + os.path.join(dirpath, name + ext)
+        return ""
+
+    @Slot(str, result="QVariant")
+    def readFile(self, p):
+        try:
+            return open(p, encoding="utf-8").read()
+        except (OSError, UnicodeDecodeError):
+            return None
+
+    @Slot(str, result=str)
+    def run(self, cmdjson):
+        cmd = json.loads(cmdjson)
+        canned = json.load(open(os.path.join(self.tmp, "canned.json")))
+        key = " ".join(cmd[:2]) if cmd else ""
+        for k, v in canned.items():
+            if key.startswith(k) or " ".join(cmd).startswith(k):
+                return v if isinstance(v, str) else json.dumps(v)
+        return ""
+
+    @Slot(result="QVariant")
+    def apps(self):
+        rows = [("google-chrome", "Google Chrome", "internet-web-browser"), ("steam", "Steam", "applications-games-app"), ("vertex-files", "Files", "system-file-manager"),
+                ("org.gnome.Ptyxis", "Terminal", "utilities-terminal"), ("facet-mail", "Vertex Mail", "internet-mail"), ("facet-photos", "Vertex Photos", "image-viewer"),
+                ("facet-player", "Vertex Player", "multimedia-video-player"), ("facet-write", "Vertex Write", "accessories-text-editor"), ("facet-bandbox", "BandBox", "facet-bandbox"),
+                ("vertex-browser", "Vertex Browser", "vertex-browser"), ("org.kde.kcalc", "KCalc", "accessories-calculator"), ("org.kde.ark", "Ark", "utilities-file-archiver"),
+                ("discord", "Discord", "internet-mail"), ("lutris", "Lutris", "applications-games-app"), ("org.kde.okular", "Okular", "document-viewer"),
+                ("org.kde.spectacle", "Spectacle", "accessories-screenshot"), ("missioncenter", "Mission Center", "utilities-system-monitor"), ("kdeconnect", "KDE Connect", "kdeconnect"),
+                ("weather", "Weather", "weather-app"), ("clocks", "Clocks", "preferences-system-time"), ("printers", "Printers", "printer-app")]
+        return [{"id": i, "name": n, "icon": c, "genericName": "", "comment": "", "keywords": [], "execString": i, "noDisplay": False} for i, n, c in rows]
+
+    @Slot(result="QVariant")
+    def audioNodes(self):
+        return json.load(open(os.path.join(self.tmp, "audio.json")))
+
+    @Slot(result=QDateTime)
+    def now(self):
+        return QDateTime.fromString("2026-12-21T19:42:00", "yyyy-MM-ddThh:mm:ss")
+
+
+def fixtures(tmp):
+    home, run, state = (os.path.join(tmp, d) for d in ("home", "run", "state"))
+    for d in (home, os.path.join(run, "facet"), os.path.join(state, "facet")):
+        os.makedirs(d, exist_ok=True)
+    for d in ("Desktop", "Documents", "Downloads", "Pictures/Screenshots", "Music", "Videos", "Documents/Trucking logs"):
+        os.makedirs(os.path.join(home, d), exist_ok=True)
+    for f, n in (("Documents/Invoice 2026-12.pdf", 40000), ("Documents/Route plan.docx", 18000), ("Documents/Fuel.xlsx", 9000),
+                 ("Downloads/bazzite.iso", 3000000), ("Documents/notes.txt", 300)):
+        open(os.path.join(home, f), "wb").write(b"x" * n)
+    open(os.path.join(state, "facet", "accent"), "w").write(os.environ.get("VP_ACCENT", "vertex"))
+    wins = [
+        {"id": "{00000000-0000-4000-8000-000000000003}", "app": "google-chrome", "cls": "google-chrome", "min": False, "active": True,
+         "title": "YouTube - Truck Life Canada - Google Chrome", "desk": 1, "here": True, "g": [420, 120, 1800, 1000]},
+        {"id": "{00000000-0000-4000-8000-000000000004}", "app": "google-chrome", "cls": "google-chrome", "min": False, "active": False,
+         "title": "Gmail - Inbox (3) - Google Chrome", "desk": 1, "here": True, "g": [900, 200, 1600, 980]},
+        {"id": "{00000000-0000-4000-8000-000000000007}", "app": "org.kde.dolphin", "cls": "org.kde.dolphin", "min": True, "active": False,
+         "title": "Downloads — Files", "desk": 0, "here": False},
+        {"id": "{00000000-0000-4000-8000-000000000009}", "app": "discord", "cls": "discord", "min": False, "active": False,
+         "title": "#general - Discord", "desk": 1, "here": True, "g": [200, 300, 1200, 800]},
+    ]
+    json.dump(wins, open(os.path.join(run, "facet", "windows.json"), "w"))
+    json.dump([{"n": 1, "active": True, "count": 3}, {"n": 2, "active": False, "count": 1}], open(os.path.join(run, "facet", "desktops.json"), "w"))
+    weather = os.path.join(ROOT, "tests", "fixtures")
+    canned = {"facet-open --running": {"browser": True, "steam": False, "files": True, "terminal": False, "store": False, "settings": False}}
+    walls = os.path.join(ROOT, "system_files/usr/share/wallpapers")
+    shots = [os.path.join(walls, d, "contents", "screenshot.jpg") for d in ("VertexRockies", "VertexNeon", "VertexDunes", "VertexMotherRoad")]
+    names = [("1551360", "Forza Horizon 5", "Yesterday"), ("892970", "Valheim", "3 days ago"), ("252950", "Rocket League", "Last week"), ("227300", "Euro Truck Simulator 2", "2 weeks ago")]
+    canned["facet-steam-recent"] = [{"appid": a, "name": n, "when": w, "poster": p} for (a, n, w), p in zip(names, shots)]
+    canned["facet-recent-files"] = [
+        {"path": "/home/greg/Documents/Invoice 2026-12.pdf", "name": "Invoice 2026-12.pdf", "folder": "Documents", "when": "2 hours ago", "kind": "document"},
+        {"path": "/home/greg/Pictures/cabin.jpg", "name": "cabin.jpg", "folder": "Pictures", "when": "Yesterday", "kind": "image"},
+        {"path": "/home/greg/Videos/Clips/Forza.mp4", "name": "Forza.mp4", "folder": "Clips", "when": "Yesterday", "kind": "video"},
+        {"path": "/home/greg/Documents/Route plan.docx", "name": "Route plan.docx", "folder": "Documents", "when": "3 days ago", "kind": "document"}]
+    hours = ["Now", "8 PM", "9 PM", "10 PM", "11 PM", "12 AM", "1 AM", "2 AM", "3 AM", "4 AM", "5 AM", "6 AM"]
+    canned["facet-weather now"] = {
+        "ok": True, "enabled": True, "stale": False, "unit": "c", "updated": 1798070000, "place": "Amherst", "region": "Nova Scotia",
+        "high": 2, "low": -6, "current": {"icon": "snow", "temp": -3, "word": "Light snow", "feels": -9, "wind": 22, "windUnit": "km/h", "windDir": "NW", "pop": 70},
+        "hourly": [{"label": h, "icon": i, "temp": t, "pop": p} for h, i, t, p in zip(
+            hours, ["snow", "snow", "snow", "cloudy", "cloudy", "partly-night", "clear-night", "clear-night", "clear-night", "partly-night", "cloudy", "cloudy"],
+            [-3, -3, -4, -4, -5, -5, -6, -6, -6, -5, -5, -4], [70, 60, 40, 20, 10, 0, 0, 0, 0, 0, 10, 20])],
+        "daily": [{"label": d, "icon": i, "word": w, "hi": h, "lo": l, "pop": p} for d, i, w, h, l, p in (
+            ("Today", "snow", "Light snow", 2, -6, 70), ("Tue", "partly", "Partly cloudy", 1, -8, 10), ("Wed", "clear", "Clear", -1, -10, 0),
+            ("Thu", "snow", "Snow", 0, -7, 80), ("Fri", "cloudy", "Cloudy", 3, -2, 20))]}
+    canned["facet-net status"] = {"wifiEnabled": False, "hasWifi": False, "wired": True, "wiredName": "Wired connection 1", "connectivity": "full"}
+    canned["facet-security status"] = {"ok": True, "issues": [], "summary": "Protected", "firewall": {"on": True, "hosting": False}, "antivirus": {"installed": True, "ageDays": 0},
+                                       "secureBoot": "on", "selinux": "enforcing", "encrypted": True, "lastScan": None}
+    canned["/usr/libexec/facet/deck status"] = "bt=on\nnight=off\ngame=off\nbright=none\n"
+    canned["/usr/libexec/facet/deck media"] = "Playing\tRoll On (Eighteen Wheeler)\tAlabama\tChrome\n"
+    canned["facet-system pc"] = {"cpu": "AMD Ryzen 5 5600X", "threads": 12, "gpu": "NVIDIA GeForce RTX 3060", "memory": 32, "disk": 998000000000, "free": 612000000000}
+    canned["facet-display list"] = {"ok": True, "outputs": [{"name": "DP-1", "enabled": True, "scale": 1.0, "recommendedScale": 1.0, "hdrCapable": False,
+        "current": {"w": 3440, "h": 1440, "hz": 164.9}, "rates": [164.9, 144.0, 120.0, 100.0, 60.0], "ratesModes": {}}]}
+    canned["facet-update notes"] = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read().split("\n## ")[1]
+    canned["facet-update status"] = {"staged": os.environ.get("VP_STAGED", ""), "auto": True, "busy": False, "popup": False}
+    json.dump(canned, open(os.path.join(tmp, "canned.json"), "w"))
+    json.dump([
+        {"description": "Speakers (Realtek ALC897)", "name": "alsa_output.analog", "isSink": True, "isStream": False, "volume": 0.62},
+        {"description": "LG ULTRAGEAR (HDMI)", "name": "alsa_output.hdmi", "isSink": True, "isStream": False, "volume": 0.4},
+        {"description": "HyperX QuadCast S", "name": "alsa_input.usb", "isSink": False, "isStream": False, "volume": 0.71},
+        {"description": "Webcam microphone", "name": "alsa_input.cam", "isSink": False, "isStream": False, "volume": 0.5},
+        {"description": "Chrome", "name": "chrome", "isSink": True, "isStream": True, "volume": 0.8,
+         "properties": {"media.class": "Stream/Output/Audio", "application.name": "Google Chrome", "application.icon-name": "google-chrome"}},
+        {"description": "Spotify", "name": "spotify", "isSink": True, "isStream": True, "volume": 0.45, "muted": True,
+         "properties": {"media.class": "Stream/Output/Audio", "application.name": "Spotify", "application.icon-name": "spotify-client"}},
+        {"description": "OBS", "name": "obs", "isSink": False, "isStream": True, "volume": 1.0, "properties": {"media.class": "Stream/Input/Audio", "application.name": "OBS"}},
+    ], open(os.path.join(tmp, "audio.json"), "w"))
+    wp = os.path.join(ROOT, "system_files/usr/share/wallpapers")
+    pick = None
+    for dirpath, _, files in os.walk(wp):
+        for f in sorted(files):
+            if f.startswith("3440x1440") and "Shore" in dirpath:
+                pick = os.path.join(dirpath, f)
+    if not pick:
+        for dirpath, _, files in os.walk(wp):
+            for f in sorted(files):
+                if f.endswith(".jpg"):
+                    pick = pick or os.path.join(dirpath, f)
+    shutil.copy(pick, os.path.join(tmp, "screen.png"))
+    return pick
+
+
+def main():
+    out, snippet = sys.argv[1], sys.argv[2]
+    steps = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else []
+    tmp = tempfile.mkdtemp(prefix="qsprev-")
+    preprocess(QS, os.path.join(tmp, "qs"))
+    fixtures(tmp)
+    imports = ['import QtQuick', 'import QtQuick.Window', 'import Quickshell',
+               'import "file://%s/qs/facet"' % tmp]
+    extra_dir = os.environ.get("VP_DIR")
+    if extra_dir:
+        imports.append('import "file://%s/qs/%s"' % (tmp, extra_dir))
+    main_qml = "\n".join(imports) + """
+Window {
+    id: w
+    width: %d; height: %d; visible: true; color: "#070a16"
+    Image { anchors.fill: parent; source: PreviewEnv.screenShot; fillMode: Image.PreserveAspectCrop }
+    Item { id: stage; anchors.fill: parent; Component.onCompleted: PreviewEnv.root = stage }
+    Item {
+        id: holder
+        anchors.fill: parent
+        %s
+    }
+    function step(js) { try { return String(eval(js)); } catch (e) { return "ERROR " + e; } }
+    // the first item under `obj` (inclusive) for which test(item) is true
+    function find(obj, test) {
+        if (!obj) return null;
+        try { if (test(obj)) return obj; } catch (e) {}
+        var kids = obj.children || [];
+        for (var i = 0; i < kids.length; i++) { var r = find(kids[i], test); if (r) return r; }
+        var rs = obj.resources || [];
+        for (var j = 0; j < rs.length; j++) { var q = find(rs[j], test); if (q) return q; }
+        return null;
+    }
+}
+""" % (W, H, snippet)
+    path = os.path.join(tmp, "main.qml")
+    open(path, "w").write(main_qml)
+    os.environ["QML_XHR_ALLOW_FILE_READ"] = "1"
+    app = QGuiApplication(sys.argv)
+    eng = QQmlApplicationEngine()
+    eng.addImportPath(os.path.join(HERE, "stubs"))
+    env = Env(tmp)
+    eng.rootContext().setContextProperty("PreviewEnv", env)
+    for k, v in env.vars.items():
+        os.environ[k] = v
+    eng.warnings.connect(lambda ws: [print("QMLWARN", w.toString(), flush=True) for w in ws])
+    eng.load(QUrl.fromLocalFile(path))
+    if not eng.rootObjects():
+        print("FAILED to load", flush=True)
+        sys.exit(1)
+    win = eng.rootObjects()[0]
+    t0 = time.time()
+    last = 1500
+    for ms, js in steps:
+        def go(js=js):
+            from PySide6.QtCore import QMetaObject, Q_RETURN_ARG, Q_ARG
+            res = QMetaObject.invokeMethod(win, "step", Q_RETURN_ARG("QVariant"), Q_ARG("QVariant", js))
+            print("STEP", js, "=>", res, flush=True)
+        QTimer.singleShot(ms, go)
+        last = max(last, ms + 700)
+
+    def shoot():
+        img = win.grabWindow()
+        img.save(out)
+        print("SAVED", out, flush=True)
+        app.quit()
+    QTimer.singleShot(last, shoot)
+    app.exec()
+
+
+if __name__ == "__main__":
+    main()

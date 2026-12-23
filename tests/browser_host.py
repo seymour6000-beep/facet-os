@@ -34,6 +34,7 @@ def data_home():
 
 
 class Host(QObject):
+    adBlocked = Signal(str, int)
     finished = Signal(int, str)
     openRequested = Signal(list, bool)
 
@@ -90,6 +91,47 @@ class Host(QObject):
         p.closeWriteChannel()
         return i
 
+    # the ad blocker itself is C++; these are enough for the shield and Settings
+    _ads_on = True
+
+    @Slot(QObject)
+    def adblockAttach(self, profile):
+        pass
+
+    @Slot(bool)
+    def adblockSetEnabled(self, on):
+        self._ads_on = on
+
+    @Slot(result=bool)
+    def adblockEnabled(self):
+        return self._ads_on
+
+    @Slot(list)
+    def adblockSetAllowed(self, sites):
+        pass
+
+    @Slot(str, result=int)
+    def adblockCount(self, url):
+        return 3
+
+    @Slot(str, result=str)
+    def adblockSite(self, url):
+        h = QUrl(url).host().lower()
+        return h[4:] if h.startswith("www.") else h
+
+    @Slot(result=int)
+    def adblockListSize(self):
+        return 100
+
+    @Slot(str, str, result=str)
+    def freePath(self, folder, name):
+        stem, ext = os.path.splitext(name)
+        path, n = os.path.join(folder, name), 2
+        while os.path.lexists(path):
+            path = os.path.join(folder, "%s (%d)%s" % (stem, n, ext))
+            n += 1
+        return path
+
     @Slot(QObject, str, result=int)
     def importCookies(self, profile, data):
         store = profile.cookieStore()
@@ -97,7 +139,8 @@ class Host(QObject):
         for c in json.loads(data):
             k = QNetworkCookie(c["name"].encode(), c["value"].encode())
             dom = c["domain"]
-            k.setDomain(dom)
+            if dom.startswith("."):
+                k.setDomain(dom)
             k.setPath(c.get("path") or "/")
             k.setSecure(bool(c.get("secure")))
             k.setHttpOnly(bool(c.get("httpOnly")))

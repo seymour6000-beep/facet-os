@@ -36,12 +36,13 @@ PanelWindow {
         onFileChanged: reload()
         onLoaded: {
             var m = text().trim();
-            root.mode = m === "on" ? "on" : (Theme.wallpaperDir(m) !== "" ? m : (m === "" ? "on" : "prism"));
+            root.mode = m === "on" ? "on" : m === "own" ? "own" : (Theme.wallpaperDir(m) !== "" ? m : (m === "" ? "on" : "prism"));
         }
         onLoadFailed: root.mode = "on"
     }
 
-    readonly property string picture: Theme.wallpaperFile(mode === "on" ? "glow" : mode, width, height)
+    readonly property string picture: mode === "own" && Theme.ownPicture !== "" ? Theme.ownPicture
+        : mode === "own" ? Theme.wallpaperFile("prism", width, height) : Theme.wallpaperFile(mode === "on" ? "glow" : mode, width, height)
 
     // Pause the animation while any window is maximised or full screen (games).
     readonly property bool hold: {
@@ -59,6 +60,7 @@ PanelWindow {
     Image {
         anchors.fill: parent
         source: root.picture
+        autoTransform: true          // your own photos: the right way up
         fillMode: Image.PreserveAspectCrop
         sourceSize: Qt.size(root.width, root.height)
         asynchronous: true
@@ -273,6 +275,7 @@ PanelWindow {
 
             Rectangle {
                 anchors.fill: parent
+                radius: Theme.cornerR(12, 3)
                 color: tile.sel ? Theme.lit(0.22) : (hov.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
                 border.width: tile.sel ? 1 : 0
                 border.color: Theme.edgeLit
@@ -290,6 +293,7 @@ PanelWindow {
                 y: 66
                 width: parent.width - 8
                 text: tile.modelData.name
+                textFormat: Text.PlainText
                 color: "#ffffff"
                 font.family: Theme.font
                 font.pixelSize: 13

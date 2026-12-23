@@ -24,6 +24,9 @@ FloatingWindow {
     property bool sending: false
     property string replyId: ""
     property string search: ""
+    property int listSerial: 0          // only the newest answer counts
+    property bool discardAsked: false
+    property string startBody: ""
 
     readonly property bool hasAccount: accounts.length > 0
 
@@ -68,33 +71,45 @@ FloatingWindow {
         p.running = true;
     }
 
-    function loadAccounts() {
+    function loadAccounts(show) {
         call(["accounts"], "", function (r) {
             win.accounts = r.accounts || [];
             if (win.accounts.length > 0) {
-                win.account = win.accounts[0].email;
-                call(["folders", win.account], "", function (r2) { win.folders = r2.folders || []; });
-                openFolder("INBOX");
-                if (win.mailto !== "") compose(win.mailto, "", "", "");
+                win.useAccount(show && win.accounts.some(a => a.email === show) ? show : win.accounts[0].email);
+                if (win.mailto !== "") { compose(win.mailto, "", "", ""); win.mailto = ""; }
             } else {
                 win.adding = true;
             }
         });
     }
+    function useAccount(email) {
+        account = email;
+        search = "";
+        searchField.text = "";
+        call(["folders", email], "", function (r) { win.folders = r.folders || []; });
+        openFolder("INBOX");
+    }
     function openFolder(id) {
         folder = id;
         current = null;
+        messages = [];
         loading = true;
         status = "";
+        var my = ++listSerial;
         call(search !== "" ? ["search", account, id, search] : ["list", account, id, "80"], "", function (r) {
+            if (my !== win.listSerial) return;
             win.loading = false;
             if (r.ok) win.messages = r.messages || [];
             else { win.messages = []; win.status = r.message || ""; }
         });
     }
     function openMessage(item) {
+        status = "";
+        var my = listSerial;
         current = { uid: item.uid, subject: item.subject, from: item.from, date: item.date, body: "", loading: true, attachments: [] };
         call(["read", account, folder, item.uid], "", function (r) {
+            // you've moved on to another message or folder since
+            if (my !== win.listSerial || !win.current || win.current.uid !== item.uid) return;
             if (r.ok) {
                 r.loading = false;
                 win.current = r;
@@ -112,26 +127,50 @@ FloatingWindow {
         ccField.text = "";
         subjectField.text = subject;
         bodyArea.text = body;
+        startBody = bodyArea.text;
         replyId = replyTo || "";
         composing = true;
+        discardAsked = false;
         status = "";
         if (to === "") toField.focusIt(); else bodyArea.focusIt();
+    }
+    function closeCompose() {
+        if (sending) return;
+        if (!discardAsked && bodyArea.text !== startBody && bodyArea.text.trim() !== "") {
+            discardAsked = true;
+            status = "This message isn't sent. Press × again to throw it away.";
+            return;
+        }
+        composing = false;
+        status = "";
     }
     function quoted(item) {
         return "\n\n" + "On " + niceDate(item.date) + ", " + item.from.name + " wrote:\n> " + String(item.body || "").split("\n").join("\n> ");
     }
     function reply(all) {
-        if (!current) return;
+        if (!current || current.loading) return;
         var subj = current.subject.toLowerCase().indexOf("re:") === 0 ? current.subject : "Re: " + current.subject;
-        compose(current.from.address, subj, quoted(current), current.message_id);
-        if (all && current.cc) ccField.text = current.cc;
+        var to = current.reply_to || current.from.address;
+        compose(to, subj, quoted(current), current.message_id);
+        if (all) {
+            var skip = {};
+            skip[to.toLowerCase()] = skip[account.toLowerCase()] = true;
+            ccField.text = (current.others || []).filter(function (a) {
+                var k = a.toLowerCase(), first = !skip[k];
+                skip[k] = true;
+                return first;
+            }).join(", ");
+        }
     }
     function forward() {
-        if (!current) return;
+        if (!current || current.loading) return;
+        var files = (current.attachments || []).length;
         compose("", "Fwd: " + current.subject, "\n\n---------- Forwarded message ----------\nFrom: " + current.from.name
                 + " <" + current.from.address + ">\nSubject: " + current.subject + "\n\n" + current.body, "");
+        if (files > 0) status = "The attached " + (files === 1 ? "file isn't" : "files aren't") + " forwarded, just the text.";
     }
     function send() {
+        if (sending) return;
         sending = true;
         status = "Sending…";
         var req = JSON.stringify({ to: toField.text, cc: ccField.text, subject: subjectField.text, body: bodyArea.text, in_reply_to: replyId });
@@ -145,7 +184,7 @@ FloatingWindow {
         if (!iso) return "";
         var when = new Date(iso);
         var today = new Date();
-        if (when.toDateString() === today.toDateString()) return Qt.formatTime(when, "h:mm AP");
+        if (when.toDateString() === today.toDateString()) return Qt.formatTime(when, Theme.timeFormat);
         if (when.getFullYear() === today.getFullYear()) return Qt.formatDate(when, "MMM d");
         return Qt.formatDate(when, "MMM d, yyyy");
     }
@@ -203,7 +242,7 @@ FloatingWindow {
                     Rectangle {
                         implicitWidth: googleText.implicitWidth + 32
                         implicitHeight: 40
-                        radius: 20
+                        radius: Theme.cornerR(20, 5)
                         color: googleMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.08)
                         border.width: 1
                         border.color: Theme.edge
@@ -236,6 +275,7 @@ FloatingWindow {
                     Layout.fillWidth: true
                     visible: win.status !== ""
                     wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
                     text: win.status
                     color: win.status.indexOf("added") > 0 ? Theme.good : Theme.warn
                     font.family: Theme.font
@@ -249,7 +289,7 @@ FloatingWindow {
                         visible: win.hasAccount
                         implicitWidth: 100
                         implicitHeight: 42
-                        radius: 21
+                        radius: Theme.cornerR(21, 6)
                         color: cancelMouse.containsMouse ? Theme.hover : "transparent"
                         border.width: 1
                         border.color: Theme.edge
@@ -266,12 +306,12 @@ FloatingWindow {
                             win.call(["add-gmail", addEmail.text], addPass.text, function (r) {
                                 addBtn.busy = false;
                                 win.status = r.message || "";
-                                if (r.ok) { addPass.text = ""; win.adding = false; win.status = ""; win.loadAccounts(); }
+                                if (r.ok) { addPass.text = ""; win.adding = false; win.status = ""; win.loadAccounts(addEmail.text.trim().toLowerCase()); addEmail.text = ""; }
                             });
                         }
                         implicitWidth: 150
                         implicitHeight: 42
-                        radius: 21
+                        radius: Theme.cornerR(21, 6)
                         opacity: busy ? 0.6 : 1
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
@@ -301,7 +341,6 @@ FloatingWindow {
 
             Row {
                 spacing: 10
-                bottomPadding: 10
                 Icon { facet: "mail"; size: 24; anchors.verticalCenter: parent.verticalCenter }
                 Text {
                     text: "Mail"
@@ -311,10 +350,11 @@ FloatingWindow {
                     font.weight: Font.DemiBold
                 }
             }
+            Item { width: 1; height: 6 }
             Rectangle {
                 width: rail.width
                 height: 44
-                radius: 22
+                radius: Theme.cornerR(22, 6)
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0; color: Theme.accent }
@@ -336,7 +376,7 @@ FloatingWindow {
                     readonly property bool here: win.folder === modelData.id
                     width: rail.width
                     height: 38
-                    radius: Theme.smallRadius
+                    radius: Theme.cornerR(12, 4)
                     color: here ? Theme.pressed : (fMouse.containsMouse ? Theme.hover : "transparent")
                     Rectangle {
                         visible: parent.here
@@ -349,6 +389,7 @@ FloatingWindow {
                     Text {
                         x: 16
                         anchors.verticalCenter: parent.verticalCenter
+                        textFormat: Text.PlainText
                         text: modelData.name
                         color: Theme.text
                         font.family: Theme.font
@@ -364,13 +405,24 @@ FloatingWindow {
             anchors.bottomMargin: 18
             width: 220
             spacing: 6
-            Text {
-                width: parent.width
-                elide: Text.ElideMiddle
-                text: win.account
-                color: Theme.faint
-                font.family: Theme.font
-                font.pixelSize: 12
+            Repeater {
+                model: win.accounts
+                Text {
+                    required property var modelData
+                    width: rail.width
+                    elide: Text.ElideMiddle
+                    text: modelData.email
+                    textFormat: Text.PlainText
+                    color: win.accounts.length > 1 && modelData.email === win.account ? Theme.text : Theme.faint
+                    font.family: Theme.font
+                    font.pixelSize: 12
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: win.accounts.length > 1
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: if (modelData.email !== win.account) win.useAccount(modelData.email)
+                    }
+                }
             }
             Row {
                 spacing: 4
@@ -440,22 +492,23 @@ FloatingWindow {
                     readonly property bool open: win.current !== null && win.current.uid === modelData.uid
                     width: list.width
                     height: 74
-                    radius: Theme.smallRadius
+                    radius: Theme.cornerR(12, 4)
                     color: open ? Theme.pressed : (rowMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.03))
                     border.width: open ? 1 : 0
-                    border.color: Qt.rgba(0.36, 0.55, 1, 0.5)
+                    border.color: Theme.acc(0.5)
                     Rectangle {
                         visible: modelData.unread
                         x: 8
-                        y: 18
+                        y: rowCol.y + 5
                         width: 7
                         height: 7
                         radius: 4
                         color: Theme.accent
                     }
                     Column {
+                        id: rowCol
                         x: 24
-                        y: 12
+                        y: Math.round((parent.height - height) / 2)
                         width: parent.width - 36
                         spacing: 4
                         RowLayout {
@@ -463,6 +516,7 @@ FloatingWindow {
                             Text {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
+                                textFormat: Text.PlainText
                                 text: win.folder === "[Gmail]/Sent Mail" ? "To: " + modelData.to : modelData.from.name
                                 color: Theme.text
                                 font.family: Theme.font
@@ -480,6 +534,7 @@ FloatingWindow {
                             width: parent.width
                             elide: Text.ElideRight
                             text: modelData.subject
+                            textFormat: Text.PlainText
                             color: modelData.unread ? Theme.text : Theme.dim
                             font.family: Theme.font
                             font.pixelSize: 13
@@ -493,7 +548,8 @@ FloatingWindow {
                 width: list.width - 40
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                visible: win.loading || (win.messages.length === 0 && !win.loading)
+                visible: win.messages.length === 0
+                textFormat: Text.PlainText
                 text: win.loading ? "Getting your mail…" : (win.status !== "" ? win.status : (win.search !== "" ? "Nothing matches \"" + win.search + "\"" : "No mail here"))
                 color: Theme.dim
                 font.family: Theme.font
@@ -525,7 +581,8 @@ FloatingWindow {
                 Icon { facet: "mail"; size: 48; anchors.horizontalCenter: parent.horizontalCenter }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Pick a message to read it"
+                    text: win.status !== "" && win.messages.length > 0 ? win.status : "Pick a message to read it"
+                    textFormat: Text.PlainText
                     color: Theme.dim
                     font.family: Theme.font
                     font.pixelSize: 15
@@ -540,6 +597,9 @@ FloatingWindow {
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
+                    maximumLineCount: 4
+                    elide: Text.ElideRight
+                    textFormat: Text.PlainText
                     text: win.current ? win.current.subject : ""
                     color: Theme.text
                     font.family: Theme.font
@@ -559,6 +619,7 @@ FloatingWindow {
                         }
                         Text {
                             anchors.centerIn: parent
+                            textFormat: Text.PlainText
                             text: win.current ? String(win.current.from.name || "?").charAt(0).toUpperCase() : ""
                             color: "white"
                             font.family: Theme.font
@@ -569,6 +630,9 @@ FloatingWindow {
                     Column {
                         Layout.fillWidth: true
                         Text {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
                             text: win.current ? win.current.from.name : ""
                             color: Theme.text
                             font.family: Theme.font
@@ -576,6 +640,9 @@ FloatingWindow {
                             font.weight: Font.DemiBold
                         }
                         Text {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
                             text: win.current ? win.current.from.address + "  ·  " + win.niceDate(win.current.date) : ""
                             color: Theme.faint
                             font.family: Theme.font
@@ -621,7 +688,7 @@ FloatingWindow {
                             required property int index
                             width: attRow.implicitWidth + 24
                             height: 38
-                            radius: 19
+                            radius: Theme.cornerR(19, 5)
                             color: attMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.06)
                             border.width: 1
                             border.color: Theme.edge
@@ -631,6 +698,9 @@ FloatingWindow {
                                 spacing: 8
                                 Icon { facet: "files"; size: 16; anchors.verticalCenter: parent.verticalCenter }
                                 Text {
+                                    width: Math.min(implicitWidth, 420)
+                                    elide: Text.ElideMiddle
+                                    textFormat: Text.PlainText
                                     text: modelData.name + "  (" + Math.max(1, Math.round(modelData.size / 1024)) + " KB)"
                                     color: Theme.text
                                     font.family: Theme.font
@@ -650,6 +720,16 @@ FloatingWindow {
                             }
                         }
                     }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    visible: win.status !== "" && !win.composing
+                    text: win.status
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 12
                 }
             }
         }
@@ -686,7 +766,7 @@ FloatingWindow {
                         font.pixelSize: 20
                         font.weight: Font.DemiBold
                     }
-                    IconButton { facet: "close"; onClicked: { win.composing = false; win.status = ""; } }
+                    IconButton { facet: "close"; onClicked: win.closeCompose() }
                 }
                 MailField { id: toField; Layout.fillWidth: true; placeholder: "To" }
                 MailField { id: ccField; Layout.fillWidth: true; placeholder: "Cc (optional)" }
@@ -696,6 +776,7 @@ FloatingWindow {
                     Layout.fillWidth: true
                     Text {
                         Layout.fillWidth: true
+                        textFormat: Text.PlainText
                         text: win.status
                         color: win.status === "Sent" ? Theme.good : Theme.dim
                         font.family: Theme.font
@@ -705,7 +786,7 @@ FloatingWindow {
                     Rectangle {
                         implicitWidth: 130
                         implicitHeight: 44
-                        radius: 22
+                        radius: Theme.cornerR(22, 6)
                         opacity: win.sending ? 0.6 : 1
                         gradient: Gradient {
                             orientation: Gradient.Horizontal

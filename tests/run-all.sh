@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Runs every Facet OS check that works without a real PC.
-set -e
+set -e -o pipefail   # a failing check fails the whole run, also behind "| tail"
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
-echo "== shell syntax";   for f in system_files/usr/bin/facet-{chrome,open,power,session,plasma-panel,reboot-windows,game,scan,lock-at-login,update,report,wallpaper,mouse,taskbar,settings,clips,overlay,photos,player,files-look,write,bandbox,look,dnd} system_files/usr/bin/vertex-niri-session system_files/usr/libexec/facet/* build_files/build.sh; do [ -f "$f" ] || continue; case "$f" in *.py) python3 -m py_compile "$f";; *) bash -n "$f";; esac; done; find system_files -name __pycache__ -exec rm -rf {} +; echo ok
+echo "== shell syntax";   for f in system_files/usr/bin/facet-{chrome,open,power,session,plasma-panel,reboot-windows,game,scan,lock-at-login,update,report,wallpaper,mouse,taskbar,settings,clips,overlay,photos,player,files-look,write,bandbox,look,dnd,snip,windows} system_files/usr/bin/vertex-niri-session system_files/usr/libexec/facet/* build_files/build.sh; do [ -f "$f" ] || continue; case "$f" in *.py) python3 -m py_compile "$f";; *) bash -n "$f";; esac; done; find system_files -name __pycache__ -exec rm -rf {} +; echo ok
 python3 -m py_compile system_files/usr/bin/vertex-niri-display; find system_files -name __pycache__ -exec rm -rf {} + 2>/dev/null; echo "== facet-net";      python3 -W ignore tests/test_facet_net.py 2>&1 | tail -1
 echo "== facet-display";  python3 -W ignore tests/test_facet_display.py 2>&1 | tail -1
 echo "== fuzz";           python3 -W ignore tests/test_fuzz.py 2>&1 | tail -1
 echo "== logic.js";       node tests/test_logic.mjs
-echo "== QML structure";  node tests/qml_lint.mjs && node tests/qml_lint.mjs facet-media && node tests/qml_lint.mjs facet-mail && node tests/qml_lint.mjs facet-write && node tests/qml_lint.mjs facet-bandbox
+echo "== QML structure";  node tests/qml_lint.mjs; node tests/qml_lint.mjs facet-media; node tests/qml_lint.mjs facet-mail; node tests/qml_lint.mjs facet-write; node tests/qml_lint.mjs facet-bandbox; node tests/qml_lint.mjs facet-files
+echo "== QML compiles (with PySide6)"; rc=0; python3 tools/qs-preview/compile_all.py 2>/dev/null || rc=$?; [ $rc = 0 ] || [ $rc = 77 ]
 echo "== build config";   python3 -W ignore tests/test_build_config.py 2>&1 | tail -1
 echo "== soak";           bash tests/test_soak.sh | tail -1
 echo "== security";       bash tests/test_security.sh | tail -1
@@ -40,6 +41,10 @@ echo "== taskbar styles (3.10.0)"; python3 -W ignore tests/test_taskbar_3100.py 
 echo "== notifications (3.10.1)"; python3 -W ignore tests/test_notify_3101.py 2>&1 | tail -1
 echo "== light beam (3.11.0)"; python3 -W ignore tests/test_notify_3110.py 2>&1 | tail -1
 echo "== horizon start menu (3.12.0)"; python3 -W ignore tests/test_start_3120.py 2>&1 | tail -1
+echo "== 4.0.0";          python3 -W ignore tests/test_400.py 2>&1 | tail -1
+echo "== 4.0.0 apps";     python3 -W ignore tests/test_400_apps.py 2>&1 | tail -1
+echo "== 4.0.0 (the shell review)"; python3 -W ignore tests/test_400_shell.py 2>&1 | tail -1
+echo "== 4.0.0 (scripts)"; python3 -W ignore tests/test_400_scripts.py 2>&1 | tail -1
 echo "== holiday themes (3.2.0)"; python3 -W ignore tests/test_holidays.py 2>&1 | tail -1
 echo "== accent colours (3.1.0)"; python3 -W ignore tests/test_accent.py 2>&1 | tail -1
 echo "== niri settings (3.0.1)"; python3 -W ignore tests/test_niri_config.py 2>&1 | tail -1

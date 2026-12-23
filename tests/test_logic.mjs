@@ -10,7 +10,7 @@ const src = fs.readFileSync(path.join(here, "../system_files/usr/share/vertex/qu
     .replace(/^\.pragma library\s*$/m, "");
 const L = {};
 const J = v => JSON.parse(JSON.stringify(v));
-vm.runInNewContext(src + "\n;Object.assign(L,{score,rank,bars,wifiIcon,volumeIcon,percent,batteryIcon,parse,webSearchUrl,greeting});", { L });
+vm.runInNewContext(src + "\n;Object.assign(L,{score,rank,bars,wifiIcon,volumeIcon,percent,batteryIcon,parse,webSearchUrl,greeting,noteBlocks});", { L });
 
 const apps = [
     { name: "Google Chrome", generic: "Web Browser", keywords: ["internet", "web"] },
@@ -44,4 +44,11 @@ t("web url", () => {
     assert.equal(L.webSearchUrl("best rpg 2026"), "https://www.google.com/search?q=best%20rpg%202026");
 });
 t("greeting", () => { assert.equal(L.greeting(9), "Good morning"); assert.equal(L.greeting(20), "Good evening"); });
+t("release notes", () => {
+    const b = J(L.noteBlocks("## 4.0.0\nIntro <img src=x>\n\n**New**\n- **Files.** Fast & `tidy`\n  still the same point\n  - inner\n"));
+    assert.deepEqual(b.map(x => x.kind), ["version", "text", "heading", "bullet", "sub"]);
+    assert.equal(b[1].html, "Intro &lt;img src=x&gt;");
+    assert.equal(b[3].html, "<b>Files.</b> Fast &amp; tidy still the same point");
+    assert.equal(L.noteBlocks("").length, 0);
+});
 console.log(`logic.js: ${n} tests passed`);

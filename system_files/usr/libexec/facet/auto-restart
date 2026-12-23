@@ -8,6 +8,7 @@ source /usr/libexec/facet/common.sh
 # 1.8.0: an update went in without a restart (live-update.py wrote live.json):
 # start the taskbar again so it uses the new files, refresh the app list and
 # icons, and say so. Once per update; never during a game.
+screen_locked() { [ -e "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet/locked" ]; }   # LockScreen.qml's note
 SHELL_QML=/usr/share/vertex/quickshell/facet/shell.qml
 live_reload() {
     local note="${FACET_RUN_DIR:-/run/facet}/live.json" t v done_f="$FACET_STATE/live-reloaded" pid age
@@ -15,11 +16,13 @@ live_reload() {
     t="$(stat -c %Y "$note" 2>/dev/null)" || return 0
     [ "$(cat "$done_f" 2>/dev/null)" = "$t" ] && return 0
     facet-update gaming && return 0
+    # 4.0: not while the screen is locked (the lock screen is part of what restarts)
+    screen_locked && return 0
     v="$(python3 -I -c "import json,sys,re; v=str(json.load(open(sys.argv[1])).get('version','')); print(v if re.fullmatch(r'\d+\.\d+\.\d+', v) else '')" "$note" 2>/dev/null)"
     systemctl --user daemon-reload >/dev/null 2>&1 || true
     command -v kbuildsycoca6 >/dev/null && kbuildsycoca6 >/dev/null 2>&1
     rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/icon-cache.kcache"
-    if [ ! -f "$FACET_STATE/classic" ]; then
+    if [ ! -f "$FACET_STATE/classic" ] || [ "${VERTEX_COMPOSITOR:-}" = niri ]; then
         pid="$(pgrep -u "$(id -u)" -of "qs -p $SHELL_QML")"
         if [ -n "$pid" ]; then
             age="$(ps -o etimes= -p "$pid" | tr -d ' ')"
@@ -49,12 +52,15 @@ get() { printf '%s' "$r" | python3 -I -c "import json,sys; print(json.load(sys.s
 v="$(get version)"
 case "$(get stage)" in
     available)
+        # you went back a version: facet-update-watch ends the wait when a newer one is out
+        [ -s "${FACET_ROLLBACK_HOLD:-/var/lib/facet/rollback-hold}" ] && exit 0
         # fetch it now (no password needed for downloads), quietly in the background
         pgrep -f "bootc (upgrade|switch)|rpm-ostree (upgrade|rebase)" >/dev/null 2>&1 && exit 0
         facet-update download >/dev/null 2>&1 ;;
     staged)
         [ "$(get snoozed)" = True ] && exit 0
         facet-update gaming && exit 0                     # wait until the game ends
+        screen_locked && exit 0                           # 4.0: nobody could see the countdown or press "Not now"
         # 1.8.0: no restart at all if it can go in right away
         case "$(facet-update live 2>/dev/null)" in *"No restart needed"*) exit 0 ;; esac
         qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call updates restartask "$v" >/dev/null 2>&1 \
