@@ -16,7 +16,10 @@ Rectangle {
 
     signal clicked()
     signal rightClicked()
+    signal middleClicked()      // 4.0: middle-click (a new window of a taskbar app)
     signal wheeled(int delta)
+    readonly property bool hovered: mouse.containsMouse
+    readonly property bool pressed: mouse.pressed
 
     implicitWidth: 40
     implicitHeight: 40
@@ -57,10 +60,11 @@ Rectangle {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton) btn.rightClicked();
+            else if (mouse.button === Qt.MiddleButton) btn.middleClicked();
             else btn.clicked();
         }
         onWheel: wheel => btn.wheeled(wheel.angleDelta.y)

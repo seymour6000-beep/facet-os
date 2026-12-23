@@ -21,7 +21,7 @@ Item {
 
     readonly property int cutSize: Theme.roundCorners ? 0 : Theme.cutSmall
     readonly property color fillColor: tm.pressed ? Theme.pressed
-        : sw.active ? (tm.containsMouse ? Qt.rgba(0.36, 0.48, 1, 0.42) : Qt.rgba(0.36, 0.48, 1, 0.30))
+        : sw.active ? (tm.containsMouse ? Theme.acc(0.42) : Theme.acc(0.30))
         : (tm.containsMouse ? Qt.rgba(1, 1, 1, 0.11) : Theme.field)
 
     Shape {

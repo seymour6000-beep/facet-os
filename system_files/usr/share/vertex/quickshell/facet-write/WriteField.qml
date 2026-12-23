@@ -17,7 +17,7 @@ Rectangle {
     radius: 10
     color: Theme.field
     border.width: 1
-    border.color: input.activeFocus ? Qt.rgba(0.36, 0.55, 1, 0.6) : Theme.edge
+    border.color: input.activeFocus ? Theme.acc(0.6) : Theme.edge
 
     TextInput {
         id: input

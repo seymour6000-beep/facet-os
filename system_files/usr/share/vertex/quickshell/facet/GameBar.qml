@@ -233,9 +233,9 @@ PanelWindow {
                         radius: Theme.cornerR(12, 4)
                         opacity: off ? 0.45 : 1
                         color: isSound ? Theme.field : tm.pressed ? Theme.pressed
-                             : (lit ? Qt.rgba(0.36, 0.55, 1, 0.22) : (tm.containsMouse ? Theme.hover : Theme.field))
+                             : (lit ? Theme.acc(0.22) : (tm.containsMouse ? Theme.hover : Theme.field))
                         border.width: 1
-                        border.color: lit ? Qt.rgba(0.36, 0.55, 1, 0.6) : Theme.edge
+                        border.color: lit ? Theme.acc(0.6) : Theme.edge
                         Behavior on color { ColorAnimation { duration: Theme.anim } }
 
                         Column {

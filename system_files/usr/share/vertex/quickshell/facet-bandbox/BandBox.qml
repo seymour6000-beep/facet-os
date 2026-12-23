@@ -980,7 +980,7 @@ FloatingWindow {
                     width: menuList.width
                     height: modelData.header ? 28 : 34
                     radius: 8
-                    color: modelData.header ? "transparent" : (mm.containsMouse ? Theme.hover : (modelData.on ? Qt.rgba(0.36, 0.55, 1, 0.18) : "transparent"))
+                    color: modelData.header ? "transparent" : (mm.containsMouse ? Theme.hover : (modelData.on ? Theme.acc(0.18) : "transparent"))
                     Text {
                         anchors.left: parent.left
                         anchors.leftMargin: modelData.header ? 6 : 12

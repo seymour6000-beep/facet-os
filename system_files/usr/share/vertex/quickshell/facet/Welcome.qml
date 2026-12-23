@@ -178,7 +178,7 @@ PanelWindow {
                                     required property var modelData
                                     required property int index
                                     spacing: 4
-                                    Rectangle { width: 52; height: 44; radius: 10; color: index === 0 ? Qt.rgba(0.36, 0.55, 1, 0.35) : Qt.rgba(1, 1, 1, 0.08) }
+                                    Rectangle { width: 52; height: 44; radius: 10; color: index === 0 ? Theme.acc(0.35) : Qt.rgba(1, 1, 1, 0.08) }
                                     Text { width: 52; horizontalAlignment: Text.AlignHCenter; text: modelData; color: Theme.dim; font.pixelSize: 9; font.family: Theme.font }
                                 }
                             }
@@ -203,7 +203,7 @@ PanelWindow {
                                     required property var modelData
                                     required property int index
                                     width: parent.width; height: 24; radius: 7
-                                    color: index === (tour.cur.art === "windows" ? 1 : 0) ? Qt.rgba(0.36, 0.55, 1, 0.3) : Qt.rgba(1, 1, 1, 0.06)
+                                    color: index === (tour.cur.art === "windows" ? 1 : 0) ? Theme.acc(0.3) : Qt.rgba(1, 1, 1, 0.06)
                                     Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: modelData; color: Theme.text; font.pixelSize: 10; font.family: Theme.font }
                                 }
                             }

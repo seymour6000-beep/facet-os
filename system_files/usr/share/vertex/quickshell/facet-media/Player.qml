@@ -489,7 +489,7 @@ FloatingWindow {
                     width: vlcText.implicitWidth + 32
                     height: 40
                     radius: 20
-                    color: vlcMouse.containsMouse ? Theme.accent : Qt.rgba(0.36, 0.55, 1, 0.75)
+                    color: vlcMouse.containsMouse ? Theme.accent : Theme.acc(0.75)
                     Text {
                         id: vlcText
                         anchors.centerIn: parent

@@ -98,7 +98,7 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: rowCol.implicitHeight + 16
             radius: 12
-            color: modelData.active ? Qt.rgba(0.36, 0.55, 1, 0.16) : (rowMouse.containsMouse || open ? Theme.hover : "transparent")
+            color: modelData.active ? Theme.acc(0.16) : (rowMouse.containsMouse || open ? Theme.hover : "transparent")
 
             MouseArea {
                 id: rowMouse

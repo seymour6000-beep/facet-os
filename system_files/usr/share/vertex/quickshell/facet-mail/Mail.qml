@@ -443,7 +443,7 @@ FloatingWindow {
                     radius: Theme.smallRadius
                     color: open ? Theme.pressed : (rowMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.03))
                     border.width: open ? 1 : 0
-                    border.color: Qt.rgba(0.36, 0.55, 1, 0.5)
+                    border.color: Theme.acc(0.5)
                     Rectangle {
                         visible: modelData.unread
                         x: 8

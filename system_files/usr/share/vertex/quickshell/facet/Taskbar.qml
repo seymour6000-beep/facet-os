@@ -101,6 +101,82 @@ PanelWindow {
         Ui.openMenu(items, p.x, bar.screen);
     }
 
+    // ── 4.0: hover cards and window previews, in their own layer above the bar ──
+    // (3.x drew the hover cards inside the taskbar's window, above its top edge,
+    // where they were cut off and never showed.)
+    property var tipOwner: null
+    property string tipText: ""
+    function tip(item, text) {
+        if (peek.want || Ui.menuOpen || !text) return;
+        tipOwner = item;
+        tipText = text;
+        tipPop.centerX = item.mapToItem(null, item.width / 2, 0).x;
+        tipShow.restart();
+    }
+    function untip(item) {
+        if (tipOwner === item) { tipOwner = null; tipShow.stop(); tipPop.want = false; }
+    }
+    Timer { id: tipShow; interval: 250; onTriggered: tipPop.want = bar.tipOwner !== null }
+    BarPopup {
+        id: tipPop
+        screen: bar.screen
+        VCard {
+            width: tipLabel.implicitWidth + 26
+            height: 34
+            strong: true
+            sheen: false
+            cut: Theme.cutFor(Theme.cornerStyle, true) > 0 ? 7 : 0
+            radius: 10
+            Text {
+                id: tipLabel
+                anchors.centerIn: parent
+                text: bar.tipText
+                color: Theme.text
+                font.family: Theme.font
+                font.pixelSize: 12
+            }
+        }
+    }
+
+    property var peekOwner: null
+    property bool peekPinned: false      // opened by a click: stays until you pick or leave it
+    function peekAt(item, pinned) {
+        if (Ui.menuOpen) return;
+        untip(tipOwner);
+        if (peekOwner === item && peek.want && pinned) { peekDone(); return; }   // click again: close
+        peekOwner = item;
+        peekPinned = pinned;
+        peek.pinId = item.pinId;
+        peek.appName = item.entry.name || "";
+        peek.appIcons = item.entry.icons || [];
+        peek.centerX = item.mapToItem(null, item.width / 2, 0).x;
+        peekClose.stop();
+        peek.want = true;
+    }
+    function peekLeave() { if (peek.want) peekClose.restart(); }
+    function peekDone() { peekClose.stop(); peek.want = false; peekOwner = null; peekPinned = false; }
+    Timer {
+        id: peekClose
+        interval: bar.peekPinned ? 900 : 320
+        onTriggered: if (!peek.hovered && !(bar.peekOwner && bar.peekOwner.hovered)) bar.peekDone()
+    }
+    WindowPeek {
+        id: peek
+        screen: bar.screen
+        onPicked: bar.peekDone()
+        // nothing left to show (the last window closed)
+        onWinsChanged: if (peek.want && peek.wins.length === 0) bar.peekDone()
+    }
+    Connections {
+        target: peek
+        function onHoveredChanged() { if (!peek.hovered) bar.peekLeave(); else peekClose.stop(); }
+    }
+    Connections {
+        target: Ui
+        function onMenuOpenChanged() { if (Ui.menuOpen) { bar.peekDone(); bar.untip(bar.tipOwner); } }
+        function onLauncherOpenChanged() { if (Ui.launcherOpen) bar.peekDone(); }
+    }
+
     // The strip holding the three islands; slides down out of sight when auto-hidden.
     Item {
         id: panel
@@ -164,29 +240,12 @@ PanelWindow {
             anchors.rightMargin: bar.floatSide
             anchors.topMargin: bar.islandInset - 1
             anchors.bottomMargin: bar.islandInset + 1
-            Prism {
+            VCard {
                 anchors.fill: parent
-                visible: !Theme.roundCorners
                 strong: true
-                cut: bar.islandCut
                 facets: true
-            }
-            Rectangle {
-                anchors.fill: parent
-                visible: Theme.roundCorners
+                cut: bar.islandCut
                 radius: bar.islandRadius
-                color: Theme.panelStrong
-                border.width: 1
-                border.color: Theme.edge
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 1
-                    radius: bar.islandRadius - 1
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.07) }
-                        GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.0) }
-                    }
-                }
             }
         }
         // thin dividers where the islands used to end
@@ -221,33 +280,15 @@ PanelWindow {
             width: startRow.implicitWidth + bar.islandPad * 2
             height: parent.height
 
-            Prism {
+            VCard {      // 3.10.0: Islands style (4.0: VCard follows every corner style)
                 anchors.fill: parent
                 anchors.topMargin: bar.islandInset - 1
                 anchors.bottomMargin: bar.islandInset + 1
-                visible: bar.islands && !Theme.roundCorners   // 3.10.0: Islands style
+                visible: bar.islands
                 strong: true
-                cut: bar.islandCut
                 facets: true
-            }
-            Rectangle {
-                anchors.fill: parent
-                anchors.topMargin: bar.islandInset - 1
-                anchors.bottomMargin: bar.islandInset + 1
-                visible: bar.islands && Theme.roundCorners
+                cut: bar.islandCut
                 radius: bar.islandRadius
-                color: Theme.panel
-                border.width: 1
-                border.color: Theme.edge
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 1
-                    radius: bar.islandRadius - 1
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.07) }
-                        GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.0) }
-                    }
-                }
             }
 
             RowLayout {
@@ -279,7 +320,7 @@ PanelWindow {
                     radius: Theme.smallRadius
                     color: searchMouse.pressed ? Theme.pressed : (searchMouse.containsMouse ? Theme.hover : Theme.field)
                     border.width: 1
-                    border.color: Ui.launcherOpen ? Qt.rgba(0.36, 0.55, 1, 0.45) : Theme.edge
+                    border.color: Ui.launcherOpen ? Theme.lit(0.45) : Theme.edge
                     Behavior on color { ColorAnimation { duration: Theme.anim } }
                     Row {
                         anchors.left: parent.left
@@ -326,33 +367,15 @@ PanelWindow {
             height: parent.height
             clip: true
 
-            Prism {
+            VCard {      // 3.10.0: Islands style (4.0: VCard follows every corner style)
                 anchors.fill: parent
                 anchors.topMargin: bar.islandInset - 1
                 anchors.bottomMargin: bar.islandInset + 1
-                visible: bar.islands && !Theme.roundCorners   // 3.10.0: Islands style
+                visible: bar.islands
                 strong: true
-                cut: bar.islandCut
                 facets: true
-            }
-            Rectangle {
-                anchors.fill: parent
-                anchors.topMargin: bar.islandInset - 1
-                anchors.bottomMargin: bar.islandInset + 1
-                visible: bar.islands && Theme.roundCorners
+                cut: bar.islandCut
                 radius: bar.islandRadius
-                color: Theme.panel
-                border.width: 1
-                border.color: Theme.edge
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 1
-                    radius: bar.islandRadius - 1
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.07) }
-                        GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.0) }
-                    }
-                }
             }
 
             RowLayout {
@@ -362,115 +385,34 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
 
+                // 4.0: TaskButton.qml (pins, then open apps you haven't pinned)
                 Repeater {
                     model: Apps.pins
-                    delegate: IconButton {
-                        id: pin
+                    delegate: TaskButton {
                         required property var modelData
+                        entry: modelData
+                        bar: bar
+                        pinned: true
                         implicitWidth: bar.btn
                         implicitHeight: bar.btn
-                        icons: modelData.icons
-                        iconSize: 26
-                        letter: modelData.name.charAt(0)
-                        // Vertex 2: open apps get a small chevron underneath instead of a dot.
-                        readonly property bool isOpen: Apps.running[modelData.id] === true || Windows.has(modelData.id)
-                        dot: false
-                        onClicked: if (!pinDrag.active) Apps.open(modelData.id)
-
-                        Shape {
-                            visible: pin.isOpen
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 1
-                            width: 10
-                            height: 5
-                            antialiasing: true
-                            ShapePath {
-                                strokeWidth: 1.6
-                                strokeColor: Theme.accent
-                                fillColor: "transparent"
-                                PathPolyline { path: [Qt.point(1, 1), Qt.point(5, 4.2), Qt.point(9, 1)] }
-                            }
-                        }
-
-                        // 1.7.1: hover an open app for previews of its windows (minimized
-                        // ones too), drawn by KWin just above the icon.
-                        HoverHandler {
-                            id: pinHover
-                            onHoveredChanged: {
-                                if (hovered) peekWait.restart();
-                                else { peekWait.stop(); if (pin.peeking) { pin.peeking = false; Windows.unpeek(); } }
-                            }
-                        }
-                        property bool peeking: false
-                        Timer {
-                            id: peekWait
-                            interval: 450
-                            onTriggered: {
-                                if (!pinHover.hovered || pinDrag.active || Ui.menuOpen || !Windows.has(pin.modelData.id)) return;
-                                var p = pin.mapToItem(null, pin.width / 2, 0);
-                                var s = bar.screen;
-                                pin.peeking = true;
-                                Windows.peek(pin.modelData.id, (s ? s.x : 0) + p.x, (s ? s.y + s.height : bar.height) - bar.height + p.y);
-                            }
-                        }
-                        onRightClicked: bar.menuAt(pin, Menus.pin(modelData.id))
-
-                        // 1.7.0: drag a pinned app sideways to move it; the others slide aside.
-                        readonly property int myIndex: Apps.pinIndex(modelData.id)
-                        readonly property real slot: bar.btn + 4
-                        z: pinDrag.active ? 10 : 0
-                        transform: Translate {
-                            x: pinDrag.active ? pinDrag.translation.x
-                               : (bar.dragFrom >= 0 && pin.myIndex !== bar.dragFrom
-                                  && pin.myIndex >= Math.min(bar.dragFrom, bar.dragTo) && pin.myIndex <= Math.max(bar.dragFrom, bar.dragTo))
-                                 ? (bar.dragTo > bar.dragFrom ? -pin.slot : pin.slot) : 0
-                            Behavior on x { enabled: !pinDrag.active; NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
-                        }
-                        DragHandler {
-                            id: pinDrag
-                            target: null
-                            yAxis.enabled: false
-                            enabled: !Apps.live
-                            onActiveChanged: {
-                                if (active) { bar.dragFrom = pin.myIndex; bar.dragTo = pin.myIndex; }
-                                else {
-                                    var to = bar.dragTo;
-                                    bar.dragFrom = -1;
-                                    bar.dragTo = -1;
-                                    Apps.movePin(modelData.id, to);
-                                }
-                            }
-                            onTranslationChanged: if (active) bar.dragTo = Math.max(0, Math.min(Apps.orderedPins.length - 1,
-                                                        pin.myIndex + Math.round(translation.x / pin.slot)))
-                        }
-
-                        // Quick feedback (1.2.3): the icon grows a touch and a soft glow
-                        // breathes behind it the instant you click, until the app is up.
-                        readonly property bool starting: Apps.launching[modelData.id] !== undefined
-                        scale: starting ? 1.1 : 1
-                        Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutBack } }
-                        // (children of an IconButton sit in a layer above its icon, so
-                        // this is a ring with only a faint tint, not a solid fill)
-                        Rectangle {
-                            property real pulse: 0.4
-                            anchors.fill: parent
-                            anchors.margins: 1
-                            radius: pin.radius
-                            border.width: 1.5
-                            border.color: Theme.accent
-                            opacity: pin.starting ? pulse : 0
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: Qt.rgba(0.36, 0.55, 1, 0.14) }
-                                GradientStop { position: 1.0; color: Qt.rgba(0.55, 0.36, 0.96, 0.08) }
-                            }
-                            SequentialAnimation on pulse {
-                                running: pin.starting && !Theme.reduceMotion
-                                loops: Animation.Infinite
-                                NumberAnimation { from: 0.4; to: 1; duration: 420; easing.type: Easing.InOutSine }
-                                NumberAnimation { from: 1; to: 0.4; duration: 420; easing.type: Easing.InOutSine }
-                            }
-                        }
+                    }
+                }
+                Rectangle {
+                    visible: Windows.extras.length > 0
+                    implicitWidth: 1
+                    implicitHeight: 18
+                    color: Theme.edge
+                    opacity: 0.6
+                }
+                Repeater {
+                    model: Windows.extras
+                    delegate: TaskButton {
+                        required property var modelData
+                        entry: modelData
+                        bar: bar
+                        pinned: false
+                        implicitWidth: bar.btn
+                        implicitHeight: bar.btn
                     }
                 }
 
@@ -492,6 +434,88 @@ PanelWindow {
                     tint: Theme.text
                     onClicked: Ui.run(["facet-open", "overview"])
                     onRightClicked: bar.menuAt(overviewBtn, Menus.bar())
+                    HoverHandler {
+                        onHoveredChanged: hovered ? bar.tip(overviewBtn, "All windows (Super+W)") : bar.untip(overviewBtn)
+                    }
+                }
+
+                // 4.0: virtual desktops (Niri): a small chip per desktop and a +.
+                // Click a number to go there; + makes a new one (an empty desktop
+                // closes by itself when you leave it). Super+Ctrl+Left/Right too.
+                Row {
+                    id: desks
+                    visible: Windows.niri
+                    spacing: 3
+                    Layout.leftMargin: 2
+                    Repeater {
+                        model: Windows.desktopCount > 1 ? Windows.desktops : []
+                        delegate: Rectangle {
+                            id: deskChip
+                            required property var modelData
+                            width: 26
+                            height: 26
+                            anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                            radius: Theme.cornerR(8, 2)
+                            color: modelData.active ? Theme.lit(0.20) : deskMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.03)
+                            border.width: 1
+                            border.color: modelData.active ? Theme.lit(0.6) : Theme.edge
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                            Text {
+                                anchors.centerIn: parent
+                                text: deskChip.modelData.n
+                                color: deskChip.modelData.active ? Theme.text : Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 12
+                                font.weight: deskChip.modelData.active ? Font.DemiBold : Font.Normal
+                            }
+                            // a dot per window, up to three
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 2
+                                spacing: 2
+                                Repeater {
+                                    model: Math.min(3, deskChip.modelData.count)
+                                    Rectangle { width: 3; height: 3; radius: 1.5; color: deskChip.modelData.active ? Theme.accentLight : Theme.faint }
+                                }
+                            }
+                            MouseArea {
+                                id: deskMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Windows.goDesktop(deskChip.modelData.n)
+                                onContainsMouseChanged: containsMouse ? bar.tip(deskChip, "Desktop " + deskChip.modelData.n
+                                                         + (deskChip.modelData.count ? " · " + deskChip.modelData.count + (deskChip.modelData.count === 1 ? " window" : " windows") : ""))
+                                                       : bar.untip(deskChip)
+                            }
+                        }
+                    }
+                    Rectangle {
+                        id: deskAdd
+                        visible: Windows.desktopCount < 9
+                        width: 26
+                        height: 26
+                        radius: Theme.cornerR(8, 2)
+                        color: addMouse.containsMouse ? Theme.hover : "transparent"
+                        border.width: 1
+                        border.color: addMouse.containsMouse ? Theme.lit(0.45) : Qt.rgba(1, 1, 1, 0.06)
+                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                        Icon {
+                            anchors.centerIn: parent
+                            facet: "plus"
+                            size: 13
+                            tint: addMouse.containsMouse ? Theme.text : Theme.dim
+                        }
+                        MouseArea {
+                            id: addMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Windows.goDesktop(Math.max(1, Windows.desktopCount) + 1)
+                            onContainsMouseChanged: containsMouse ? bar.tip(deskAdd, "New desktop (Super+Ctrl+Right from the last one)") : bar.untip(deskAdd)
+                        }
+                    }
                 }
             }
         }
@@ -504,33 +528,15 @@ PanelWindow {
             width: rightRow.implicitWidth + bar.islandPad * 2
             height: parent.height
 
-            Prism {
+            VCard {      // 3.10.0: Islands style (4.0: VCard follows every corner style)
                 anchors.fill: parent
                 anchors.topMargin: bar.islandInset - 1
                 anchors.bottomMargin: bar.islandInset + 1
-                visible: bar.islands && !Theme.roundCorners   // 3.10.0: Islands style
+                visible: bar.islands
                 strong: true
-                cut: bar.islandCut
                 facets: true
-            }
-            Rectangle {
-                anchors.fill: parent
-                anchors.topMargin: bar.islandInset - 1
-                anchors.bottomMargin: bar.islandInset + 1
-                visible: bar.islands && Theme.roundCorners
+                cut: bar.islandCut
                 radius: bar.islandRadius
-                color: Theme.panel
-                border.width: 1
-                border.color: Theme.edge
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 1
-                    radius: bar.islandRadius - 1
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.07) }
-                        GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.0) }
-                    }
-                }
             }
 
             RowLayout {
@@ -599,9 +605,9 @@ PanelWindow {
                         implicitWidth: chipRow.implicitWidth + 20
                         implicitHeight: 34
                         radius: Theme.smallRadius
-                        color: on ? Qt.rgba(0.36, 0.55, 1, 0.22) : (chipMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.05))
+                        color: on ? Theme.lit(0.22) : (chipMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.05))
                         border.width: on ? 1 : 0
-                        border.color: Qt.rgba(0.36, 0.55, 1, 0.5)
+                        border.color: Theme.lit(0.5)
                         Behavior on color { ColorAnimation { duration: Theme.anim } }
                         RowLayout {
                             id: chipRow
@@ -649,9 +655,9 @@ PanelWindow {
                     implicitWidth: weatherRow.implicitWidth + 22
                     implicitHeight: bar.btn - 2
                     radius: 12
-                    color: Ui.weatherOpen ? Qt.rgba(0.36, 0.55, 1, 0.18) : (weatherMouse.containsMouse ? Theme.hover : "transparent")
+                    color: Ui.weatherOpen ? Theme.lit(0.18) : (weatherMouse.containsMouse ? Theme.hover : "transparent")
                     border.width: Ui.weatherOpen ? 1 : 0
-                    border.color: Qt.rgba(0.36, 0.55, 1, 0.45)
+                    border.color: Theme.lit(0.45)
                     opacity: Weather.stale ? 0.6 : 1
                     Behavior on color { ColorAnimation { duration: Theme.anim } }
                     Row {
@@ -688,6 +694,9 @@ PanelWindow {
                         id: weatherMouse
                         anchors.fill: parent
                         hoverEnabled: true
+                        onContainsMouseChanged: containsMouse && !Ui.weatherOpen && Weather.has
+                            ? bar.tip(weatherBtn, Weather.data.current.word + " · H " + Weather.data.high + "°  L " + Weather.data.low + "°")
+                            : bar.untip(weatherBtn)
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
                         onClicked: mouse => {
@@ -696,27 +705,6 @@ PanelWindow {
                             Ui.weatherRight = p.x;
                             Ui.flyoutScreen = bar.screen;
                             Ui.toggleWeather();
-                        }
-                    }
-                    Rectangle {
-                        // hover card: condition and today's high/low
-                        visible: weatherMouse.containsMouse && !Ui.weatherOpen && Weather.has
-                        anchors.bottom: parent.top
-                        anchors.bottomMargin: 12
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: tipText.implicitWidth + 24
-                        height: 32
-                        radius: 10
-                        color: Theme.panelStrong
-                        border.width: 1
-                        border.color: Theme.edge
-                        Text {
-                            id: tipText
-                            anchors.centerIn: parent
-                            text: Weather.has ? Weather.data.current.word + " · H " + Weather.data.high + "°  L " + Weather.data.low + "°" : ""
-                            color: Theme.text
-                            font.family: Theme.font
-                            font.pixelSize: 12
                         }
                     }
                 }
@@ -746,30 +734,14 @@ PanelWindow {
                         NumberAnimation { to: 1.0; duration: 700; easing.type: Easing.InOutSine }
                         onRunningChanged: if (!running) updateBtn.opacity = 1
                     }
-                    Rectangle {
-                        // hover card
-                        visible: updateHover.hovered && !Ui.updatesOpen && !Ui.menuOpen
-                        anchors.bottom: parent.top
-                        anchors.bottomMargin: 12
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: updTip.implicitWidth + 24
-                        height: 32
-                        radius: Theme.cornerR(10, 2)
-                        color: Theme.panelStrong
-                        border.width: 1
-                        border.color: Theme.edge
-                        Text {
-                            id: updTip
-                            anchors.centerIn: parent
-                            text: updateBtn.state2 === "ready" ? "Vertex OS " + Updates.stagedVersion + " is ready · restart to finish"
+                    HoverHandler {
+                        id: updateHover
+                        onHoveredChanged: hovered && !Ui.updatesOpen
+                            ? bar.tip(updateBtn, updateBtn.state2 === "ready" ? "Vertex OS " + Updates.stagedVersion + " is ready · restart to finish"
                                 : updateBtn.state2 === "downloading" ? (Updates.progress >= 0 ? "Downloading update · " + Math.round(Updates.progress * 100) + "%" : "Downloading update…")
-                                : "Update available" + (Updates.availableVersion !== "" ? " · Vertex OS " + Updates.availableVersion : "")
-                            color: Theme.text
-                            font.family: Theme.font
-                            font.pixelSize: 12
-                        }
+                                : "Update available" + (Updates.availableVersion !== "" ? " · Vertex OS " + Updates.availableVersion : ""))
+                            : bar.untip(updateBtn)
                     }
-                    HoverHandler { id: updateHover }
                 }
 
                 // Status: one button opens the control deck. Scroll to change volume.
@@ -980,6 +952,9 @@ PanelWindow {
                         id: clockMouse
                         anchors.fill: parent
                         hoverEnabled: true
+                        onContainsMouseChanged: containsMouse && !Ui.calendarOpen
+                            ? bar.tip(clockBtn, Qt.formatDateTime(clock.date, "dddd, MMMM d, yyyy"))
+                            : bar.untip(clockBtn)
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
                         onClicked: mouse => {
@@ -988,27 +963,6 @@ PanelWindow {
                             Ui.calendarRight = p.x;
                             Ui.flyoutScreen = bar.screen;
                             Ui.toggleCalendar();
-                        }
-                    }
-                    Rectangle {
-                        // hover: the full date
-                        visible: clockMouse.containsMouse && !Ui.calendarOpen
-                        anchors.bottom: parent.top
-                        anchors.bottomMargin: 12
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: fullDate.implicitWidth + 24
-                        height: 32
-                        radius: 10
-                        color: Theme.panelStrong
-                        border.width: 1
-                        border.color: Theme.edge
-                        Text {
-                            id: fullDate
-                            anchors.centerIn: parent
-                            text: Qt.formatDateTime(clock.date, "dddd, MMMM d, yyyy")
-                            color: Theme.text
-                            font.family: Theme.font
-                            font.pixelSize: 12
                         }
                     }
                 }

@@ -11,9 +11,9 @@ Rectangle {
     implicitHeight: 34
     implicitWidth: 140
     radius: 10
-    color: active ? Qt.rgba(0.36, 0.55, 1, 0.22) : (m.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field)
+    color: active ? Theme.acc(0.22) : (m.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field)
     border.width: 1
-    border.color: active ? Qt.rgba(0.36, 0.55, 1, 0.5) : Theme.edge
+    border.color: active ? Theme.acc(0.5) : Theme.edge
 
     Text {
         id: cap

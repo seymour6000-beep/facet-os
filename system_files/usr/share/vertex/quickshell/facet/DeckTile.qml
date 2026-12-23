@@ -16,10 +16,10 @@ Rectangle {
     implicitHeight: 80
     radius: 16
     color: m.pressed ? Theme.pressed
-         : lit ? (m.containsMouse ? Qt.rgba(0.36, 0.55, 1, 0.34) : Qt.rgba(0.36, 0.55, 1, 0.24))
+         : lit ? (m.containsMouse ? Theme.acc(0.34) : Theme.acc(0.24))
          : (m.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field)
     border.width: 1
-    border.color: lit ? Qt.rgba(0.36, 0.55, 1, 0.5) : Theme.edge
+    border.color: lit ? Theme.acc(0.5) : Theme.edge
     Behavior on color { ColorAnimation { duration: Theme.anim } }
     scale: m.pressed ? 0.97 : 1
     Behavior on scale { NumberAnimation { duration: 90 } }

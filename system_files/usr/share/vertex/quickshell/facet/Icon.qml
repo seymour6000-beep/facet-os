@@ -19,8 +19,12 @@ Item {
     implicitHeight: size
 
     readonly property bool tinted: tint.a > 0
+    // 4.0: a Vertex icon that fails to load falls back to the theme icon without
+    // breaking the `facet` binding (3.x set facet to "", so an icon that changes,
+    // like Wi-Fi strength, could stay stuck on the fallback for good).
+    property string failedFacet: ""
     readonly property string resolved: {
-        if (facet !== "") return "file:///usr/share/facet/icons/" + facet + ".svg";
+        if (facet !== "" && facet !== failedFacet) return "file:///usr/share/facet/icons/" + facet + ".svg";
         var list = [];
         if (name) list.push(name);
         if (names) list = list.concat(names);
@@ -46,7 +50,7 @@ Item {
         anchors.fill: parent
         source: root.resolved
         sourceSize: Qt.size(root.size * 2, root.size * 2)
-        onStatusChanged: if (status === Image.Error && root.facet !== "") root.facet = ""
+        onStatusChanged: if (status === Image.Error && root.facet !== "") root.failedFacet = root.facet
         fillMode: Image.PreserveAspectFit
         smooth: true
         asynchronous: true

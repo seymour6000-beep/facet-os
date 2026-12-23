@@ -27,10 +27,11 @@ Singleton {
             { label: "Power options…", action: () => Ui.togglePower(), facet: "power" }
         ];
     }
-    function pin(id) {
+    // name: the button's label (4.0: also open apps that aren't pinned, "win:<app>")
+    function pin(id, name, pinned) {
         var m;
         var at0 = Apps.pinIndex(id);
-        var title = at0 >= 0 ? Apps.orderedPins[at0].name : "";
+        var title = at0 >= 0 ? Apps.orderedPins[at0].name : (name || "");
         if (id === "browser") m = [
             { label: "New window", action: () => Apps.open("browser"), facet: "internet" },
             { label: "New private window", action: () => Ui.run(["facet-open", "browser", "--incognito"]), facet: "lock" }
@@ -60,6 +61,15 @@ Singleton {
             { label: "Appearance", action: () => Ui.openSettings("appearance"), facet: "background" },
             { label: "Updates", action: () => Ui.openSettings("updates"), facet: "update" }
         ];
+        else if (id.indexOf("win:") === 0) {
+            // 4.0: an open app you haven't pinned
+            var e = Windows.entryFor(id.substring(4));
+            m = [];
+            if (e) {
+                m.push({ label: "New window", action: () => Apps.launch(e), facet: "apps" });
+                m.push({ label: "Pin to taskbar", action: () => Apps.togglePin(e), facet: "plus" });
+            }
+        }
         else m = [ { label: "Open", action: () => Apps.open(id), facet: "apps" } ];
         if (id.indexOf("app:") === 0)
             m.push({ label: "Unpin from taskbar", action: () => Apps.togglePin({ id: id.substring(4) }), facet: "close" });
@@ -72,6 +82,19 @@ Singleton {
         var open = Windows.forPin(id).length;
         if (open > 0) {
             m.push(sep);
+            // 4.0: move the window to another desktop (Niri)
+            if (Windows.niri && Windows.desktopCount > 0) {
+                var wins = Windows.windowsFor(id);
+                var front = wins[wins.length - 1];
+                for (var k = 0; k < wins.length; k++) if (wins[k].active) front = wins[k];
+                for (var d = 0; d < Windows.desktops.length; d++) {
+                    var dn = Windows.desktops[d];
+                    if (dn.active) continue;
+                    m.push({ label: "Move to desktop " + dn.n, action: ((n) => () => Windows.moveToDesktop(front.id, n))(dn.n), facet: "next" });
+                }
+                if (Windows.desktopCount < 9)
+                    m.push({ label: "Move to a new desktop", action: ((n) => () => Windows.moveToDesktop(front.id, n))(Windows.desktopCount + 1), facet: "plus" });
+            }
             m.push({ label: "Close window", action: () => Windows.close(id), facet: "close" });
             if (open > 1)
                 m.push({ label: "Close all windows (" + open + ")", action: () => Windows.closeAll(id), facet: "close" });
@@ -84,7 +107,7 @@ Singleton {
         return [
             { title: "Taskbar" },
             { label: "Task manager", action: () => Ui.run(["facet-open", "taskmanager"]), facet: "overview" },
-            { label: "Show desktop", action: () => Ui.run(["facet-open", "show-desktop"]), facet: "display" },
+            { label: "Show desktop", action: () => Windows.showDesktop(), facet: "display" },
             { label: "Overview", action: () => Ui.run(["facet-open", "overview"]), facet: "overview" },
             sep,
             { label: "Show weather", checked: Weather.enabled, action: () => Weather.setEnabled(!Weather.enabled), facet: "weather-partly" },

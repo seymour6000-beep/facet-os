@@ -255,7 +255,7 @@ PanelWindow {
                     radius: win.tileRadius
                     color: Theme.field
                     border.width: 1
-                    border.color: input.activeFocus ? Qt.rgba(0.36, 0.55, 1, 0.6) : Theme.edge
+                    border.color: input.activeFocus ? Theme.acc(0.6) : Theme.edge
 
                     Icon {
                         id: searchIcon
@@ -508,10 +508,10 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.margins: 4
                             radius: win.tileRadius
-                            color: cell.index === win.selected ? Qt.rgba(0.36, 0.55, 1, 0.22)
+                            color: cell.index === win.selected ? Theme.acc(0.22)
                                  : (cellMouse.containsMouse ? Theme.hover : "transparent")
                             border.width: cell.index === win.selected ? 1 : 0
-                            border.color: Qt.rgba(0.36, 0.55, 1, 0.45)
+                            border.color: Theme.acc(0.45)
 
                             Column {
                                 anchors.centerIn: parent
@@ -582,7 +582,7 @@ PanelWindow {
                                 height: 18
                                 width: pinHint.implicitWidth + 12
                                 radius: 9
-                                color: cell.pinnedApp ? Qt.rgba(0.36, 0.55, 1, 0.30) : Qt.rgba(1, 1, 1, 0.06)
+                                color: cell.pinnedApp ? Theme.acc(0.30) : Qt.rgba(1, 1, 1, 0.06)
                                 Text {
                                     id: pinHint
                                     anchors.centerIn: parent

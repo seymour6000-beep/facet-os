@@ -17,9 +17,9 @@ Rectangle {
     implicitWidth: 36
     implicitHeight: 36
     radius: 10
-    color: m.pressed ? Theme.pressed : (active ? Qt.rgba(0.36, 0.55, 1, 0.26) : (m.containsMouse ? Theme.hover : "transparent"))
+    color: m.pressed ? Theme.pressed : (active ? Theme.acc(0.26) : (m.containsMouse ? Theme.hover : "transparent"))
     border.width: active ? 1 : 0
-    border.color: Qt.rgba(0.36, 0.55, 1, 0.5)
+    border.color: Theme.acc(0.5)
     Behavior on color { ColorAnimation { duration: Theme.anim } }
 
     Icon {

@@ -293,8 +293,8 @@ PanelWindow {
                         readonly property bool isHold: modelData.hold === true
                         readonly property int cutSize: Theme.roundCorners ? 0 : Theme.cutSmall
                         readonly property color fillColor: bm.pressed && !isHold ? Theme.pressed
-                            : isHold ? (bm.containsMouse || sel ? Qt.rgba(0.36, 0.48, 1, 0.55) : Qt.rgba(0.36, 0.48, 1, 0.40))
-                            : (bm.containsMouse || sel ? Qt.rgba(0.36, 0.55, 1, 0.22) : Theme.field)
+                            : isHold ? (bm.containsMouse || sel ? Theme.acc(0.55) : Theme.acc(0.40))
+                            : (bm.containsMouse || sel ? Theme.acc(0.22) : Theme.field)
                         readonly property color edgeColor: sel ? Theme.lit(0.8) : Theme.edge
                         Layout.fillWidth: true
                         Layout.preferredWidth: 90

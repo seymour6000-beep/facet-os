@@ -614,7 +614,7 @@ FloatingWindow {
                                 width: ListView.view.width
                                 height: 36
                                 radius: 9
-                                color: win.curFamily === modelData ? Qt.rgba(0.36, 0.55, 1, 0.22) : (fm.containsMouse ? Theme.hover : "transparent")
+                                color: win.curFamily === modelData ? Theme.acc(0.22) : (fm.containsMouse ? Theme.hover : "transparent")
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: 12
@@ -746,7 +746,7 @@ FloatingWindow {
                                 Layout.fillWidth: true
                                 implicitHeight: 38
                                 radius: 10
-                                color: win.printer === modelData.name ? Qt.rgba(0.36, 0.55, 1, 0.22) : (pm.containsMouse ? Theme.hover : "transparent")
+                                color: win.printer === modelData.name ? Theme.acc(0.22) : (pm.containsMouse ? Theme.hover : "transparent")
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: 12

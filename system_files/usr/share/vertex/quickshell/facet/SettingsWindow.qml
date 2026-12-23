@@ -333,7 +333,7 @@ PanelWindow {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: 13
-                                color: pg.cur ? Qt.rgba(0.36, 0.55, 1, 0.16) : (pm.containsMouse ? Theme.hover : "transparent")
+                                color: pg.cur ? Theme.acc(0.16) : (pm.containsMouse ? Theme.hover : "transparent")
                                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                             }
                             // Lit edge on the current page.
@@ -456,14 +456,14 @@ PanelWindow {
                         ShapePath {
                             strokeWidth: 0
                             strokeColor: "transparent"
-                            fillColor: Qt.rgba(0.55, 0.36, 0.96, 0.16)
+                            fillColor: Theme.acc2(0.16)
                             PathPolyline { path: [Qt.point(hero.w * 0.34, hero.h), Qt.point(hero.w * 0.50, hero.h * 0.22), Qt.point(hero.w * 0.58, hero.h * 0.40), Qt.point(hero.w * 0.72, hero.h * 0.08), Qt.point(hero.w * 0.86, hero.h * 0.34), Qt.point(hero.w, hero.h * 0.26), Qt.point(hero.w, hero.h - hero.c), Qt.point(hero.w - hero.c, hero.h), Qt.point(hero.w * 0.34, hero.h)] }
                         }
                         // near ridges (blue)
                         ShapePath {
                             strokeWidth: 0
                             strokeColor: "transparent"
-                            fillColor: Qt.rgba(0.36, 0.55, 1, 0.13)
+                            fillColor: Theme.acc(0.13)
                             PathPolyline { path: [Qt.point(hero.w * 0.46, hero.h), Qt.point(hero.w * 0.60, hero.h * 0.54), Qt.point(hero.w * 0.67, hero.h * 0.68), Qt.point(hero.w * 0.80, hero.h * 0.42), Qt.point(hero.w * 0.92, hero.h * 0.64), Qt.point(hero.w, hero.h * 0.58), Qt.point(hero.w, hero.h - hero.c), Qt.point(hero.w - hero.c, hero.h), Qt.point(hero.w * 0.46, hero.h)] }
                         }
                         // facet lines down from the peaks

@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Vertex OS 4.0.0: taskbar clicks, open apps, previews, hover cards, Show
+desktop, virtual desktops, accent colours everywhere, and the other 4.0 fixes."""
+import glob
+import os
+import re
+import unittest
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+QS = os.path.join(ROOT, "system_files", "usr", "share", "vertex", "quickshell", "facet")
+
+
+def read(*p):
+    return open(os.path.join(ROOT, *p), encoding="utf-8").read()
+
+
+def qml(name):
+    return open(os.path.join(QS, name), encoding="utf-8").read()
+
+
+class Taskbar(unittest.TestCase):
+    def test_click_on_open_app_restores_or_minimises(self):
+        t = qml("TaskButton.qml")
+        # one window: activate (restore / focus / minimise); several: the previews; none: open the app
+        self.assertIn("if (windowCount > 1 && bar) { bar.peekAt(tb, true); return; }", t)
+        self.assertIn("if (windowCount === 1 && Windows.activate(pinId)) return;", t)
+        self.assertIn("if (pinned) Apps.open(pinId);", t)
+        w = qml("Windows.qml")
+        self.assertIn('run("activate", [pick.id], 0, 0);', w)
+
+    def test_open_apps_that_are_not_pinned_show(self):
+        b = qml("Taskbar.qml")
+        self.assertIn("model: Windows.extras", b)
+        self.assertEqual(b.count("delegate: TaskButton {"), 2)
+        w = qml("Windows.qml")
+        self.assertIn('out.push({ id: "win:" + key', w)
+        self.assertIn('if (key.indexOf("steam_app_") === 0) continue;', w)   # games stay off the taskbar
+        m = qml("Menus.qml")
+        self.assertIn('{ label: "Pin to taskbar", action: () => Apps.togglePin(e), facet: "plus" }', m)
+
+    def test_hover_cards_are_their_own_layer(self):
+        b = qml("Taskbar.qml")
+        # 3.x drew these above the taskbar's top edge, inside its window: cut off, never seen
+        self.assertNotIn("anchors.bottom: parent.top", b)
+        self.assertIn("BarPopup {\n        id: tipPop", b)
+        p = qml("BarPopup.qml")
+        self.assertIn("WlrLayershell.layer: WlrLayer.Overlay", p)
+        self.assertIn("WlrLayershell.keyboardFocus: WlrKeyboardFocus.None", p)
+        self.assertIn("exclusionMode: ExclusionMode.Ignore", p)
+
+    def test_previews(self):
+        p = qml("WindowPeek.qml")
+        self.assertIn("ScreencopyView {", p)
+        self.assertIn("captureSource: card.live && peek.want ? peek.screen : null", p)   # only while shown
+        self.assertIn("onClicked: Windows.closeWindow(card.modelData.id)", p)
+        self.assertIn("Windows.activateWindow(card.modelData.id)", p)
+
+    def test_desktop_switcher(self):
+        b = qml("Taskbar.qml")
+        self.assertIn("onClicked: Windows.goDesktop(deskChip.modelData.n)", b)
+        self.assertIn("visible: Windows.niri", b)
+        self.assertIn("onClicked: Windows.goDesktop(Math.max(1, Windows.desktopCount) + 1)", b)
+
+    def test_show_desktop_is_real(self):
+        self.assertIn('{ label: "Show desktop", action: () => Windows.showDesktop(), facet: "display" }', qml("Menus.qml"))
+        o = read("system_files/usr/bin/facet-open")
+        self.assertIn('[ "${VERTEX_COMPOSITOR:-}" = niri ] && exec facet-windows showdesktop -', o)
+
+
+class Accent(unittest.TestCase):
+    def test_no_fixed_vertex_blue_in_the_shell_and_apps(self):
+        bad = []
+        for d in ("facet", "facet-mail", "facet-media", "facet-write", "facet-bandbox"):
+            for f in glob.glob(os.path.join(ROOT, "system_files/usr/share/vertex/quickshell", d, "*.qml")):
+                s = open(f, encoding="utf-8").read()
+                if re.search(r"Qt\.rgba\(0\.36, 0\.(55|48), 1,|Qt\.rgba\(0\.55, 0\.36, 0\.96,", s):
+                    bad.append(os.path.relpath(f, ROOT))
+        self.assertEqual(bad, [])
+        self.assertIn("function acc(a) { return Qt.rgba(accent.r, accent.g, accent.b, a); }", qml("Theme.qml"))
+
+
+class Fixes(unittest.TestCase):
+    def test_icon_fallback_keeps_binding(self):
+        i = qml("Icon.qml")
+        self.assertNotIn('root.facet = ""', i)
+        self.assertIn("root.failedFacet = root.facet", i)
+
+    def test_vcard_follows_corner_styles(self):
+        v = qml("VCard.qml")
+        for c in ("tl", "tr", "br", "bl"):
+            self.assertIn('Theme.radiusFor(Theme.cornerStyle, card.radius, "%s")' % c, v)
+        self.assertIn("visible: !Theme.roundCorners", v)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)
