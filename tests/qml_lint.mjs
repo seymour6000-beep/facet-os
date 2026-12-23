@@ -18,6 +18,7 @@ const ownDir = path.join(qsRoot, target);
 const shared = target === "facet-mail" ? ["Theme", "Glass", "Icon", "IconButton"]
     : target === "facet-write" ? ["Theme", "Glass", "Icon", "IconButton", "FButton"]
     : target === "facet-bandbox" ? ["Theme", "Glass", "Icon", "IconButton", "FButton", "FSlider", "FSwitch"]
+    : target === "facet-files" ? ["Theme", "Prism", "VCard", "Icon", "IconButton", "FButton"]
     : ["Theme", "Glass", "Icon", "IconButton", "FSlider"];
 const where = {};
 for (const f of fs.readdirSync(ownDir).filter(f => f.endsWith(".qml"))) where[f] = path.join(ownDir, f);

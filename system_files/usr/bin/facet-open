@@ -34,6 +34,8 @@ case "${1:-}" in
     files)
         # Optional folder to open (taskbar right-click, 1.4.0); must exist.
         dir="$HOME"; case "${2:-}" in /*) [ -d "$2" ] && dir="$2" ;; esac
+        # 4.0: Vertex Files (it falls back to Dolphin by itself)
+        have facet-files && exec facet-files "$dir"
         have dolphin && exec dolphin --new-window "$dir"
         have nautilus && exec nautilus "$dir"
         exec xdg-open "$dir" ;;

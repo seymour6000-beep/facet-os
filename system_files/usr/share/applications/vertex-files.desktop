@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+GenericName=File manager
+Comment=Browse your folders, drives and files
+Exec=facet-files %u
+Icon=system-file-manager
+Categories=System;FileTools;FileManager;
+Keywords=files;folders;explorer;file manager;documents;downloads;drives;
+MimeType=inode/directory;
+StartupNotify=true

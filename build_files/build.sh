@@ -177,6 +177,10 @@ done
 for f in Theme Glass Icon IconButton FButton; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-write/$f.qml
 done
+# Vertex Files (4.0) too.
+for f in Theme Prism VCard Icon IconButton FButton; do
+    cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-files/$f.qml
+done
 # Pictures open in Facet Photos, videos and music in Facet Player. Merged into the
 # image's own default-apps lists so nothing else the base image sets is lost.
 python3 -I - /usr/share/facet/mimeapps-facet.list /etc/xdg/mimeapps.list /etc/xdg/kde-mimeapps.list <<'PY'
@@ -341,6 +345,7 @@ test -s /usr/share/facet/live-files && grep -q "^recipe=" /usr/share/facet/live-
 test -f /usr/share/vertex/quickshell/facet-media/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-mail/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-write/FButton.qml
+test -f /usr/share/vertex/quickshell/facet-files/VCard.qml
 test -f /usr/share/vertex/quickshell/facet-bandbox/FSwitch.qml
 test -f /usr/share/vertex/browser/Browser.qml && test -f /usr/share/vertex/browser/Prism.qml
 test -f /usr/share/vertex/greeter/Prism.qml && test -s /etc/greetd/config.toml && ! grep -q @GREETER@ /etc/greetd/config.toml
@@ -352,7 +357,7 @@ python3 -m py_compile /usr/libexec/facet/niri-windows.py /usr/bin/vertex-niri-di
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login \
-         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-bandbox /usr/bin/facet-clips /usr/bin/facet-overlay /usr/bin/vertex-browser /usr/bin/vertex-niri-session /usr/libexec/facet/*; do
+         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-bandbox /usr/bin/facet-clips /usr/bin/facet-overlay /usr/bin/facet-files /usr/bin/facet-snip /usr/bin/facet-windows /usr/bin/vertex-browser /usr/bin/vertex-niri-session /usr/libexec/facet/*; do
     [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac
     bash -n "$s"

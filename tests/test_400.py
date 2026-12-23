@@ -4,6 +4,7 @@ desktop, virtual desktops, accent colours everywhere, and the other 4.0 fixes.""
 import glob
 import os
 import re
+import sys
 import unittest
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -119,6 +120,64 @@ class Screenshot(unittest.TestCase):
             self.assertEqual(r.returncode, 2)
             r = subprocess.run(["bash", sh, "nonsense"], env=env, capture_output=True)
             self.assertEqual(r.returncode, 2)
+
+
+class Files(unittest.TestCase):
+    """Vertex Files: the helper and how folders open."""
+    def run_helper(self, *args, home=None):
+        import json, subprocess
+        env = dict(os.environ)
+        if home:
+            env["HOME"] = home
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "system_files/usr/libexec/facet/files.py")] + list(args),
+                           capture_output=True, text=True, env=env)
+        return json.loads(r.stdout) if r.stdout.strip() else None, r.returncode
+
+    def test_copy_move_rename_mkdir_search(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            a, b = os.path.join(t, "a"), os.path.join(t, "b")
+            os.makedirs(os.path.join(a, "inner"))
+            os.makedirs(b)
+            open(os.path.join(a, "photo.jpg"), "w").write("x")
+            open(os.path.join(b, "photo.jpg"), "w").write("y")
+            r, _ = self.run_helper("copy", b, os.path.join(a, "photo.jpg"))
+            self.assertEqual(r["done"], [os.path.join(b, "photo (2).jpg")])      # never overwrites
+            r, _ = self.run_helper("copy", os.path.join(a, "inner"), a)          # into itself: refused
+            self.assertEqual(r["failed"], ["a"])
+            r, _ = self.run_helper("move", b, os.path.join(a, "inner"))
+            self.assertTrue(os.path.isdir(os.path.join(b, "inner")))
+            r, code = self.run_helper("rename", os.path.join(b, "photo.jpg"), "../evil")
+            self.assertEqual(code, 2)
+            r, _ = self.run_helper("rename", os.path.join(b, "photo.jpg"), "photo (2).jpg")
+            self.assertFalse(r["ok"])                                             # taken
+            r, _ = self.run_helper("rename", os.path.join(b, "photo.jpg"), "beach.jpg")
+            self.assertTrue(os.path.exists(os.path.join(b, "beach.jpg")))
+            self.run_helper("mkdir", b, "New folder")
+            r, _ = self.run_helper("mkdir", b, "New folder")
+            self.assertEqual(r["path"], os.path.join(b, "New folder (2)"))
+            os.makedirs(os.path.join(t, ".hidden"))
+            open(os.path.join(t, ".hidden", "beach-secret.jpg"), "w").write("z")
+            r, _ = self.run_helper("search", t, "BEACH")
+            self.assertEqual([x["name"] for x in r], ["beach.jpg"])              # hidden folders skipped
+            r, code = self.run_helper("copy", "relative/dir", os.path.join(b, "beach.jpg"))
+            self.assertEqual(code, 2)
+
+    def test_folders_open_in_vertex_files(self):
+        m = read("system_files/usr/share/facet/mimeapps-facet.list")
+        self.assertIn("inode/directory=vertex-files.desktop", m)
+        o = read("system_files/usr/bin/facet-open")
+        self.assertLess(o.index("have facet-files && exec facet-files"), o.index('have dolphin && exec dolphin --new-window "$dir"'))
+        f = read("system_files/usr/bin/facet-files")
+        self.assertIn('command -v dolphin >/dev/null 2>&1 && exec dolphin --new-window "$arg"', f)   # fallback
+        b = read("build_files/build.sh")
+        self.assertIn("for f in Theme Prism VCard Icon IconButton FButton; do\n    cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-files/$f.qml", b)
+
+    def test_trash_never_deletes(self):
+        h = read("system_files/usr/libexec/facet/files.py")
+        self.assertIn('["gio", "trash", "--", s]', h)
+        for bad in ("os.remove", "os.unlink", "shutil.rmtree", "rmdir"):
+            self.assertNotIn(bad, h)
 
 
 class Accent(unittest.TestCase):

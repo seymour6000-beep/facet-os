@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# facet-files [FOLDER|file:///…] — open Vertex Files (4.0), the Vertex file manager.
+# A file (not a folder) opens its folder. Falls back to Dolphin if Vertex Files
+# can't start (no Quickshell).
+arg="${1:-$HOME}"
+case "$arg" in file://*) arg="$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1][7:]))' "$arg")" ;; esac
+arg="$(realpath -m -- "$arg")"
+[ -d "$arg" ] || arg="$(dirname -- "$arg")"
+[ -d "$arg" ] || arg="$HOME"
+if command -v qs >/dev/null 2>&1 && [ -f /usr/share/vertex/quickshell/facet-files/shell.qml ]; then
+    FACET_OPEN="$arg" exec qs -p /usr/share/vertex/quickshell/facet-files/shell.qml
+fi
+command -v dolphin >/dev/null 2>&1 && exec dolphin --new-window "$arg"
+exec xdg-open "$arg"
