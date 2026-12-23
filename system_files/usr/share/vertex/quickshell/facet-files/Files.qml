@@ -21,6 +21,7 @@ FloatingWindow {
     property var fwdStack: []
     property bool grid: true
     property bool showHidden: false
+    onShowHiddenChanged: { selected = {}; anchorIndex = -1; }      // never act on files you can't see
     property string sortBy: "name"           // name / modified / size / kind
     property var selected: ({})              // path -> true
     property int anchorIndex: -1

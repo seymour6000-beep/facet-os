@@ -61,7 +61,7 @@ def free_name(folder, name):
 def same_but_case(s, t):
     """photo.jpg -> Photo.jpg on a USB stick, where both names are the same file."""
     a, b = os.lstat(s), os.lstat(t)
-    return s.lower() == t.lower() and (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino) and a.st_nlink == 1
+    return s.lower() == t.lower() and (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino) and (a.st_nlink == 1 or os.path.isdir(s))
 
 
 def drives():
@@ -126,6 +126,8 @@ def copy_file(s, t, follow_symlinks=True):
     """Like shutil.copy2, but a USB stick (FAT, exFAT) that can't keep a file's
     permissions is no reason to call the copy failed. A file that stops half way
     (a full drive) is taken away again: it would look whole."""
+    if os.path.lexists(t):
+        raise FileExistsError(errno.EEXIST, "already there", t)
     try:
         shutil.copyfile(s, t, follow_symlinks=follow_symlinks)
     except OSError:
@@ -140,12 +142,34 @@ def copy_file(s, t, follow_symlinks=True):
 
 
 def copy_folder(s, t):
+    """All of it, or an error (the caller then keeps the original). The new folder and
+    everything in it must be new: a USB stick takes "A.txt" and "a.txt" for one name,
+    and the second would quietly write over the first."""
+    os.mkdir(t)
+    problem = None
+    with os.scandir(s) as entries:
+        for e in list(entries):
+            try:
+                if e.is_dir(follow_symlinks=False):
+                    copy_folder(e.path, os.path.join(t, e.name))
+                else:
+                    copy_file(e.path, os.path.join(t, e.name), follow_symlinks=False)
+            except OSError as err:
+                problem = problem or err
     try:
-        shutil.copytree(s, t, symlinks=True, copy_function=copy_file)
-    except shutil.Error as e:
-        # folder permissions a drive can't keep don't count either
-        if any(not (os.path.isdir(a) and os.path.isdir(b)) for a, b, _why in e.args[0]):
-            raise
+        shutil.copystat(s, t)
+    except OSError:
+        pass                 # folder permissions a drive can't keep don't count
+    if problem:
+        raise problem
+
+
+def flush(folder):
+    """Really on the drive, not just in memory: a stick may be pulled out right after "Moved"."""
+    try:
+        return subprocess.run(["sync", "-f", folder], capture_output=True).returncode == 0
+    except OSError:
+        return False
 
 
 def copy_any(s, target):
@@ -165,6 +189,8 @@ def move_any(s, target):
         if e.errno != errno.EXDEV:
             raise
     copy_any(s, target)
+    if not flush(os.path.dirname(target)):
+        raise OSError(errno.EIO, "not written to the drive")       # keep the original
     if os.path.isdir(s) and not os.path.islink(s):
         shutil.rmtree(s)
     else:
@@ -194,6 +220,8 @@ def transfer(kind, dest, srcs):
             done.append(target)
         except OSError:
             errors.append(os.path.basename(s))
+    if kind == "copy" and done:
+        flush(dest)
     return {"ok": not errors, "done": done, "failed": errors}
 
 

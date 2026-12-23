@@ -100,6 +100,10 @@ browser's pages, the window frame, Mail and Write helpers, start menu, notificat
 47. Clicking an app with several windows a second time opened its previews again instead of closing them.
 48. With auto-hide on, the taskbar slid away under the previews as you moved up to them.
 49. Vertex Files: changing only the capitals of a name on a USB stick said the name was taken.
+50. (from the independent review, which said APPROVE) Vertex Files: moving a folder with "A.txt" and "a.txt" in it to a USB stick could lose one of them;
+    a move to another drive now also waits until everything is really written before the originals go.
+51. Alt+Tab to a minimised window could, rarely, go back without it. 52. Files hidden again with Ctrl+H stayed selected.
+Left for later, on purpose: copy and paste between two Files windows, an Eject button (Dolphin has one), Show desktop bringing back only the last batch.
 RESTART_AFTER still not touched (choice: the normal "restart when you like" pop-up; a forced restart isn't needed and Greg should be at the PC).
 Results of the last trial build, the screenshots and the independent review are on PR #64, so this file doesn't start another build.
 

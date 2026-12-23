@@ -404,6 +404,8 @@ def bounce_for(state):
 # two threads on one connection, which could lose a click.)
 
 class Bridge:
+    bounce_wait = False
+
     def __init__(self):
         import dbus
         import dbus.mainloop.glib
@@ -489,6 +491,18 @@ class Bridge:
                 print("niri-windows: %s failed: %s" % (" ".join(argv[3:]), r.stderr.strip()),
                       file=sys.stderr, flush=True)
 
+    def bounce_soon(self):
+        """Niri says "that workspace" and "that window" separately: a moment for the
+        second, or Alt+Tab to a minimised window would take you back without it."""
+        if not self.bounce_wait and bounce_for(self.state):
+            self.bounce_wait = True
+            self.GLib.timeout_add(40, self._bounce_now)
+
+    def _bounce_now(self):
+        self.bounce_wait = False
+        self.bounce()
+        return False
+
     def bounce(self):
         """Never stay on the hidden workspace (at most once a second)."""
         now = time.monotonic()
@@ -549,7 +563,7 @@ class Bridge:
         if changed:
             try:
                 self.push()
-                self.bounce()
+                self.bounce_soon()
             except Exception as e:
                 print("niri-windows: update failed: %r" % e, file=sys.stderr, flush=True)
         return True

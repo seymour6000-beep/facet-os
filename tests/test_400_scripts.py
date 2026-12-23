@@ -308,6 +308,24 @@ class Bridge(unittest.TestCase):
         b.timers.pop()()
         self.assertEqual(len(ran), 2)
 
+    def test_alt_tab_to_a_minimised_window_brings_it_back(self):
+        # Niri's two messages can arrive apart: acting on the first alone went back without the window
+        b, ran = self.bridge(), []
+        b.run_actions = ran.append
+        b.state.apply({"WorkspacesChanged": {"workspaces": [
+            {"id": 1, "idx": 1, "name": "vertex-hidden", "output": "A", "is_active": False, "is_focused": False},
+            {"id": 2, "idx": 2, "name": None, "output": "A", "is_active": True, "is_focused": True}]}})
+        b.state.apply({"WindowsChanged": {"windows": [{"id": 5, "workspace_id": 2, "is_focused": True}, {"id": 6, "workspace_id": 1}]}})
+        b.state.apply({"WorkspaceActivated": {"id": 1, "focused": True}})
+        b.bounce_soon()
+        b.bounce_soon()
+        self.assertEqual((ran, len(b.timers)), ([], 1))
+        b.state.apply({"WindowFocusChanged": {"id": 6}})
+        b.timers.pop()()
+        self.assertEqual(len(ran), 1)
+        self.assertIn("move-window-to-workspace", ran[0][0])
+        self.assertIn("6", ran[0][0])
+
 
 class Updates(Case):
     def test_going_back_a_version_sticks(self):
@@ -504,6 +522,40 @@ class Files(Case):
         self.assertTrue(r["ok"], r)
         self.assertFalse(os.path.exists(self.src + "/private"))
         self.assertEqual(open(self.usb + "/private/a.txt").read(), "a")
+
+    def test_names_a_stick_takes_for_one_never_lose_a_file(self):
+        self.on_usb_stick()
+        for n in ("A.txt", "a.txt"):
+            open(self.src + "/dir/" + n, "w").write(n)
+        real = os.path.lexists
+        def lexists(p):         # FAT: capitals don't count
+            d, n = os.path.split(p)
+            return real(p) or (d.startswith(self.usb) and os.path.isdir(d) and n.lower() in [x.lower() for x in os.listdir(d)])
+        with mock.patch.object(os.path, "lexists", lexists):
+            r = self.fs.transfer("move", self.usb, [self.src + "/dir"])
+        self.assertEqual((r["ok"], r["failed"]), (False, ["dir"]))
+        self.assertEqual([open(self.src + "/dir/" + n).read() for n in ("A.txt", "a.txt")], ["A.txt", "a.txt"])
+        self.assertEqual(open(self.src + "/dir/sub/three.txt").read(), "dir/sub/three.txt")
+
+    def test_originals_stay_until_the_stick_has_really_got_them(self):
+        self.on_usb_stick()
+        with mock.patch.object(self.fs, "flush", lambda d: False):
+            r = self.fs.transfer("move", self.usb, [self.src + "/one.sh"])
+        self.assertFalse(r["ok"])
+        self.assertTrue(os.path.exists(self.src + "/one.sh"))
+        r = self.fs.transfer("move", self.usb, [self.src + "/one.sh"])
+        self.assertTrue(r["ok"], r)
+
+    def test_links_in_a_folder_are_copied_as_links(self):
+        os.symlink("two.txt", self.src + "/dir/link")
+        os.symlink("/", self.src + "/dir/root")
+        self.assertTrue(self.fs.transfer("copy", self.usb, [self.src + "/dir"])["ok"])
+        self.assertEqual(os.readlink(self.usb + "/dir/link"), "two.txt")
+        self.assertEqual(os.readlink(self.usb + "/dir/root"), "/")
+
+    def test_hiding_hidden_files_unpicks_them(self):
+        q = open(os.path.join(LIB, "../../share/vertex/quickshell/facet-files/Files.qml"), encoding="utf-8").read()
+        self.assertIn("onShowHiddenChanged: { selected = {}; anchorIndex = -1; }", q)
 
     def test_rename_only_changing_capitals(self):
         a, b = self.src + "/photo.jpg", self.src + "/Photo.jpg"
