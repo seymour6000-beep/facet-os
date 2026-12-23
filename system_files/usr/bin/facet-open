@@ -90,8 +90,9 @@ case "${1:-}" in
         have konsole && exec konsole -e top
         exec xterm -e top ;;
     show-desktop)
-        # 3.0 (Niri): Niri has no "show desktop"; the overview is the closest.
-        [ "${VERTEX_COMPOSITOR:-}" = niri ] && exec niri msg action toggle-overview
+        # 4.0 (Niri): a real "show desktop": every window on your desktop is
+        # minimised, and the same ones come back when you ask again.
+        [ "${VERTEX_COMPOSITOR:-}" = niri ] && exec facet-windows showdesktop -
         exec busctl --user call org.kde.kglobalaccel /component/kwin \
             org.kde.kglobalaccel.Component invokeShortcut s "Show Desktop" ;;
     datetime-settings)

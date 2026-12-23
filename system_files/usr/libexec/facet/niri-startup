@@ -11,6 +11,10 @@ start() { setsid "$@" >/dev/null 2>&1 < /dev/null & }
 systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP VERTEX_COMPOSITOR NIRI_SOCKET 2>/dev/null
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP VERTEX_COMPOSITOR NIRI_SOCKET 2>/dev/null
 
+# 4.0: Niri starts on its first workspace, which is "vertex-hidden" (where
+# minimised windows go); move to your first desktop before anything opens.
+niri msg action focus-workspace 2 >/dev/null 2>&1
+
 # Taskbar windows: the windows service plus the Niri bridge.
 systemctl --user start facet-windows.service 2>/dev/null
 start /usr/libexec/facet/niri-windows.py
