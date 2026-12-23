@@ -53,7 +53,7 @@ Item {
                 id: thumb
                 anchors.fill: parent
                 visible: tile.picture && status === Image.Ready
-                source: tile.picture && tile.gridMode ? "file://" + tile.path : ""
+                source: tile.picture && tile.gridMode ? tile.files.fileUrl(tile.path) : ""
                 sourceSize: Qt.size(144, 144)
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
@@ -67,6 +67,7 @@ Item {
             width: parent.width - 16
             horizontalAlignment: Text.AlignHCenter
             text: tile.name
+            textFormat: Text.PlainText
             color: Theme.text
             font.family: Theme.font
             font.pixelSize: 12
@@ -95,6 +96,7 @@ Item {
             Text {
                 width: parent.width
                 text: tile.name
+                textFormat: Text.PlainText
                 color: Theme.text
                 font.family: Theme.font
                 font.pixelSize: 13

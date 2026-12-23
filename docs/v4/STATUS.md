@@ -73,7 +73,8 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 32. Update texts said "once a day"; it's every few minutes.
 33. Scripts: 28 fixes (display settings kept when a screen is unplugged, KDE Connect commands kept, Trash on desktop links, copy to USB sticks, clipboard races, Latin American keyboard, recent KDE files, Wi-Fi names in reports, VPN profile deletion, scan wording, stalled update checks…).
 34. Apps: about 60 fixes in Browser, Write, BandBox, Mail, Photos and Player (the big ones are in the changelog; each has a test in tests/test_400_apps.py or is described in the commit "slow review of the system scripts and bundled apps").
-35. Installer image: the live desktop could be picked from Vertex's own session file (not built or tested here; ISO builds are by hand).
+35. Vertex Files (new in 4.0, before release): right-click Open, Rename, Properties and Paste into folder did nothing; folders with # or % in the name wouldn't open; closed windows kept running; USB sticks only showed after reopening; no arrow keys. All fixed, plus mouse back/forward buttons, type-a-letter, and a Trash menu that leads to Dolphin's restore/empty.
+36. Installer image: the live desktop could be picked from Vertex's own session file (not built or tested here; ISO builds are by hand).
 
 ## Choices made on Greg's behalf ("just do the recommended option")
 - Minimised windows go to a named hidden workspace (needed so desktops and minimise can live together).

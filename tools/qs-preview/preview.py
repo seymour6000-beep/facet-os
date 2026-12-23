@@ -64,6 +64,7 @@ def preprocess(src_dir, dst_dir):
         t = t.replace("ExclusionMode.Ignore", "0").replace("ExclusionMode.Normal", "1")
         for real in ("facet/icons", "wallpapers", "plasma/wallpapers"):      # this tree's files, not the PC's
             t = t.replace("file:///usr/share/" + real + "/", "file://" + os.path.join(ROOT, "system_files/usr/share", real) + "/")
+        t = t.replace("Qt.quit()", "void 0")            # apps that end when their window closes
         root = re.search(r"^([A-Z]\w*)\s*\{", t, flags=re.M)
         if root and root.group(1) in ("PanelWindow", "BarPopup"):
             t = re.sub(r"^    anchors \{", "    panelAnchors {", t, count=1, flags=re.M)

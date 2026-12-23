@@ -81,6 +81,30 @@ class OwnPicture(unittest.TestCase):
         self.assertIn('"own"', read(QS, "Wallpaper.qml"))
 
 
+class VertexFiles(unittest.TestCase):
+    q = read(QS, "..", "facet-files", "Files.qml")
+
+    def test_ends_when_closed(self):
+        # every closed window used to keep running
+        self.assertIn("if (!win.visible && !win.busy) Qt.quit()", self.q)
+
+    def test_menu_works_after_it_closes(self):
+        # the menu forgets what was clicked as it closes: actions get it handed over
+        self.assertRegex(self.q, r"m = win\.menuFor; win\.menuFor = null;.*a\(m\)")
+        rows = self.q[self.q.index("readonly property var rows: forItem"):self.q.index("id: menuCol")]
+        for act in re.findall(r"act: (.*?)(?:, hide:|, danger:|\}\s*,?\n)", rows):
+            self.assertNotIn("menuFor", act)
+
+    def test_odd_names_open(self):
+        self.assertIn("folder: win.fileUrl(win.path)", self.q)
+        self.assertNotIn('"file://" + win.path', self.q)
+        self.assertNotIn('"file://" + tile.path', read(QS, "..", "facet-files", "FileTile.qml"))
+
+    def test_keyboard(self):
+        for k in ("Qt.Key_Down", "Qt.Key_Home", "Qt.BackButton", "win.jump("):
+            self.assertIn(k, self.q)
+
+
 class ThisPc(unittest.TestCase):
     def test_names_and_answer(self):
         import json

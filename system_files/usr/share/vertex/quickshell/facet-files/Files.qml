@@ -46,13 +46,29 @@ FloatingWindow {
         { name: "Pictures", path: home + "/Pictures", icons: ["folder-pictures", "folder-images", "folder"] },
         { name: "Music", path: home + "/Music", icons: ["folder-music", "folder-sound", "folder"] },
         { name: "Videos", path: home + "/Videos", icons: ["folder-videos", "folder-video", "folder"] },
-        { name: "Trash", path: home + "/.local/share/Trash/files", icons: ["user-trash", "trash-empty", "folder"] }
+        { name: "Trash", path: trash, icons: ["user-trash", "trash-empty", "folder"] }
     ]
 
     title: folderName + " — Vertex Files"
     implicitWidth: 1440
     implicitHeight: 900
     color: "#0a0d17"
+
+    // Closing the window ends the program (each window is its own), once anything
+    // still being copied or moved is done.
+    onVisibleChanged: if (!visible && !busy) Qt.quit()
+    Timer {
+        interval: 2000
+        running: true
+        repeat: true
+        onTriggered: if (!win.visible && !win.busy) Qt.quit()
+    }
+    // a USB stick plugged in or pulled out
+    Timer { interval: 4000; running: win.visible; repeat: true; onTriggered: win.loadDrives() }
+
+    readonly property string trash: home + "/.local/share/Trash/files"
+    readonly property bool inTrash: path === trash || path.indexOf(trash + "/") === 0
+    function fileUrl(p) { return "file://" + p.split("/").map(encodeURIComponent).join("/"); }
 
     Component.onCompleted: {
         var p = startPath !== "" ? startPath : home;
@@ -110,6 +126,33 @@ FloatingWindow {
     function pathAt(i) { return results ? results[i].path : folder.get(i, "filePath"); }
     function count() { return results ? results.length : folder.count; }
     function selectAll() { var s = {}; for (var i = 0; i < count(); i++) s[pathAt(i)] = true; selected = s; }
+    function isDirAt(i) { return results ? results[i].dir === true : folder.get(i, "fileIsDir") === true; }
+    function nameAt(i) { return results ? results[i].name : folder.get(i, "fileName"); }
+    // arrow keys, Home and End (Shift adds to the selection), and typing a name's first letter
+    function step(to, mods) {
+        var n = count();
+        if (n === 0) return;
+        to = Math.max(0, Math.min(n - 1, to));
+        var from = anchorIndex;
+        if ((mods & Qt.ShiftModifier) && from >= 0) {
+            var s = Object.assign({}, selected);
+            for (var i = Math.min(from, to); i <= Math.max(from, to); i++) s[pathAt(i)] = true;
+            selected = s;
+            anchorIndex = to;
+        } else pick(to, pathAt(to), 0);
+        (grid ? gridView : listView).positionViewAtIndex(to, grid ? GridView.Contain : ListView.Contain);
+    }
+    function jump(letter) {
+        var n = count();
+        for (var k = 1; k <= n; k++) {
+            var i = (anchorIndex + k + n) % n;
+            if (nameAt(i).toLowerCase().indexOf(letter) === 0) { step(i, 0); return true; }
+        }
+        return false;
+    }
+    function openSel() {
+        for (var i = 0; i < count(); i++) if (isSel(pathAt(i))) { open(pathAt(i), isDirAt(i)); return; }
+    }
     function selPaths() { return Object.keys(selected); }
 
     // ---- actions (through the helper) ----
@@ -135,7 +178,7 @@ FloatingWindow {
     function say(t) { toast = t; toastTimer.restart(); }
     Timer { id: toastTimer; interval: 3500; onTriggered: win.toast = "" }
 
-    function loadDrives() { call(["drives"], function (r) { if (Array.isArray(r)) win.drives = r; }); }
+    function loadDrives() { call(["drives"], function (r) { if (Array.isArray(r) && JSON.stringify(r) !== JSON.stringify(win.drives)) win.drives = r; }); }
     function copySel(cut) {
         var ps = selPaths();
         if (ps.length === 0) return;
@@ -224,13 +267,13 @@ FloatingWindow {
     function when(d) {
         var t = d instanceof Date ? d : new Date(d * 1000);
         var now = new Date();
-        if (t.toDateString() === now.toDateString()) return "Today " + Qt.formatTime(t, "h:mm AP");
+        if (t.toDateString() === now.toDateString()) return "Today " + Qt.formatTime(t, Theme.timeFormat);
         return Qt.formatDate(t, t.getFullYear() === now.getFullYear() ? "MMM d" : "MMM d, yyyy");
     }
 
     FolderListModel {
         id: folder
-        folder: "file://" + win.path
+        folder: win.fileUrl(win.path)
         showDirsFirst: true
         showDotAndDotDot: false
         showHidden: win.showHidden
@@ -256,14 +299,20 @@ FloatingWindow {
             else if (ctrl && event.key === Qt.Key_H) win.showHidden = !win.showHidden;
             else if (ctrl && event.key === Qt.Key_F) searchField.forceActiveFocus();
             else if (ctrl && event.modifiers & Qt.ShiftModifier && event.key === Qt.Key_N) win.dialog = "newfolder";
-            else if (event.key === Qt.Key_Delete) win.trashSel();
+            else if (event.key === Qt.Key_Delete) { if (!win.inTrash) win.trashSel(); }
             else if (event.key === Qt.Key_F2 && win.selCount === 1) { win.dialogPath = win.selPaths()[0]; win.dialog = "rename"; }
             else if (event.key === Qt.Key_Backspace || (event.modifiers & Qt.AltModifier && event.key === Qt.Key_Left)) win.back();
             else if (event.modifiers & Qt.AltModifier && event.key === Qt.Key_Right) win.forward();
             else if (event.modifiers & Qt.AltModifier && event.key === Qt.Key_Up) win.up();
-            else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && win.selCount === 1) {
-                var p = win.selPaths()[0];
-                win.open(p, folder.indexOf("file://" + p) >= 0 ? folder.get(folder.indexOf("file://" + p), "fileIsDir") : false);
+            else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && win.selCount === 1) win.openSel();
+            else if (event.key === Qt.Key_Right || event.key === Qt.Key_Left) {
+                if (win.grid) win.step(win.anchorIndex + (event.key === Qt.Key_Right ? 1 : -1), event.modifiers);
+            }
+            else if (event.key === Qt.Key_Down) win.step(win.anchorIndex < 0 ? 0 : win.anchorIndex + (win.grid ? gridView.perRow : 1), event.modifiers);
+            else if (event.key === Qt.Key_Up) win.step(win.anchorIndex - (win.grid ? gridView.perRow : 1), event.modifiers);
+            else if (event.key === Qt.Key_Home) win.step(0, event.modifiers);
+            else if (event.key === Qt.Key_End) win.step(win.count() - 1, event.modifiers);
+            else if (!ctrl && !(event.modifiers & (Qt.AltModifier | Qt.MetaModifier)) && event.text.trim() !== "" && win.jump(event.text.toLowerCase())) {
             } else return;
             event.accepted = true;
         }
@@ -323,7 +372,7 @@ FloatingWindow {
                             required property var modelData
                             label: modelData.name
                             icons: [modelData.icon, "drive-harddisk"]
-                            on: win.path === modelData.path && !win.results
+                            on: win.path === modelData.path && modelData.path !== win.home && !win.results      // (Home lights up under Places)
                             meter: modelData.size > 0 ? 1 - modelData.free / modelData.size : -1
                             detail: modelData.size > 0 ? win.human(modelData.free) + " free of " + win.human(modelData.size) + (modelData.readonly ? " · read-only" : "") : ""
                             onHit: win.go(modelData.path)
@@ -370,7 +419,7 @@ FloatingWindow {
                                 model: {
                                     if (win.results) return [{ label: "Search results for “" + win.query + "” in " + win.folderName, path: "" }];
                                     var out = [], p = win.path, h = win.home;
-                                    var start = p.indexOf(h) === 0 ? h : "";
+                                    var start = p === h || p.indexOf(h + "/") === 0 ? h : "";
                                     out.push(start === h ? { label: "Home", path: h } : { label: "This PC", path: "/" });
                                     var rest = p.substring(start.length).split("/").filter(s => s !== "");
                                     var acc = start;
@@ -392,6 +441,7 @@ FloatingWindow {
                                             id: ct
                                             anchors.centerIn: parent
                                             text: crumb.modelData.label
+                                            textFormat: Text.PlainText
                                             color: crumb.modelData.path === win.path ? Theme.text : Theme.dim
                                             font.family: Theme.font
                                             font.pixelSize: 13
@@ -422,6 +472,7 @@ FloatingWindow {
                             font.pixelSize: 13
                             clip: true
                             selectByMouse: true
+                            selectionColor: Theme.accent
                             onAccepted: { win.query = text; win.runSearch(); keys.forceActiveFocus(); }
                             Keys.onEscapePressed: { text = ""; win.go(win.path, false); keys.forceActiveFocus(); }
                             Text {
@@ -497,7 +548,8 @@ FloatingWindow {
                     visible: win.grid
                     anchors.fill: parent
                     anchors.margins: 14
-                    cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 132)))
+                    readonly property int perRow: Math.max(1, Math.floor(width / 132))
+                    cellWidth: Math.floor(width / perRow)
                     cellHeight: 138
                     model: win.results ? win.results : folder
                     boundsBehavior: Flickable.StopAtBounds
@@ -560,6 +612,13 @@ FloatingWindow {
         }
     }
 
+    // the mouse's back and forward buttons, anywhere in the window
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.BackButton | Qt.ForwardButton
+        onClicked: mouse => { if (mouse.button === Qt.BackButton) win.back(); else win.forward(); }
+    }
+
     // ── right-click menu ──
     MouseArea {
         anchors.fill: parent
@@ -579,18 +638,20 @@ FloatingWindow {
         y: win.menuFor ? Math.min(win.menuFor.y, win.height - height - 8) : 0
         readonly property bool forItem: win.menuFor !== null && win.menuFor.path !== ""
         readonly property var rows: forItem ? [
-            { label: "Open", act: () => { var ps = win.selPaths(); for (var i = 0; i < ps.length; i++) win.open(ps[i], win.menuFor.dir && ps.length === 1); } },
+            { label: "Open", act: m => { if (win.selCount === 1) win.open(m.path, m.dir === true); else { var ps = win.selPaths(); for (var i = 0; i < ps.length; i++) win.open(ps[i], false); } } },
             { sep: true },
             { label: "Cut", key: "Ctrl+X", act: () => win.copySel(true) },
             { label: "Copy", key: "Ctrl+C", act: () => win.copySel(false) },
-            { label: "Paste into folder", key: "", act: () => win.paste(win.menuFor.path), hide: !win.menuFor.dir || win.clip.paths.length === 0 },
-            { label: "Rename", key: "F2", act: () => { win.dialogPath = win.menuFor.path; win.dialog = "rename"; }, hide: win.selCount !== 1 },
+            { label: "Paste into folder", key: "", act: m => win.paste(m.path), hide: !win.menuFor.dir || win.clip.paths.length === 0 },
+            { label: "Rename", key: "F2", act: m => { win.dialogPath = m.path; win.dialog = "rename"; }, hide: win.selCount !== 1 },
             { label: "Copy path", act: () => Quickshell.execDetached(["wl-copy", win.selPaths().join("\n")]) },
-            { label: "Properties", act: () => win.showInfo(win.menuFor.path), hide: win.selCount !== 1 },
+            { label: "Properties", act: m => win.showInfo(m.path), hide: win.selCount !== 1 },
             { sep: true },
-            { label: "Move to Trash", key: "Delete", act: () => win.trashSel(), danger: true }
+            { label: "Restore or empty in Dolphin…", act: () => Quickshell.execDetached(["dolphin", "--new-window", "trash:/"]), hide: !win.inTrash },
+            { label: "Move to Trash", key: "Delete", act: () => win.trashSel(), danger: true, hide: win.inTrash }
         ] : [
-            { label: "New folder", key: "Ctrl+Shift+N", act: () => win.dialog = "newfolder" },
+            { label: "Restore or empty in Dolphin…", act: () => Quickshell.execDetached(["dolphin", "--new-window", "trash:/"]), hide: !win.inTrash },
+            { label: "New folder", key: "Ctrl+Shift+N", act: () => win.dialog = "newfolder", hide: win.inTrash },
             { label: "Paste", key: "Ctrl+V", act: () => win.paste(""), hide: win.clip.paths.length === 0 },
             { label: "Select all", key: "Ctrl+A", act: () => win.selectAll() },
             { sep: true },
@@ -642,7 +703,7 @@ FloatingWindow {
                             id: mm
                             anchors.fill: parent
                             hoverEnabled: true
-                            onClicked: { var a = mi.modelData.act; win.menuFor = null; if (a) a(); keys.forceActiveFocus(); }
+                            onClicked: { var a = mi.modelData.act, m = win.menuFor; win.menuFor = null; keys.forceActiveFocus(); if (a) a(m); }
                         }
                     }
                 }
@@ -718,13 +779,13 @@ FloatingWindow {
                         ["Name", win.dialogPath.substring(win.dialogPath.lastIndexOf("/") + 1) || "/"],
                         ["Where", win.dialogPath.substring(0, win.dialogPath.lastIndexOf("/")) || "/"],
                         ["Size", win.infoData ? win.human(win.infoData.size) + (win.infoData.dir ? " · " + win.infoData.items + " items" : "") : "Working it out…"],
-                        ["Modified", win.infoData ? Qt.formatDateTime(new Date(win.infoData.mtime * 1000), "dddd, MMMM d, yyyy · h:mm AP") : ""]
+                        ["Modified", win.infoData ? Qt.formatDateTime(new Date(win.infoData.mtime * 1000), "dddd, MMMM d, yyyy · " + Theme.timeFormat) : ""]
                     ]
                     delegate: Row {
                         required property var modelData
                         spacing: 12
                         Text { width: 80; text: modelData[0]; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
-                        Text { width: 300; text: modelData[1]; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; wrapMode: Text.WrapAnywhere }
+                        Text { width: 300; text: modelData[1]; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; wrapMode: Text.WrapAnywhere }
                     }
                 }
             }

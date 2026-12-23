@@ -381,9 +381,17 @@ PanelWindow {
 
             // 3.5.0: 21 pages: the list scrolls when it doesn't fit
             Flickable {
+                id: navFlick
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 contentHeight: navCol.implicitHeight
+                // 4.0: a page opened from somewhere else is scrolled to in the list
+                function reveal(item) {
+                    var top = item.y - 8, bottom = item.y + item.height + 8;
+                    if (top < contentY) contentY = Math.max(0, top);
+                    else if (bottom > contentY + height) contentY = Math.min(Math.max(0, contentHeight - height), bottom - height);
+                }
+                Behavior on contentY { enabled: !navFlick.moving; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 ColumnLayout {
@@ -396,6 +404,7 @@ PanelWindow {
                             id: pg
                             required property var modelData
                             readonly property bool cur: Ui.settingsPage === modelData.id
+                            onCurChanged: if (cur) Qt.callLater(() => navFlick.reveal(pg))
                             Layout.fillWidth: true
                             implicitHeight: 38
 
