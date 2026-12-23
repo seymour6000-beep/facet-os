@@ -109,5 +109,12 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 - Left alone on purpose: Chrome bookmarks edited in Vertex Browser come back at the next start (they mirror Chrome); Write drops headers and footers when it re-saves someone else's Word file; game mode always returns to "balanced".
 
 ## Hand-off
+**State at the end of session 1 (Wed Dec 23, 12:35 pm):** everything planned is in. Code tip 06c3cab: `bash tests/run-all.sh` passes and
+trial build run 51376912669 is **green on both jobs** (WINDOWS-OK, DESKTOPS-OK, SHOWDESK-OK, FILES-ENDED, RELOCKED=true, UNLOCKED=false,
+both SMOKE OK, no QML errors). Its 3440×1440 screenshots were looked at (lock screen and the one that came back, start menu, taskbar with an
+open app, snip bar, Sound, control deck, Vertex Files). Anything after 06c3cab is only this file. Draft PR: #64. main is still c476f52. No open GitHub issues.
+
+Not provable in the trial build (no sound card there): Settings > Sound with real devices and playing apps. It's only been seen in the preview.
+
 **Next session, start here:** clone, check out `release/4.0.0`, look at the newest trial build of PR #64 (both jobs) and at "In progress / left to do". The three rules: nothing merged, nothing tagged, nothing released until Greg says so.
 Screenshots of a trial build: run page → Artifacts → "screenshots" (`gh api repos/seymour6000-beep/facet-os/actions/runs/RUN/artifacts`), or the VERTEX-SHOT blocks in the job log.
