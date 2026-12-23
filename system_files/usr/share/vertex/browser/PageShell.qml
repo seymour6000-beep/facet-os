@@ -41,19 +41,19 @@ Rectangle {
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         strokeWidth: -1
-                        fillGradient: LinearGradient { x1: 0; y1: 0; x2: hero.width; y2: 0; GradientStop { position: 0; color: Qt.rgba(0.22, 0.32, 0.62, 0.35) } GradientStop { position: 1; color: Qt.rgba(0.45, 0.28, 0.75, 0.45) } }
+                        fillGradient: LinearGradient { x1: 0; y1: 0; x2: hero.width; y2: 0; GradientStop { position: 0; color: Theme.acc(0.2) } GradientStop { position: 1; color: Theme.acc2(0.35) } }
                         PathPolyline { path: [Qt.point(hero.width * 0.35, hero.height), Qt.point(hero.width * 0.45, hero.height * 0.42), Qt.point(hero.width * 0.52, hero.height * 0.62),
                                               Qt.point(hero.width * 0.63, hero.height * 0.22), Qt.point(hero.width * 0.72, hero.height * 0.5), Qt.point(hero.width * 0.82, hero.height * 0.3),
                                               Qt.point(hero.width, hero.height * 0.55), Qt.point(hero.width, hero.height - 22), Qt.point(hero.width - 22, hero.height), Qt.point(hero.width * 0.35, hero.height)] }
                     }
                     ShapePath {
                         strokeWidth: -1
-                        fillColor: Qt.rgba(0.36, 0.55, 1, 0.10)
+                        fillColor: Theme.acc(0.10)
                         PathPolyline { path: [Qt.point(hero.width * 0.52, hero.height), Qt.point(hero.width * 0.63, hero.height * 0.22), Qt.point(hero.width * 0.68, hero.height), Qt.point(hero.width * 0.52, hero.height)] }
                     }
                     ShapePath {
                         strokeWidth: -1
-                        fillColor: Qt.rgba(0.64, 0.55, 0.98, 0.12)
+                        fillColor: Theme.lit2(0.12)
                         PathPolyline { path: [Qt.point(hero.width * 0.82, hero.height * 0.3), Qt.point(hero.width * 0.9, hero.height), Qt.point(hero.width * 0.74, hero.height), Qt.point(hero.width * 0.82, hero.height * 0.3)] }
                     }
                 }

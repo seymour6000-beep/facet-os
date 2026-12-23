@@ -58,7 +58,7 @@ def active_connection():
     for line in out.splitlines() if code == 0 else []:
         parts = line.split(":", 2)
         if len(parts) == 3 and re.search(r"ethernet|wireless|wifi", parts[1]):
-            return parts[0], parts[2]
+            return parts[0], re.sub(r"\\(.)", r"\1", parts[2])      # nmcli writes ":" as "\:"
     return "", ""
 
 
@@ -116,8 +116,32 @@ def set_home(on):
     return code
 
 
+ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "0": "\0", "a": "\a", "b": "\b", "f": "\f", "v": "\v"}
+
+
+def saved_commands(path):
+    """The Run-command list KDE Connect has now, or None if it can't be read."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            m = re.search(r'^commands="?@ByteArray\((.*)\)"?$', f.read(), re.M)
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError):
+        return None
+    if not m:
+        return {}
+    raw = re.sub(r"\\(?:x([0-9a-fA-F]{1,2})|(.))",
+                 lambda e: chr(int(e.group(1), 16)) if e.group(1) else ESCAPES.get(e.group(2), e.group(2)), m.group(1))
+    try:
+        cmds = json.loads(raw.encode("latin-1").decode("utf-8"))
+    except ValueError:
+        return None
+    return cmds if isinstance(cmds, dict) else None
+
+
 def add_commands():
-    """Write Facet's buttons into KDE Connect's Run-command list for each paired phone."""
+    """Add Facet's buttons to KDE Connect's Run-command list for each paired phone
+    (runs at every sign-in; commands you made yourself stay)."""
     base = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "kdeconnect")
     code, out = run(["kdeconnect-cli", "--list-devices", "--id-only"])
     done = 0
@@ -126,8 +150,11 @@ def add_commands():
             continue
         cfg_dir = os.path.join(base, pid, "kdeconnect_runcommand")
         os.makedirs(cfg_dir, exist_ok=True)
-        cmds = {str(uuid.uuid5(uuid.NAMESPACE_URL, "facet:" + name)): {"name": name, "command": cmd}
-                for name, cmd in COMMANDS}
+        cmds = saved_commands(os.path.join(cfg_dir, "config"))
+        if cmds is None:
+            continue
+        cmds.update({str(uuid.uuid5(uuid.NAMESPACE_URL, "facet:" + name)): {"name": name, "command": cmd}
+                     for name, cmd in COMMANDS})
         blob = json.dumps(cmds, separators=(",", ":")).replace("\\", "\\\\").replace('"', '\\"')
         with open(os.path.join(cfg_dir, "config.tmp"), "w", encoding="utf-8") as f:
             f.write('[General]\ncommands="@ByteArray(' + blob + ')"\n')

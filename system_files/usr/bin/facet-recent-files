@@ -15,6 +15,7 @@ import configparser
 import glob
 import json
 import os
+import re
 import sys
 import time
 import xml.etree.ElementTree as ET
@@ -55,7 +56,7 @@ def file_path(url):
     return unquote(u.path)
 
 
-def from_kde(data_home):
+def from_kde(data_home, home):
     out = []
     for f in glob.glob(os.path.join(data_home, "RecentDocuments", "*.desktop")):
         cp = configparser.ConfigParser(interpolation=None, strict=False)
@@ -63,7 +64,9 @@ def from_kde(data_home):
         try:
             cp.read(f, encoding="utf-8")
             sec = cp["Desktop Entry"] if cp.has_section("Desktop Entry") else {}
-            url = next((v for k, v in sec.items() if k == "URL" or k.startswith("URL[")), "")
+            key, url = next(((k, v) for k, v in sec.items() if k == "URL" or k.startswith("URL[")), ("", ""))
+            if "$e" in key:        # KDE writes files in your home as file:$HOME/… or file://$HOME/…
+                url = re.sub(r"^(?:file:(?://)?)?\$(?:HOME|\{HOME\})(?=/)", lambda m: "file://" + home, url.strip()).replace("$$", "$")
             when = os.path.getmtime(f)
         except (configparser.Error, OSError, UnicodeDecodeError, KeyError):
             continue
@@ -136,7 +139,7 @@ def recent(home, data_home=None, limit=DEFAULT_LIMIT, now=None):
     now = time.time() if now is None else now
     data_home = data_home or os.path.join(home, ".local", "share")
     best = {}
-    for p, t in from_kde(data_home) + from_xbel(data_home):
+    for p, t in from_kde(data_home, home) + from_xbel(data_home):
         if t > best.get(p, -1):
             best[p] = t
     out = []

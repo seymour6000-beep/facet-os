@@ -13,6 +13,7 @@ Item {
 
     function reload() { sites = priv ? [] : Store.topSites(8); }
     Component.onCompleted: reload()
+    onPrivChanged: reload()
     onVisibleChanged: if (visible) reload()
     Connections {
         target: nt.win ? nt.win.browser : null
@@ -138,6 +139,7 @@ Item {
                         x: 10
                         horizontalAlignment: Text.AlignHCenter
                         text: tile.modelData.title || Store.prettyUrl(tile.modelData.url)
+                        textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: Theme.text
                         font.family: Theme.font

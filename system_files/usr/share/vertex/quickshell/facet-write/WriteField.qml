@@ -14,7 +14,7 @@ Rectangle {
 
     implicitWidth: 200
     implicitHeight: 36
-    radius: 10
+    radius: Theme.cornerR(10, 3)
     color: Theme.field
     border.width: 1
     border.color: input.activeFocus ? Theme.acc(0.6) : Theme.edge

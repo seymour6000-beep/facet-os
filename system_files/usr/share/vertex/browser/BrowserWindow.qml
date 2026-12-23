@@ -22,7 +22,7 @@ Window {
     property string hoverLink: ""
     property var findResult: null
     readonly property bool maxed: visibility === Window.Maximized || visibility === Window.FullScreen || Host.env("VERTEX_TEST_MAXED") === "1"
-    readonly property real cornerCut: maxed || Theme.roundCorners ? 0 : 22
+    readonly property real cornerCut: maxed || Theme.roundCorners || Theme.cutsFor(Theme.cornerStyle, 22)[0] === 0 ? 0 : 22
     property alias menu: menuItem
     property alias importer: importPanel
     property alias address: addr
@@ -37,8 +37,10 @@ Window {
     title: (tab ? tab.title + " — " : "") + (isPrivate ? "Vertex Browser (private)" : "Vertex Browser")
 
     onClosing: browser.windowClosed(bw)
-    onCurrentChanged: {
+    onCurrentChanged: tabShown()
+    function tabShown() {
         if (tab) tab.wake();
+        if (contentFullScreen) leaveContentFullScreen();
         findBar.visible = false;
         signInCard.hide();
         saveCard.hide();
@@ -75,10 +77,12 @@ Window {
         var list = tabs.slice();
         list.splice(i, 1);
         if (list.length === 0) { tabs = list; close(); return; }
-        var next = current;
+        dropQuestions(t);
+        var before = current, next = current;
         if (i < current || (i === current && i === list.length)) next = current - 1;
         tabs = list;
         current = Math.max(0, Math.min(next, list.length - 1));
+        if (i === before && current === before) tabShown();      // the next tab slid into the same place
         t.destroy();
         sessionChanged();
     }
@@ -130,13 +134,29 @@ Window {
     }
 
     // ---------------------------------------------------------------- full screen
+    property bool wasMaximized: true         // what to go back to
+    function enterFullScreen() {
+        if (visibility === Window.FullScreen) return;
+        wasMaximized = visibility === Window.Maximized;
+        showFullScreen();
+    }
+    function exitFullScreen() {
+        if (visibility !== Window.FullScreen) return;
+        if (wasMaximized) showMaximized(); else showNormal();
+    }
     function setContentFullScreen(on) {
+        if (contentFullScreen === on) return;
         contentFullScreen = on;
-        if (on) showFullScreen(); else showMaximized();
+        if (on) enterFullScreen(); else exitFullScreen();
+    }
+    function leaveContentFullScreen() {
+        for (var i = 0; i < tabs.length; i++) if (tabs[i].view && tabs[i].view.isFullScreen) tabs[i].view.fullScreenCancelled();
+        setContentFullScreen(false);
     }
     function toggleFullScreen() {
-        if (visibility === Window.FullScreen) { if (contentFullScreen && tab && tab.view) tab.view.fullScreenCancelled(); contentFullScreen = false; showMaximized(); }
-        else showFullScreen();
+        if (contentFullScreen) leaveContentFullScreen();
+        else if (visibility === Window.FullScreen) exitFullScreen();
+        else enterFullScreen();
     }
 
     // ---------------------------------------------------------------- tooltips
@@ -232,7 +252,7 @@ Window {
         var media = req.mediaUrl.toString();
         if (link !== "") {
             items.push({ text: "Open link in new tab", icon: "tab-new", action: function () { newTab(link, { focus: false, after: t }); } });
-            items.push({ text: "Open link in new window", icon: "window-new", action: function () { browser.openWindow([link], false); } });
+            items.push({ text: "Open link in new window", icon: "window-new", action: function () { browser.openWindow([link], isPrivate); } });
             items.push({ text: "Open link in private window", icon: "private", action: function () { browser.openWindow([link], true); } });
             items.push({ text: "Copy link", icon: "copy", action: function () { Host.copy(link); } });
             items.push({ text: "Save link as…", icon: "download", action: function () { t.view.triggerWebAction(WebEngineView.DownloadLinkToDisk); } });
@@ -313,8 +333,11 @@ Window {
         signInCard.show();
     }
     function fillLogin(t, login) {
+        var site = Store.hostOf(t.url);
         browser.call(["password-get", String(login.id)], "", function (r) {
-            if (r.ok) t.fill(login.username, r.password);
+            // the keyring can take a while to unlock: never into a site you went to since
+            if (r.ok && (!t || t.page !== "" || Store.hostOf(t.url) !== site)) toast("Password not filled in", "The page changed in the meantime.");
+            else if (r.ok) t.fill(login.username, r.password);
             else toast("Couldn't fill the password", r.message || "");
         });
         signInCard.hide();
@@ -384,14 +407,31 @@ Window {
     }
     function answerPermission(yes) {
         var r = permCard.req;
-        if (r.perm) { if (yes) r.perm.grant(); else r.perm.deny(); }
-        else r.tab.view.grantFeaturePermission(r.legacy.origin, r.legacy.feature, yes);
+        permCard.req = null;
+        if (r && r.perm) { if (yes) r.perm.grant(); else r.perm.deny(); }
+        else if (r && r.tab && r.tab.view) r.tab.view.grantFeaturePermission(r.legacy.origin, r.legacy.feature, yes);
         nextPermission();
+    }
+    // a tab is closing: nobody is waiting for its questions any more
+    function dropQuestions(t) {
+        permQueue = permQueue.filter(r => r.tab !== t);
+        jsQueue = jsQueue.filter(r => r.tab !== t);
+        if (permCard.req && permCard.req.tab === t) { permCard.req = null; nextPermission(); }
+        if (jsCard.from === t) { jsCard.req = null; jsCard.from = null; nextDialog(); }
     }
 
     // ---------------------------------------------------------------- javascript alert/confirm/prompt
+    property var jsQueue: []            // each page waits for its answer, so none may be skipped
     function jsDialog(t, req) {
+        jsQueue = jsQueue.concat([{ tab: t, req: req }]);
+        if (!jsCard.req) nextDialog();
+    }
+    function nextDialog() {
+        if (!jsQueue.length) { jsCard.hide(); return; }
+        var t = jsQueue[0].tab, req = jsQueue[0].req;
+        jsQueue = jsQueue.slice(1);
         jsCard.req = req;
+        jsCard.from = t;
         jsCard.title = Store.hostOf(t.url) + " says";
         jsCard.body = req.message;
         jsInput.text = req.defaultText || "";
@@ -401,9 +441,9 @@ Window {
     function jsAnswer(ok) {
         var r = jsCard.req;
         jsCard.req = null;
-        jsCard.hide();
-        if (!r) return;
-        if (ok) r.dialogAccept(jsInput.text); else r.dialogReject();
+        jsCard.from = null;
+        if (r) { if (ok) r.dialogAccept(jsInput.text); else r.dialogReject(); }
+        if (!jsCard.req) nextDialog();
     }
 
     // ---------------------------------------------------------------- downloads, find, PDF, toasts
@@ -435,9 +475,11 @@ Window {
     function savePdf() {
         if (!tab || !tab.view) return;
         var name = (tab.title || "page").replace(/[^A-Za-z0-9 ._-]+/g, " ").trim().slice(0, 80) || "page";
-        var path = Host.downloadsDir + "/" + name + ".pdf";
-        tab.view.printToPdf(path);
-        toast("Saved as PDF", name + ".pdf is in Downloads.");
+        tab.view.printToPdf(Host.freePath(Host.downloadsDir, name + ".pdf"));
+    }
+    function pdfSaved(path, ok) {
+        if (ok) toast("Saved as PDF", path.slice(path.lastIndexOf("/") + 1) + " is in Downloads.");
+        else toast("Couldn't save the PDF", "There may be no room left in Downloads.");
     }
 
     // ================================================================ the frame
@@ -544,11 +586,17 @@ Window {
                         onDragMoved: dx => {
                             if (!dragging) { dragging = true; dragX = strip.xFor(chipD.index); }
                             dragX = Math.max(0, Math.min(strip.xFor(bw.tabs.length - 1), strip.xFor(chipD.index) + dx));
-                            var target = Math.round(dragX / strip.tabW);
-                            target = Math.max(0, Math.min(bw.tabs.length - 1, target));
-                            if (target !== chipD.index && bw.tabs[target].pinned === modelData.pinned) bw.moveTab(chipD.index, target);
                         }
-                        onDragEnded: dragging = false
+                        // the move waits until you let go: it rebuilds the strip, which would end the drag
+                        onDragEnded: {
+                            var target = chipD.index, best = Math.abs(dragX - strip.xFor(target));
+                            for (var k = 0; k < bw.tabs.length; k++) {
+                                var d = Math.abs(dragX - strip.xFor(k));
+                                if (bw.tabs[k].pinned === modelData.pinned && d < best) { best = d; target = k; }
+                            }
+                            dragging = false;
+                            if (target !== chipD.index) bw.moveTab(chipD.index, target);
+                        }
                     }
                 }
                 IconBtn {
@@ -770,6 +818,7 @@ Window {
                 anchors.rightMargin: 10
                 verticalAlignment: Text.AlignVCenter
                 text: bw.hoverLink
+                textFormat: Text.PlainText
                 elide: Text.ElideMiddle
                 color: Theme.dim
                 font.family: Theme.font
@@ -847,11 +896,11 @@ Window {
                         required property var modelData
                         width: parent.width
                         height: 40
-                        CutRect { anchors.fill: parent; cut: 8; fill: lm.containsMouse ? Qt.rgba(0.36, 0.55, 1, 0.18) : Theme.field; stroke: Theme.edge }
+                        CutRect { anchors.fill: parent; cut: 8; fill: lm.containsMouse ? Theme.acc(0.18) : Theme.field; stroke: Theme.edge }
                         VIcon { x: 12; name: "key"; size: 15; anchors.verticalCenter: parent.verticalCenter; opacity: 0.7 }
                         Column {
                             x: 38; anchors.verticalCenter: parent.verticalCenter
-                            Text { text: modelData.username || "(no user name)"; color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
+                            Text { text: modelData.username || "(no user name)"; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
                             Text { text: "••••••••  ·  " + modelData.host; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
                         }
                         MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bw.fillLogin(bw.tab, modelData) }
@@ -873,7 +922,7 @@ Window {
                 Item {
                     width: parent.width; height: 38
                     CutRect { anchors.fill: parent; cut: 8; fill: Theme.field; stroke: Theme.edge }
-                    Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: saveCard.cred ? (saveCard.cred.username || "(no user name)") : ""; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; width: parent.width - 24; elide: Text.ElideRight }
+                    Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: saveCard.cred ? (saveCard.cred.username || "(no user name)") : ""; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; width: parent.width - 24; elide: Text.ElideRight }
                 }
                 Item {
                     width: parent.width; height: 38
@@ -882,6 +931,7 @@ Window {
                         x: 12; anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 60; elide: Text.ElideRight
                         text: saveCard.cred ? (saveCard.reveal ? saveCard.cred.password : "•".repeat(Math.min(16, saveCard.cred.password.length))) : ""
+                        textFormat: Text.PlainText
                         color: Theme.text; font.family: saveCard.reveal ? Theme.mono : Theme.font; font.pixelSize: 13
                     }
                     IconBtn { anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; width: 30; height: 30; iconSize: 15; icon: saveCard.reveal ? "eye-off" : "eye"; onClicked: saveCard.reveal = !saveCard.reveal }
@@ -925,6 +975,7 @@ Window {
             Card {
                 id: jsCard
                 property var req: null
+                property var from: null
                 icon: "internet"
                 Item {
                     visible: !!jsCard.req && jsCard.req.type === JavaScriptDialogRequest.DialogTypePrompt
@@ -1068,6 +1119,7 @@ Window {
                 id: tipText
                 x: 10; y: 6
                 width: Math.min(implicitWidth, 340)
+                textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 color: Theme.text
                 font.family: Theme.font

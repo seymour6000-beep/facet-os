@@ -1,5 +1,6 @@
 import QtQuick
 import QtWebEngine
+import "store.js" as Store
 
 // One download: name, how far along it is, and Open / Show in folder / Cancel.
 Item {
@@ -18,7 +19,7 @@ Item {
     function folderOf(p) { return p.slice(0, p.lastIndexOf("/")); }
 
     CutRect { anchors.fill: parent; cut: 9; fill: ma.containsMouse ? Theme.hover : "transparent" }
-    MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onDoubleClicked: if (row.item.state === "done") Qt.openUrlExternally("file://" + row.item.path) }
+    MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onDoubleClicked: if (row.item.state === "done") Qt.openUrlExternally(Store.fileUrl(row.item.path)) }
     VIcon { x: 12; name: row.item.state === "done" ? "doc-new" : "download"; size: 22; anchors.verticalCenter: parent.verticalCenter; opacity: row.item.state === "cancelled" || row.item.state === "failed" ? 0.4 : 0.9 }
     Column {
         x: 46
@@ -28,6 +29,7 @@ Item {
         Text {
             width: parent.width
             text: row.item.name
+            textFormat: Text.PlainText
             elide: Text.ElideMiddle
             color: row.item.state === "cancelled" || row.item.state === "failed" ? Theme.faint : Theme.text
             font.family: Theme.font; font.pixelSize: 13
@@ -55,8 +57,8 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
-        IconBtn { visible: row.item.state === "done"; icon: "external"; iconSize: 15; tip: "Open"; onClicked: Qt.openUrlExternally("file://" + row.item.path) }
-        IconBtn { visible: row.item.state === "done"; icon: "folder"; iconSize: 15; tip: "Show in folder"; onClicked: Qt.openUrlExternally("file://" + row.folderOf(row.item.path)) }
+        IconBtn { visible: row.item.state === "done"; icon: "external"; iconSize: 15; tip: "Open"; onClicked: Qt.openUrlExternally(Store.fileUrl(row.item.path)) }
+        IconBtn { visible: row.item.state === "done"; icon: "folder"; iconSize: 15; tip: "Show in folder"; onClicked: Qt.openUrlExternally(Store.fileUrl(row.folderOf(row.item.path))) }
         IconBtn { visible: row.live; icon: row.live && row.d.isPaused ? "play" : "pause"; iconSize: 15; tip: row.live && row.d.isPaused ? "Resume" : "Pause"; onClicked: row.d.isPaused ? row.d.resume() : row.d.pause() }
         IconBtn { visible: row.live; icon: "close"; iconSize: 13; tip: "Cancel"; onClicked: row.d.cancel() }
     }

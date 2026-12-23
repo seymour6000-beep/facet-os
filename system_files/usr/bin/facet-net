@@ -174,9 +174,11 @@ def connect(ssid, password, hidden):
         code, _, err = run(args)
     if code == 0:
         return {"ok": True, "message": "Connected to " + ssid}
-    if not existed:
+    others = [t for n, t in rows(["-f", "NAME,TYPE", "connection", "show"], 2) if n == ssid and t not in ("802-11-wireless", "wifi")]
+    if not existed and not others:
         # A failed attempt leaves a broken profile behind; remove it so the
-        # next try asks for the password again.
+        # next try asks for the password again. (Never a VPN or cable profile
+        # that has the same name.)
         run(["connection", "delete", "id", ssid])
     return {"ok": False, "message": friendly_error(err)}
 

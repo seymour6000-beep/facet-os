@@ -85,7 +85,7 @@ Item {
         anchors.fill: parent
         cut: 10
         fill: field.activeFocus ? Qt.rgba(0.02, 0.03, 0.08, 0.9) : (hov.containsMouse ? Qt.rgba(1, 1, 1, 0.085) : Theme.field)
-        stroke: field.activeFocus ? Qt.rgba(0.45, 0.55, 1, 0.65) : Theme.edge
+        stroke: field.activeFocus ? Theme.acc(0.65) : Theme.edge
         lit: field.activeFocus
         litAlpha: 0.9
     }
@@ -130,7 +130,7 @@ Item {
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
         color: Theme.text
-        selectionColor: Qt.rgba(0.36, 0.55, 1, 0.55)
+        selectionColor: Theme.acc(0.55)
         selectedTextColor: "white"
         font.family: Theme.font
         font.pixelSize: 14
@@ -255,7 +255,7 @@ Item {
                         visible: bar.sel === r.index || rma.containsMouse
                         anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
                         cut: 8
-                        fill: bar.sel === r.index ? Qt.rgba(0.36, 0.55, 1, 0.16) : Theme.hover
+                        fill: bar.sel === r.index ? Theme.acc(0.16) : Theme.hover
                     }
                     Rectangle {
                         visible: bar.sel === r.index

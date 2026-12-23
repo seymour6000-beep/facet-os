@@ -1,0 +1,12 @@
+# Vertex on Niri: "you are signed in and the desktop is up" (niri-startup starts
+# it, vertex-niri-session stops it). systemd refuses to start graphical-session
+# and xdg-desktop-autostart directly; they only come along with a target like
+# this one. Same wiring as Niri's own niri.service.
+[Unit]
+Description=Vertex desktop session (Niri)
+BindsTo=graphical-session.target
+Before=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target
+Wants=xdg-desktop-autostart.target
+Before=xdg-desktop-autostart.target

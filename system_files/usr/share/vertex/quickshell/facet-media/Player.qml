@@ -52,6 +52,10 @@ FloatingWindow {
         p = String(p);
         if (p.indexOf("file://") === 0) p = decodeURIComponent(p.substring(7));
         if (p === "") return;
+        if (p.length > 1 && p.charAt(p.length - 1) === "/") {       // a folder: show what's in it
+            libRoot = libFolder = p.substring(0, p.length - 1);
+            return;
+        }
         current = p;
         player.source = toUrl(p);
         player.play();
@@ -204,7 +208,7 @@ FloatingWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         width: tabRow.implicitWidth + 28
                         height: 36
-                        radius: 18
+                        radius: Theme.cornerR(18, 5)
                         color: here ? Theme.pressed : (tabMouse.containsMouse ? Theme.hover : "transparent")
                         border.width: here ? 1 : 0
                         border.color: Theme.edge
@@ -254,7 +258,7 @@ FloatingWindow {
                         required property string modelData
                         width: recentCol.width
                         height: 38
-                        radius: Theme.smallRadius
+                        radius: Theme.cornerR(12, 4)
                         color: recentMouse.containsMouse ? Theme.hover : "transparent"
                         Row {
                             x: 10
@@ -340,7 +344,7 @@ FloatingWindow {
                         Rectangle {
                             anchors.fill: parent
                             anchors.margins: 4
-                            radius: Theme.smallRadius
+                            radius: Theme.cornerR(12, 4)
                             color: rowMouse.containsMouse ? Theme.hover : Theme.field
                             border.width: 1
                             border.color: Theme.edge
@@ -381,7 +385,7 @@ FloatingWindow {
                     anchors.centerIn: parent
                     width: parent.width - 40
                     wrapMode: Text.WordWrap
-                    visible: lib.status === FolderListModel.Ready && lib.count === 0
+                    visible: lib.status !== FolderListModel.Loading && lib.count === 0
                     horizontalAlignment: Text.AlignHCenter
                     text: "Nothing here yet.\nDrop a video or song anywhere on this window to play it."
                     color: Theme.dim
@@ -442,7 +446,7 @@ FloatingWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 200
                 height: 200
-                radius: 36
+                radius: Theme.cornerR(36, 10)
                 gradient: Gradient {
                     GradientStop { position: 0; color: Theme.accent }
                     GradientStop { position: 1; color: Theme.accent2 }
@@ -453,6 +457,9 @@ FloatingWindow {
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(implicitWidth, stage.width - 80)
+                elide: Text.ElideMiddle
+                textFormat: Text.PlainText
                 text: win.currentName
                 color: Theme.text
                 font.family: Theme.font
@@ -488,7 +495,7 @@ FloatingWindow {
                 Rectangle {
                     width: vlcText.implicitWidth + 32
                     height: 40
-                    radius: 20
+                    radius: Theme.cornerR(20, 5)
                     color: vlcMouse.containsMouse ? Theme.accent : Theme.acc(0.75)
                     Text {
                         id: vlcText
@@ -523,7 +530,7 @@ FloatingWindow {
             cursorShape: win.controlsShown ? Qt.ArrowCursor : Qt.BlankCursor
             onPositionChanged: win.poke()
             onClicked: win.toggle()
-            onDoubleClicked: win.setFullscreen(!win.fullscreen)
+            onDoubleClicked: { win.toggle(); win.setFullscreen(!win.fullscreen); }     // undo the first click's pause
             onWheel: wheel => win.setVolume(audio.volume + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))
         }
 
@@ -547,6 +554,7 @@ FloatingWindow {
                 y: 20
                 width: parent.width - 120
                 elide: Text.ElideRight
+                textFormat: Text.PlainText
                 text: win.currentName
                 color: Theme.text
                 font.family: Theme.font

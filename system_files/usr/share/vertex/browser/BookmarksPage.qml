@@ -29,14 +29,14 @@ PageShell {
                 delegate: Item {
                     required property var modelData
                     width: 260; height: 38
-                    CutRect { anchors.fill: parent; cut: 9; fill: bp.folder === modelData.id && search.text === "" ? Qt.rgba(0.36, 0.55, 1, 0.16) : fm.containsMouse ? Theme.hover : "transparent" }
+                    CutRect { anchors.fill: parent; cut: 9; fill: bp.folder === modelData.id && search.text === "" ? Theme.acc(0.16) : fm.containsMouse ? Theme.hover : "transparent" }
                     Rectangle {
                         visible: bp.folder === modelData.id && search.text === ""
                         width: 3; height: 24; anchors.verticalCenter: parent.verticalCenter
                         gradient: Gradient { GradientStop { position: 0; color: Theme.accent } GradientStop { position: 1; color: Theme.accent2 } }
                     }
                     VIcon { x: 14 + modelData.depth * 16; name: "folder"; size: 16; anchors.verticalCenter: parent.verticalCenter }
-                    Text { x: 40 + modelData.depth * 16; width: parent.width - x - 10; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.title; color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
+                    Text { x: 40 + modelData.depth * 16; width: parent.width - x - 10; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.title; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
                     MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { search.text = ""; bp.folder = modelData.id; bp.reload(); } }
                 }
             }
@@ -64,7 +64,7 @@ PageShell {
                     }
                     Column {
                         x: 46; width: parent.width - x - 60; anchors.verticalCenter: parent.verticalCenter
-                        Text { width: parent.width; elide: Text.ElideRight; text: br.modelData.title || Store.prettyUrl(br.modelData.url); color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
+                        Text { width: parent.width; elide: Text.ElideRight; text: br.modelData.title || Store.prettyUrl(br.modelData.url); textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
                         Text { visible: br.modelData.folder !== 1; width: parent.width; elide: Text.ElideRight; text: Store.prettyUrl(br.modelData.url); color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
                     }
                     MouseArea {
@@ -87,7 +87,7 @@ PageShell {
                             var d = br.modelData;
                             var p = more.mapToItem(bp.win.contentItem, -268, more.height + 4);
                             var moveTo = function () {
-                                return Store.folders().filter(f => f.id !== d.id && f.id !== d.parent).map(f => ({ text: "    ".repeat(f.depth) + f.title, icon: "folder",
+                                return Store.folders().filter(f => f.id !== d.parent && !Store.isInside(f.id, d.id)).map(f => ({ text: "    ".repeat(f.depth) + f.title, icon: "folder",
                                     action: function () { Store.moveBookmark(d.id, f.id); bp.reload(); bp.win.reloadBookmarks(); } }));
                             };
                             bp.win.menu.open([

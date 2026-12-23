@@ -59,6 +59,10 @@ case "${1:-}" in
     network-settings)
         exec systemsettings kcm_networkmanagement ;;
     display-settings)
+        # KDE's screen page only works with KWin
+        if [ "${VERTEX_COMPOSITOR:-}" = niri ]; then
+            exec qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page display
+        fi
         exec systemsettings kcm_kscreen ;;
     install)
         # Live USB: start the installer (same as the desktop's install icon).

@@ -11,12 +11,10 @@ PageShell {
     property var lastImport: win ? win.browser.lastImport : null
     property bool isDefault: false
     property string confirmWhat: ""
+    property bool chromeBookmarks: Store.setting("chromeBookmarks", true) !== false
     readonly property string chromium: (/Chrome\/([\d.]+)/.exec(win ? win.profile.httpUserAgent : "") || ["", "?"])[1]
 
-    Component.onCompleted: {
-        if (win) win.browser.call(["is-default"], "", function (r) { sp.isDefault = !!r.isDefault; });
-        if (tab && tab.page === "extensions") Qt.callLater(function () { sp.children[0].contentY = 0; });
-    }
+    onWinChanged: if (win) win.browser.call(["is-default"], "", function (r) { sp.isDefault = !!r.isDefault; });
 
     Column {
         width: parent.width
@@ -66,7 +64,7 @@ PageShell {
             SettingRow {
                 title: "Bring bookmarks from Chrome"
                 sub: "Every time Vertex Browser opens, your Chrome bookmarks come across by themselves. Your own Vertex bookmarks stay as they are."
-                VSwitch { checked: Store.setting("chromeBookmarks", true) !== false; onToggled: v => { Store.setSetting("chromeBookmarks", v); if (v && sp.win) sp.win.browser.syncBookmarks(); } }
+                VSwitch { checked: sp.chromeBookmarks; onToggled: v => { sp.chromeBookmarks = v; Store.setSetting("chromeBookmarks", v); if (v && sp.win) sp.win.browser.syncBookmarks(); } }
             }
             SettingRow {
                 title: "Bring everything from Chrome"

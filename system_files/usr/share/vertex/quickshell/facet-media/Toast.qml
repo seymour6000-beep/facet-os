@@ -16,7 +16,7 @@ Rectangle {
     z: 50
     width: label.implicitWidth + 36
     height: 40
-    radius: 20
+    radius: Theme.cornerR(20, 5)
     color: Theme.panelStrong
     border.width: 1
     border.color: Theme.edge

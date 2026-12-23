@@ -16,6 +16,7 @@
 #include <QJsonObject>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QLockFile>
 #include <QNetworkCookie>
 #include <QProcess>
 #include <QRandomGenerator>
@@ -27,8 +28,10 @@
 #include <QWebEngineUrlRequestInfo>
 #include <QWebEngineUrlRequestInterceptor>
 #include <QFile>
+#include <QFileInfo>
 #include <QHash>
 #include <QSet>
+#include <QThread>
 #include <QtWebEngineQuick/QQuickWebEngineProfile>
 #include <QtWebEngineQuick/qtwebenginequickglobal.h>
 
@@ -193,7 +196,9 @@ public:
             const QJsonObject c = v.toObject();
             QNetworkCookie k(c["name"].toString().toUtf8(), c["value"].toString().toUtf8());
             QString domain = c["domain"].toString();
-            k.setDomain(domain);
+            // no dot: only for that exact host, which is how a cookie without a domain
+            // works (and "__Host-" ones, like GitHub's sign-in, aren't accepted with one)
+            if (domain.startsWith('.')) k.setDomain(domain);
             k.setPath(c["path"].toString("/"));
             k.setSecure(c["secure"].toBool());
             k.setHttpOnly(c["httpOnly"].toBool());
@@ -217,6 +222,17 @@ public:
     {
         if (auto *profile = qobject_cast<QQuickWebEngineProfile *>(profileObject))
             profile->cookieStore()->deleteAllCookies();
+    }
+
+    // FOLDER/NAME, or "NAME (2)" and so on when that's taken
+    Q_INVOKABLE QString freePath(const QString &folder, const QString &name) const
+    {
+        const QFileInfo f(name);
+        const QString ext = f.suffix().isEmpty() ? QString() : "." + f.suffix();
+        QString path = folder + "/" + name;
+        for (int n = 2; QFileInfo::exists(path); n++)
+            path = folder + "/" + f.completeBaseName() + QStringLiteral(" (%1)").arg(n) + ext;
+        return path;
     }
 
     Q_INVOKABLE void copy(const QString &text) { QGuiApplication::clipboard()->setText(text); }
@@ -258,12 +274,17 @@ int main(int argc, char **argv)
         else if (a == "--new-window") continue;
         else if (!a.startsWith("--")) {
             QUrl u = QUrl::fromUserInput(a, QDir::currentPath(), QUrl::AssumeLocalFile);
-            if (u.isValid()) urls << u.toString();
+            if (u.isValid()) urls << u.toString(QUrl::FullyEncoded);
         }
     }
 
-    // Already running? Hand over and leave.
-    {
+    // Already running? Hand over and leave. The lock covers the second or so between
+    // starting and listening: two quick clicks would otherwise start two browsers on
+    // the same data.
+    QDir().mkpath(dataHome());
+    QLockFile lock(dataHome() + "/running.lock");
+    lock.setStaleLockTime(0);
+    for (int tries = 0; tries < 50; tries++) {
         QLocalSocket s;
         s.connectToServer(socketName());
         if (s.waitForConnected(300)) {
@@ -273,6 +294,8 @@ int main(int argc, char **argv)
             s.disconnectFromServer();
             return 0;
         }
+        if (lock.tryLock(0) || lock.error() != QLockFile::LockFailedError) break;
+        QThread::msleep(200);
     }
 
     QtWebEngineQuick::initialize();
@@ -280,7 +303,6 @@ int main(int argc, char **argv)
     QGuiApplication::setApplicationName("Vertex Browser");
     QGuiApplication::setOrganizationName("Vertex");
     QGuiApplication::setDesktopFileName("vertex-browser");
-    QDir().mkpath(dataHome());
 
     Host host(urls, priv);
     QLocalServer::removeServer(socketName());

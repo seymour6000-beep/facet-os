@@ -9,7 +9,7 @@ Rectangle {
     signal clicked()
 
     implicitHeight: 34
-    radius: 10
+    radius: Theme.cornerR(10, 3)
     color: active ? Theme.acc(0.22) : (m.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field)
     border.width: 1
     border.color: active ? Theme.acc(0.5) : Theme.edge

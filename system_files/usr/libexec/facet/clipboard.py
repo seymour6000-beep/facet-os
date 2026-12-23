@@ -10,6 +10,7 @@ Keeps the last 25 things you copied (text and pictures) in
 ~/.local/state/facet/clipboard, only on this PC, only for you. Passwords copied
 from a password manager (marked "sensitive") are never kept.
 """
+import fcntl
 import hashlib
 import json
 import os
@@ -38,6 +39,14 @@ def save(items):
     with open(INDEX + ".tmp", "w") as f:
         json.dump(items, f)
     os.replace(INDEX + ".tmp", INDEX)
+
+
+def lock():
+    """One change at a time: the text and picture watchers run side by side."""
+    os.makedirs(DIR, mode=0o700, exist_ok=True)
+    f = open(os.path.join(DIR, ".lock"), "w")
+    fcntl.flock(f, fcntl.LOCK_EX)
+    return f
 
 
 def path_for(item):
@@ -89,7 +98,9 @@ def find(item_id):
 
 def main(argv):
     if argv[:1] == ["store"] and len(argv) == 2:
-        store(argv[1], sys.stdin.buffer.read())
+        data = sys.stdin.buffer.read()
+        with lock():
+            store(argv[1], data)
         return 0
     if argv == ["list"]:
         out = []
@@ -109,22 +120,24 @@ def main(argv):
         cmd = ["wl-copy"] + (["--type", "image/png"] if i["kind"] == "image" else [])
         return subprocess.run(cmd, input=data).returncode
     if argv[:1] == ["delete"] and len(argv) == 2:
-        items = load()
-        for i in items:
-            if i.get("id") == argv[1]:
+        with lock():
+            items = load()
+            for i in items:
+                if i.get("id") == argv[1]:
+                    try:
+                        os.remove(path_for(i))
+                    except OSError:
+                        pass
+            save([i for i in items if i.get("id") != argv[1]])
+        return 0
+    if argv == ["clear"]:
+        with lock():
+            for i in load():
                 try:
                     os.remove(path_for(i))
                 except OSError:
                     pass
-        save([i for i in items if i.get("id") != argv[1]])
-        return 0
-    if argv == ["clear"]:
-        for i in load():
-            try:
-                os.remove(path_for(i))
-            except OSError:
-                pass
-        save([])
+            save([])
         return 0
     print(__doc__.strip(), file=sys.stderr)
     return 2

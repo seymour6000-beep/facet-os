@@ -75,7 +75,8 @@ function engine() { return setting("engine", GOOGLE) || GOOGLE; }
 
 // ---- history
 function hostOf(url) {
-    var m = /^[a-z]+:\/\/([^\/?#]+)/i.exec(url || "");
+    // without "user:password@", or https://bank.com@evil.com would read as bank.com
+    var m = /^[a-z]+:\/\/(?:[^\/?#]*@)?([^\/?#]+)/i.exec(url || "");
     return m ? m[1].toLowerCase() : "";
 }
 function addVisit(url, title, typed) {
@@ -157,7 +158,17 @@ function renameBookmark(id, title, url) {
     if (url !== undefined) x("UPDATE bookmarks SET title = ?, url = ? WHERE id = ?", [title, url, id]);
     else x("UPDATE bookmarks SET title = ? WHERE id = ?", [title, id]);
 }
+// Is folder `id` the folder `root`, or somewhere inside it?
+function isInside(id, root) {
+    for (var n = 0; id && n < 100; n++) {
+        if (id === root) return true;
+        var r = q("SELECT parent FROM bookmarks WHERE id = ?", [id]);
+        id = r.length ? r[0].parent : 0;
+    }
+    return false;
+}
 function moveBookmark(id, parent) {
+    if (isInside(parent, id)) return;        // a folder can't go inside itself: it would vanish
     var r = q("SELECT COALESCE(MAX(pos), 0) + 1 AS n FROM bookmarks WHERE parent = ?", [parent]);
     x("UPDATE bookmarks SET parent = ?, pos = ? WHERE id = ?", [parent, r[0].n, id]);
 }
@@ -186,8 +197,10 @@ function loginsFor(url) {
     var origin = m ? m[0].toLowerCase() : "";
     // exact site first; the same site without "www." or with "accounts." etc. too
     var bare = h.replace(/^www\./, "");
-    return q("SELECT id, origin, host, username FROM logins WHERE origin = ? OR host = ? OR host = ? OR host LIKE ? " +
-             "ORDER BY (origin = ?) DESC, updated DESC", [origin, h, bare, "%." + bare, origin]);
+    // a password saved on a secure page is never offered on an insecure one
+    return q("SELECT id, origin, host, username FROM logins WHERE (origin = ? OR host = ? OR host = ? OR host LIKE ?) " +
+             "AND (? = 1 OR origin NOT LIKE 'https:%') ORDER BY (origin = ?) DESC, updated DESC",
+             [origin, h, bare, "%." + bare, /^https:/i.test(url) ? 1 : 0, origin]);
 }
 function allLogins(text) {
     if (text) {
@@ -217,6 +230,8 @@ function addDownload(d) {
              [d.url, d.path, d.name, Date.now(), d.state, d.size || 0]);
 }
 function updateDownload(id, state, size) { x("UPDATE downloads SET state = ?, size = ? WHERE id = ?", [state, size || 0, id]); }
+// ones that were still going when the browser last closed
+function endDownloads() { x("UPDATE downloads SET state = 'failed' WHERE state = 'progress'"); }
 function downloads() { return q("SELECT * FROM downloads ORDER BY time DESC LIMIT 200"); }
 function clearDownloads() { x("DELETE FROM downloads WHERE state != 'progress'"); }
 
@@ -236,6 +251,7 @@ function resolve(text) {
     if (looksLikeUrl(t)) return /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : "https://" + t;
     return engine().url.replace("%s", encodeURIComponent(t));
 }
+function fileUrl(path) { return "file://" + path.split("/").map(encodeURIComponent).join("/"); }
 function prettyUrl(url) {
     if (!url) return "";
     return url.replace(/^https:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");

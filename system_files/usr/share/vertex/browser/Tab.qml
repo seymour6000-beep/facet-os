@@ -167,6 +167,7 @@ Item {
             onJavaScriptDialogRequested: request => { request.accepted = true; tab.win.jsDialog(tab, request); }
             onLinkHovered: hoveredUrl => tab.win.hoverLink = hoveredUrl.toString()
             onFindTextFinished: result => tab.win.findResult = result
+            onPdfPrintingFinished: (path, ok) => tab.win.pdfSaved(path, ok)
             onWindowCloseRequested: tab.win.closeTab(tab)
             onRenderProcessTerminated: (status, code) => { if (status !== WebEngineView.NormalTerminationStatus) tab.crashed = true; }
             onCertificateError: error => { error.defer(); tab.certError = error; }
@@ -208,7 +209,7 @@ Item {
                 wrapMode: Text.Wrap
                 color: Theme.dim; font.family: Theme.font; font.pixelSize: 14
                 text: tab.crashed ? "Something on the page made it close. Reloading usually brings it back."
-                                  : (Store.hostOf(tab.url) + " didn't prove it's the real site (" + (tab.certError ? tab.certError.description : "") +
+                                  : (Store.hostOf(tab.certError ? tab.certError.url.toString() : tab.url) + " didn't prove it's the real site (" + (tab.certError ? tab.certError.description : "") +
                                      "). Someone could be trying to read what you send it, like passwords or card numbers.")
             }
             Row {

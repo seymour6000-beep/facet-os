@@ -101,6 +101,7 @@ FocusScope {
             Text {
                 visible: m.heading !== ""
                 text: m.heading.toUpperCase()
+                textFormat: Text.PlainText
                 color: Theme.faint
                 font.family: Theme.font
                 font.pixelSize: 10
@@ -163,6 +164,7 @@ FocusScope {
                     Text {
                         visible: !row.modelData.sep
                         text: row.modelData.text || ""
+                        textFormat: Text.PlainText
                         x: 46
                         width: parent.width - x - (sc.visible ? sc.width + 20 : 18)
                         elide: Text.ElideRight

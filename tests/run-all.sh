@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs every Facet OS check that works without a real PC.
-set -e
+set -e -o pipefail   # a failing check fails the whole run, also behind "| tail"
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
 echo "== shell syntax";   for f in system_files/usr/bin/facet-{chrome,open,power,session,plasma-panel,reboot-windows,game,scan,lock-at-login,update,report,wallpaper,mouse,taskbar,settings,clips,overlay,photos,player,files-look,write,bandbox,look,dnd,snip,windows} system_files/usr/bin/vertex-niri-session system_files/usr/libexec/facet/* build_files/build.sh; do [ -f "$f" ] || continue; case "$f" in *.py) python3 -m py_compile "$f";; *) bash -n "$f";; esac; done; find system_files -name __pycache__ -exec rm -rf {} +; echo ok
@@ -41,6 +41,8 @@ echo "== notifications (3.10.1)"; python3 -W ignore tests/test_notify_3101.py 2>
 echo "== light beam (3.11.0)"; python3 -W ignore tests/test_notify_3110.py 2>&1 | tail -1
 echo "== horizon start menu (3.12.0)"; python3 -W ignore tests/test_start_3120.py 2>&1 | tail -1
 echo "== 4.0.0";          python3 -W ignore tests/test_400.py 2>&1 | tail -1
+echo "== 4.0.0 apps";     python3 -W ignore tests/test_400_apps.py 2>&1 | tail -1
+echo "== 4.0.0 (scripts)"; python3 -W ignore tests/test_400_scripts.py 2>&1 | tail -1
 echo "== holiday themes (3.2.0)"; python3 -W ignore tests/test_holidays.py 2>&1 | tail -1
 echo "== accent colours (3.1.0)"; python3 -W ignore tests/test_accent.py 2>&1 | tail -1
 echo "== niri settings (3.0.1)"; python3 -W ignore tests/test_niri_config.py 2>&1 | tail -1

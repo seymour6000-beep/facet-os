@@ -19,7 +19,7 @@ live_reload() {
     systemctl --user daemon-reload >/dev/null 2>&1 || true
     command -v kbuildsycoca6 >/dev/null && kbuildsycoca6 >/dev/null 2>&1
     rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/icon-cache.kcache"
-    if [ ! -f "$FACET_STATE/classic" ]; then
+    if [ ! -f "$FACET_STATE/classic" ] || [ "${VERTEX_COMPOSITOR:-}" = niri ]; then
         pid="$(pgrep -u "$(id -u)" -of "qs -p $SHELL_QML")"
         if [ -n "$pid" ]; then
             age="$(ps -o etimes= -p "$pid" | tr -d ' ')"
@@ -49,6 +49,8 @@ get() { printf '%s' "$r" | python3 -I -c "import json,sys; print(json.load(sys.s
 v="$(get version)"
 case "$(get stage)" in
     available)
+        # you went back a version: facet-update-watch ends the wait when a newer one is out
+        [ -s "${FACET_ROLLBACK_HOLD:-/var/lib/facet/rollback-hold}" ] && exit 0
         # fetch it now (no password needed for downloads), quietly in the background
         pgrep -f "bootc (upgrade|switch)|rpm-ostree (upgrade|rebase)" >/dev/null 2>&1 && exit 0
         facet-update download >/dev/null 2>&1 ;;

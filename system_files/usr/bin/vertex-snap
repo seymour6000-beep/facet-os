@@ -133,7 +133,13 @@ def snap(where, wid=None):
         return 0
     geo = geometry(w)
     if geo and str(wid) not in saved:
-        saved[str(wid)] = list(geo)
+        # dragged past an edge: remember a place inside the screen, or putting
+        # it back would count as dragging it off the edge again
+        sw, sh = screen_size()
+        x, y, w_, h_ = geo
+        if sw > 0 and sh > 0:
+            x, y = max(0.0, min(x, sw - w_)), max(0.0, min(y, sh - h_))
+        saved[str(wid)] = [x, y, w_, h_]
         save_saved(saved)
     if where == "max":
         niri("action", "maximize-window-to-edges", "--id", str(wid))
@@ -164,24 +170,23 @@ def watch():
     """Follow Niri's events; when a floating window was dragged past an edge
     and has stopped moving, snap it."""
     moving = {}          # id -> (geo, last_change_time, start_size)
-    screen = screen_size()
     while True:
         try:
-            p = subprocess.Popen([NIRI, "msg", "--json", "event-stream"], stdout=subprocess.PIPE, text=True)
+            p = subprocess.Popen([NIRI, "msg", "--json", "event-stream"], stdout=subprocess.PIPE)
         except OSError:
             time.sleep(2)
             continue
         os.set_blocking(p.stdout.fileno(), False)
-        buf = ""
+        buf = b""
         while p.poll() is None:
             try:
-                chunk = p.stdout.read()
-            except (OSError, ValueError):
+                chunk = os.read(p.stdout.fileno(), 65536)
+            except OSError:          # nothing new yet
                 chunk = None
             if chunk:
                 buf += chunk
-                while "\n" in buf:
-                    line, buf = buf.split("\n", 1)
+                while b"\n" in buf:
+                    line, buf = buf.split(b"\n", 1)
                     try:
                         ev = json.loads(line)
                     except ValueError:
@@ -206,7 +211,7 @@ def watch():
             for wid, (geo, t) in list(moving.items()):
                 if now - t >= SETTLE:
                     moving.pop(wid, None)
-                    where = edge_for(geo, screen)
+                    where = edge_for(geo, screen_size())
                     if where:
                         snap(where, wid)
             time.sleep(0.05)
@@ -214,7 +219,6 @@ def watch():
         if sock and not os.path.exists(sock):
             return 0           # Niri has closed
         time.sleep(2)
-        screen = screen_size()
 
 
 def main(argv):

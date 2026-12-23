@@ -16,7 +16,10 @@ LOCK = ["qs", "-p", "/usr/share/vertex/quickshell/facet/shell.qml", "ipc", "call
 
 
 def lock(*_):
-    subprocess.run(LOCK, timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        subprocess.run(LOCK, timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        pass          # still let go of the sleep hold below
 
 
 STATE = {"mgr": None, "fd": None}

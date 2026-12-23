@@ -115,6 +115,26 @@ def search(root, query):
     return found
 
 
+def copy_file(s, t, follow_symlinks=True):
+    """Like shutil.copy2, but a USB stick (FAT, exFAT) that can't keep a file's
+    permissions is no reason to call the copy failed."""
+    shutil.copyfile(s, t, follow_symlinks=follow_symlinks)
+    try:
+        shutil.copystat(s, t, follow_symlinks=follow_symlinks)
+    except OSError:
+        pass
+    return t
+
+
+def copy_folder(s, t):
+    try:
+        shutil.copytree(s, t, symlinks=True, copy_function=copy_file)
+    except shutil.Error as e:
+        # folder permissions a drive can't keep don't count either
+        if any(not (os.path.isdir(a) and os.path.isdir(b)) for a, b, _why in e.args[0]):
+            raise
+
+
 def transfer(kind, dest, srcs):
     dest = real(dest)
     if not os.path.isdir(dest):
@@ -135,11 +155,11 @@ def transfer(kind, dest, srcs):
         try:
             if kind == "copy":
                 if os.path.isdir(s) and not os.path.islink(s):
-                    shutil.copytree(s, target, symlinks=True)
+                    copy_folder(s, target)
                 else:
-                    shutil.copy2(s, target, follow_symlinks=False)
+                    copy_file(s, target, follow_symlinks=False)
             else:
-                shutil.move(s, target)
+                shutil.move(s, target, copy_function=copy_file)
             done.append(target)
         except OSError:
             errors.append(os.path.basename(s))

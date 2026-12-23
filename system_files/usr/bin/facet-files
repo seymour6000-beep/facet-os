@@ -8,6 +8,12 @@ arg="$(realpath -m -- "$arg")"
 [ -d "$arg" ] || arg="$(dirname -- "$arg")"
 [ -d "$arg" ] || arg="$HOME"
 if command -v qs >/dev/null 2>&1 && [ -f /usr/share/vertex/quickshell/facet-files/shell.qml ]; then
+    # Settings > Look & feel as it is now (the session's own copy is from sign-in)
+    state="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+    style="$(head -c 16 "$state/corner-style" 2>/dev/null | tr -cd a-z)"
+    [ -n "$style" ] || { [ -f "$state/round-corners" ] && style=round || style=cut; }
+    export VERTEX_CORNER_STYLE="$style"
+    [ -f "$state/reduce-motion" ] && export FACET_REDUCE_MOTION=1 || export FACET_REDUCE_MOTION=0
     FACET_OPEN="$arg" exec qs -p /usr/share/vertex/quickshell/facet-files/shell.qml
 fi
 command -v dolphin >/dev/null 2>&1 && exec dolphin --new-window "$arg"

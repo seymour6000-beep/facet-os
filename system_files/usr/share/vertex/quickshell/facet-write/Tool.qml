@@ -16,7 +16,7 @@ Rectangle {
 
     implicitWidth: 36
     implicitHeight: 36
-    radius: 10
+    radius: Theme.cornerR(10, 3)
     color: m.pressed ? Theme.pressed : (active ? Theme.acc(0.26) : (m.containsMouse ? Theme.hover : "transparent"))
     border.width: active ? 1 : 0
     border.color: Theme.acc(0.5)
@@ -49,13 +49,20 @@ Rectangle {
         onClicked: t.clicked()
     }
     Rectangle {
+        // on the window's own top layer: the toolbar's glass would cut it off
+        readonly property Item over: t.Window.window ? t.Window.window.contentItem : null
+        parent: over || t
         visible: m.containsMouse && t.tip !== ""
-        y: t.height + 8
-        x: (t.width - width) / 2
-        z: 10
+        onVisibleChanged: {
+            if (!visible) return;
+            var p = t.mapToItem(parent, t.width / 2, t.height + 8);
+            x = Math.max(6, Math.min(p.x - width / 2, parent.width - width - 6));
+            y = p.y;
+        }
+        z: 1000
         width: tipText.implicitWidth + 18
         height: 26
-        radius: 8
+        radius: Theme.cornerR(8, 2)
         color: Theme.panelStrong
         border.width: 1
         border.color: Theme.edge

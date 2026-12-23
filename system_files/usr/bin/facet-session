@@ -18,6 +18,11 @@ MAX_FAILS=3
 case "${1:-}" in
     --classic)
         touch "$FACET_STATE/classic"
+        if [ "$NIRI" = 1 ]; then
+            # No Plasma to go back to inside a Niri session: keep the taskbar.
+            facet_notify "Classic Plasma desktop" "Sign out and pick \"Vertex (KDE)\" on the sign-in screen to use it."
+            exit 0
+        fi
         pkill -u "$(id -u)" -f "$QS -p /usr/share/vertex/quickshell/facet/shell.qml" 2>/dev/null
         facet-plasma-panel show
         exit 0 ;;
@@ -27,7 +32,15 @@ case "${1:-}" in
         exit 0 ;;
 esac
 
-[ -f "$FACET_STATE/classic" ] && exit 0
+# (Classic is about the KDE session; on Niri there would be no desktop at all.)
+[ "$NIRI" = 0 ] && [ -f "$FACET_STATE/classic" ] && exit 0
+
+# Niri throws away what the programs it starts print: send it to the system log,
+# where facet-report looks for crashes and errors.
+if [ "$NIRI" = 1 ] && [ -z "${VERTEX_LOGGED:-}" ] && systemd-cat -t facet-session true 2>/dev/null; then
+    VERTEX_LOGGED=1 exec systemd-cat -t facet-session "$0" "$@"
+fi
+unset VERTEX_LOGGED
 
 # Live USB (installer): no tour or first-login tweaks there.
 LIVE=0
@@ -105,7 +118,7 @@ while :; do
     if [ -n "${WAYLAND_DISPLAY:-}" ] && [ ! -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/$WAYLAND_DISPLAY" ]; then
         exit 0
     fi
-    [ -f "$FACET_STATE/classic" ] && exit 0
+    [ "$NIRI" = 0 ] && [ -f "$FACET_STATE/classic" ] && exit 0
     # 3.9.4: stopped on purpose so it uses an update that went in without a
     # restart (auto-restart leaves this note just before): start it again
     # straight away. Not a crash, so it isn't counted or reported.
@@ -117,6 +130,11 @@ while :; do
         continue
     fi
     [ "$rc" -eq 0 ] && exit 0          # quit on purpose
+    # Signing out closes the shell a moment before Niri itself is gone: not a crash.
+    if [ "$NIRI" = 1 ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        sleep 1
+        [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/$WAYLAND_DISPLAY" ] || exit 0
+    fi
 
     if [ $(( $(date +%s) - started )) -gt 60 ]; then fails=1; else fails=$((fails + 1)); fi
     facet_log "shell exited with code $rc (failure $fails of $MAX_FAILS)"

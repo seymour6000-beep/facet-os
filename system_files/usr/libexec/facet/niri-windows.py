@@ -177,8 +177,11 @@ class State:
         return self.idx_of(d) if d is not None else "1"
 
     def _output_of_desktop(self):
-        d = self.workspaces.get(self.desktop_id()) or {}
-        return d.get("output")
+        # (not desktop_id(): with no desktop known yet, as at sign-in, that asks desktops(), which asks this)
+        a = self.active_id()
+        if a == self.hidden_id() and self.last_desktop in self.workspaces:
+            a = self.last_desktop
+        return (self.workspaces.get(a) or {}).get("output")
 
     def _desk_workspaces(self):
         """Every workspace on your screen except the hidden one, top to bottom."""
@@ -411,6 +414,7 @@ class Bridge:
         self.buf = b""
         self.last_desks = None
         self.last_bounce = 0.0
+        self.bounce_later = False
         self.loop = GLib.MainLoop()
 
     def connect(self):
@@ -438,7 +442,10 @@ class Bridge:
         self.GLib.timeout_add_seconds(1, self._retry_ask)
 
     def _retry_ask(self):
-        self.ask()
+        # The windows service may have restarted: self.iface still points at the
+        # old one, so look it up again and send it the list.
+        self.last_desks = None
+        self.connect()
         return False
 
     def on_request(self, text):
@@ -480,12 +487,21 @@ class Bridge:
     def bounce(self):
         """Never stay on the hidden workspace (at most once a second)."""
         now = time.monotonic()
-        if now - self.last_bounce < 1.0:
-            return
         acts = bounce_for(self.state)
-        if acts:
-            self.last_bounce = now
-            self.run_actions(acts)
+        if not acts:
+            return
+        if now - self.last_bounce < 1.0:
+            if not self.bounce_later:      # Niri may send nothing more: look again in a moment
+                self.bounce_later = True
+                self.GLib.timeout_add(1100, self._bounce_again)
+            return
+        self.last_bounce = now
+        self.run_actions(acts)
+
+    def _bounce_again(self):
+        self.bounce_later = False
+        self.bounce()
+        return False
 
     def start_events(self):
         try:

@@ -37,6 +37,7 @@ case "${1:-}" in
 esac
 
 command -v wlsunset >/dev/null || exit 0
+SCREEN="${XDG_RUNTIME_DIR:-/run/user/$UID}/${WAYLAND_DISPLAY:-wayland-1}"   # gone when you sign out
 pid=""
 trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null; exit 0' TERM INT HUP
 while :; do
@@ -46,8 +47,8 @@ while :; do
         wlsunset "${a[@]}" >/dev/null 2>&1 &
         pid=$!
     fi
-    while [ "$(stamp)" = "$last" ] && { [ -z "$pid" ] || kill -0 "$pid" 2>/dev/null; }; do sleep 3; done
+    while [ "$(stamp)" = "$last" ] && [ -S "$SCREEN" ] && { [ -z "$pid" ] || kill -0 "$pid" 2>/dev/null; }; do sleep 3; done
     [ -n "$pid" ] && { kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; }
-    [ -S "${XDG_RUNTIME_DIR:-/run/user/$UID}/${WAYLAND_DISPLAY:-wayland-1}" ] || exit 0
+    [ -S "$SCREEN" ] || exit 0
     sleep 5
 done

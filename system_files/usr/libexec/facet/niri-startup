@@ -15,6 +15,9 @@ dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT
 # minimised windows go); move to your first desktop before anything opens.
 niri msg action focus-workspace 2 >/dev/null 2>&1
 
+# First sign-in on Niri: the best mode for each screen (needs a running Niri).
+start /usr/bin/vertex-niri-display auto
+
 # Taskbar windows: the windows service plus the Niri bridge.
 systemctl --user start facet-windows.service 2>/dev/null
 start /usr/libexec/facet/niri-windows.py
@@ -50,7 +53,8 @@ if a="$(first /usr/bin/kdeconnectd /usr/libexec/kdeconnectd)"; then
     pgrep -u "$(id -u)" -x kdeconnectd >/dev/null || start "$a"
 fi
 
-# Apps you set to start at sign-in (Steam and so on). KDE-only entries are skipped.
-systemctl --user start xdg-desktop-autostart.target 2>/dev/null
+# Apps you set to start at sign-in (Steam and so on; KDE-only entries are
+# skipped), clips, and the helpers that wait for a signed-in desktop (portals).
+systemctl --user start vertex-session.target 2>/dev/null
 
 facet_log "niri helpers started"

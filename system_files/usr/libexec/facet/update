@@ -62,7 +62,7 @@ case "$1" in
         esac ;;
     check)
         locked && { say false "Another update is already running. Try again in a few minutes."; exit 1; }
-        if out="$(bootc upgrade --check 2>&1)"; then
+        if out="$(timeout 300 bootc upgrade --check 2>&1)"; then
             if grep -qiE "no changes|no update" <<<"$out"; then say true "Vertex OS is up to date."
             else say true "An update is available." true; fi
         else

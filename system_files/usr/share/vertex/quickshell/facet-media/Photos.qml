@@ -29,8 +29,10 @@ FloatingWindow {
     property string pendingFile: ""
 
     readonly property bool viewing: index >= 0
-    readonly property string currentPath: viewing ? (photos.get(index, "filePath") || "") : ""
-    readonly property string currentName: viewing ? (photos.get(index, "fileName") || "") : ""
+    property int listRev: 0                 // bumps when the folder's contents change
+    readonly property string currentPath: { listRev; return viewing ? (photos.get(index, "filePath") || "") : ""; }
+    readonly property string currentName: { listRev; return viewing ? (photos.get(index, "fileName") || "") : ""; }
+    property string shownPath: ""           // the picture you opened, to stay on it when others come and go
 
     title: viewing ? currentName + " — Vertex Photos" : "Vertex Photos"
     implicitWidth: 1400
@@ -50,6 +52,7 @@ FloatingWindow {
         var p = startPath.indexOf("file://") === 0 ? decodeURIComponent(startPath.substring(7)) : startPath;
         if (p === "") return;
         var dot = p.lastIndexOf(".");
+        // facet-photos ends a folder with "/"
         if (dot > p.lastIndexOf("/") && p.length - dot <= 6) {
             pendingFile = p;
             folder = p.substring(0, p.lastIndexOf("/")) || "/";
@@ -85,6 +88,7 @@ FloatingWindow {
     }
     function show(i) {
         index = i;
+        shownPath = currentPath;
         zoom = 1;
         turn = 0;
         picture.panX = 0;
@@ -125,7 +129,7 @@ FloatingWindow {
         showHidden: false
         caseSensitive: false
         sortField: FolderListModel.Time
-        nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.gif", "*.bmp", "*.avif", "*.heic", "*.heif",
+        nameFilters: ["*.jpg", "*.jpeg", "*.jfif", "*.png", "*.webp", "*.gif", "*.bmp", "*.avif", "*.heic", "*.heif",
                       "*.jxl", "*.tif", "*.tiff", "*.svg", "*.tga", "*.ico", "*.qoi", "*.exr", "*.hdr"]
         onStatusChanged: {
             if (status !== FolderListModel.Ready) return;
@@ -136,8 +140,15 @@ FloatingWindow {
             }
         }
         onCountChanged: {
+            if (!win.viewing) return;
+            // a new picture (they sort by time) moves the others along: stay on yours
+            var at = indexOf(win.toUrl(win.shownPath));
+            if (at >= 0) win.index = at;
+            win.listRev++;
+            if (at >= 0) return;
             // after a delete the next picture slides into the same place
-            if (win.viewing && !win.isImage(win.index)) {
+            if (win.isImage(win.index)) win.show(win.index);
+            else {
                 var i = Math.min(win.index, count - 1);
                 while (i >= 0 && !win.isImage(i)) i--;
                 if (i < 0) win.closeViewer(); else win.show(i);
@@ -149,6 +160,15 @@ FloatingWindow {
         id: trash
         onExited: code => win.notify(code === 0 ? "Moved to Trash — you can restore it from Trash in Files"
                                                 : "Couldn't move that picture to Trash")
+    }
+
+    Process {
+        id: paper
+        // on Niri the shell draws the background, and only knows Vertex's own pictures
+        readonly property bool niri: Quickshell.env("VERTEX_COMPOSITOR") === "niri"
+        onExited: code => win.notify(code === 0 && !niri ? "Set as your background"
+                                   : niri ? "Your own pictures can't be the background yet — pick one in Settings › Appearance"
+                                          : "Couldn't set that picture as your background")
     }
 
     Timer {
@@ -201,7 +221,6 @@ FloatingWindow {
 
             Row {
                 spacing: 10
-                bottomPadding: 14
                 Icon { facet: "photo"; size: 24; anchors.verticalCenter: parent.verticalCenter }
                 Text {
                     text: "Photos"
@@ -211,6 +230,7 @@ FloatingWindow {
                     font.weight: Font.DemiBold
                 }
             }
+            Item { width: 1; height: 10 }
 
             Repeater {
                 model: win.places
@@ -219,7 +239,7 @@ FloatingWindow {
                     readonly property bool here: win.placeRoot === modelData.path
                     width: side.width
                     height: 40
-                    radius: Theme.smallRadius
+                    radius: Theme.cornerR(12, 4)
                     color: here ? Theme.pressed : (placeMouse.containsMouse ? Theme.hover : "transparent")
                     Behavior on color { ColorAnimation { duration: Theme.anim } }
                     Rectangle {
@@ -332,11 +352,9 @@ FloatingWindow {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: 5
-                    radius: Theme.smallRadius
+                    radius: Theme.cornerR(12, 4)
                     clip: true
                     color: Theme.field
-                    border.width: grid.currentIndex === tile.index && grid.activeFocus ? 2 : 1
-                    border.color: grid.currentIndex === tile.index && grid.activeFocus ? Theme.accent : Theme.edge
                     scale: tileMouse.pressed ? 0.97 : (tileMouse.containsMouse ? 1.02 : 1)
                     Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
 
@@ -366,6 +384,15 @@ FloatingWindow {
                             font.pixelSize: 13
                         }
                     }
+                    // above the picture, or it would hide which one is picked
+                    Rectangle {
+                        readonly property bool picked: grid.currentIndex === tile.index && grid.activeFocus
+                        anchors.fill: parent
+                        color: "transparent"
+                        radius: parent.radius
+                        border.width: picked ? 2 : 1
+                        border.color: picked ? Theme.accent : Theme.edge
+                    }
                 }
                 MouseArea {
                     id: tileMouse
@@ -383,7 +410,7 @@ FloatingWindow {
 
         Column {
             anchors.centerIn: grid
-            visible: photos.status === FolderListModel.Ready && photos.count === 0
+            visible: photos.status !== FolderListModel.Loading && photos.count === 0
             spacing: 10
             Icon { facet: "photo"; size: 48; anchors.horizontalCenter: parent.horizontalCenter }
             Text {
@@ -475,7 +502,7 @@ FloatingWindow {
             Connections {
                 target: win
                 function onZoomChanged() { if (win.zoom === 1) { picture.panX = 0; picture.panY = 0; } }
-                function onIndexChanged() { picture.panX = 0; picture.panY = 0; }
+                function onShownPathChanged() { picture.panX = 0; picture.panY = 0; }
             }
 
             Text {
@@ -495,6 +522,7 @@ FloatingWindow {
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: 52
             implicitHeight: 52
+            color: Qt.rgba(0.05, 0.07, 0.12, hovered ? 0.85 : 0.5)      // seen on bright pictures too
             facet: "back"
             iconSize: 24
             onClicked: win.step(-1)
@@ -505,6 +533,7 @@ FloatingWindow {
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: 52
             implicitHeight: 52
+            color: Qt.rgba(0.05, 0.07, 0.12, hovered ? 0.85 : 0.5)
             facet: "next"
             iconSize: 24
             onClicked: win.step(1)
@@ -514,7 +543,10 @@ FloatingWindow {
         Text {
             x: 22
             y: 20
+            width: parent.width - 100
+            elide: Text.ElideMiddle
             text: win.currentName
+            textFormat: Text.PlainText
             color: Theme.text
             font.family: Theme.font
             font.pixelSize: 15
@@ -525,6 +557,7 @@ FloatingWindow {
             anchors.right: parent.right
             anchors.rightMargin: 16
             y: 12
+            color: Qt.rgba(0.05, 0.07, 0.12, hovered ? 0.85 : 0.5)
             facet: "close"
             onClicked: win.closeViewer()
         }
@@ -561,8 +594,9 @@ FloatingWindow {
                 IconButton {
                     facet: "background"
                     onClicked: {
-                        Quickshell.execDetached(["facet-media", "wallpaper", win.currentPath]);
-                        win.notify("Set as your background");
+                        if (paper.running) return;
+                        paper.command = ["facet-media", "wallpaper", win.currentPath];
+                        paper.running = true;
                     }
                 }
                 IconButton {

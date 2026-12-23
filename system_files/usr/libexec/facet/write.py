@@ -7,7 +7,8 @@
   write.py print HTMLFILE PRINTER N  -> JSON {"ok", "message"}
   write.py recent [add PATH]         -> JSON [paths]
   write.py autosave save PATH        -> keeps the editor's HTML (stdin) for recovery after a crash
-  write.py autosave check | clear    -> JSON {"exists", "path", "time"}
+  write.py autosave check            -> JSON {"exists", "path", "time", "file"}   work left behind by a closed window
+  write.py autosave clear [FILE]     -> forgets this window's copy, or FILE from "check"
 HTMLFILE may be "-" to read the editor's HTML from stdin.
 
 The editor (Qt's rich text) speaks HTML. This turns that into a small document
@@ -22,6 +23,7 @@ import io
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -76,9 +78,12 @@ def image_size(path):
     """Pixel size of a PNG/JPEG/GIF without any imaging library."""
     try:
         with open(path, "rb") as f:
-            head = f.read(64 * 1024)
-    except OSError:
+            return _image_size(f.read(64 * 1024))
+    except (OSError, struct.error):
         return None
+
+
+def _image_size(head):
     if head[:8] == b"\x89PNG\r\n\x1a\n":
         return struct.unpack(">II", head[16:24])
     if head[:6] in (b"GIF87a", b"GIF89a"):
@@ -123,6 +128,9 @@ def stash_image(data, ext):
 
 
 # ─────────────────────────────────────────────── HTML (editor) -> model
+NAMED_SIZES = ("xx-small", "x-small", "small", "medium", "large", "x-large", "xx-large")
+
+
 def parse_css(style):
     out = {}
     for part in (style or "").split(";"):
@@ -135,8 +143,9 @@ def parse_css(style):
 class HtmlIn(html.parser.HTMLParser):
     BLOCKS = {"p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "div"}
 
-    def __init__(self):
+    def __init__(self, fold=False):
         super().__init__(convert_charrefs=True)
+        self.fold = fold            # a web page: line breaks and runs of spaces in it mean one space
         self.blocks = []
         self.cur = None
         self.styles = [{}]
@@ -160,7 +169,8 @@ class HtmlIn(html.parser.HTMLParser):
             return
         if self.skip:
             return
-        css = parse_css(a.get("style"))
+        # Qt writes a list item's look and its spacing as two style attributes
+        css = parse_css(";".join(v for k, v in attrs if k == "style" and v))
         st = dict(self._style())
         if tag in ("b", "strong"):
             st["b"] = True
@@ -192,6 +202,8 @@ class HtmlIn(html.parser.HTMLParser):
                 st["size"] = round(float(css["font-size"][:-2]) * 0.75, 1)
             except ValueError:
                 pass
+        elif css.get("font-size") in NAMED_SIZES:
+            st["size"] = None           # Qt's way to say "the heading's own size"
         if css.get("font-family"):
             st["font"] = css["font-family"].split(",")[0].strip().strip("'\"")
         if css.get("color"):
@@ -256,19 +268,21 @@ class HtmlIn(html.parser.HTMLParser):
             return
         if self.cur is None and not data.strip():
             return
-        data = data.replace("\r", "")
+        data = re.sub(r"[ \t\r\n]+", " ", data) if self.fold else data.replace("\r", "")
         if self.cur is None:
             data = data.lstrip("\n")
         self._block()["runs"].append(dict(self._style(), text=data.replace("\u2028", "\n")))
 
 
 def html_to_model(src):
-    p = HtmlIn()
+    p = HtmlIn("pre-wrap" not in src)
     p.feed(src)
     p.close()
     blocks = p.blocks or [new_block()]
     for b in blocks:   # drop Qt's empty-paragraph newline markers
         runs = [r for r in b["runs"] if r.get("img") or r.get("text")]
+        if len(runs) == 1 and runs[0].get("text") == "\n":
+            runs = []
         b["runs"] = runs
     return blocks
 
@@ -318,7 +332,8 @@ def model_to_html(blocks):
         out.append("<%s%s>%s</%s>" % (tag, attrs, "".join(inner) or "<br />", tag))
     if cur_list:
         out.append("</%s>" % cur_list)
-    return "<html><body>" + "\n".join(out) + "</body></html>"
+    # pre-wrap: keep runs of spaces, indents and tabs (HTML would fold them into one)
+    return "<html><head><style>p, li, h1, h2, h3, h4, h5, h6 { white-space: pre-wrap; }</style></head><body>" + "\n".join(out) + "</body></html>"
 
 
 # ─────────────────────────────────────────────── plain text
@@ -328,7 +343,7 @@ def model_to_txt(blocks):
         n = n + 1 if b["list"] == "ol" else 0
         prefix = "• " if b["list"] == "ul" else ("%d. " % n if b["list"] == "ol" else "")
         lines.append(prefix + "".join(r.get("text", "") for r in b["runs"]))
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + ("\n" if lines[-1:] != [""] else "")
 
 
 def txt_to_model(text):
@@ -349,7 +364,8 @@ HIGHLIGHT = {"yellow": "#ffff00", "green": "#00ff00", "cyan": "#00ffff", "magent
 
 
 def x(s):
-    return html.escape(s, quote=True)
+    """Text for XML. Control characters aren't allowed in it: one would make the whole file unreadable."""
+    return html.escape(re.sub("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]", "", s), quote=True)
 
 
 def model_to_docx(blocks, dest):
@@ -481,7 +497,17 @@ def docx_to_model(path):
                 aid = num.find(q("abstractNumId"))
                 num_kind[num.get(q("numId"))] = abstract.get(aid.get(q("val")) if aid is not None else "", "ul")
         blocks = []
-        for p in root.iter(q("p")):
+        fallback = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
+
+        def below(el, want):        # like iter(), minus nested paragraphs (text boxes) and Word's second copy for old apps
+            for c in el:
+                if c.tag == fallback:
+                    continue
+                if c.tag == want:
+                    yield c
+                if c.tag != q("p") or want == q("p"):
+                    yield from below(c, want)
+        for p in below(root, q("p")):
             b = new_block()
             ppr = p.find(q("pPr"))
             if ppr is not None:
@@ -504,7 +530,7 @@ def docx_to_model(path):
                     m = re.match(r"(?i)heading(\d)", ps.get(q("val"), ""))
                     if m:
                         b["heading"] = int(m.group(1))
-            for r in p.iter(q("r")):
+            for r in below(p, q("r")):
                 st = {}
                 rpr = r.find(q("rPr"))
                 if rpr is not None:
@@ -722,8 +748,10 @@ def odt_to_model(path):
         blocks = []
 
         def walk_inline(el, b, st):
+            def fold(t):            # spaces and line breaks in the file itself count as one space
+                return re.sub(r"[ \t\r\n]+", " ", t)
             if el.text:
-                b["runs"].append(dict(st, text=el.text))
+                b["runs"].append(dict(st, text=fold(el.text)))
             for c in el:
                 if c.tag == q("text", "span"):
                     walk_inline(c, b, dict(st, **tprops.get(c.get(q("text", "style-name")), {})))
@@ -749,7 +777,7 @@ def odt_to_model(path):
                 elif c.tag == q("text", "a"):
                     walk_inline(c, b, st)
                 if c.tail:
-                    b["runs"].append(dict(st, text=c.tail))
+                    b["runs"].append(dict(st, text=fold(c.tail)))
 
         def para(el, lst):
             b = new_block(list=lst)
@@ -814,6 +842,7 @@ def model_to_rtf(blocks, dest):
     n = 0
     for b in blocks:
         n = n + 1 if b["list"] == "ol" else 0
+        head = {1: 18, 2: 15, 3: 13}.get(b.get("heading"))
         out.append("\\pard%s%s" % ({"center": "\\qc", "right": "\\qr", "justify": "\\qj"}.get(b["align"], "\\ql"),
                                    "\\sl%d\\slmult1" % round(240 * b["spacing"] / 100) if b["spacing"] != 100 else ""))
         if b["list"]:
@@ -839,8 +868,8 @@ def model_to_rtf(blocks, dest):
                 fmt += "\\ul"
             if r.get("s"):
                 fmt += "\\strike"
-            if r.get("size"):
-                fmt += "\\fs%d" % round(r["size"] * 2)
+            if r.get("size") or head:
+                fmt += "\\fs%d" % round((r.get("size") or head) * 2)
             if r.get("font"):
                 fmt += "\\f%d" % fonts.index(r["font"])
             if r.get("color"):
@@ -910,7 +939,7 @@ def rtf_to_model(src):
                 mark = "".join(listtext).strip()
                 if mark:
                     para["list"] = "ol" if re.match(r"^[\dA-Za-z]+[.)]$", mark) else "ul"
-            if dest == "fonttbl" and font_num is not None and stack and stack[-1][1] == "fonttbl":
+            if dest == "fonttbl" and not state["skip"] and font_num is not None and stack and stack[-1][1] == "fonttbl":
                 font_num = None
             if stack:
                 prev_state, prev_dest = stack.pop()
@@ -936,6 +965,8 @@ def rtf_to_model(src):
             add_text(bytes.fromhex(hexch).decode("cp1252", "replace"))
             continue
         if text is not None:
+            if dest in ("fonttbl", "pict") and state["skip"]:      # Word's {\*\panose …} and {\*\picprop …}
+                continue
             if dest == "fonttbl":
                 if font_num is not None:
                     name = text.strip().rstrip(";").strip()
@@ -1004,6 +1035,10 @@ def rtf_to_model(src):
             nb = new_block(align=para["align"], spacing=para["spacing"], list=para["list"])
             blocks[-1].update({"align": para["align"], "spacing": para["spacing"], "list": para["list"]})
             blocks.append(nb)
+        elif word == "cell":
+            add_text("\t")
+        elif word == "row":
+            blocks.append(new_block())
         elif word == "pard":
             para = {"align": "left", "spacing": 100, "list": None}
         elif word in ("ql", "qc", "qr", "qj"):
@@ -1090,12 +1125,28 @@ def ext_of(path):
     return os.path.splitext(path)[1].lower().lstrip(".")
 
 
+def is_text(raw):
+    return raw[:2] in (b"\xff\xfe", b"\xfe\xff") or b"\0" not in raw[:8192]
+
+
+def forget_old_images(days=30):
+    """Pictures taken out of opened documents pile up: drop the ones from long ago."""
+    try:
+        for n in os.listdir(IMG_CACHE):
+            p = os.path.join(IMG_CACHE, n)
+            if time.time() - os.path.getmtime(p) > days * 86400:
+                os.unlink(p)
+    except OSError:
+        pass
+
+
 def load(path):
     if not os.path.isfile(path):
         return {"ok": False, "message": "That file isn't there any more."}
     if os.path.getsize(path) > MAX_FILE:
         return {"ok": False, "message": "That file is too big to open here."}
     e = ext_of(path)
+    forget_old_images()
     try:
         if e == "docx":
             blocks = docx_to_model(path)
@@ -1110,13 +1161,17 @@ def load(path):
         else:
             with open(path, "rb") as f:
                 raw = f.read()
+            if not is_text(raw):
+                return {"ok": False, "message": "Vertex Write can't open this kind of file."}
             try:
-                text = raw.decode("utf-8")
+                text = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
             except UnicodeDecodeError:
                 text = raw.decode("cp1252", "replace")
             blocks = txt_to_model(text)
             e = "txt"
-    except (zipfile.BadZipFile, KeyError, ET.ParseError, ValueError):
+    except OSError as err:
+        return {"ok": False, "message": "Couldn't open that file: %s." % (err.strerror or "the disk said no")}
+    except Exception:       # a damaged file can trip any of the readers
         return {"ok": False, "message": "This file looks damaged, so Vertex Write can't open it."}
     add_recent(path)
     return {"ok": True, "html": model_to_html(blocks), "format": e}
@@ -1129,15 +1184,36 @@ def read_html(html_file):
         return f.read()
 
 
+def free_name(path):
+    """path, or "path (2)" and so on when that name is taken."""
+    stem, ext = os.path.splitext(path)
+    n = 2
+    while os.path.lexists(path):
+        path = "%s (%d)%s" % (stem, n, ext)
+        n += 1
+    return path
+
+
 def save(html_file, dest):
     blocks = html_to_model(read_html(html_file))
     e = ext_of(dest)
     if e not in FORMATS:
-        dest += ".docx"
-        e = "docx"
-    folder = os.path.dirname(os.path.abspath(dest))
+        raw = b"\0"
+        if os.path.isfile(dest):
+            with open(dest, "rb") as f:
+                raw = f.read(8192)
+        if is_text(raw):            # notes.md, settings.ini…: opened as plain text, saved as plain text
+            e = "txt"
+        else:
+            # the save window only asked about the name without .docx
+            dest = free_name(dest + ".docx")
+            e = "docx"
+    real = os.path.realpath(dest)       # through a link, to the file it points at
+    folder = os.path.dirname(real)
     if not os.path.isdir(folder):
         return {"ok": False, "message": "That folder isn't there any more."}
+    if os.path.exists(real) and not os.access(real, os.W_OK):
+        return {"ok": False, "message": "That file is read-only. Use Save as to keep a copy."}
     tmp = os.path.join(folder, ".%s.vertex-write.tmp" % os.path.basename(dest))
     try:
         if e == "docx":
@@ -1152,13 +1228,15 @@ def save(html_file, dest):
         else:
             with open(tmp, "w", encoding="utf-8") as f:
                 f.write(model_to_txt(blocks))
-        os.replace(tmp, dest)
-    except OSError as err:
+        if os.path.exists(real):
+            shutil.copymode(real, tmp)
+        os.replace(tmp, real)
+    except Exception as err:
         try:
             os.unlink(tmp)
         except OSError:
             pass
-        return {"ok": False, "message": "Couldn't save: %s." % (err.strerror or "the disk said no")}
+        return {"ok": False, "message": "Couldn't save: %s." % (getattr(err, "strerror", None) or "something in the document got in the way")}
     add_recent(dest)
     return {"ok": True, "path": dest, "format": e}
 
@@ -1213,16 +1291,35 @@ def add_recent(path):
     path = os.path.abspath(path)
     items = [p for p in recent_list() if p != path]
     items.insert(0, path)
-    os.makedirs(DATA, exist_ok=True)
-    tmp = RECENT + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(items[:10], f)
-    os.replace(tmp, RECENT)
+    try:
+        os.makedirs(DATA, exist_ok=True)
+        tmp = RECENT + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(items[:10], f)
+        os.replace(tmp, RECENT)
+    except OSError:
+        pass
+
+
+def window_open(pid):
+    try:
+        with open("/proc/%d/cmdline" % pid, "rb") as f:
+            return b"facet-write" in f.read()
+    except OSError:
+        return False
 
 
 def autosave(action, path=""):
+    """Each open window (our parent process) keeps its own copy, so one window can't
+    overwrite or clear another's unsaved work."""
     os.makedirs(DATA, exist_ok=True)
-    body, meta = os.path.join(DATA, "autosave.html"), os.path.join(DATA, "autosave.json")
+    me = os.getppid()
+    body, meta = os.path.join(DATA, "autosave-%d.html" % me), os.path.join(DATA, "autosave-%d.json" % me)
+    if action == "clear" and path:
+        if not re.fullmatch(r"autosave(-\d+)?\.html", os.path.basename(path)):
+            return {"ok": False}
+        body = os.path.join(DATA, os.path.basename(path))
+        meta = body[:-5] + ".json"
     if action == "save":
         data = sys.stdin.read()
         for p, content in ((body, data), (meta, json.dumps({"path": path, "time": int(time.time())}))):
@@ -1237,12 +1334,19 @@ def autosave(action, path=""):
             except OSError:
                 pass
         return {"ok": True}
-    try:
-        with open(meta, encoding="utf-8") as f:
-            m = json.load(f)
-        return {"exists": os.path.isfile(body), "path": m.get("path", ""), "time": m.get("time", 0), "file": body}
-    except (OSError, ValueError):
-        return {"exists": False}
+    left = []
+    for n in os.listdir(DATA):
+        m = re.fullmatch(r"autosave(?:-(\d+))?\.json", n)
+        body = os.path.join(DATA, n[:-5] + ".html")
+        if not m or not os.path.isfile(body) or (m.group(1) and int(m.group(1)) != me and window_open(int(m.group(1)))):
+            continue
+        try:
+            with open(os.path.join(DATA, n), encoding="utf-8") as f:
+                info = json.load(f)
+            left.append({"exists": True, "path": info.get("path", ""), "time": info.get("time", 0), "file": body})
+        except (OSError, ValueError, AttributeError):
+            continue
+    return max(left, key=lambda r: r["time"]) if left else {"exists": False}
 
 
 def main(argv):
