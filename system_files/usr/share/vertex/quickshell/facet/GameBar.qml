@@ -281,7 +281,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 spacing: 6
                                 Icon {
-                                    facet: Audio.muted ? "vol-muted" : Audio.volume < 0.34 ? "vol-0" : Audio.volume < 0.67 ? "vol-1" : "vol-2"
+                                    facet: !Audio.ready || Audio.muted || Audio.volume <= 0.001 ? "vol-muted" : Audio.volume < 0.34 ? "vol-0" : Audio.volume < 0.67 ? "vol-1" : "vol-2"
                                     name: Audio.icon
                                     names: ["audio-volume-high"]
                                     size: 16

@@ -254,6 +254,13 @@ for compose in O Q; do
     echo "== niri under KWin ($compose) didn't finish; niri log:"; tail -15 /tmp/nout/niri.log
 done
 
+echo "== starts at sign-in on Niri (system-wide, then new accounts)"
+for f in /etc/xdg/autostart/*.desktop /etc/skel/.config/autostart/*.desktop; do
+    [ -f "$f" ] || continue
+    grep -qE '^(Hidden=true|OnlyShowIn=)' "$f" && ! grep -qE '^OnlyShowIn=.*(niri|Vertex)' "$f" && continue
+    grep -qE '^NotShowIn=.*(niri|Vertex)' "$f" && continue
+    echo "AUTOSTART $f | $(grep -m1 '^Exec=' "$f") | $(grep -m1 -E '^(X-KDE-autostart-condition|TryExec|X-GNOME-Autostart-enabled)=' "$f")"
+done
 echo "== niri smoke steps"; cat /tmp/nout/steps.log 2>/dev/null
 echo "== niri log (tail)"; grep -vE "login1|locale1|os error 2|^$|Caused by" /tmp/nout/niri.log 2>/dev/null | tail -40
 echo "== snap"; python3 - <<'PY' 2>&1

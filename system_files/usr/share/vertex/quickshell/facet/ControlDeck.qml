@@ -363,7 +363,7 @@ PanelWindow {
                         IconButton {
                             implicitWidth: 30
                             implicitHeight: 30
-                            facet: Audio.muted ? "vol-muted" : Audio.volume < 0.34 ? "vol-0" : Audio.volume < 0.67 ? "vol-1" : "vol-2"
+                            facet: !Audio.ready || Audio.muted || Audio.volume <= 0.001 ? "vol-muted" : Audio.volume < 0.34 ? "vol-0" : Audio.volume < 0.67 ? "vol-1" : "vol-2"
                             icon: Audio.icon
                             icons: ["audio-volume-high"]
                             iconSize: 17
