@@ -41,6 +41,8 @@ export QT_QPA_PLATFORM=wayland VERTEX_COMPOSITOR=niri FACET_SMOKE=1 FACET_SPLASH
 export QT_WAYLAND_DECORATION=vertex vblank_mode=0 QT_QPA_PLATFORMTHEME=kde
 # software drawing for the test PC (no GPU) and the still background, to keep it light
 export QT_QUICK_BACKEND=software
+# Vertex's own icons, as firstlogin sets them for you
+kwriteconfig6 --file kdeglobals --group Icons --key Theme Facet 2>/dev/null
 mkdir -p "$HOME/.local/state/facet"; echo off > "$HOME/.local/state/facet/wallpaper"
 Q="qs -p /usr/share/vertex/quickshell/facet/shell.qml"
 L=/tmp/nout/steps.log
@@ -165,6 +167,7 @@ mkdir -p "$HOME/Pictures" "$HOME/Music" "$HOME/Videos" "$HOME/Downloads"
 [ -n "$pic" ] && cp "$pic" "$HOME/Pictures/Cabin.jpg"
 facet-files "$HOME" > /tmp/nout/files.log 2>&1 &
 sleep 5; shot vertex-files 1
+timeout 10 niri msg --json windows > /tmp/nout/windows-vfiles.json 2>&1
 pkill -f quickshell/facet-files; sleep 1
 step "Settings > Sound (4.0)"; $Q ipc call settings page sound >> $L 2>&1; shot settings-sound 3; $Q ipc call settings close >> $L 2>&1
 step "screenshot tool (4.0)"
@@ -191,7 +194,14 @@ shot newyear-desktop 1
 sleep 0.7; shot newyear-desktop-2 0
 sleep 0.9; shot newyear-desktop-3 0
 $Q ipc call lock lock >> $L 2>&1; shot newyear-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
-rm -f "$HOME/.local/state/facet/season-preview"
+rm -f "$HOME/.local/state/facet/season-preview"; touch "$HOME/.local/state/facet/holidays-off"; sleep 2
+step "4.0 drawn with the GPU path (tinted symbols, no leftovers from the software drawing)"
+$Q ipc call notify close >> $L 2>&1
+$Q ipc call deck open >> $L 2>&1; shot gpu-control-deck 2; $Q ipc call deck close >> $L 2>&1
+$Q ipc call weather open >> $L 2>&1; shot gpu-weather 2; $Q ipc call weather close >> $L 2>&1
+$Q ipc call launcher open >> $L 2>&1; shot gpu-start-menu 2; $Q ipc call launcher close >> $L 2>&1
+$Q ipc call settings page look >> $L 2>&1; shot gpu-settings 3; $Q ipc call settings close >> $L 2>&1
+$Q ipc call updates open >> $L 2>&1; shot gpu-updates 3; $Q ipc call updates close >> $L 2>&1
 
 step "sign-in screen"
 mkdir -p /tmp/gaccent; echo ember > /tmp/gaccent/greg
@@ -233,12 +243,12 @@ cat > /tmp/host.sh <<'EOF'
 #!/usr/bin/env bash
 unset DISPLAY
 # vblank_mode=0: nested Niri mustn't wait on KWin's frame callbacks (it hangs otherwise)
-vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 600 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
+vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 720 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
 EOF
 chmod +x /tmp/host.sh /tmp/inside.sh
 for compose in O Q; do
     rm -f /tmp/nout/steps.log
-    KWIN_COMPOSE=$compose timeout 660 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+    KWIN_COMPOSE=$compose timeout 780 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
         --exit-with-session /tmp/host.sh > /tmp/nout/kwin-$compose.log 2>&1
     grep -q DONE /tmp/nout/steps.log 2>/dev/null && break
     echo "== niri under KWin ($compose) didn't finish; niri log:"; tail -15 /tmp/nout/niri.log
@@ -324,6 +334,7 @@ PY
 grep -qx ok /tmp/nout/min.txt || { echo "SMOKE FAIL: minimise/restore through the taskbar didn't work on Niri"; fail=1; }
 grep -q DESKTOPS-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: virtual desktops didn't switch"; fail=1; }
 grep -q SHOWDESK-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: Show desktop didn't hide and bring back the windows"; fail=1; }
+grep -q '"app_id":"vertex-files"' /tmp/nout/windows-vfiles.json || { echo "SMOKE FAIL: Vertex Files doesn't have its own taskbar name: $(head -c 400 /tmp/nout/windows-vfiles.json)"; fail=1; }
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }
