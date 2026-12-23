@@ -91,6 +91,21 @@ step "power & sleep page (3.4.0)"; $Q ipc call settings page power >> $L 2>&1; s
 step "file search in Start (3.6.0)"
 mkdir -p "$HOME/Documents"; : > "$HOME/Documents/Budget 2026.xlsx"; : > "$HOME/Documents/Budget notes.txt"
 $Q ipc call launcher search budget >> $L 2>&1; shot start-search 3; $Q ipc call launcher close >> $L 2>&1
+step "start menu with games and recent files (3.12.0)"
+ST="$HOME/.local/share/Steam"; mkdir -p "$ST/steamapps" "$ST/userdata/1/config" "$ST/appcache/librarycache"
+pic="$(ls /usr/share/wallpapers/*/contents/images/*.jpg 2>/dev/null | head -1)"
+printf '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t"%s"\n\t}\n}\n' "$ST" > "$ST/steamapps/libraryfolders.vdf"
+apps=""; n=0
+for g in "1551360:Forza Horizon 5" "892970:Valheim" "252950:Rocket League" "1091500:Cyberpunk 2077"; do
+  id="${g%%:*}"; name="${g#*:}"; n=$((n+1))
+  printf '"AppState"\n{\n\t"appid"\t"%s"\n\t"name"\t"%s"\n}\n' "$id" "$name" > "$ST/steamapps/appmanifest_$id.acf"
+  [ -n "$pic" ] && cp "$pic" "$ST/appcache/librarycache/${id}_library_600x900.jpg"
+  apps="$apps\t\t\t\t\t\"$id\"\n\t\t\t\t\t{\n\t\t\t\t\t\t\"LastPlayed\"\t\"$(( $(date +%s) - n*86400 ))\"\n\t\t\t\t\t}\n"
+done
+printf "\"UserLocalConfigStore\"\n{\n\t\"Software\"\n\t{\n\t\t\"Valve\"\n\t\t{\n\t\t\t\"Steam\"\n\t\t\t{\n\t\t\t\t\"apps\"\n\t\t\t\t{\n$apps\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n" > "$ST/userdata/1/config/localconfig.vdf"
+facet-steam-recent --limit 4 >> $L 2>&1
+$Q ipc call launcher open >> $L 2>&1; shot start-menu-games 3; $Q ipc call launcher close >> $L 2>&1
+rm -rf "$ST"
 step "storage page (3.6.0)"; $Q ipc call settings page storage >> $L 2>&1; shot settings-storage 4; $Q ipc call settings close >> $L 2>&1
 step "new settings pages (3.5.0)"
 echo on > "$HOME/.local/state/facet/clock24"; sleep 1

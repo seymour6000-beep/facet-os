@@ -5,10 +5,13 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "lib/logic.js" as Logic
 
-// Start menu (Vertex 2, 2.0.0): a big search box, your pinned apps, recent
-// files and "Jump back in" with your last Steam games. Type to search installed
-// apps; Enter opens the selected one, or searches the web in Chrome when nothing
-// matches. "All apps" shows everything. Esc closes.
+// Start menu. 3.12.0 "Horizon" (Greg picked it from ten mock-ups): one long strip
+// across the whole width of the screen, just above the taskbar, in sections side
+// by side: search · pinned apps · your last Steam games as tall posters · recent
+// files · weather, you and power. Typing turns the apps section into results
+// (the games and recent files make room; matching files show on the right).
+// Enter opens the selected app, or searches the web in Chrome when nothing
+// matches. "All apps" shows everything. Esc or a click outside closes.
 PanelWindow {
     id: win
 
@@ -58,12 +61,12 @@ PanelWindow {
     readonly property var pins: Apps.pins
     readonly property var shown: home ? pins : results
     // Roughly 100 px per app tile, 3 to 8 columns depending on the space.
-    readonly property int columns: Math.max(3, Math.min(8, Math.floor(grid.width / 100)))
+    readonly property int columns: Math.max(3, Math.min(14, Math.floor(grid.width / 110)))   // 3.12.0: up to 14 across the wide strip
 
     // From the helpers (facet-steam-recent, facet-recent-files); empty hides the section.
     property var games: []
     property var files: []
-    readonly property bool showGames: games.length > 0 && card.width >= 860
+    readonly property bool showGames: games.length > 0 && home
 
     readonly property int tileRadius: Theme.cornerR(12, 4)
     readonly property string userName: {
@@ -215,428 +218,424 @@ PanelWindow {
         id: card
         strong: true
         revealed: win.visible
-        // Vertex 2: rises from the bottom-left, above the taskbar's Vertex button.
-        revealOrigin: Item.BottomLeft
-        width: Math.max(320, Math.min(parent.width - 48, win.games.length > 0 ? 1120 : 800))
-        height: Math.max(300, Math.min(parent.height - anchors.bottomMargin - 24, 700))
+        revealOrigin: Item.Bottom
         anchors.left: parent.left
-        anchors.leftMargin: 24
+        anchors.right: parent.right
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.barHeight + Theme.gap * 2
+        height: Math.max(320, Math.min(parent.height - anchors.bottomMargin - 24, 400))
 
         // Swallow clicks so they don't reach the backdrop.
         MouseArea { anchors.fill: parent }
 
-        ColumnLayout {
+        RowLayout {
             anchors.fill: parent
             spacing: 0
 
-            RowLayout {
-                Layout.fillWidth: true
+            // ------------------------------------------------ 1. search
+            ColumnLayout {
+                Layout.preferredWidth: 420
+                Layout.maximumWidth: 420
                 Layout.fillHeight: true
-                Layout.margins: 24
-                Layout.bottomMargin: 12
-                spacing: 24
-
-                // ---------------------------------------------------- left: search, apps, files
-                ColumnLayout {
-                    id: leftCol
+                Layout.margins: 26
+                spacing: 14
+                Text {
+                    text: "SEARCH"
+                    color: Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 1.2
+                }
+                Rectangle {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: 12
+                    implicitHeight: 52
+                    radius: win.tileRadius
+                    color: Theme.field
+                    border.width: 1
+                    border.color: input.activeFocus ? Qt.rgba(0.36, 0.55, 1, 0.6) : Theme.edge
 
-                    // Search field
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 52
-                        radius: win.tileRadius
-                        color: Theme.field
-                        border.width: 1
-                        border.color: input.activeFocus ? Qt.rgba(0.36, 0.55, 1, 0.6) : Theme.edge
-
-                        Icon {
-                            id: searchIcon
-                            anchors.left: parent.left
-                            anchors.leftMargin: 16
-                            anchors.verticalCenter: parent.verticalCenter
-                            names: ["search-symbolic", "edit-find-symbolic", "edit-find"]
-                            facet: "search"
-                            size: 18
-                            tint: Theme.dim
-                        }
-
-                        TextInput {
-                            id: input
-                            anchors.left: searchIcon.right
-                            anchors.leftMargin: 12
-                            anchors.right: parent.right
-                            anchors.rightMargin: 16
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.text
-                            selectionColor: Theme.accent
-                            font.family: Theme.font
-                            font.pixelSize: 18
-                            clip: true
-                            focus: true
-                            onTextChanged: {
-                                win.query = text;
-                                win.selected = 0;
-                            }
-                            Keys.onPressed: event => {
-                                if (event.key === Qt.Key_Escape) {
-                                    Ui.launcherOpen = false;
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                    win.launchIndex(win.selected);
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Down) {
-                                    win.move(win.columns);
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Up) {
-                                    win.move(-win.columns);
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Right && text === "") {
-                                    win.move(1);
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Left && text === "") {
-                                    win.move(-1);
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Tab) {
-                                    win.move(event.modifiers & Qt.ShiftModifier ? -1 : 1);
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Backspace && text === "" && win.showAll) {
-                                    win.setShowAll(false);
-                                    event.accepted = true;
-                                }
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: input.text === ""
-                                text: "Type to search apps and games, or the web"
-                                color: Theme.faint
-                                font: input.font
-                            }
-                        }
+                    Icon {
+                        id: searchIcon
+                        anchors.left: parent.left
+                        anchors.leftMargin: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        names: ["search-symbolic", "edit-find-symbolic", "edit-find"]
+                        facet: "search"
+                        size: 18
+                        tint: Theme.dim
                     }
 
-                    // Section header: "Pinned · All apps ›" / "All apps · ‹ Back" / "N results"
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 6
-                        Text {
-                            Layout.fillWidth: true
-                            text: win.query !== "" ? (win.results.length + (win.results.length === 1 ? " RESULT" : " RESULTS"))
-                                  : (win.showAll ? "ALL APPS" : "PINNED")
-                            color: Theme.dim
-                            font.family: Theme.font
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
-                            font.letterSpacing: 1.2
-                        }
-                        Text {
-                            visible: win.query === ""
-                            text: win.showAll ? "‹ Back" : "All apps ›"
-                            color: allMouse.containsMouse ? Theme.text : Theme.dim
-                            font.family: Theme.font
-                            font.pixelSize: 12
-                            MouseArea {
-                                id: allMouse
-                                anchors.fill: parent
-                                anchors.margins: -6
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: win.setShowAll(!win.showAll)
-                            }
-                        }
-                    }
-
-                    GridView {
-                        id: grid
-                        Layout.fillWidth: true
-                        // At home the pins take what they need (up to 3 rows) and recent files go below.
-                        Layout.fillHeight: !win.home
-                        Layout.preferredHeight: win.home
-                            ? Math.max(1, Math.min(3, Math.ceil(win.shown.length / win.columns))) * cellHeight
-                            : -1
+                    TextInput {
+                        id: input
+                        anchors.left: searchIcon.right
+                        anchors.leftMargin: 12
+                        anchors.right: parent.right
+                        anchors.rightMargin: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Theme.text
+                        selectionColor: Theme.accent
+                        font.family: Theme.font
+                        font.pixelSize: 18
                         clip: true
-                        model: win.shown
-                        cellWidth: Math.floor(width / win.columns)
-                        cellHeight: Math.max(88, Math.min(104, cellWidth * 0.85))
-                        boundsBehavior: Flickable.StopAtBounds
-                        currentIndex: win.selected
-
-                        delegate: Item {
-                            id: cell
-                            required property var modelData
-                            required property int index
-                            width: grid.cellWidth
-                            height: grid.cellHeight
-                            readonly property bool isPin: win.home
-                            readonly property bool pinnedApp: !cell.isPin && Apps.isPinned(cell.modelData)
-
-                            // Facet cascade (1.2.0): tiles light up along a diagonal, like
-                            // light catching the facets of a crystal. Only when the menu
-                            // opens, not while you type.
-                            readonly property int diag: Math.floor(index / win.columns) + index % win.columns
-                            function cascade() {
-                                if (win.query !== "" || Theme.reduceMotion || diag > 14) { opacity = 1; scale = 1; return; }
-                                appear.restart();
-                            }
-                            Component.onCompleted: cascade()
-                            Connections {
-                                target: win
-                                function onVisibleChanged() { if (win.visible) cell.cascade(); }
-                            }
-                            SequentialAnimation {
-                                id: appear
-                                PropertyAction { target: cell; property: "opacity"; value: 0 }
-                                PropertyAction { target: cell; property: "scale"; value: 0.9 }
-                                PauseAnimation { duration: cell.diag * 22 }
-                                ParallelAnimation {
-                                    NumberAnimation { target: cell; property: "opacity"; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
-                                    NumberAnimation { target: cell; property: "scale"; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutBack; easing.overshoot: 1.6 }
-                                }
-                            }
-
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.margins: 4
-                                radius: win.tileRadius
-                                color: cell.index === win.selected ? Qt.rgba(0.36, 0.55, 1, 0.22)
-                                     : (cellMouse.containsMouse ? Theme.hover : "transparent")
-                                border.width: cell.index === win.selected ? 1 : 0
-                                border.color: Qt.rgba(0.36, 0.55, 1, 0.45)
-
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: 8
-                                    width: parent.width - 12
-                                    // icon on a small tile, like the mock-up
-                                    Rectangle {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        width: 52
-                                        height: 52
-                                        radius: win.tileRadius
-                                        color: Theme.field
-                                        border.width: 1
-                                        border.color: Theme.edge
-                                        Icon {
-                                            anchors.centerIn: parent
-                                            name: cell.modelData.icon || ""
-                                            names: cell.modelData.icons || ["application-x-executable"]
-                                            size: 36
-                                            letter: (cell.modelData.name || "?").charAt(0)
-
-                                            // "Needs Windows" badge (1.4.0)
-                                            Rectangle {
-                                                visible: !cell.isPin && Apps.needsWindows(cell.modelData)
-                                                anchors.right: parent.right
-                                                anchors.bottom: parent.bottom
-                                                anchors.margins: -8
-                                                width: 20
-                                                height: 20
-                                                radius: 10
-                                                color: Theme.panelStrong
-                                                border.width: 1
-                                                border.color: Theme.warn
-                                                Icon { anchors.centerIn: parent; facet: "windows"; size: 13 }
-                                            }
-                                        }
-                                    }
-                                    Text {
-                                        width: parent.width
-                                        horizontalAlignment: Text.AlignHCenter
-                                        text: cell.modelData.name || ""
-                                        color: Theme.text
-                                        font.family: Theme.font
-                                        font.pixelSize: 12
-                                        elide: Text.ElideRight
-                                        maximumLineCount: 1
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: cellMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                    // 1.7.0: right-click pins the app to the taskbar (or unpins it)
-                                    onClicked: mouse => {
-                                        if (mouse.button === Qt.RightButton) win.togglePinAt(cell.modelData);
-                                        else win.launchIndex(cell.index);
-                                    }
-                                }
-                                // pinned mark + hint (app list and search only)
-                                Rectangle {
-                                    visible: !cell.isPin && (cell.pinnedApp || cellMouse.containsMouse)
-                                    anchors.top: parent.top
-                                    anchors.right: parent.right
-                                    anchors.margins: 4
-                                    height: 18
-                                    width: pinHint.implicitWidth + 12
-                                    radius: 9
-                                    color: cell.pinnedApp ? Qt.rgba(0.36, 0.55, 1, 0.30) : Qt.rgba(1, 1, 1, 0.06)
-                                    Text {
-                                        id: pinHint
-                                        anchors.centerIn: parent
-                                        text: cell.pinnedApp ? "Pinned" : "Right-click to pin"
-                                        color: cell.pinnedApp ? Theme.text : Theme.faint
-                                        font.family: Theme.font
-                                        font.pixelSize: 10
-                                    }
-                                }
+                        focus: true
+                        onTextChanged: {
+                            win.query = text;
+                            win.selected = 0;
+                        }
+                        Keys.onPressed: event => {
+                            if (event.key === Qt.Key_Escape) {
+                                Ui.launcherOpen = false;
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                win.launchIndex(win.selected);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Down) {
+                                win.move(win.columns);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Up) {
+                                win.move(-win.columns);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Right && text === "") {
+                                win.move(1);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Left && text === "") {
+                                win.move(-1);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Tab) {
+                                win.move(event.modifiers & Qt.ShiftModifier ? -1 : 1);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Backspace && text === "" && win.showAll) {
+                                win.setShowAll(false);
+                                event.accepted = true;
                             }
                         }
 
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: input.text === ""
+                            text: "Type to search"
+                            color: Theme.faint
+                            font: input.font
+                        }
+                    }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    visible: win.query.trim() === ""
+                    text: "Type an app or game, part of a file name, or anything at all to search the web."
+                    color: Theme.faint
+                    font.family: Theme.font
+                    font.pixelSize: 13
+                    wrapMode: Text.WordWrap
+                }
+                // Web search row
+                Rectangle {
+                    Layout.fillWidth: true
+                    visible: win.query.trim() !== ""
+                    implicitHeight: 42
+                    radius: win.tileRadius
+                    color: webMouse.containsMouse ? Theme.hover : Theme.field
+                    Row {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 14
+                        anchors.right: parent.right
+                        anchors.rightMargin: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 10
+                        Icon {
+                            id: webIcon
+                            anchors.verticalCenter: parent.verticalCenter
+                            names: ["com.google.Chrome", "google-chrome", "web-browser"]
+                            size: 20
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - webIcon.width - 10
+                            text: "Search the web for “" + win.query.trim() + "”"
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 13
+                            elide: Text.ElideRight
+                        }
+                    }
+                    MouseArea {
+                        id: webMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: win.webSearch()
+                    }
+                }
+                Item { Layout.fillHeight: true }
+                // you and the Vertex OS version (1.1.1)
+                Row {
+                    spacing: 10
+                    Rectangle {
+                        visible: win.userName !== ""
+                        width: 30
+                        height: 30
+                        radius: win.tileRadius
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Theme.accent }
+                            GradientStop { position: 1.0; color: Theme.accent2 }
+                        }
                         Text {
                             anchors.centerIn: parent
-                            visible: !win.home && win.results.length === 0
-                            text: win.found.length > 0 ? "No apps match." : "No apps match. Press Enter to search the web."
-                            color: Theme.dim
+                            text: win.userName.charAt(0)
+                            color: "#ffffff"
                             font.family: Theme.font
                             font.pixelSize: 14
+                            font.weight: Font.Bold
                         }
                     }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 1
+                        Text {
+                            visible: win.userName !== ""
+                            text: win.userName
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            visible: Ui.version !== ""
+                            text: "Vertex OS " + Ui.version
+                            color: Theme.faint
+                            font.family: Theme.font
+                            font.pixelSize: 11
+                            font.letterSpacing: 0.4
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                visible: true
+                Layout.fillHeight: true
+                Layout.topMargin: 22
+                Layout.bottomMargin: 22
+                Layout.preferredWidth: 1
+                color: Theme.edge
+            }
 
-                    // Recent files (home only; hidden when there are none)
+            // ------------------------------------------------ 2. pinned apps (or results)
+            ColumnLayout {
+                id: leftCol
+                Layout.fillWidth: !win.home || (!win.showGames && win.files.length === 0)
+                Layout.preferredWidth: win.home ? 6 * 112 + 4 : -1
+                Layout.fillHeight: true
+                Layout.margins: 26
+                spacing: 10
+                // Section header: "Pinned · All apps ›" / "All apps · ‹ Back" / "N results"
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 6
                     Text {
-                        visible: win.home ? win.files.length > 0 : win.found.length > 0
-                        Layout.topMargin: 10
-                        text: win.home ? "RECENT FILES" : "FILES"
+                        Layout.fillWidth: true
+                        text: win.query !== "" ? (win.results.length + (win.results.length === 1 ? " RESULT" : " RESULTS"))
+                              : (win.showAll ? "ALL APPS" : "PINNED")
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 11
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
                     }
-                    Repeater {
-                        model: win.home ? win.files : win.found
-                        delegate: Rectangle {
-                            id: fileRow
-                            required property var modelData
-                            Layout.fillWidth: true
-                            implicitHeight: 46
-                            radius: win.tileRadius
-                            color: fileMouse.containsMouse ? Theme.hover : "transparent"
-                            Icon {
-                                id: fileIcon
-                                anchors.left: parent.left
-                                anchors.leftMargin: 8
-                                anchors.verticalCenter: parent.verticalCenter
-                                facet: win.kindIcon(fileRow.modelData.kind || "")
-                                names: ["text-x-generic"]
-                                size: 22
-                                tint: Theme.dim
+                    Text {
+                        visible: win.query === ""
+                        text: win.showAll ? "‹ Back" : "All apps ›"
+                        color: allMouse.containsMouse ? Theme.text : Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                        MouseArea {
+                            id: allMouse
+                            anchors.fill: parent
+                            anchors.margins: -6
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: win.setShowAll(!win.showAll)
+                        }
+                    }
+                }
+                GridView {
+                    id: grid
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: win.shown
+                    cellWidth: Math.min(124, Math.floor(width / win.columns))
+                    cellHeight: Math.max(88, Math.min(104, cellWidth * 0.85))
+                    boundsBehavior: Flickable.StopAtBounds
+                    currentIndex: win.selected
+
+                    delegate: Item {
+                        id: cell
+                        required property var modelData
+                        required property int index
+                        width: grid.cellWidth
+                        height: grid.cellHeight
+                        readonly property bool isPin: win.home
+                        readonly property bool pinnedApp: !cell.isPin && Apps.isPinned(cell.modelData)
+
+                        // Facet cascade (1.2.0): tiles light up along a diagonal, like
+                        // light catching the facets of a crystal. Only when the menu
+                        // opens, not while you type.
+                        readonly property int diag: Math.floor(index / win.columns) + index % win.columns
+                        function cascade() {
+                            if (win.query !== "" || Theme.reduceMotion || diag > 14) { opacity = 1; scale = 1; return; }
+                            appear.restart();
+                        }
+                        Component.onCompleted: cascade()
+                        Connections {
+                            target: win
+                            function onVisibleChanged() { if (win.visible) cell.cascade(); }
+                        }
+                        SequentialAnimation {
+                            id: appear
+                            PropertyAction { target: cell; property: "opacity"; value: 0 }
+                            PropertyAction { target: cell; property: "scale"; value: 0.9 }
+                            PauseAnimation { duration: cell.diag * 22 }
+                            ParallelAnimation {
+                                NumberAnimation { target: cell; property: "opacity"; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: cell; property: "scale"; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutBack; easing.overshoot: 1.6 }
                             }
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: 4
+                            radius: win.tileRadius
+                            color: cell.index === win.selected ? Qt.rgba(0.36, 0.55, 1, 0.22)
+                                 : (cellMouse.containsMouse ? Theme.hover : "transparent")
+                            border.width: cell.index === win.selected ? 1 : 0
+                            border.color: Qt.rgba(0.36, 0.55, 1, 0.45)
+
                             Column {
-                                anchors.left: fileIcon.right
-                                anchors.leftMargin: 12
-                                anchors.right: parent.right
-                                anchors.rightMargin: 8
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 1
+                                anchors.centerIn: parent
+                                spacing: 8
+                                width: parent.width - 12
+                                // icon on a small tile, like the mock-up
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 52
+                                    height: 52
+                                    radius: win.tileRadius
+                                    color: Theme.field
+                                    border.width: 1
+                                    border.color: Theme.edge
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        name: cell.modelData.icon || ""
+                                        names: cell.modelData.icons || ["application-x-executable"]
+                                        size: 36
+                                        letter: (cell.modelData.name || "?").charAt(0)
+
+                                        // "Needs Windows" badge (1.4.0)
+                                        Rectangle {
+                                            visible: !cell.isPin && Apps.needsWindows(cell.modelData)
+                                            anchors.right: parent.right
+                                            anchors.bottom: parent.bottom
+                                            anchors.margins: -8
+                                            width: 20
+                                            height: 20
+                                            radius: 10
+                                            color: Theme.panelStrong
+                                            border.width: 1
+                                            border.color: Theme.warn
+                                            Icon { anchors.centerIn: parent; facet: "windows"; size: 13 }
+                                        }
+                                    }
+                                }
                                 Text {
                                     width: parent.width
-                                    text: fileRow.modelData.name || ""
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: cell.modelData.name || ""
                                     color: Theme.text
                                     font.family: Theme.font
-                                    font.pixelSize: 13
-                                    font.weight: Font.DemiBold
-                                    elide: Text.ElideMiddle
-                                }
-                                Text {
-                                    width: parent.width
-                                    text: [fileRow.modelData.folder || "", fileRow.modelData.when || ""].filter(x => x !== "").join(" · ")
-                                    color: Theme.faint
-                                    font.family: Theme.font
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     elide: Text.ElideRight
+                                    maximumLineCount: 1
                                 }
                             }
+
                             MouseArea {
-                                id: fileMouse
+                                id: cellMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: win.openFile(fileRow.modelData)
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                // 1.7.0: right-click pins the app to the taskbar (or unpins it)
+                                onClicked: mouse => {
+                                    if (mouse.button === Qt.RightButton) win.togglePinAt(cell.modelData);
+                                    else win.launchIndex(cell.index);
+                                }
+                            }
+                            // pinned mark + hint (app list and search only)
+                            Rectangle {
+                                visible: !cell.isPin && (cell.pinnedApp || cellMouse.containsMouse)
+                                anchors.top: parent.top
+                                anchors.right: parent.right
+                                anchors.margins: 4
+                                height: 18
+                                width: pinHint.implicitWidth + 12
+                                radius: 9
+                                color: cell.pinnedApp ? Qt.rgba(0.36, 0.55, 1, 0.30) : Qt.rgba(1, 1, 1, 0.06)
+                                Text {
+                                    id: pinHint
+                                    anchors.centerIn: parent
+                                    text: cell.pinnedApp ? "Pinned" : "Right-click to pin"
+                                    color: cell.pinnedApp ? Theme.text : Theme.faint
+                                    font.family: Theme.font
+                                    font.pixelSize: 10
+                                }
                             }
                         }
                     }
-                    Item {
-                        visible: win.home
-                        Layout.fillHeight: true
-                        Layout.fillWidth: true
-                    }
-
-                    // Web search row
-                    Rectangle {
-                        Layout.fillWidth: true
-                        visible: win.query.trim() !== ""
-                        implicitHeight: 42
-                        radius: win.tileRadius
-                        color: webMouse.containsMouse ? Theme.hover : Theme.field
-                        Row {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 14
-                            anchors.right: parent.right
-                            anchors.rightMargin: 14
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 10
-                            Icon {
-                                id: webIcon
-                                anchors.verticalCenter: parent.verticalCenter
-                                names: ["com.google.Chrome", "google-chrome", "web-browser"]
-                                size: 20
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - webIcon.width - 10
-                                text: "Search the web for “" + win.query.trim() + "”"
-                                color: Theme.text
-                                font.family: Theme.font
-                                font.pixelSize: 13
-                                elide: Text.ElideRight
-                            }
-                        }
-                        MouseArea {
-                            id: webMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: win.webSearch()
-                        }
-                    }
-                }
-
-                // divider
-                Rectangle {
-                    visible: win.showGames
-                    Layout.fillHeight: true
-                    Layout.preferredWidth: 1
-                    color: Theme.edge
-                }
-
-                // ---------------------------------------------------- right: Jump back in
-                ColumnLayout {
-                    id: rightCol
-                    visible: win.showGames
-                    Layout.preferredWidth: 320
-                    Layout.maximumWidth: 320
-                    Layout.fillHeight: true
-                    spacing: 10
 
                     Text {
-                        Layout.topMargin: 4
-                        text: "JUMP BACK IN"
+                        anchors.centerIn: parent
+                        visible: !win.home && win.results.length === 0
+                        text: win.found.length > 0 ? "No apps match." : "No apps match. Press Enter to search the web."
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                        font.letterSpacing: 1.2
+                        font.pixelSize: 14
                     }
+                }
+            }
+            Rectangle {
+                visible: win.showGames
+                Layout.fillHeight: true
+                Layout.topMargin: 22
+                Layout.bottomMargin: 22
+                Layout.preferredWidth: 1
+                color: Theme.edge
+            }
 
+            // ------------------------------------------------ 3. games, as tall posters
+            ColumnLayout {
+                id: rightCol
+                visible: win.showGames
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.margins: 26
+                spacing: 12
+                Text {
+                    text: "GAMES"
+                    color: Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 1.2
+                }
+                Row {
+                    id: gameRow
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 14
+                    clip: true
                     Repeater {
                         model: win.showGames ? win.games : []
                         delegate: Rectangle {
@@ -645,8 +644,9 @@ PanelWindow {
                             required property int index
                             readonly property real hue: win.hueOf(gameCard.modelData.appid)
                             readonly property bool windowsOnly: Apps.windowsOnly[String(gameCard.modelData.appid)] === true
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: gameCard.index === 0 ? 180 : 96
+                            // 3.12.0 Horizon: tall posters side by side
+                            width: Math.round(height * 0.68)
+                            height: gameRow.height
                             radius: win.tileRadius
                             clip: true
                             border.width: gameMouse.containsMouse ? 1 : 0
@@ -660,7 +660,7 @@ PanelWindow {
 
                             Image {
                                 anchors.fill: parent
-                                source: win.fileUrl(gameCard.modelData.art || "")
+                                source: win.fileUrl(gameCard.modelData.poster || gameCard.modelData.art || "")
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
                                 cache: false
@@ -697,7 +697,7 @@ PanelWindow {
                                     text: gameCard.modelData.name || ""
                                     color: "#ffffff"
                                     font.family: Theme.font
-                                    font.pixelSize: gameCard.index === 0 ? 19 : 14
+                                    font.pixelSize: 15
                                     font.weight: Font.Bold
                                     elide: Text.ElideRight
                                 }
@@ -714,7 +714,7 @@ PanelWindow {
                             // Play
                             Rectangle {
                                 id: playBtn
-                                visible: gameCard.index === 0 || gameMouse.containsMouse || playMouse.containsMouse
+                                visible: gameMouse.containsMouse || playMouse.containsMouse
                                 anchors.right: parent.right
                                 anchors.rightMargin: 12
                                 anchors.bottom: parent.bottom
@@ -747,92 +747,179 @@ PanelWindow {
                             }
                         }
                     }
-                    Item { Layout.fillHeight: true }
                 }
             }
-
-            // ---------------------------------------------------- footer: you, version, power
             Rectangle {
-                Layout.fillWidth: true
-                Layout.leftMargin: 24
-                Layout.rightMargin: 24
-                Layout.preferredHeight: 1
+                visible: (win.home ? win.files.length > 0 : win.found.length > 0)
+                Layout.fillHeight: true
+                Layout.topMargin: 22
+                Layout.bottomMargin: 22
+                Layout.preferredWidth: 1
                 color: Theme.edge
             }
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 64
-                Layout.leftMargin: 24
-                Layout.rightMargin: 30
-                spacing: 10
 
-                Rectangle {
-                    visible: win.userName !== ""
-                    Layout.preferredWidth: 30
-                    Layout.preferredHeight: 30
-                    radius: win.tileRadius
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Theme.accent }
-                        GradientStop { position: 1.0; color: Theme.accent2 }
-                    }
-                    Text {
-                        anchors.centerIn: parent
-                        text: win.userName.charAt(0)
-                        color: "#ffffff"
-                        font.family: Theme.font
-                        font.pixelSize: 14
-                        font.weight: Font.Bold
+            // ------------------------------------------------ 4. recent files (or matching files)
+            ColumnLayout {
+                visible: win.home ? win.files.length > 0 : win.found.length > 0
+                Layout.preferredWidth: 380
+                Layout.maximumWidth: 380
+                Layout.fillHeight: true
+                Layout.margins: 26
+                spacing: 4
+                // Recent files (home only; hidden when there are none)
+                Text {
+                    visible: win.home ? win.files.length > 0 : win.found.length > 0
+                    Layout.topMargin: 10
+                    text: win.home ? "RECENT FILES" : "FILES"
+                    color: Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 1.2
+                }
+                Repeater {
+                    model: win.home ? win.files : win.found
+                    delegate: Rectangle {
+                        id: fileRow
+                        required property var modelData
+                        Layout.fillWidth: true
+                        implicitHeight: 46
+                        radius: win.tileRadius
+                        color: fileMouse.containsMouse ? Theme.hover : "transparent"
+                        Icon {
+                            id: fileIcon
+                            anchors.left: parent.left
+                            anchors.leftMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            facet: win.kindIcon(fileRow.modelData.kind || "")
+                            names: ["text-x-generic"]
+                            size: 22
+                            tint: Theme.dim
+                        }
+                        Column {
+                            anchors.left: fileIcon.right
+                            anchors.leftMargin: 12
+                            anchors.right: parent.right
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+                            Text {
+                                width: parent.width
+                                text: fileRow.modelData.name || ""
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideMiddle
+                            }
+                            Text {
+                                width: parent.width
+                                text: [fileRow.modelData.folder || "", fileRow.modelData.when || ""].filter(x => x !== "").join(" · ")
+                                color: Theme.faint
+                                font.family: Theme.font
+                                font.pixelSize: 11
+                                elide: Text.ElideRight
+                            }
+                        }
+                        MouseArea {
+                            id: fileMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: win.openFile(fileRow.modelData)
+                        }
                     }
                 }
-                Column {
-                    Layout.fillWidth: true
-                    spacing: 1
+                Item { Layout.fillHeight: true }
+            }
+            Rectangle {
+                visible: true
+                Layout.fillHeight: true
+                Layout.topMargin: 22
+                Layout.bottomMargin: 22
+                Layout.preferredWidth: 1
+                color: Theme.edge
+            }
+
+            // ------------------------------------------------ 5. weather and power
+            ColumnLayout {
+                Layout.preferredWidth: 300
+                Layout.maximumWidth: 300
+                Layout.fillHeight: true
+                Layout.margins: 26
+                spacing: 6
+                Text {
+                    text: Weather.has && Weather.data.place ? Weather.data.place.toUpperCase() : "TODAY"
+                    color: Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 1.2
+                }
+                Row {
+                    visible: Weather.has
+                    spacing: 12
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        facet: Weather.has ? "weather-" + Weather.data.current.icon : "weather-cloudy"
+                        size: 40
+                    }
                     Text {
-                        visible: win.userName !== ""
-                        text: win.userName
+                        text: Weather.has ? Weather.data.current.temp + "°" : ""
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 13
-                        font.weight: Font.DemiBold
-                    }
-                    // Vertex OS version, small and quiet (1.1.1)
-                    Text {
-                        visible: Ui.version !== ""
-                        text: "Vertex OS " + Ui.version
-                        color: Theme.faint
-                        font.family: Theme.font
-                        font.pixelSize: 11
-                        font.letterSpacing: 0.4
+                        font.pixelSize: 56
+                        font.weight: Font.Light
                     }
                 }
-                IconButton {
-                    facet: "lock"
-                    icons: ["system-lock-screen-symbolic"]
-                    iconSize: 18
-                    tint: Theme.dim
-                    onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "lock"]); }
+                Text {
+                    visible: Weather.has
+                    Layout.fillWidth: true
+                    text: Weather.has ? Weather.data.current.word + " · H " + Weather.data.high + "°  L " + Weather.data.low + "°" : ""
+                    color: Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 13
+                    elide: Text.ElideRight
                 }
-                IconButton {
-                    facet: "sleep"
-                    icons: ["system-suspend-symbolic"]
-                    iconSize: 18
-                    tint: Theme.dim
-                    onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "sleep"]); }
+                Text {
+                    visible: !Weather.has
+                    text: Qt.formatDateTime(new Date(), "dddd, MMMM d")
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: 20
                 }
-                // Restart and Shut down go through the power menu's 5-second countdown.
-                IconButton {
-                    facet: "restart"
-                    icons: ["system-reboot-symbolic"]
-                    iconSize: 18
-                    tint: Theme.dim
-                    onClicked: Ui.powerAction("restart")
-                }
-                IconButton {
-                    facet: "power"
-                    icons: ["system-shutdown-symbolic"]
-                    iconSize: 18
-                    tint: Theme.dim
-                    onClicked: Ui.powerAction("shutdown")
+                Item { Layout.fillHeight: true }
+                Row {
+                    spacing: 6
+                    IconButton {
+                        facet: "lock"
+                        icons: ["system-lock-screen-symbolic"]
+                        iconSize: 18
+                        tint: Theme.dim
+                        onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "lock"]); }
+                    }
+                    IconButton {
+                        facet: "sleep"
+                        icons: ["system-suspend-symbolic"]
+                        iconSize: 18
+                        tint: Theme.dim
+                        onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "sleep"]); }
+                    }
+                    // Restart and Shut down go through the power menu's 5-second countdown.
+                    IconButton {
+                        facet: "restart"
+                        icons: ["system-reboot-symbolic"]
+                        iconSize: 18
+                        tint: Theme.dim
+                        onClicked: Ui.powerAction("restart")
+                    }
+                    IconButton {
+                        facet: "power"
+                        icons: ["system-shutdown-symbolic"]
+                        iconSize: 18
+                        tint: Theme.dim
+                        onClicked: Ui.powerAction("shutdown")
+                    }
                 }
             }
         }

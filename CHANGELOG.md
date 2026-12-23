@@ -3,6 +3,15 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 3.12.0 — December 23, 2026
+- **New "Horizon" start menu** (you picked it from ten mock-ups). Press the Vertex button or the Windows key and one long glass strip rises across the whole width of your screen, just above the taskbar. Everything sits side by side:
+  - **Search.** Just start typing.
+  - **Your pinned apps.** Right-click any app to pin or unpin it, as before.
+  - **Your last Steam games** as tall cover posters. Click one to play.
+  - **Recent files.**
+  - **The weather** where you are, with Lock, Sleep, Restart and Shut down.
+- When you type, the apps section widens to show results and matching files appear on the right. Enter opens the top result, or searches the web in Chrome if nothing matches. "All apps" still shows everything, and Esc or a click outside closes it.
+
 ## 3.11.0 — December 22, 2026
 - **New "Light beam" notifications** (you picked it from five mock-ups). While something is showing, a thin beam of light runs across the top of your screen with a spark gliding along it. The newest alert hangs from the middle of the beam as one wide strip, with its thumbnail or icon, the title, its buttons and an × to close. A thin bar along the bottom counts down its 15 seconds.
   - Other alerts wait as small tabs to the right, fading out. Click a tab to bring it to the front.
