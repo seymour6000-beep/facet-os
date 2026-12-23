@@ -46,7 +46,12 @@ Scope {
         failed = false;
         message = "";
         pending = password;
-        pam.start();
+        if (!pam.start()) {          // 4.0: never stay stuck on "Unlocking…"
+            busy = false;
+            pending = "";
+            failed = true;
+            message = "Couldn't check the password. Try again.";
+        }
     }
 
     PamContext {
@@ -83,6 +88,7 @@ Scope {
                 userName: root.accountName
                 clock24: Theme.clock24
                 busy: root.busy
+                busyText: "Unlocking…"
                 failed: root.failed
                 message: root.message
                 version: root.versionShort

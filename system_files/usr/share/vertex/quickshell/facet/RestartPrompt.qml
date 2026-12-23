@@ -32,7 +32,6 @@ PanelWindow {
         onTriggered: {
             ask.left -= 1;
             if (ask.left <= 0) {
-                running = false;
                 Ui.restartAskVersion = "";
                 Ui.run(["facet-power", "restart"]);
             }

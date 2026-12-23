@@ -74,6 +74,9 @@ Scope {
             icons: NotifyPics.candidates(n),
             time: Date.now()
         });
+        // 4.0: during a game or Do not disturb it only goes in the list (before, up
+        // to six old ones popped up the moment the game closed)
+        if (quiet) return;
         n.tracked = true;
         var l0 = left; l0[n.id] = life; left = l0;
         var list = cards.slice();
@@ -118,6 +121,10 @@ Scope {
     function remove(n) {
         var list = cards.filter(function (c) { return c !== n; });
         if (list.length !== cards.length) cards = list;
+        if (n) delete left[n.id];
+        // 4.0: closing the last one with × leaves the pointer "on" a strip that's
+        // gone, and the next pop-up would then never leave by itself
+        if (list.length === 0) held = false;
     }
 
     // Do not disturb (Settings / control deck) and game mode keep pop-ups away.
@@ -304,10 +311,12 @@ Scope {
                         font.family: Theme.font
                         font.pixelSize: 13
                         elide: Text.ElideRight
+                        textFormat: Text.PlainText
                     }
                     Text {
                         width: parent.width
                         text: win.front ? (win.front.summary || win.front.appName) : ""
+                        textFormat: Text.PlainText
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 21
@@ -425,6 +434,7 @@ Scope {
                         width: parent.width - 100
                         anchors.verticalCenter: parent.verticalCenter
                         text: tab.modelData ? (tab.modelData.summary || tab.modelData.appName) : ""
+                        textFormat: Text.PlainText
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 14

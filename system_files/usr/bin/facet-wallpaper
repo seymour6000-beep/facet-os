@@ -5,6 +5,9 @@
 #   NAME      a still picture: prism, lattice, shards, shore, glow, horizon,
 #             constellation, neon, eclipse, peaks, waves or dunes (3.7.0),
 #             redrock, rockies, coasthwy or motherroad (3.9.1, trucking scenes)
+#   picture FILE  your own picture (Vertex Photos > Set as background; kept as a
+#             copy, so moving or deleting the original changes nothing) (4.0, Niri)
+#   own       your own picture again, after picking something else
 #   status    prints "on" (animated) or "off" (a still picture)
 #   current   prints "on" or the picture's NAME
 #   list      prints every NAME
@@ -29,6 +32,26 @@ dir_of() {   # prism -> VertexPrism
     esac
 }
 
+# Your own picture: the copy's place is in own-picture (Theme.qml reads it too).
+own_picture() {
+    local p
+    p="$(head -1 "$FACET_STATE/own-picture" 2>/dev/null)"
+    [ -n "$p" ] && [ -f "$p" ] && printf '%s\n' "$p"
+}
+keep_picture() {
+    local src ext dir new
+    src="$(realpath -e -- "$1" 2>/dev/null)" && [ -f "$src" ] || return 1
+    case "$(file -bL --mime-type -- "$src")" in
+        image/jpeg) ext=jpg ;; image/png) ext=png ;; image/webp) ext=webp ;; image/bmp|image/x-ms-bmp) ext=bmp ;; *) return 1 ;;
+    esac
+    dir="$FACET_STATE/backgrounds"
+    mkdir -p "$dir"
+    new="$dir/own-$(date +%s%N).$ext"       # a new name each time, so the desktop loads it afresh
+    cp -- "$src" "$new.tmp" && mv -- "$new.tmp" "$new" || { rm -f -- "$new.tmp"; return 1; }
+    printf '%s\n' "$new" > "$FACET_STATE/own-picture.tmp" && mv "$FACET_STATE/own-picture.tmp" "$FACET_STATE/own-picture"
+    find "$dir" -maxdepth 1 -type f -name 'own-*' ! -path "$new" -delete
+}
+
 # What you picked, with pre-3.7.0 choices moved to the new set.
 current() {
     local v
@@ -36,6 +59,7 @@ current() {
     case "$v" in
         on) echo on ;;
         off|ridgeline) echo prism ;;
+        own) if own_picture >/dev/null; then echo own; else echo prism; fi ;;
         *) if dir_of "$v" >/dev/null; then echo "$v"
            elif [ -f "$FACET_STATE/wallpaper-still" ]; then echo prism
            else echo on; fi ;;
@@ -53,7 +77,14 @@ case "$choice" in
     current) current; exit 0 ;;
     list) printf '%s\n' $NAMES; exit 0 ;;
     on) ;;
-    *) dir_of "$choice" >/dev/null || { echo "usage: facet-wallpaper on|off|${NAMES// /|}|status|current|list" >&2; exit 2; } ;;
+    picture|own)
+        # KDE's own background is set by facet-media through Plasma
+        [ "${VERTEX_COMPOSITOR:-}" = niri ] || { echo "facet-wallpaper: your own picture needs Vertex on Niri" >&2; exit 1; }
+        if [ "$choice" = picture ]; then
+            keep_picture "${2:-}" || { echo "facet-wallpaper: can't use that picture" >&2; exit 1; }
+            choice=own
+        else own_picture >/dev/null || exit 1; fi ;;
+    *) dir_of "$choice" >/dev/null || { echo "usage: facet-wallpaper on|off|${NAMES// /|}|picture FILE|own|status|current|list" >&2; exit 2; } ;;
 esac
 
 # On Niri the shell draws the background from the remembered choice (Wallpaper.qml).

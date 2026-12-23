@@ -55,7 +55,7 @@ Singleton {
     readonly property var names: ({
         browser: ["com.google.chrome", "google-chrome", "chromium", "chromium-browser", "org.chromium.chromium"],
         steam: ["steam", "com.valvesoftware.steam"],
-        files: ["org.kde.dolphin", "dolphin", "org.gnome.nautilus"],
+        files: ["vertex-files", "org.kde.dolphin", "dolphin", "org.gnome.nautilus"],
         terminal: ["org.gnome.ptyxis", "ptyxis", "org.kde.konsole", "konsole"],
         store: ["io.github.kolunmi.bazaar", "bazaar", "org.kde.discover", "plasma-discover"],
         settings: ["systemsettings", "org.kde.systemsettings"]

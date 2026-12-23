@@ -83,7 +83,7 @@ ColumnLayout {
                         readonly property bool rec: Math.abs(mon.modelData.recommendedScale - modelData) < 0.01
                         width: chipText.implicitWidth + 18
                         height: 28
-                        radius: 9
+                        radius: Theme.cornerR(9, 3)
                         color: on ? Theme.accent : (chipMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field)
                         border.width: rec && !on ? 1 : 0
                         border.color: Theme.accent
@@ -120,7 +120,7 @@ ColumnLayout {
                         readonly property bool on: !!mon.modelData.current && Math.abs(mon.modelData.current.hz - modelData) < 0.05
                         width: rateText.implicitWidth + 18
                         height: 28
-                        radius: 9
+                        radius: Theme.cornerR(9, 3)
                         color: on ? Theme.accent2 : (rateMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field)
                         Text {
                             id: rateText
@@ -154,6 +154,7 @@ ColumnLayout {
     }
 
     Text {
+        visible: !Ui.settingsOpen || Quickshell.env("VERTEX_COMPOSITOR") !== "niri"     // (it's this page)
         text: "Display settings…"
         color: Theme.accent
         font.family: Theme.font

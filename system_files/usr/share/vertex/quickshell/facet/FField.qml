@@ -6,6 +6,8 @@ Rectangle {
     property alias text: input.text
     property string placeholder: ""
     property bool password: false
+    property string icon: ""            // 4.0: a Vertex icon in front of the text
+    property bool clearOnEsc: false     // Esc empties the field first
     signal accepted()
 
     function focusInput() { input.forceActiveFocus(); }
@@ -17,10 +19,22 @@ Rectangle {
     border.width: 1
     border.color: input.activeFocus ? Theme.acc(0.6) : Theme.edge
 
+    Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+
+    Icon {
+        visible: f.icon !== ""
+        anchors.left: parent.left
+        anchors.leftMargin: 12
+        anchors.verticalCenter: parent.verticalCenter
+        facet: f.icon
+        size: 15
+        tint: input.activeFocus ? Theme.text : Theme.dim
+    }
+
     TextInput {
         id: input
         anchors.fill: parent
-        anchors.leftMargin: 12
+        anchors.leftMargin: f.icon !== "" ? 36 : 12
         anchors.rightMargin: 12
         verticalAlignment: TextInput.AlignVCenter
         color: Theme.text
@@ -31,7 +45,7 @@ Rectangle {
         passwordCharacter: "•"
         clip: true
         onAccepted: f.accepted()
-        Keys.onEscapePressed: Ui.closeAll()
+        Keys.onEscapePressed: event => { if (f.clearOnEsc) { if (text !== "") text = ""; else event.accepted = false; } else Ui.closeAll(); }
 
         Text {
             anchors.verticalCenter: parent.verticalCenter

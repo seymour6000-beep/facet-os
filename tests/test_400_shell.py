@@ -1,0 +1,130 @@
+"""Vertex 4.0: fixes from the slow review of the desktop shell itself."""
+import os
+import re
+import subprocess
+import tempfile
+import unittest
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+USR = os.path.join(ROOT, "system_files", "usr")
+QS = os.path.join(USR, "share", "vertex", "quickshell", "facet")
+BIN = os.path.join(USR, "bin")
+
+
+def read(*p):
+    with open(os.path.join(*p), encoding="utf-8") as f:
+        return f.read()
+
+
+class OwnPicture(unittest.TestCase):
+    """Photos > Set as background works on Niri (it did nothing since 3.0)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = self.tmp.name
+        self.state = os.path.join(t, "state", "facet")
+        self.bin = os.path.join(t, "bin")
+        os.makedirs(self.bin)
+        # the script under test, with this tree's common.sh
+        src = read(BIN, "facet-wallpaper").replace("/usr/libexec/facet/common.sh", os.path.join(USR, "libexec", "facet", "common.sh"))
+        self.sh = os.path.join(self.bin, "facet-wallpaper")
+        with open(self.sh, "w") as f:
+            f.write(src)
+        os.chmod(self.sh, 0o755)
+        self.env = dict(os.environ, HOME=t, XDG_STATE_HOME=os.path.join(t, "state"), VERTEX_COMPOSITOR="niri",
+                        PATH=self.bin + ":" + os.environ["PATH"])
+        self.png = os.path.join(t, "My #1 truck?.png")
+        with open(self.png, "wb") as f:
+            f.write(bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"
+                                  "0000000d49444154789c6360606060000000050001a5f645400000000049454e44ae426082"))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_(self, *a):
+        r = subprocess.run([self.sh, *a], env=self.env, capture_output=True, text=True)
+        return r.returncode, r.stdout.strip()
+
+    def test_keeps_a_copy_and_uses_it(self):
+        self.assertEqual(self.run_("picture", self.png)[0], 0)
+        self.assertEqual(self.run_("current"), (0, "own"))
+        self.assertEqual(self.run_("status"), (0, "off"))
+        kept = read(self.state, "own-picture").strip()
+        os.remove(self.png)
+        self.assertTrue(os.path.isfile(kept))
+
+    def test_only_the_latest_is_kept_and_can_come_back(self):
+        self.run_("picture", self.png)
+        self.run_("picture", self.png)
+        self.assertEqual(len(os.listdir(os.path.join(self.state, "backgrounds"))), 1)
+        self.run_("dunes")
+        self.assertEqual(self.run_("current"), (0, "dunes"))
+        self.assertEqual(self.run_("own")[0], 0)
+        self.assertEqual(self.run_("current"), (0, "own"))
+
+    def test_not_a_picture(self):
+        bad = os.path.join(self.tmp.name, "x.png")
+        with open(bad, "w") as f:
+            f.write("hello")
+        self.assertNotEqual(self.run_("picture", bad)[0], 0)
+        self.assertNotEqual(self.run_("picture", "/nope.jpg")[0], 0)
+        self.assertNotEqual(self.run_("own")[0], 0)
+        self.assertEqual(self.run_("current"), (0, "on"))
+
+    def test_lost_copy_falls_back(self):
+        self.run_("picture", self.png)
+        os.remove(read(self.state, "own-picture").strip())
+        self.assertEqual(self.run_("current"), (0, "prism"))
+
+    def test_photos_uses_it(self):
+        self.assertIn('"facet-wallpaper", "picture"', read(BIN, "facet-media"))
+        self.assertIn('"own"', read(QS, "Wallpaper.qml"))
+
+
+class Shell(unittest.TestCase):
+    def test_every_vertex_app_has_its_own_taskbar_button(self):
+        # they were all "org.quickshell", so they shared one button
+        apps = os.path.join(USR, "share", "applications")
+        for script in ("facet-mail", "facet-write", "facet-bandbox", "facet-photos", "facet-player", "facet-files"):
+            m = re.search(r"QS_APP_ID=(\S+) .*exec qs -p", read(BIN, script))
+            self.assertIsNotNone(m, script)
+            self.assertTrue(os.path.isfile(os.path.join(apps, m.group(1) + ".desktop")), m.group(1))
+        self.assertIn('"vertex-files"', read(QS, "Windows.qml"))
+
+    def test_pop_ups_do_not_pile_up_during_a_game(self):
+        t = read(QS, "Notifications.qml")
+        self.assertLess(t.index("Ui.addHistory("), t.index("if (quiet) return;"))
+        self.assertLess(t.index("if (quiet) return;"), t.index("n.tracked = true"))
+        self.assertIn("if (list.length === 0) held = false;", t)
+
+    def test_text_from_other_apps_is_plain(self):
+        # a title with HTML in it could load a picture from the internet
+        for f, what in (("Notifications.qml", "win.front.summary"), ("CalendarFlyout.qml", "row.modelData.summary"),
+                        ("ControlDeck.qml", "deck.mediaTitle\n"), ("Wallpaper.qml", "tile.modelData.name")):
+            t = read(QS, f)
+            i = t.index("text: " + ("win.front ? (" if what.startswith("win") else "") + what)
+            self.assertIn("Text.PlainText", t[i:i + 160], f)
+
+    def test_restart_card_counts_down_every_time(self):
+        self.assertNotIn("running = false", read(QS, "RestartPrompt.qml"))
+
+    def test_settings_search_knows_every_page(self):
+        t = read(QS, "SettingsWindow.qml")
+        pages = re.findall(r'\{ id: "(\w+)", +label: "[^"]+", +facet:', t)
+        block = t[t.index("property var words"):t.index('property string find')]
+        words = re.findall(r"^\s+(\w+): \"", block, re.M)
+        self.assertGreater(len(pages), 15)
+        self.assertEqual(sorted(pages), sorted(words))
+
+    def test_settings_links_stay_in_vertex(self):
+        deck = read(QS, "ControlDeck.qml")
+        self.assertIn('Ui.openSettings("bluetooth")', deck)
+        self.assertIn('Ui.openSettings("sound")', deck)
+        self.assertNotIn('"sound-settings"', read(QS, "SoundSection.qml"))     # would open the page it's on
+        o = read(BIN, "facet-open")
+        for page in ("bluetooth", "sound", "time"):
+            self.assertIn("page " + page, o)
+
+
+if __name__ == "__main__":
+    unittest.main()

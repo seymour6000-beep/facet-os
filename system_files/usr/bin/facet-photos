@@ -12,4 +12,4 @@ export VERTEX_CORNER_STYLE="$style"
 [ -f "$state/reduce-motion" ] && export FACET_REDUCE_MOTION=1 || export FACET_REDUCE_MOTION=0
 # very large photos (100 megapixels and up) need more than Qt's usual 256 MB
 export QT_IMAGEIO_MAXALLOC=2048
-FACET_MEDIA=photos FACET_OPEN="$arg" exec qs -p /usr/share/vertex/quickshell/facet-media/shell.qml
+QS_APP_ID=facet-photos FACET_MEDIA=photos FACET_OPEN="$arg" exec qs -p /usr/share/vertex/quickshell/facet-media/shell.qml

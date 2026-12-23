@@ -20,7 +20,7 @@ IconButton {
     readonly property bool starting: Apps.launching[pinId] !== undefined
 
     icons: entry.icons
-    iconSize: 26
+    iconSize: 29
     letter: String(entry.name || "?").charAt(0)
     dot: false
     active: inFront

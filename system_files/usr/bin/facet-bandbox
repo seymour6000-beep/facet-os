@@ -9,4 +9,4 @@ style="$(head -c 16 "$state/corner-style" 2>/dev/null | tr -cd a-z)"
 [ -n "$style" ] || { [ -f "$state/round-corners" ] && style=round || style=cut; }
 export VERTEX_CORNER_STYLE="$style"
 [ -f "$state/reduce-motion" ] && export FACET_REDUCE_MOTION=1 || export FACET_REDUCE_MOTION=0
-FACET_OPEN="$arg" exec qs -p /usr/share/vertex/quickshell/facet-bandbox/shell.qml
+QS_APP_ID=facet-bandbox FACET_OPEN="$arg" exec qs -p /usr/share/vertex/quickshell/facet-bandbox/shell.qml

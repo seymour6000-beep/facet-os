@@ -35,24 +35,58 @@ PanelWindow {
         { id: "power",      label: "Power & sleep",  facet: "power",      headline: "Power & sleep",        blurb: "Screen off, sleep and waking from the network" },
         { id: "bluetooth",  label: "Bluetooth",      facet: "bluetooth",  headline: "Bluetooth",            blurb: "Headphones, controllers and other devices" },
         { id: "internet",   label: "Internet",       facet: "internet",   headline: "Get online",           blurb: "Cable, Wi-Fi and connection details" },
-        { id: "look",       label: "Look & feel",    facet: "write",      headline: "Make Vertex yours",    blurb: "Accent colour, corner style, taskbar and motion" },
-        { id: "appearance", label: "Appearance",     facet: "background", headline: "Background and taskbar", blurb: "Background, taskbar and Chrome start-up" },
+        { id: "look",       label: "Look & feel",    facet: "palette",      headline: "Make Vertex yours",    blurb: "Accent colour, corner style, taskbar and motion" },
+        { id: "appearance", label: "Appearance",     facet: "background", headline: "Your background",     blurb: "Background pictures, your own photo and Chrome start-up" },
         { id: "weather",    label: "Weather",        facet: "weather-partly", headline: "Weather",          blurb: "Your town, °C or °F, on or off" },
         { id: "gaming",     label: "Gaming",         facet: "controller", headline: "Ready to play",        blurb: "Clips, FPS overlay, mouse and game boost" },
-        { id: "keyboard",   label: "Keyboard",       facet: "key",        headline: "Keyboard",             blurb: "Layout, key repeat and Num Lock" },
+        { id: "keyboard",   label: "Keyboard",       facet: "keyboard",        headline: "Keyboard",             blurb: "Layout, key repeat and Num Lock" },
         { id: "phone",      label: "Phone link",     facet: "phone",      headline: "Your phone and PC",    blurb: "Your phones on this PC" },
         { id: "apps",       label: "Default apps",   facet: "apps",       headline: "Default apps",         blurb: "Which app opens links, music, videos and more" },
         { id: "notify",     label: "Notifications",  facet: "bell",       headline: "Notifications",        blurb: "Turn notifications off for one app" },
         { id: "printers",   label: "Printers",       facet: "print",      headline: "Printers",             blurb: "Your printers and test pages" },
-        { id: "storage",    label: "Storage",        facet: "save",       headline: "Storage",              blurb: "How full your drives are, and cleaning up" },
+        { id: "storage",    label: "Storage",        facet: "drive",       headline: "Storage",              blurb: "How full your drives are, and cleaning up" },
         { id: "files",      label: "Files & search", facet: "files",      headline: "Find anything",        blurb: "Fast file search" },
         { id: "security",   label: "Security",       facet: "shield-ok",  headline: "Stay protected",       blurb: "Firewall and protection" },
         { id: "time",       label: "Date & time",    facet: "clock",      headline: "Date & time",          blurb: "24-hour clock and time zone" },
         { id: "access",     label: "Accessibility",  facet: "eye",        headline: "Easier to use",        blurb: "Bigger text and a bigger pointer" },
-        { id: "account",    label: "Account",        facet: "lock",       headline: "Your account",         blurb: "Your name and password" },
+        { id: "account",    label: "Account",        facet: "user",       headline: "Your account",         blurb: "Your name and password" },
         { id: "updates",    label: "Updates",        facet: "update",     headline: "Stay up to date",      blurb: "Vertex OS version and automatic updates" },
-        { id: "about",      label: "About",          facet: "settings",   headline: "This PC",              blurb: "This PC, bug reports and the tour" }
+        { id: "about",      label: "About",          facet: "display",   headline: "This PC",              blurb: "This PC, bug reports and the tour" }
     ]
+    // 4.0: words the search at the top of the list finds each page by
+    readonly property var words: ({
+        display: "resolution refresh rate hertz hz scale size bigger monitor screen night light warm warmth orange sunset",
+        sound: "volume speakers headset headphones microphone mic mute audio output input app",
+        power: "sleep screen off idle wake network lan suspend",
+        bluetooth: "headphones controller pair device battery connect",
+        internet: "wifi wi-fi ethernet cable network password ip connect",
+        look: "accent colour color corner style taskbar floating islands auto-hide hide motion animation holiday christmas new year theme",
+        appearance: "background wallpaper picture photo animated chrome faster start",
+        weather: "town city temperature celsius fahrenheit forecast",
+        gaming: "clips record fps overlay mouse acceleration controller dlss windows anti-cheat boost steam",
+        keyboard: "layout language repeat num lock keys",
+        phone: "android iphone kde connect pair battery text",
+        apps: "default browser links music video photos pdf email open with",
+        notify: "notifications pop-up mute do not disturb alerts",
+        printers: "print printer test page",
+        storage: "disk drive space full clean free cache",
+        files: "search find file names index",
+        security: "firewall virus scan secure boot hosting encrypted",
+        time: "clock 24-hour time zone date",
+        access: "bigger text pointer cursor size reduce motion accessibility",
+        account: "name password picture user remove",
+        updates: "update version download automatic roll back what's new",
+        about: "version report problem bug tour"
+    })
+    property string find: ""
+    readonly property var shownPages: {
+        var q = find.trim().toLowerCase().split(/\s+/).filter(x => x !== "");
+        if (q.length === 0) return pages;
+        return pages.filter(function (p) {
+            var hay = (p.label + " " + p.blurb + " " + (words[p.id] || "")).toLowerCase();
+            return q.every(x => hay.indexOf(x) >= 0);
+        });
+    }
     readonly property var current: {
         for (var i = 0; i < pages.length; i++)
             if (pages[i].id === Ui.settingsPage) return pages[i];
@@ -70,6 +104,7 @@ PanelWindow {
             Security.refresh();
             Updates.refresh();
             Phone.refresh();
+            finder.text = "";
             keys.forceActiveFocus();
             layoutCheck.restart();
         }
@@ -252,18 +287,30 @@ PanelWindow {
 
         MouseArea { anchors.fill: parent }
 
-        // Soft glow behind the page, in the colour of Facet's crystal.
-        Rectangle {
-            x: win.navWidth + 40
-            y: -height * 0.45
-            width: card.width * 0.7
-            height: card.height * 0.9
-            radius: width / 2
-            opacity: 0.16
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Theme.accent }
-                GradientStop { position: 1.0; color: Theme.accent2 }
+        // Soft glow behind the page, in your accent (4.0: it really fades out now;
+        // it used to be a flat ellipse with a visible edge across the page).
+        Item {
+            id: glow
+            anchors.fill: parent
+            anchors.margins: 2
+            clip: true
+            Shape {
+                width: glow.width
+                height: glow.height
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeWidth: 0
+                    strokeColor: "transparent"
+                    fillGradient: RadialGradient {
+                        centerX: glow.width * 0.62; centerY: -glow.height * 0.05
+                        focalX: centerX; focalY: centerY
+                        centerRadius: glow.width * 0.52
+                        GradientStop { position: 0.0; color: Theme.acc(0.22) }
+                        GradientStop { position: 0.5; color: Theme.acc2(0.09) }
+                        GradientStop { position: 1.0; color: Theme.acc2(0.0) }
+                    }
+                    PathPolyline { path: Theme.cutOutline(Theme.cornerStyle, Theme.cut, glow.width, glow.height) }
+                }
             }
         }
 
@@ -273,7 +320,7 @@ PanelWindow {
             x: 10; y: 10
             width: win.navWidth + 16
             height: card.height - 20
-            radius: 22
+            radius: Theme.cornerR(22, 6)
             color: Qt.rgba(0, 0, 0, 0.22)
             border.width: 1
             border.color: Theme.edge
@@ -310,6 +357,28 @@ PanelWindow {
                 }
             }
 
+            // 4.0: find a setting by what it does ("volume", "corners", "sleep")
+            FField {
+                id: finder
+                Layout.fillWidth: true
+                Layout.bottomMargin: 6
+                placeholder: "Find a setting"
+                icon: "search"
+                clearOnEsc: true
+                onTextChanged: win.find = text
+                onAccepted: if (win.shownPages.length > 0) Ui.settingsPage = win.shownPages[0].id
+            }
+            Text {
+                visible: win.shownPages.length === 0
+                Layout.fillWidth: true
+                Layout.leftMargin: 10
+                text: "Nothing found. Try another word."
+                color: Theme.dim
+                font.family: Theme.font
+                font.pixelSize: 13
+                wrapMode: Text.WordWrap
+            }
+
             // 3.5.0: 21 pages: the list scrolls when it doesn't fit
             Flickable {
                 Layout.fillWidth: true
@@ -322,7 +391,7 @@ PanelWindow {
                     width: parent.width
                     spacing: 3
                     Repeater {
-                        model: win.pages
+                        model: win.shownPages
                         delegate: Item {
                             id: pg
                             required property var modelData
@@ -332,7 +401,7 @@ PanelWindow {
 
                             Rectangle {
                                 anchors.fill: parent
-                                radius: 13
+                                radius: Theme.cornerR(13, 4)
                                 color: pg.cur ? Theme.acc(0.16) : (pm.containsMouse ? Theme.hover : "transparent")
                                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                             }
@@ -355,7 +424,7 @@ PanelWindow {
                                 Rectangle {
                                     implicitWidth: 30
                                     implicitHeight: 30
-                                    radius: 9
+                                    radius: Theme.cornerR(9, 3)
                                     color: pg.cur ? "transparent" : Theme.field
                                     gradient: pg.cur ? curGrad : null
                                     Gradient {
@@ -577,7 +646,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: cornerBody.implicitHeight + 32
-                        radius: 16
+                        radius: Theme.cornerR(16, 4)
                         color: Theme.field
                         border.width: 1
                         border.color: Theme.edge
@@ -691,7 +760,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: tbBody.implicitHeight + 32
-                        radius: 16
+                        radius: Theme.cornerR(16, 4)
                         color: Theme.field
                         border.width: 1
                         border.color: Theme.edge
@@ -838,11 +907,18 @@ PanelWindow {
                             }
                         }
                     }
+                    SettingRow {
+                        title: "Auto-hide taskbar"
+                        detail: "Slides away so windows and games get the whole screen. Touch the bottom edge to bring it back."
+                        switchable: true
+                        checked: Ui.taskbarAutoHide
+                        onToggled: on => Ui.setTaskbarAutoHide(on)
+                    }
                     // 3.1.0: accent colour
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: accentCol.implicitHeight + 32
-                        radius: 16
+                        radius: Theme.cornerR(16, 4)
                         color: Theme.field
                         border.width: 1
                         border.color: Theme.edge
@@ -999,8 +1075,8 @@ PanelWindow {
                         }
                     }
                     SettingRow {
-                        title: "Background, taskbar and more"
-                        detail: "Your background picture, auto-hide taskbar and the classic desktop."
+                        title: "Background"
+                        detail: "Pick a Vertex background, or use one of your own photos."
                         action: "Open"
                         onActivated: Ui.settingsPage = "appearance"
                     }
@@ -1113,7 +1189,7 @@ PanelWindow {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: "Animated slowly drifts and stops during games. The others are still pictures. Changes right away."
+                                text: "Animated slowly drifts and stops during games. The others are still pictures. For one of your own, open it in Photos and click the background button."
                                 color: Theme.dim
                                 font.family: Theme.font
                                 font.pixelSize: 13
@@ -1123,7 +1199,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 spacing: 14
                                 Repeater {
-                                    model: [{ id: "on", label: "Animated" }].concat(Theme.wallpapers)
+                                    model: [{ id: "on", label: "Animated" }].concat(Theme.ownPicture !== "" ? [{ id: "own", label: "Your picture" }] : []).concat(Theme.wallpapers)
                                     delegate: Item {
                                         id: wp
                                         required property var modelData
@@ -1143,7 +1219,9 @@ PanelWindow {
                                             Image {
                                                 anchors.fill: parent
                                                 anchors.margins: wp.on ? 2 : 1
-                                                source: Theme.wallpaperThumb(wp.modelData.id === "on" ? "glow" : wp.modelData.id)
+                                                autoTransform: true
+                                                sourceSize.width: 344
+                                                source: wp.modelData.id === "own" ? Theme.ownPicture : Theme.wallpaperThumb(wp.modelData.id === "on" ? "glow" : wp.modelData.id)
                                                 fillMode: Image.PreserveAspectCrop
                                                 asynchronous: true
                                                 smooth: true
@@ -1195,13 +1273,7 @@ PanelWindow {
                         onToggled: on => win.set("warm", on ? "on" : "off")
                     }
                     SettingRow {
-                        title: "Auto-hide taskbar"
-                        detail: "Slides away so windows and games get the whole screen. Touch the bottom edge to bring it back."
-                        switchable: true
-                        checked: Ui.taskbarAutoHide
-                        onToggled: on => Ui.setTaskbarAutoHide(on)
-                    }
-                    SettingRow {
+                        visible: Quickshell.env("VERTEX_COMPOSITOR") !== "niri"
                         title: "Classic Plasma desktop"
                         detail: "Turns Vertex off for this account (run facet-session --facet to come back)."
                         action: "Switch"
@@ -1318,7 +1390,7 @@ PanelWindow {
                         onToggled: on => win.set("needswindows", on ? "on" : "off")
                     }
                     SettingRow {
-                        title: "Game boost (HDR, DLSS, full performance)"
+                        title: Quickshell.env("VERTEX_COMPOSITOR") === "niri" ? "Game boost (DLSS, full performance)" : "Game boost (HDR, DLSS, full performance)"
                         detail: "In Steam: game > Properties > Launch Options:  facet-game %command%"
                     }
                     SettingRow {
@@ -1431,7 +1503,7 @@ PanelWindow {
                     }
                     SettingRow {
                         title: "Install updates automatically"
-                        detail: "Downloads quietly once a day. A pop-up tells you when it's ready."
+                        detail: "Vertex looks every few minutes and downloads quietly. A pop-up tells you when it's ready."
                         switchable: true
                         checked: Updates.autoOn
                         onToggled: on => Updates.act(on ? "auto-on" : "auto-off")
@@ -1449,7 +1521,7 @@ PanelWindow {
                         ColumnLayout {
                             spacing: 2
                             Text { text: "Vertex OS " + Ui.version; color: Theme.text; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold }
-                            Text { text: "Built on Bazzite · KDE Plasma · Linux"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
+                            Text { text: "Built on Bazzite · " + (Quickshell.env("VERTEX_COMPOSITOR") === "niri" ? "Niri" : "KDE Plasma") + " · Linux"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
                         }
                     }
                     SettingRow {

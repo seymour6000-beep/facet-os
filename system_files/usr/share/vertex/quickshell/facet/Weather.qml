@@ -15,6 +15,17 @@ Singleton {
     readonly property bool stale: has && data.stale === true
     readonly property string unitMark: has && data.unit === "f" ? "°F" : "°C"
     readonly property string updatedText: has ? Qt.formatDateTime(new Date(data.updated * 1000), Theme.timeFormat) : ""
+    // 4.0: each kind of weather in its own soft colour (sun amber, rain blue…)
+    function tintOf(icon) {
+        var k = String(icon || "");
+        if (k === "clear") return "#fcd34d";
+        if (k === "partly") return "#fde7a3";
+        if (k === "clear-night" || k === "partly-night") return "#c7d2fe";
+        if (k === "rain" || k === "drizzle") return "#7dbbff";
+        if (k === "snow" || k === "sleet") return "#cfe6ff";
+        if (k === "storm") return "#c4a7ff";
+        return "#d5dcec";
+    }
     property real lastTick: Date.now()
 
     function refresh(force) {

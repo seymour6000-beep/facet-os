@@ -338,7 +338,7 @@ PanelWindow {
                     id: searchBtn
                     implicitWidth: bar.roomy ? 168 : bar.btn
                     implicitHeight: bar.btn - 6
-                    radius: Theme.smallRadius
+                    radius: Theme.cornerR(12, 5)
                     color: searchMouse.pressed ? Theme.pressed : (searchMouse.containsMouse ? Theme.hover : Theme.field)
                     border.width: 1
                     border.color: Ui.launcherOpen ? Theme.lit(0.45) : Theme.edge
@@ -625,7 +625,7 @@ PanelWindow {
                         readonly property bool on: Phone.isShown(modelData.id)
                         implicitWidth: chipRow.implicitWidth + 20
                         implicitHeight: 34
-                        radius: Theme.smallRadius
+                        radius: Theme.cornerR(12, 5)
                         color: on ? Theme.lit(0.22) : (chipMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.05))
                         border.width: on ? 1 : 0
                         border.color: Theme.lit(0.5)
@@ -675,7 +675,7 @@ PanelWindow {
                     visible: Weather.enabled && Weather.has
                     implicitWidth: weatherRow.implicitWidth + 22
                     implicitHeight: bar.btn - 2
-                    radius: 12
+                    radius: Theme.cornerR(12, 5)
                     color: Ui.weatherOpen ? Theme.lit(0.18) : (weatherMouse.containsMouse ? Theme.hover : "transparent")
                     border.width: Ui.weatherOpen ? 1 : 0
                     border.color: Theme.lit(0.45)
@@ -688,8 +688,8 @@ PanelWindow {
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
                             facet: Weather.has ? "weather-" + Weather.data.current.icon : "weather-cloudy"
-                            size: 20
-                            tint: Theme.text
+                            size: 22
+                            tint: Weather.has ? Weather.tintOf(Weather.data.current.icon) : Theme.text
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -843,7 +843,7 @@ PanelWindow {
                     visible: bar.recSince > 0
                     implicitWidth: recRow.implicitWidth + 20
                     implicitHeight: bar.btn - 6
-                    radius: 12
+                    radius: Theme.cornerR(12, 5)
                     color: recMouse.containsMouse ? Qt.rgba(0.97, 0.44, 0.44, 0.25) : Qt.rgba(0.97, 0.44, 0.44, 0.12)
                     border.width: 1
                     border.color: Qt.rgba(0.97, 0.44, 0.44, 0.5)
@@ -898,7 +898,7 @@ PanelWindow {
                     id: clockBtn
                     implicitWidth: clockCol.implicitWidth + 30
                     implicitHeight: bar.btn - 2
-                    radius: 12
+                    radius: Theme.cornerR(12, 5)
                     color: Ui.calendarOpen ? Theme.lit(0.18) : (clockMouse.containsMouse ? Theme.hover : "transparent")
                     border.width: Ui.calendarOpen ? 1 : 0
                     border.color: Theme.lit(0.45)

@@ -318,7 +318,7 @@ PanelWindow {
                         Rectangle {
                             anchors.fill: parent
                             visible: big.cutSize === 0
-                            radius: 16
+                            radius: Theme.cornerR(16, 2)
                             color: big.fillColor
                             border.width: big.sel ? 2 : 1
                             border.color: big.edgeColor
@@ -335,7 +335,7 @@ PanelWindow {
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom
                                 height: parent.height * pm.holdProgress
-                                radius: big.cutSize > 0 ? 2 : 14
+                                radius: Theme.cornerR(14, 2)
                                 gradient: Gradient {
                                     GradientStop { position: 0; color: Theme.accent }
                                     GradientStop { position: 1; color: Theme.accent2 }

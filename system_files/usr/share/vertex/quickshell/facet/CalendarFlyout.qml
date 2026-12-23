@@ -185,7 +185,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             width: 32
                             height: 32
-                            radius: 10
+                            radius: Theme.cornerR(10, 3)
                             visible: modelData.isToday
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
@@ -218,7 +218,7 @@ PanelWindow {
         revealOrigin: Item.BottomRight
         radius: Theme.radius
         width: card.width
-        height: Math.min(head.height + 28 + (Ui.notifyHistory.length > 0 ? list.contentHeight : 44), win.height - Theme.barHeight - card.height - 80)
+        height: Math.min(head.height + 40 + (Ui.notifyHistory.length > 0 ? list.contentHeight : 44), win.height - Theme.barHeight - card.height - 80)
         x: card.x
         y: card.y - height - 12
 
@@ -313,6 +313,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         text: row.modelData.summary
+                        textFormat: Text.PlainText
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 13
@@ -332,6 +333,9 @@ PanelWindow {
                         textFormat: Text.PlainText
                     }
                     Text {
+                        width: parent.width
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText
                         text: (row.modelData.app ? row.modelData.app + " · " : "") + Qt.formatDateTime(new Date(row.modelData.time), Theme.timeFormat)
                         color: Theme.faint
                         font.family: Theme.font

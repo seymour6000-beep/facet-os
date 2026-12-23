@@ -112,7 +112,7 @@ Singleton {
             sep,
             { label: "Show weather", checked: Weather.enabled, action: () => Weather.setEnabled(!Weather.enabled), facet: "weather-partly" },
             { label: "Auto-hide taskbar", checked: Ui.taskbarAutoHide, action: () => Ui.setTaskbarAutoHide(!Ui.taskbarAutoHide), facet: "fullscreen" },
-            { label: "Taskbar settings…", action: () => Ui.openSettings("appearance"), facet: "settings" }
+            { label: "Taskbar settings…", action: () => Ui.openSettings("look"), facet: "settings" }
         ];
     }
     function status() {
@@ -129,7 +129,7 @@ Singleton {
         return [
             { title: Qt.formatDate(new Date(), "dddd, MMMM d") },
             { label: "Open calendar", action: () => Ui.toggleCalendar(), facet: "calendar" },
-            { label: "Date & time settings", action: () => Ui.run(["facet-open", "datetime-settings"]), facet: "settings" },
+            { label: "Date & time settings", action: () => Ui.openSettings("time"), facet: "settings" },
             { label: "Open control deck", action: () => Ui.openDeck("main"), facet: "more" }
         ];
     }

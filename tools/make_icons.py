@@ -13,38 +13,98 @@ import shutil
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
                     "system_files", "usr", "share", "icons", "Facet", "scalable")
 
-DEFS = ('<defs>'
-        '<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22305a"/>'
-        '<stop offset="1" stop-color="#121a33"/></linearGradient>'
-        '<linearGradient id="e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8cff"/>'
-        '<stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>')
-GLYPH = '<g fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="miter" stroke-linecap="square">{}</g>'
+# 4.0: the same crystal, cut properly: the edge is now eight bevelled facets that
+# catch the light from the top left (like the 1.6.0 folders' planes), the body has
+# more depth, and the white glyph sits on a soft shadow. Each family of apps leans
+# its edge a little within Vertex's blue-to-violet range, so they're easier to tell
+# apart at taskbar size.
+FAMILIES = {
+    "vertex": ("#5b8cff", "#8b5cf6"),     # system, settings, text
+    "files":  ("#6fa0ff", "#5b6cf6"),     # files, drives, archives
+    "net":    ("#38c6e6", "#5b7cff"),     # web, mail, phone, weather, security
+    "media":  ("#8b6cff", "#d071f2"),     # music, video, pictures, colour
+    "games":  ("#7a6bff", "#a855f7"),
+}
+FAMILY_OF = {
+    "system-file-manager": "files", "utilities-file-archiver": "files", "partitionmanager": "files", "document-viewer": "files",
+    "system-search": "files", "printer-app": "files", "system-software-install": "net", "system-software-update": "net",
+    "internet-mail": "net", "internet-web-browser": "net", "vertex-browser": "net", "kdeconnect": "net", "weather-app": "net",
+    "security-high": "net", "image-viewer": "media", "multimedia-video-player": "media", "multimedia-audio-player": "media",
+    "facet-bandbox": "media", "media-record": "media", "preferences-desktop-theme": "media", "accessories-screenshot": "media",
+    "applications-games-app": "games",
+    "applications-games": "games", "applications-internet": "net", "applications-multimedia": "media", "applications-graphics": "media",
+}
+
+
+def defs(fam="vertex"):
+    a, b = FAMILIES[fam]
+    return ('<defs>'
+            '<linearGradient id="b" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#2f4179"/>'
+            '<stop offset="0.45" stop-color="#22305a"/><stop offset="1" stop-color="#10172e"/></linearGradient>'
+            f'<linearGradient id="e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{a}"/>'
+            f'<stop offset="1" stop-color="{b}"/></linearGradient></defs>')
+
+
+GLYPH = ('<g fill="none" stroke="#050a1c" stroke-opacity="0.45" stroke-width="2.6" stroke-linejoin="miter" stroke-linecap="square" transform="translate(0 1.5)">{0}</g>'
+         '<g fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="miter" stroke-linecap="square">{1}</g>')
 W = '#ffffff'
+
+
+def glyph(g):
+    """The white glyph over its own soft shadow."""
+    if not g:
+        return ""
+    shadow = g.replace('fill="#ffffff"', 'fill="#050a1c" fill-opacity="0.45"').replace('fill="#fff"', 'fill="#050a1c" fill-opacity="0.45"')
+    return GLYPH.format(shadow, g)
+
+
+# the tile's outline and its flat top ("table"), clockwise from the top left
+OUT = [(15, 6), (49, 6), (58, 15), (58, 49), (49, 58), (15, 58), (6, 49), (6, 15)]
+TABLE = [(17, 11), (47, 11), (53, 17), (53, 47), (47, 53), (17, 53), (11, 47), (11, 17)]
+# light on each edge facet, from the top going round: + is white, - is black
+LIGHT = [0.42, 0.20, -0.10, -0.30, -0.42, -0.22, 0.06, 0.58]
+
+
+def poly(pts):
+    return "M" + "L".join("%g %g" % p for p in pts) + "z"
+
 
 # --- frames ---------------------------------------------------------------
 def tile(g):
     """Apps and categories: a cut-corner crystal tile."""
-    return ('<path d="M15 6h34l9 9v34l-9 9H15l-9-9V15z" fill="url(#b)" stroke="url(#e)" stroke-width="2"/>'
-            '<path d="M15 6h34l9 9l-6 5H12l-6-5z" fill="#ffffff" fill-opacity="0.10"/>'
-            '<path d="M38 58l20-20v11l-9 9z" fill="#8b5cf6" fill-opacity="0.22"/>'
-            + GLYPH.format(g))
+    s = f'<path d="{poly(OUT)}" fill="url(#e)"/>'
+    for i, light in enumerate(LIGHT):
+        j = (i + 1) % 8
+        s += (f'<path d="{poly([OUT[i], OUT[j], TABLE[j], TABLE[i]])}" fill="{"#ffffff" if light > 0 else "#060a1a"}" '
+              f'fill-opacity="{abs(light):g}"/>')
+    s += (f'<path d="{poly(TABLE)}" fill="url(#b)"/>'
+          # light across the table, and the violet facet in the lower-right corner
+          '<path d="M17 11h30l-36 36V17z" fill="#ffffff" fill-opacity="0.06"/>'
+          '<path d="M17 11h30l6 6l-5 3H16l-5-3z" fill="#ffffff" fill-opacity="0.10"/>'
+          '<path d="M36 53l17-17v11l-6 6z" fill="#8b5cf6" fill-opacity="0.38"/>'
+          '<path d="M44 53l9-9v3l-6 6z" fill="#ffffff" fill-opacity="0.10"/>')
+    return s + glyph(g)
+
 
 def page(g, band=None):
     """File types: a sheet with the corner cut off as a facet."""
-    s = ('<path d="M14 5h26l12 12v42H14z" fill="url(#b)" stroke="url(#e)" stroke-width="2"/>'
-         '<path d="M40 5v12h12z" fill="url(#e)" fill-opacity="0.55"/>'
-         '<path d="M14 5h26l-5 5H14z" fill="#ffffff" fill-opacity="0.10"/>'
-         '<path d="M36 59l16-16v16z" fill="#8b5cf6" fill-opacity="0.22"/>')
+    s = ('<path d="M14 5h26l12 12v42H14z" fill="url(#b)" stroke="url(#e)" stroke-width="2.4"/>'
+         '<path d="M15.2 6.2h24L15.2 38z" fill="#ffffff" fill-opacity="0.07"/>'
+         '<path d="M40 5v12h12z" fill="url(#e)"/>'
+         '<path d="M40 5v12l6-6z" fill="#ffffff" fill-opacity="0.35"/>'
+         '<path d="M15 6h25l-4 4H15z" fill="#ffffff" fill-opacity="0.14"/>'
+         '<path d="M34 58l17-17v17z" fill="#8b5cf6" fill-opacity="0.38"/>')
     if band:
-        s += f'<path d="M14 50h38v9H14z" fill="{band}" fill-opacity="0.85"/>'
-    return s + GLYPH.format(g)
+        s += (f'<path d="M14 49h38v10H14z" fill="{band}"/><path d="M14 49h38v2H14z" fill="#ffffff" fill-opacity="0.35"/>'
+              '<path d="M38 59l14-10v10z" fill="#060a1a" fill-opacity="0.22"/>')
+    return s + glyph(g)
 
 def body(shape, g=""):
     """Devices: the object itself in the crystal material."""
-    return (shape.replace("BODY", 'fill="url(#b)" stroke="url(#e)" stroke-width="2"')
-            .replace("BEVEL", 'fill="#ffffff" fill-opacity="0.10"')
-            .replace("FACET", 'fill="#8b5cf6" fill-opacity="0.22"')
-            + GLYPH.format(g))
+    return (shape.replace("BODY", 'fill="url(#b)" stroke="url(#e)" stroke-width="2.4"')
+            .replace("BEVEL", 'fill="#ffffff" fill-opacity="0.20"')
+            .replace("FACET", 'fill="#8b5cf6" fill-opacity="0.40"')
+            + glyph(g))
 
 # --- glyphs (64x64, centred in 16..48) ---------------------------------------
 GEAR = ('<circle cx="32" cy="33" r="5"/><path d="M32 20v4M32 42v4M19 33h4M41 33h4'
@@ -77,7 +137,7 @@ BBOX = (f'<g stroke="none" fill="{W}"><rect x="20" y="22" width="11" height="8" 
         + '</g>')
 
 APPS = {
-    "facet-bandbox": (BANDBOX, []),
+    "facet-bandbox": ('<g transform="translate(5.1 4.6) scale(0.84)">' + BANDBOX + '</g>', []),
     # name: (glyph, [aliases])
     "system-file-manager": ('<path d="M19 24h9l3 3h14v16H19z"/><path d="M19 31h26"/>',
                             ["org.kde.dolphin", "dolphin", "file-manager"]),
@@ -238,9 +298,9 @@ DEVICES = {
 }
 
 
-def svg(inner):
+def svg(inner, fam="vertex"):
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">\n'
-            + DEFS + "\n" + inner + "\n</svg>\n")
+            + defs(fam) + "\n" + inner + "\n</svg>\n")
 
 
 def fix(shape):
@@ -267,15 +327,19 @@ def main():
     n = 0
     for name, (g, aliases) in APPS.items():
         for nm in [name] + aliases:
-            write("apps", nm, svg(tile(g))); n += 1
+            write("apps", nm, svg(tile(g), FAMILY_OF.get(name, "vertex"))); n += 1
     for name, g in CATEGORIES.items():
-        write("categories", name, svg(tile(g))); n += 1
+        write("categories", name, svg(tile(g), FAMILY_OF.get(name, "vertex"))); n += 1
     for name, (g, band, aliases) in MIMES.items():
         for nm in [name] + aliases:
             write("mimetypes", nm, svg(page(g, band))); n += 1
     for name, (shape, g, aliases) in DEVICES.items():
         for nm in [name] + aliases:
             write("devices", nm, svg(body(fix(shape), g))); n += 1
+    if len(sys.argv) <= 1:       # apps outside the Facet icon theme see these copies
+        hi = os.path.join(ROOT, "..", "..", "hicolor", "scalable")
+        for ctx, nm in (("apps", "facet-bandbox"), ("mimetypes", "application-x-bandbox")):
+            shutil.copy(os.path.join(ROOT, ctx, nm + ".svg"), os.path.join(hi, ctx, nm + ".svg"))
     print(f"wrote {n} icons")
 
 

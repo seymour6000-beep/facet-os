@@ -14,7 +14,7 @@ if command -v qs >/dev/null 2>&1 && [ -f /usr/share/vertex/quickshell/facet-file
     [ -n "$style" ] || { [ -f "$state/round-corners" ] && style=round || style=cut; }
     export VERTEX_CORNER_STYLE="$style"
     [ -f "$state/reduce-motion" ] && export FACET_REDUCE_MOTION=1 || export FACET_REDUCE_MOTION=0
-    FACET_OPEN="$arg" exec qs -p /usr/share/vertex/quickshell/facet-files/shell.qml
+    QS_APP_ID=vertex-files FACET_OPEN="$arg" exec qs -p /usr/share/vertex/quickshell/facet-files/shell.qml
 fi
 command -v dolphin >/dev/null 2>&1 && exec dolphin --new-window "$arg"
 exec xdg-open "$arg"

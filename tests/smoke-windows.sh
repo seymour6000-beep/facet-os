@@ -43,7 +43,9 @@ ids() { python3 -c 'import json,sys; print(",".join(w["id"] for w in json.load(o
 n() { local i; i="$(ids)"; [ -z "$i" ] && echo 0 || echo "$i" | tr ',' '\n' | wc -l; }
 cp "$J" /tmp/windows-1.json 2>/dev/null
 [ "$(n)" = 2 ] && ok "window list: 2 Konsole windows" || bad "window list: $(cat $J 2>&1)"
-grep -q '"title"\|caption' "$J" 2>/dev/null && bad "titles leaked into the file" || ok "no window titles in the file"
+# 4.0: the list has a "title" field for Niri's previews; the KDE script leaves it empty, and the folder is yours alone
+grep -q '"title": "[^"]\|caption' "$J" 2>/dev/null && bad "titles leaked into the file" || ok "no window titles in the file"
+[ "$(stat -c %a "$XDG_RUNTIME_DIR/facet")" = 700 ] && ok "the list's folder is private" || bad "the list's folder is open: $(stat -c %a "$XDG_RUNTIME_DIR/facet")"
 # minimize the front one: its preview must still show
 busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s "Window Minimize" >/dev/null 2>&1; sleep 2
 grep -q '"min": true' "$J" && ok "minimized window listed as minimized" || bad "minimize not seen: $(cat $J)"

@@ -41,6 +41,12 @@ if [ ! -f "$FACET_STATE/icons-v2" ] && facet_wait_plasma 30; then
     touch "$FACET_STATE/icons-v2"
 fi
 
+# 1a1c. 4.0: the recut crystal icons: clear the old pictures once (Niri too).
+if [ ! -f "$FACET_STATE/icons-v3" ]; then
+    rm -f "$HOME/.cache/icon-cache.kcache" 2>/dev/null
+    touch "$FACET_STATE/icons-v3"
+fi
+
 # 1a2. Mouse acceleration (1.1.1): off ("flat") unless you choose otherwise.
 #      Every sign-in, so newly plugged-in mice get it too.
 if facet_wait_plasma 30; then

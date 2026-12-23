@@ -49,13 +49,15 @@ def preprocess(src_dir, dst_dir):
         if not f.endswith(".qml"):
             shutil.copy(s, os.path.join(dst_dir, f))
             continue
-        t = open(s, encoding="utf-8").read()
+        t = open(s, encoding="utf-8").read().replace("/usr/share/facet/version", os.path.join(ROOT, "VERSION"))
         if os.path.exists(os.path.join(dst_dir, f)) and f[:-4] in SHARED.get(os.path.basename(src_dir), []):
             t = open(os.path.join(dst_dir, f), encoding="utf-8").read()
         t = re.sub(r"^\s*WlrLayershell\.\w+:.*$", "", t, flags=re.M)
         t = re.sub(r"^\s*(exclusionMode|exclusiveZone):.*$", "", t, flags=re.M)
         t = re.sub(r"^\s*mask: Region \{.*\}\s*$", "", t, flags=re.M)
         t = t.replace("ExclusionMode.Ignore", "0").replace("ExclusionMode.Normal", "1")
+        for real in ("facet/icons", "wallpapers", "plasma/wallpapers"):      # this tree's files, not the PC's
+            t = t.replace("file:///usr/share/" + real + "/", "file://" + os.path.join(ROOT, "system_files/usr/share", real) + "/")
         root = re.search(r"^([A-Z]\w*)\s*\{", t, flags=re.M)
         if root and root.group(1) in ("PanelWindow", "BarPopup"):
             t = re.sub(r"^    anchors \{", "    panelAnchors {", t, count=1, flags=re.M)
@@ -120,7 +122,7 @@ class Env(QObject):
             return ""
         if name.startswith("/"):
             return "file://" + name if os.path.exists(name) else ""
-        for base in ("/usr/share/icons/Facet/scalable", "/usr/share/icons/breeze-dark", "/usr/share/icons/breeze",
+        for base in (os.path.join(ROOT, "system_files/usr/share/icons/Facet"), "/usr/share/icons/Facet/scalable", "/usr/share/icons/breeze-dark", "/usr/share/icons/breeze",
                      "/usr/share/icons/hicolor", os.path.join(ROOT, "system_files/usr/share/icons/hicolor")):
             for dirpath, _, files in os.walk(base):
                 for ext in (".svg", ".png"):
@@ -182,6 +184,32 @@ def fixtures(tmp):
     json.dump([{"n": 1, "active": True, "count": 3}, {"n": 2, "active": False, "count": 1}], open(os.path.join(run, "facet", "desktops.json"), "w"))
     weather = os.path.join(ROOT, "tests", "fixtures")
     canned = {"facet-open --running": {"browser": True, "steam": False, "files": True, "terminal": False, "store": False, "settings": False}}
+    walls = os.path.join(ROOT, "system_files/usr/share/wallpapers")
+    shots = [os.path.join(walls, d, "contents", "screenshot.jpg") for d in ("VertexRockies", "VertexNeon", "VertexDunes", "VertexMotherRoad")]
+    names = [("1551360", "Forza Horizon 5", "Yesterday"), ("892970", "Valheim", "3 days ago"), ("252950", "Rocket League", "Last week"), ("227300", "Euro Truck Simulator 2", "2 weeks ago")]
+    canned["facet-steam-recent"] = [{"appid": a, "name": n, "when": w, "poster": p} for (a, n, w), p in zip(names, shots)]
+    canned["facet-recent-files"] = [
+        {"path": "/home/greg/Documents/Invoice 2026-12.pdf", "name": "Invoice 2026-12.pdf", "folder": "Documents", "when": "2 hours ago", "kind": "document"},
+        {"path": "/home/greg/Pictures/cabin.jpg", "name": "cabin.jpg", "folder": "Pictures", "when": "Yesterday", "kind": "image"},
+        {"path": "/home/greg/Videos/Clips/Forza.mp4", "name": "Forza.mp4", "folder": "Clips", "when": "Yesterday", "kind": "video"},
+        {"path": "/home/greg/Documents/Route plan.docx", "name": "Route plan.docx", "folder": "Documents", "when": "3 days ago", "kind": "document"}]
+    hours = ["Now", "8 PM", "9 PM", "10 PM", "11 PM", "12 AM", "1 AM", "2 AM", "3 AM", "4 AM", "5 AM", "6 AM"]
+    canned["facet-weather now"] = {
+        "ok": True, "enabled": True, "stale": False, "unit": "c", "updated": 1798070000, "place": "Amherst", "region": "Nova Scotia",
+        "high": 2, "low": -6, "current": {"icon": "snow", "temp": -3, "word": "Light snow", "feels": -9, "wind": 22, "windUnit": "km/h", "windDir": "NW", "pop": 70},
+        "hourly": [{"label": h, "icon": i, "temp": t, "pop": p} for h, i, t, p in zip(
+            hours, ["snow", "snow", "snow", "cloudy", "cloudy", "partly-night", "clear-night", "clear-night", "clear-night", "partly-night", "cloudy", "cloudy"],
+            [-3, -3, -4, -4, -5, -5, -6, -6, -6, -5, -5, -4], [70, 60, 40, 20, 10, 0, 0, 0, 0, 0, 10, 20])],
+        "daily": [{"label": d, "icon": i, "word": w, "hi": h, "lo": l, "pop": p} for d, i, w, h, l, p in (
+            ("Today", "snow", "Light snow", 2, -6, 70), ("Tue", "partly", "Partly cloudy", 1, -8, 10), ("Wed", "clear", "Clear", -1, -10, 0),
+            ("Thu", "snow", "Snow", 0, -7, 80), ("Fri", "cloudy", "Cloudy", 3, -2, 20))]}
+    canned["facet-net status"] = {"wifiEnabled": False, "hasWifi": False, "wired": True, "wiredName": "Wired connection 1", "connectivity": "full"}
+    canned["facet-security status"] = {"ok": True, "issues": [], "summary": "Protected", "firewall": {"on": True, "hosting": False}, "antivirus": {"installed": True, "ageDays": 0},
+                                       "secureBoot": "on", "selinux": "enforcing", "encrypted": True, "lastScan": None}
+    canned["/usr/libexec/facet/deck status"] = "bt=on\nnight=off\ngame=off\nbright=none\n"
+    canned["/usr/libexec/facet/deck media"] = "Playing\tRoll On (Eighteen Wheeler)\tAlabama\tChrome\n"
+    canned["facet-update notes"] = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read().split("\n## ")[1]
+    canned["facet-update status"] = {"staged": os.environ.get("VP_STAGED", ""), "auto": True, "busy": False, "popup": False}
     json.dump(canned, open(os.path.join(tmp, "canned.json"), "w"))
     json.dump([
         {"description": "Speakers (Realtek ALC897)", "name": "alsa_output.analog", "isSink": True, "isStream": False, "volume": 0.62},

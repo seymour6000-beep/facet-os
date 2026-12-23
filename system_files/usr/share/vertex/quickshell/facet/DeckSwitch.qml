@@ -40,10 +40,27 @@ Item {
     Rectangle {
         anchors.fill: parent
         visible: sw.cutSize === 0
-        radius: 16
+        radius: Theme.cornerR(16, 2)
         color: sw.fillColor
         border.width: 1
         border.color: sw.active ? Theme.lit(0.55) : Theme.edge
+    }
+
+    // 4.0: on: your accent flows across the tile, with a lit line along the bottom
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: Math.max(12, parent.width * 0.06)
+        anchors.rightMargin: Math.max(12, parent.width * 0.06)
+        height: 2
+        opacity: sw.active ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.motionNormal } }
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: Theme.lit(0.95) }
+            GradientStop { position: 1; color: Theme.lit2(0.35) }
+        }
     }
 
     MouseArea {
@@ -56,21 +73,39 @@ Item {
 
     Row {
         anchors.left: parent.left
-        anchors.leftMargin: 14
+        anchors.leftMargin: 13
         anchors.right: moreBtn.visible ? moreBtn.left : parent.right
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
         spacing: 12
-        Icon {
+        Rectangle {
             anchors.verticalCenter: parent.verticalCenter
-            names: sw.icons
-            facet: sw.facet
-            size: 20
-            tint: Theme.text
+            width: 34
+            height: 34
+            radius: Theme.cornerR(10, 4)
+            color: sw.active ? Theme.accent : Qt.rgba(1, 1, 1, 0.06)
+            Behavior on color { ColorAnimation { duration: Theme.motionNormal } }
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
+                opacity: sw.active ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Theme.motionNormal } }
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Theme.accent }
+                    GradientStop { position: 1; color: Theme.accent2 }
+                }
+            }
+            Icon {
+                anchors.centerIn: parent
+                names: sw.icons
+                facet: sw.facet
+                size: 19
+                tint: sw.active ? "#ffffff" : Theme.text
+            }
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 32
+            width: parent.width - 46
             spacing: 2
             Text {
                 width: parent.width
@@ -113,7 +148,7 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
-        radius: 8
+        radius: Theme.cornerR(8, 3)
         color: mm.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
         Text {
             anchors.centerIn: parent

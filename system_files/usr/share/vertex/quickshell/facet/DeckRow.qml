@@ -13,7 +13,7 @@ Rectangle {
     signal clicked()
 
     implicitHeight: 48
-    radius: 14
+    radius: Theme.cornerR(14, 4)
     color: m.pressed ? Theme.pressed : (m.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : Theme.field)
     Behavior on color { ColorAnimation { duration: Theme.anim } }
 
@@ -46,7 +46,8 @@ Rectangle {
         }
         Text {
             text: "›"
-            color: Theme.dim
+            transform: Translate { x: m.containsMouse ? 3 : 0; Behavior on x { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } } }
+            color: m.containsMouse ? Theme.accentLight : Theme.dim
             font.family: Theme.font
             font.pixelSize: 20
         }

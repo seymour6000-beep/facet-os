@@ -107,6 +107,6 @@ ColumnLayout {
     FButton {
         Layout.topMargin: 6
         text: "More sound settings"
-        onClicked: { Ui.settingsOpen = false; Ui.run(["facet-open", "sound-settings"]); }
+        onClicked: { Ui.settingsOpen = false; Ui.run(["systemsettings", "kcm_pulseaudio"]); }
     }
 }

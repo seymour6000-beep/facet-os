@@ -164,11 +164,7 @@ FloatingWindow {
 
     Process {
         id: paper
-        // on Niri the shell draws the background, and only knows Vertex's own pictures
-        readonly property bool niri: Quickshell.env("VERTEX_COMPOSITOR") === "niri"
-        onExited: code => win.notify(code === 0 && !niri ? "Set as your background"
-                                   : niri ? "Your own pictures can't be the background yet — pick one in Settings › Appearance"
-                                          : "Couldn't set that picture as your background")
+        onExited: code => win.notify(code === 0 ? "Set as your background" : "Couldn't set that picture as your background")
     }
 
     Timer {

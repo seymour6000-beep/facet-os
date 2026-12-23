@@ -112,7 +112,7 @@ class NiriSession(Case):
         r = self.sh("bash", s, "--classic", VERTEX_COMPOSITOR="niri")
         self.assertEqual(r.returncode, 0)
         self.assertNotIn("pkill", self.logged())
-        self.assertIn("Vertex (KDE)", self.logged())
+        self.assertIn("switch to KDE", self.logged())
         # and the next sign-in on Niri still starts the shell
         self.mk("qs", "exit 0")
         self.mk("systemd-cat", "exit 1")

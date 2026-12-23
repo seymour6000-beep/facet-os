@@ -52,6 +52,8 @@ def wallpaper(path):
     if not os.path.isfile(path):
         print("facet-media: no such picture", file=sys.stderr)
         return 1
+    if os.environ.get("VERTEX_COMPOSITOR") == "niri":        # 4.0: the shell draws the background there
+        return subprocess.run(["facet-wallpaper", "picture", path], check=False).returncode
     # A picture replaces the animated Facet background; facet-wallpaper on brings it back.
     try:
         r = subprocess.run(["plasma-apply-wallpaperimage", "--", path], check=False)

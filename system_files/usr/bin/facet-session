@@ -20,7 +20,7 @@ case "${1:-}" in
         touch "$FACET_STATE/classic"
         if [ "$NIRI" = 1 ]; then
             # No Plasma to go back to inside a Niri session: keep the taskbar.
-            facet_notify "Classic Plasma desktop" "Sign out and pick \"Vertex (KDE)\" on the sign-in screen to use it."
+            facet_notify "Classic Plasma desktop" "Sign out, then click the version number at the bottom left of the sign-in screen to switch to KDE."
             exit 0
         fi
         pkill -u "$(id -u)" -f "$QS -p /usr/share/vertex/quickshell/facet/shell.qml" 2>/dev/null
