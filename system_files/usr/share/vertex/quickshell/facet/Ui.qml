@@ -214,6 +214,8 @@ Singleton {
     IpcHandler {
         target: "peeks"
         function hammer(): void { if (Quickshell.env("FACET_SMOKE") === "1") ui.peekHammer += 1; }
+        function open(): void { }       // (smoke-shell.sh opens and closes every target)
+        function close(): void { }
     }
 
     IpcHandler {
