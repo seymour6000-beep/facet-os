@@ -61,4 +61,11 @@ Plan: session 1 (Wed Dec 23, 3 am Halifax), session 2 (Wed Dec 23, 2 pm), sessio
 - Start-menu power buttons: two-by-two labelled buttons in the Today column (same place, much easier to hit).
 
 ## Hand-off
+**Next session, start here:**
+1. If the repo is now attached with push access: clone, then restore this work (below), push `release/4.0.0`, and open the DRAFT PR "Vertex OS 4.0.0 (HOLD — waiting for Greg)" so the trial build runs. Watch both jobs; the Niri stage compiles the changed niri-minimize.patch (cargo check passed locally for v25.11 and v26.04) and `niri validate` checks the new `workspace "vertex-hidden"` and key binds.
+2. Check the CI smoke screenshots (tests/smoke-niri.sh) for the taskbar, previews, start menu, Settings > Sound, Files. Consider adding `qs ipc call snip open <file> <output>` and a facet-files start to smoke-niri.sh.
+3. Carry on with "left to do" above (code review of the remaining files, icon refresh, the other graphical upgrades), keeping CHANGELOG "## 4.0.0" in step.
+4. Read the open GitHub issues (session 1 had no access) and fix the real ones.
+
+- Session 1 ended about 4 am Halifax (it stopped early to keep the hand-off clean; plenty of the day's window was left).
 - Session 1 could not push. The full branch is saved as a git bundle inside a private artifact page ("Vertex OS 4.0.0 hand-off"), base = main @ c476f52. To restore: decode the base64 block to v4.bundle, then `git fetch v4.bundle release/4.0.0:release/4.0.0`.
