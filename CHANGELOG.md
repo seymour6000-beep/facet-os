@@ -32,6 +32,7 @@ Vertex OS 4 looks and feels the same, with a lot of polish, new tools and well o
 - New Vertex symbols for the new tools and for menus that shared one (terminal, task manager, keyboard, colours, clipboard…).
 
 **Fixes you may notice**
+- If the desktop had to restart while your PC was locked (an update going in overnight, say), you could wake it to a blank screen with no password box. The lock screen now always comes back, and updates wait until you've unlocked.
 - Snapping by dragging a window to the side of the screen works again.
 - Steam and other apps you set to start at sign-in do start (that had stopped with 3.0). Chrome never opens by itself.
 - Clicking an open app on the taskbar used to open it again instead of bringing its window back, and minimised windows of apps that aren't pinned could only be found with Alt+Tab.

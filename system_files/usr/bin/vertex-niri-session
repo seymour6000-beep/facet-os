@@ -21,6 +21,7 @@ if [ ! -f "$STATE/wallpaper" ]; then
     else echo on; fi > "$STATE/wallpaper"
 fi
 
+rm -f "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet/locked"     # you just signed in: not locked
 export VERTEX_COMPOSITOR=niri
 [ -f "$STATE/round-corners" ] && export VERTEX_ROUND_CORNERS=1
 # 3.8.0: the six corner styles

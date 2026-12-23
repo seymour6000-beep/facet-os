@@ -182,7 +182,16 @@ notify-send -a Steam "Download complete" "Forza Horizon 5 is ready to play" >> $
 notify-send -a Vertex "Update ready" "Vertex OS 3.3.0 is ready. Restart when you like." >> $L 2>&1
 sleep 8
 $Q ipc call calendar open >> $L 2>&1; shot notification-history 2; $Q ipc call calendar close >> $L 2>&1
-step "lock"; $Q ipc call lock lock >> $L 2>&1; shot lock-screen 3; $Q ipc call lock close >> $L 2>&1; sleep 2
+step "lock"; $Q ipc call lock lock >> $L 2>&1; shot lock-screen 3
+# 4.0: the shell stops while the screen is locked: the next one must bring the lock screen back
+kill -9 $qpid 2>/dev/null; sleep 2
+$Q > /tmp/nout/qs-relock.log 2>&1 &
+qpid=$!
+for _ in $(seq 1 20); do sleep 1; [ "$($Q ipc call lock locked 2>/dev/null)" = true ] && break; done
+echo "RELOCKED=$($Q ipc call lock locked 2>&1 | tail -1)" >> $L
+shot lock-again 3
+$Q ipc call lock close >> $L 2>&1; sleep 2
+echo "UNLOCKED=$($Q ipc call lock locked 2>&1 | tail -1) note=$([ -e "$XDG_RUNTIME_DIR/facet/locked" ] && echo left || echo gone)" >> $L
 
 step "holiday themes (3.2.0), drawn with the GPU path so the snow and fireworks show"
 kill $qpid 2>/dev/null; sleep 2
@@ -346,6 +355,8 @@ grep -qx ok /tmp/nout/min.txt || { echo "SMOKE FAIL: minimise/restore through th
 grep -q DESKTOPS-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: virtual desktops didn't switch"; fail=1; }
 grep -q SHOWDESK-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: Show desktop didn't hide and bring back the windows"; fail=1; }
 grep -q '"app_id":"vertex-files"' /tmp/nout/windows-vfiles.json || { echo "SMOKE FAIL: Vertex Files doesn't have its own taskbar name: $(head -c 400 /tmp/nout/windows-vfiles.json)"; fail=1; }
+grep -q "^RELOCKED=true" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock screen didn't come back after the shell stopped while locked"; fail=1; }
+grep -q "^UNLOCKED=false note=gone" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock left its note behind"; fail=1; }
 grep -q FILES-ENDED /tmp/nout/steps.log || { echo "SMOKE FAIL: Vertex Files kept running after its window closed"; fail=1; }
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }

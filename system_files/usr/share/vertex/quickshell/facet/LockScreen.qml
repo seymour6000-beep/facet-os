@@ -39,6 +39,23 @@ Scope {
         failed = false;
         message = "";
         lockObj.locked = true;
+        remember(true);
+    }
+    function unlock() {
+        lockObj.locked = false;
+        remember(false);
+    }
+    // 4.0: Niri keeps the screen locked if the shell stops (a crash), but then nobody
+    // draws the password box. A note for as long as it's locked makes the shell that
+    // starts next put the lock screen back; auto-restart waits while the note is there.
+    readonly property string note: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/facet/locked"
+    function remember(on) {
+        Quickshell.execDetached(on ? ["sh", "-c", 'mkdir -p -m 700 "${1%/*}" && : > "$1"', "sh", note] : ["rm", "-f", note]);
+    }
+    Process {
+        running: true
+        command: ["test", "-e", root.note]
+        onExited: code => { if (code === 0) root.lock(); }
     }
     function tryUnlock(password) {
         if (busy) return;
@@ -67,7 +84,7 @@ Scope {
         onCompleted: result => {
             root.busy = false;
             if (result === PamResult.Success) {
-                lockObj.locked = false;
+                root.unlock();
             } else {
                 root.failed = true;
                 root.message = "That password didn't work. Try again.";
@@ -106,7 +123,7 @@ Scope {
         function lock(): void { root.lock(); }
         function open(): void { root.lock(); }
         // smoke test only: the lock screen can't be closed without a password
-        function close(): void { if (Quickshell.env("FACET_SMOKE") === "1") lockObj.locked = false; }
+        function close(): void { if (Quickshell.env("FACET_SMOKE") === "1") root.unlock(); }
         function locked(): bool { return lockObj.locked; }
     }
 }

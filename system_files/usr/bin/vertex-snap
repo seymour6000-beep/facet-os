@@ -14,6 +14,7 @@ or dragging it away again) puts it back.
 """
 import json
 import os
+import select
 import subprocess
 import sys
 import time
@@ -179,6 +180,8 @@ def watch():
         os.set_blocking(p.stdout.fileno(), False)
         buf = b""
         while p.poll() is None:
+            # asleep until Niri says something (4.0: it used to look 20 times a second, games or not)
+            select.select([p.stdout], [], [], 0.05 if moving else 5)
             try:
                 chunk = os.read(p.stdout.fileno(), 65536)
             except OSError:          # nothing new yet
@@ -214,7 +217,8 @@ def watch():
                     where = edge_for(geo, screen_size())
                     if where:
                         snap(where, wid)
-            time.sleep(0.05)
+            if chunk == b"":
+                time.sleep(0.05)     # Niri is closing
         sock = os.environ.get("NIRI_SOCKET")
         if sock and not os.path.exists(sock):
             return 0           # Niri has closed

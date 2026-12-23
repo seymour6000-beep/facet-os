@@ -185,6 +185,16 @@ class Shell(unittest.TestCase):
         self.assertIn("model: peek.ids", p)
         self.assertNotIn("card.modelData", p)
 
+    def test_lock_screen_comes_back_if_the_shell_stops(self):
+        q = read(QS, "LockScreen.qml")
+        self.assertIn('command: ["test", "-e", root.note]', q)
+        self.assertIn("if (code === 0) root.lock();", q)
+        self.assertEqual(q.count("lockObj.locked = false"), 1)      # only unlock(), which also drops the note
+        self.assertEqual(q.count("root.unlock()"), 2)               # the right password, and the smoke test
+        i = q.index("root.unlock()")
+        self.assertIn("result === PamResult.Success", q[i - 80:i])
+        self.assertIn('/facet/locked"', read(BIN, "vertex-niri-session"))
+
     def test_sound_lists_apps_that_play(self):
         s = read(QS, "SoundSection.qml")
         self.assertIn('c === "Stream/Output/Audio" : n.isSink === true', s)

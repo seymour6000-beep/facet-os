@@ -30,7 +30,7 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 
 ## In progress / left to do
 - [ ] 5g HDR: **not doing it**: released Niri (25.11, 26.04) has no HDR output support. Switch stays hidden. In the changelog.
-- [ ] Sessions 2 and 3: nothing planned is left. The second read is done for niri-windows.py, windows.py, Files, Snip, taskbar/previews, Sound, Write, Mail, browser.py and BrowserWindow (bugs 38-43); worth a second look with the time: SettingsWindow.qml, BandBox, Photos/Player, vertex-snap; merge main if it has moved; a last green build; then session 3 tells Greg it's done.
+- [ ] Sessions 2 and 3: nothing planned is left. The second read is done for niri-windows.py, windows.py, Files, Snip, taskbar/previews, Sound, Write, Mail, browser.py and BrowserWindow (bugs 38-45); worth a second look with the time: BandBox, the C++ browser host; merge main if it has moved; a last green build; then session 3 tells Greg it's done.
 - [ ] CI's software drawing shows a faint ghost under the control deck and blank tinted symbols. Not real: the "gpu-" screenshots of the same panels are clean.
 - [ ] Things only a real PC can show (nobody can test these before release): drag-to-edge snapping, Steam starting at sign-in, screen sharing, the frame's minimise button with several desktops.
 
@@ -40,7 +40,7 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 - b97129d (run 51344632898): **both jobs green**. 9930814 (run 51351243495): **both jobs green**, screenshots looked at (GPU-drawn control deck, weather, start menu, Settings, Updates; Vertex Files; frames; lock and sign-in; Christmas and New Year).
 - cf54dbe (run 51357427220): failed: Vertex Files had a property set twice (my quick edit). Fixed; `tools/qs-preview/compile_all.py` now catches this before pushing.
 - ece55ad (run 51365545133): **both jobs green**, Vertex Files opens under its own name and ends when closed.
-- The commit after it (start menu arrow keys, this file) starts one more build; result below in "Hand-off".
+- 5d68b56 and 2d55c6a: replaced by newer pushes before they finished (second-read fixes, bugs 37-45). The newest one's result is in "Hand-off".
 
 ## Bug fixes (4.0.0)
 (numbers continue below)
@@ -88,6 +88,8 @@ The continued session 1 has push access. The bundle was restored (checksum and t
 41. Vertex Files: a slow search no longer covers the folder you went to since; a cut made during a long copy is kept; half-copied files (full drive) are taken away; moving folders to a USB stick; never into itself through a link; keyboard works after clicking a dialog away.
 42. Screenshot tool: Print Screen pressed twice no longer photographs the tool itself; crop stays inside the picture.
 43. Web page titles, file names and device names are always shown as plain text (previews, taskbar, Files, Sound, Mail, Photos, Player).
+44. **Lock screen** (also wrong in 3.x): if the shell stopped while locked (a crash, or auto-restart after a live update), Niri stayed locked with no password box. LockScreen.qml keeps a note ($XDG_RUNTIME_DIR/facet/locked) and the next shell locks again; auto-restart waits while it's there, for the reload and for the restart countdown. smoke-niri.sh kills the shell while locked and checks (RELOCKED / UNLOCKED). Note for the release: the old 3.x shell doesn't write the note, so it's best to send 4.0.0 while Greg is at his PC.
+45. vertex-snap woke up 20 times a second all the time; now only while a window is being dragged.
 
 ## Choices made on Greg's behalf ("just do the recommended option")
 - Minimised windows go to a named hidden workspace (needed so desktops and minimise can live together).
