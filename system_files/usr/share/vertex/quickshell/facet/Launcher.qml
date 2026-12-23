@@ -61,7 +61,7 @@ PanelWindow {
     readonly property var pins: Apps.pins
     readonly property var shown: home ? pins : results
     // Roughly 100 px per app tile, 3 to 8 columns depending on the space.
-    readonly property int columns: Math.max(3, Math.min(8, Math.floor(grid.width / 100)))
+    readonly property int columns: Math.max(3, Math.min(14, Math.floor(grid.width / 110)))   // 3.12.0: up to 14 across the wide strip
 
     // From the helpers (facet-steam-recent, facet-recent-files); empty hides the section.
     property var games: []
@@ -316,7 +316,7 @@ PanelWindow {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: input.text === ""
-                            text: "Type to search apps and games, or the web"
+                            text: "Type to search"
                             color: Theme.faint
                             font: input.font
                         }
@@ -466,7 +466,7 @@ PanelWindow {
                     Layout.fillHeight: true
                     clip: true
                     model: win.shown
-                    cellWidth: Math.floor(width / win.columns)
+                    cellWidth: Math.min(124, Math.floor(width / win.columns))
                     cellHeight: Math.max(88, Math.min(104, cellWidth * 0.85))
                     boundsBehavior: Flickable.StopAtBounds
                     currentIndex: win.selected
