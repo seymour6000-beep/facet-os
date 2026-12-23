@@ -65,6 +65,7 @@ ShellRoot {
             Notifications {}
             VolumeOsd {}
             ClipboardPanel {}
+            Snip {}                 // 4.0: the screenshot tool (Print Screen, Super+Shift+S)
         }
     }
 }

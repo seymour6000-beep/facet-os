@@ -75,6 +75,8 @@ case "${1:-}" in
     controllers)
         exec systemsettings kcm_gamecontroller ;;
     screenshot)
+        # 4.0: the Vertex screenshot tool on Niri (Spectacle only works on KDE)
+        [ "${VERTEX_COMPOSITOR:-}" = niri ] && exec facet-snip open
         have spectacle && exec spectacle --region
         exit 1 ;;
     update|updates)

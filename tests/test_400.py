@@ -85,6 +85,42 @@ class Sound(unittest.TestCase):
         self.assertNotIn("component ", s)
 
 
+class Screenshot(unittest.TestCase):
+    def test_keys_open_the_snip_bar(self):
+        c = read("system_files/usr/share/vertex/niri/config.kdl")
+        self.assertIn('Print            hotkey-overlay-title="Screenshot" { spawn "facet-snip" "open"; }', c)
+        self.assertIn('Mod+Shift+S      hotkey-overlay-title="Screenshot" { spawn "facet-snip" "open"; }', c)
+        self.assertIn("Alt+Print        { screenshot-window; }", c)          # still saves at once
+        self.assertIn("Snip {}", qml("shell.qml"))
+        self.assertIn("dnf5 -y install --setopt=install_weak_deps=False grim", read("build_files/build.sh"))
+
+    def test_editor(self):
+        e = qml("SnipEditor.qml")
+        for t in ('"crop"', '"pen"', '"mark"', '"arrow"', '"box"'):
+            self.assertIn("ed.tool === " + t, e)
+        self.assertIn('var path = ed.shotsDir + "/Screenshot " + ed.stamp() + ".png";', e)
+        self.assertIn("Qt.size(ed.crop.width, ed.crop.height)", e)       # saved at full size
+        s = qml("Snip.qml")
+        self.assertIn('target: "snip"', s)
+        self.assertIn("WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None", s)
+
+    def test_helper_only_copies_its_own_files(self):
+        import subprocess, tempfile
+        with tempfile.TemporaryDirectory() as t:
+            env = dict(os.environ, XDG_RUNTIME_DIR=t, HOME=t, PATH=os.environ["PATH"])
+            os.makedirs(os.path.join(t, "facet", "snip"))
+            outside = os.path.join(t, "secret.png")
+            open(outside, "wb").write(b"x")
+            sh = os.path.join(ROOT, "system_files/usr/bin/facet-snip")
+            for bad in (outside, os.path.join(t, "facet", "snip", "..", "..", "secret.png"), "/etc/passwd", ""):
+                r = subprocess.run(["bash", sh, "copy", bad], env=env, capture_output=True)
+                self.assertEqual(r.returncode, 2, bad)
+            r = subprocess.run(["bash", sh, "saved", "/etc/passwd"], env=env, capture_output=True)
+            self.assertEqual(r.returncode, 2)
+            r = subprocess.run(["bash", sh, "nonsense"], env=env, capture_output=True)
+            self.assertEqual(r.returncode, 2)
+
+
 class Accent(unittest.TestCase):
     def test_no_fixed_vertex_blue_in_the_shell_and_apps(self):
         bad = []

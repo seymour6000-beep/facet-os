@@ -183,8 +183,10 @@ binds {
     Mod+Down         { spawn "vertex-snap" "restore"; }
     F11              { fullscreen-window; }
 
-    Print            { screenshot; }
-    Mod+Shift+S      { screenshot; }
+    // 4.0: the Vertex screenshot tool: the snip bar (region, window, full
+    // screen), then a small editor. Alt+Print saves the window you're in at once.
+    Print            hotkey-overlay-title="Screenshot" { spawn "facet-snip" "open"; }
+    Mod+Shift+S      hotkey-overlay-title="Screenshot" { spawn "facet-snip" "open"; }
     Alt+Print        { screenshot-window; }
 
     XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ -l 1.0"; }

@@ -289,6 +289,9 @@ dnf5 -y install niri xwayland-satellite greetd
 dnf5 -y install --setopt=install_weak_deps=False xdg-desktop-portal-gnome xdg-desktop-portal-gtk
 # 3.3.0: the Windows key on its own opens Start (reads keyboards with python-evdev)
 dnf5 -y install --setopt=install_weak_deps=False python3-evdev wl-clipboard wtype swayidle wlsunset
+# 4.0: the Vertex screenshot tool takes the picture with grim (facet-snip)
+dnf5 -y install --setopt=install_weak_deps=False grim
+command -v grim >/dev/null
 python3 -c 'import evdev'
 systemctl enable vertex-superkey.service
 command -v niri >/dev/null && command -v xwayland-satellite >/dev/null && command -v greetd >/dev/null
