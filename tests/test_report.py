@@ -71,6 +71,7 @@ class Script(unittest.TestCase):
         out = red("#7  0x00007f1f5a3c1b2d _ZN12QQuickWindow13setVisibleEbQWERTYUIOPAS (libQt6Quick.so.6 + 0x1c1b2d)")
         self.assertIn("_ZN12QQuickWindow13setVisible", out)
         self.assertNotIn("Abcdefgh1jklmnopqrstuvwxyzABCDEFG12345", red("key Abcdefgh1jklmnopqrstuvwxyzABCDEFG12345"))
+        self.assertNotIn("_ZN4abcdefgh1jklmnopqrstuvwxyzABCDEFG12345", red("key _ZN4abcdefgh1jklmnopqrstuvwxyzABCDEFG12345"))
         src = open(os.path.join(SF, "usr/bin/facet-report")).read()
         self.assertIn("^ *#[0-9]+ +0x", src)
 
