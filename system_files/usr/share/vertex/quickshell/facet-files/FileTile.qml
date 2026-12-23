@@ -9,7 +9,8 @@ Item {
     property var files: null
     property bool gridMode: true
 
-    readonly property bool arr: model.modelData !== undefined
+    // search results are a plain list; the folder is a FolderListModel (it has filePath)
+    readonly property bool arr: model.filePath === undefined
     readonly property string name: arr ? model.modelData.name : (model.fileName || "")
     readonly property string path: arr ? model.modelData.path : (model.filePath || "")
     readonly property bool isDir: arr ? model.modelData.dir === true : model.fileIsDir === true

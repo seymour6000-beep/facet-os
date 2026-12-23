@@ -32,8 +32,15 @@ W = int(os.environ.get("VP_W", "3440"))
 H = int(os.environ.get("VP_H", "1440"))
 
 
+SHARED = {"facet-files": ["Theme", "Prism", "VCard", "Icon", "IconButton", "FButton"],
+          "facet-write": ["Theme", "Glass", "Icon", "IconButton", "FButton"]}
+
+
 def preprocess(src_dir, dst_dir):
     os.makedirs(dst_dir, exist_ok=True)
+    # the apps get some of the shell's files at build time (build.sh); do the same
+    for n in SHARED.get(os.path.basename(src_dir), []):
+        shutil.copy(os.path.join(os.path.dirname(src_dir), "facet", n + ".qml"), os.path.join(dst_dir, n + ".qml"))
     for f in os.listdir(src_dir):
         s = os.path.join(src_dir, f)
         if os.path.isdir(s):
@@ -43,6 +50,8 @@ def preprocess(src_dir, dst_dir):
             shutil.copy(s, os.path.join(dst_dir, f))
             continue
         t = open(s, encoding="utf-8").read()
+        if os.path.exists(os.path.join(dst_dir, f)) and f[:-4] in SHARED.get(os.path.basename(src_dir), []):
+            t = open(os.path.join(dst_dir, f), encoding="utf-8").read()
         t = re.sub(r"^\s*WlrLayershell\.\w+:.*$", "", t, flags=re.M)
         t = re.sub(r"^\s*(exclusionMode|exclusiveZone):.*$", "", t, flags=re.M)
         t = re.sub(r"^\s*mask: Region \{.*\}\s*$", "", t, flags=re.M)

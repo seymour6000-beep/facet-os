@@ -349,7 +349,7 @@ FloatingWindow {
                     anchors.rightMargin: 14
                     spacing: 6
                     IconButton { implicitWidth: 36; implicitHeight: 36; facet: "back"; iconSize: 17; tint: Theme.text; opacity: win.backStack.length ? 1 : 0.35; onClicked: win.back() }
-                    IconButton { implicitWidth: 36; implicitHeight: 36; facet: "forward"; iconSize: 17; tint: Theme.text; opacity: win.fwdStack.length ? 1 : 0.35; onClicked: win.forward() }
+                    IconButton { implicitWidth: 36; implicitHeight: 36; facet: "next"; iconSize: 17; tint: Theme.text; opacity: win.fwdStack.length ? 1 : 0.35; onClicked: win.forward() }
                     IconButton { implicitWidth: 36; implicitHeight: 36; facet: "up"; iconSize: 17; tint: Theme.text; opacity: win.path !== "/" ? 1 : 0.35; onClicked: win.up() }
                     // where you are: click a part to go there
                     Rectangle {
