@@ -183,7 +183,7 @@ class Files(unittest.TestCase):
 class StartMenu(unittest.TestCase):
     def test_power_buttons_labelled_and_date_live(self):
         l = qml("Launcher.qml")
-        for lab in ('label: "Lock"', 'label: "Sleep"', 'label: "Restart"', 'label: "Shut down"; danger: true'):
+        for lab in ('label: "Lock"', 'label: "Sleep"', 'label: "Restart"', 'label: "Shut down"; danger: true;'):
             self.assertIn(lab, l)
         self.assertIn('Qt.formatDateTime(todayClock.date, "dddd, MMMM d")', l)
         self.assertNotIn("Qt.formatDateTime(new Date()", l)

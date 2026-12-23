@@ -899,10 +899,10 @@ PanelWindow {
                 Grid {
                     columns: 2
                     spacing: 8
-                    PowerPill { facet: "lock"; label: "Lock"; onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "lock"]); } }
-                    PowerPill { facet: "sleep"; label: "Sleep"; onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "sleep"]); } }
-                    PowerPill { facet: "restart"; label: "Restart"; onClicked: Ui.powerAction("restart") }
-                    PowerPill { facet: "power"; label: "Shut down"; danger: true; onClicked: Ui.powerAction("shutdown") }
+                    PowerPill { label: "Lock"; onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "lock"]); } facet: "lock" }
+                    PowerPill { label: "Sleep"; onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "sleep"]); } facet: "sleep" }
+                    PowerPill { label: "Restart"; onClicked: Ui.powerAction("restart"); facet: "restart" }
+                    PowerPill { label: "Shut down"; danger: true; onClicked: Ui.powerAction("shutdown"); facet: "power" }
                 }
             }
         }
