@@ -35,6 +35,10 @@ PanelWindow {
         found = [];
         if (query.trim().length >= 2) findDelay.restart();
     }
+    SystemClock {
+        id: todayClock
+        precision: SystemClock.Minutes
+    }
     Timer {
         id: findDelay
         interval: 250
@@ -883,43 +887,22 @@ PanelWindow {
                 }
                 Text {
                     visible: !Weather.has
-                    text: Qt.formatDateTime(new Date(), "dddd, MMMM d")
+                    // 4.0: follows the clock (it showed the day the shell started)
+                    text: Qt.formatDateTime(todayClock.date, "dddd, MMMM d")
                     color: Theme.text
                     font.family: Theme.font
                     font.pixelSize: 20
                 }
                 Item { Layout.fillHeight: true }
-                Row {
-                    spacing: 6
-                    IconButton {
-                        facet: "lock"
-                        icons: ["system-lock-screen-symbolic"]
-                        iconSize: 18
-                        tint: Theme.dim
-                        onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "lock"]); }
-                    }
-                    IconButton {
-                        facet: "sleep"
-                        icons: ["system-suspend-symbolic"]
-                        iconSize: 18
-                        tint: Theme.dim
-                        onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "sleep"]); }
-                    }
-                    // Restart and Shut down go through the power menu's 5-second countdown.
-                    IconButton {
-                        facet: "restart"
-                        icons: ["system-reboot-symbolic"]
-                        iconSize: 18
-                        tint: Theme.dim
-                        onClicked: Ui.powerAction("restart")
-                    }
-                    IconButton {
-                        facet: "power"
-                        icons: ["system-shutdown-symbolic"]
-                        iconSize: 18
-                        tint: Theme.dim
-                        onClicked: Ui.powerAction("shutdown")
-                    }
+                // 4.0: labelled power buttons, two by two, easy to hit.
+                // Restart and Shut down go through the power menu's 5-second countdown.
+                Grid {
+                    columns: 2
+                    spacing: 8
+                    PowerPill { facet: "lock"; label: "Lock"; onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "lock"]); } }
+                    PowerPill { facet: "sleep"; label: "Sleep"; onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "sleep"]); } }
+                    PowerPill { facet: "restart"; label: "Restart"; onClicked: Ui.powerAction("restart") }
+                    PowerPill { facet: "power"; label: "Shut down"; danger: true; onClicked: Ui.powerAction("shutdown") }
                 }
             }
         }

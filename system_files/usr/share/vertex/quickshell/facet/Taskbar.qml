@@ -215,6 +215,27 @@ PanelWindow {
                     GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.0) }
                 }
             }
+            // 4.0: depth: the glass darkens a touch towards the screen's edge,
+            // and the lit top edge throws a soft glow of your accent into it
+            Rectangle {
+                anchors.fill: parent
+                visible: bar.look !== "clear"
+                gradient: Gradient {
+                    GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.0) }
+                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, bar.look === "solid" ? 0.10 : 0.22) }
+                }
+            }
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: 14
+                visible: bar.look === "vertex"
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Theme.lit(0.09) }
+                    GradientStop { position: 1.0; color: Theme.lit(0.0) }
+                }
+            }
             // top edge lit blue on the left, fading to violet on the right
             // (Solid: your accent all the way across)
             Rectangle {

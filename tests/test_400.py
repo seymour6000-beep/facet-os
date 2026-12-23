@@ -180,6 +180,16 @@ class Files(unittest.TestCase):
             self.assertNotIn(bad, h)
 
 
+class StartMenu(unittest.TestCase):
+    def test_power_buttons_labelled_and_date_live(self):
+        l = qml("Launcher.qml")
+        for lab in ('label: "Lock"', 'label: "Sleep"', 'label: "Restart"', 'label: "Shut down"; danger: true'):
+            self.assertIn(lab, l)
+        self.assertIn('Qt.formatDateTime(todayClock.date, "dddd, MMMM d")', l)
+        self.assertNotIn("Qt.formatDateTime(new Date()", l)
+        self.assertIn('onClicked: Ui.powerAction("shutdown")', l)     # still through the countdown
+
+
 class Accent(unittest.TestCase):
     def test_no_fixed_vertex_blue_in_the_shell_and_apps(self):
         bad = []
