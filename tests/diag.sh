@@ -2,6 +2,7 @@
 # Diagnostics for #65 only (branch diag/issue-65, never merged): the fast clicks on
 # 4.0.0's BarPopup and on the fixed one, each under gdb.
 set -u
+ulimit -c unlimited; echo "/tmp/o/core.%e.%p" > /proc/sys/kernel/core_pattern
 export XDG_RUNTIME_DIR=/tmp/x; mkdir -p -m 700 $XDG_RUNTIME_DIR
 export LIBGL_ALWAYS_SOFTWARE=1 USER=greg HOME=/tmp/h; mkdir -p $HOME/.local/state/facet /tmp/o $HOME/Desktop
 echo off > $HOME/.local/state/facet/wallpaper; touch $HOME/.local/state/facet/holidays-off
@@ -29,15 +30,15 @@ W=$XDG_RUNTIME_DIR/facet/windows.json
 facet-windows minimize "$(python3 -c 'import json,sys; print(",".join(w["id"] for w in json.load(open(sys.argv[1]))))' $W)"; sleep 2
 cat $W; echo
 n=0
-for t in old:threaded old:threaded old:basic new:threaded new:threaded new:basic; do
+for t in old:threaded old:threaded old:basic old:software new:threaded new:threaded new:basic new:software; do
     n=$((n+1)); v=${t%%:*}; m=${t##*:}; l=/tmp/o/$n-$v-$m.log
     e="QSG_RENDER_LOOP=$m"; [ $m = software ] && e="QT_QUICK_BACKEND=software"
-    env $e gdb -q -batch -ex "set pagination off" -ex "set print inferior-events off" -ex "set print thread-events off" -ex "set debuginfod enabled off" -ex "handle SIGPIPE nostop noprint" -ex run -ex "bt 45" -ex "info threads" --args qs -p /tmp/v/$v/shell.qml > $l 2>&1 &
+    env $e qs -p /tmp/v/$v/shell.qml > $l 2>&1 &
     g=$!
     for i in $(seq 40); do sleep 1; grep -q "Configuration Loaded" $l && break; done; sleep 6
     qs -p /tmp/v/$v/shell.qml ipc call peeks hammer 2>&1 | tail -2
-    for i in $(seq 150); do sleep 1; kill -0 $g 2>/dev/null || break; grep -q PEEKS-DONE $l && { sleep 2; break; }; done
-    echo "=== $n $v $m: $(grep -o 'PEEKS-DONE.*' $l || echo 'NOT FINISHED') | $(grep -m1 -E 'received signal|exited with code|exited normally' $l)"
+    for i in $(seq 75); do sleep 1; kill -0 $g 2>/dev/null || break; grep -qE "has crashed|crash information|fatal error" $l && { sleep 4; break; }; grep -q PEEKS-DONE $l && { sleep 2; break; }; done
+    echo "=== $n $v $m: $(grep -o 'PEEKS-DONE.*' $l || echo 'NOT FINISHED') | $(grep -m2 -E 'has crashed|crash information|fatal error|dmabuf' $l | tr '\n' ' ') $(grep -o 'HITS.*' $l | tail -1)"
     pkill -9 -f "/tmp/v/$v/shell.qml"; sleep 2
 done
 timeout 5 niri msg action quit --skip-confirmation
@@ -46,5 +47,7 @@ mkdir -p $HOME/.config; printf '[Plugins]\nfacetwindowsEnabled=false\n' > $HOME/
 echo 'unset DISPLAY; vblank_mode=0 timeout 2000 niri -c /tmp/n.kdl > /tmp/o/niri.log 2>&1' > /tmp/host.sh; chmod +x /tmp/host.sh /tmp/in.sh
 sed -i 's#^export QT_QPA#exec > /tmp/o/in.log 2>\&1\nexport QT_QPA#' /tmp/in.sh
 KWIN_COMPOSE=O timeout 2060 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 1720 --height 1440 --exit-with-session "bash /tmp/host.sh" > /tmp/o/kwin.log 2>&1
-echo "##### results"; cat /tmp/o/in.log; tail -5 /tmp/o/niri.log
-for l in /tmp/o/[0-9]*.log; do echo "##### $l"; grep -vE "New Thread|Thread 0x.*exited|debuginfod|FileView|NotifyPic|Missing sep|vfork" $l | tail -n 75 | cut -c1-300; done
+echo "##### results"; grep -vE "locale|for more info|Killed" /tmp/o/in.log; ls -la /tmp/o/core* 2>/dev/null; find $HOME/.cache/quickshell/crashes -type f | head -20
+for r in $(find $HOME/.cache/quickshell/crashes -name "report.txt" | head -3); do echo "##### $r"; head -c 9000 $r; done
+for c in $(ls /tmp/o/core* | head -2); do echo "##### $c"; gdb -q -batch -ex "bt 45" "$(command -v qs)" $c 2>&1 | grep -E "^#|signal" | cut -c1-260; done tail -5 /tmp/o/niri.log
+for l in /tmp/o/[0-9]*.log; do echo "##### $l"; grep -vE "New Thread|Thread 0x.*exited|debuginfod|FileView|NotifyPic|Missing sep|vfork" $l | tail -n 25 | cut -c1-300; done
