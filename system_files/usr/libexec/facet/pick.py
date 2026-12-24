@@ -14,6 +14,7 @@ halfway, KDE's file window is used instead, so an app is never left without one.
 """
 import fnmatch
 import json
+import mimetypes
 import os
 import re
 import shutil
@@ -75,12 +76,20 @@ def clean_filter(name, rules):
                 globs.append(g)
     if not globs or "*" in globs or "*.*" in globs:
         globs = ["*"]
-    return {"name": str(name) or ", ".join(globs[:4]), "globs": globs[:MAX_GLOBS]}
+    ext = ""                                    # what a name without an ending gets
+    if len(rules) >= 1 and int(rules[0][0]) == 0:
+        m = re.match(r"^\*(\.[A-Za-z0-9][A-Za-z0-9.]*)$", str(rules[0][1]))
+        ext = m.group(1) if m else ""
+    elif len(rules) == 1 and "*" not in str(rules[0][1]):
+        ext = mimetypes.guess_extension(str(rules[0][1])) or ""
+    if globs == ["*"] or "*" + ext not in globs:
+        ext = ""
+    return {"name": str(name) or ", ".join(globs[:4]), "globs": globs[:MAX_GLOBS], "ext": ext}
 
 
 def plain_label(s):
     """GTK and Qt mark a shortcut letter in a button's name ("_Open", "&Open")."""
-    s = re.sub(r"_(.)", r"\1", str(s))
+    s = re.sub(r"(^|\s)_(\w)", r"\1\2", str(s))
     return re.sub(r"&(.)", r"\1", s).strip()
 
 
@@ -235,7 +244,7 @@ def free_name(folder, name, taken):
 
 
 def uri(p):
-    return "file://" + quote(os.fsencode(p))
+    return "file://" + quote(p.encode("utf-8", "surrogateescape"))
 
 
 def serve():
@@ -284,13 +293,29 @@ def serve():
                 done(dbus.UInt32(code), dbus.Dictionary(results, signature="sv"))
 
             def answered(a):
+                try:
+                    reply(a)
+                except Exception as e:          # an app must always get an answer
+                    print("pick: %r" % e, file=sys.stderr)
+                    end(2, {})
+                return False
+
+            def work():
+                try:
+                    a = ask.run()
+                except Exception as e:
+                    print("pick: %r" % e, file=sys.stderr)
+                    a = None
+                GLib.idle_add(answered, a)
+
+            def reply(a):
                 if a is None:           # the window didn't work: KDE's, with the very same question
                     h.kde = True
                     bus.call_async(KDE, PATH, IFACE, method, "osssa{sv}", args, end, lambda e: end(2, {}), timeout=3600 * 24)
-                    return False
+                    return
                 if not a["ok"]:
                     end(1, {})
-                    return False
+                    return
                 paths = a["paths"]
                 if q["mode"] == "files":
                     taken = []
@@ -305,9 +330,8 @@ def serve():
                 if method == "OpenFile":
                     r["writable"] = dbus.Boolean(True)
                 end(0, r)
-                return False
 
-            threading.Thread(target=lambda: GLib.idle_add(answered, ask.run()), daemon=True).start()
+            threading.Thread(target=work, daemon=True).start()
 
         @dbus.service.method(IFACE, in_signature="osssa{sv}", out_signature="ua{sv}", async_callbacks=("done", "failed"))
         def OpenFile(self, handle, app_id, parent_window, title, options, done, failed):

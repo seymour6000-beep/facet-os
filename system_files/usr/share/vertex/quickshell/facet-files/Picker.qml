@@ -39,6 +39,8 @@ FloatingWindow {
     property var chosen: ({})                         // the app's own extra options: id -> value
     property string note: ""
     property string replacing: ""                     // "Replace it?" for this path
+    property real askedAt: 0
+    onReplacingChanged: askedAt = Date.now()
     property bool naming: false                       // "New folder"
     property bool checking: false
 
@@ -187,8 +189,8 @@ FloatingWindow {
         }
         return false;
     }
-    // the ending of a kind that has just one: "*.png" -> ".png" (or "")
-    function ending(f) { var m = f && f.globs.length ? f.globs[0].match(/^\*(\.[A-Za-z0-9][A-Za-z0-9.]*)$/) : null; return m ? m[1] : ""; }
+    // the ending a kind of file gets when you don't type one (pick.py knows; "" = none)
+    function ending(f) { return f && f.ext ? f.ext : ""; }
     function pickFilter(i) {
         filterOpen = false;
         if (saving && i !== filterIndex) {            // Saving as something else: the name's ending follows
@@ -264,7 +266,11 @@ FloatingWindow {
         var typed = nameField.text.trim();
         var sel = selPaths();
         if (saving) {
-            if (sel.length === 1 && typed === "") { for (var i = 0; i < count(); i++) if (pathAt(i) === sel[0] && isDirAt(i)) { go(sel[0]); return; } }
+            for (var i = 0; i < count(); i++) {
+                if (sel.length !== 1 || pathAt(i) !== sel[0]) continue;
+                if (isDirAt(i)) { go(sel[0]); return; }                     // a folder is picked: into it, not past it
+                if (nameField.text === nameAt(i)) { look(sel[0], (p3, w3) => win.saveAt(p3, w3)); return; }      // this very file, wherever the search found it
+            }
             if (typed === "") { say("Give it a name first"); nameField.forceActiveFocus(); return; }
             var want = ending(ask.filters[filterIndex]);
             var base = typed.substring(typed.lastIndexOf("/") + 1);
@@ -284,7 +290,7 @@ FloatingWindow {
             var files = [];
             var dirs = [];
             for (var j = 0; j < count(); j++) if (isSel(pathAt(j))) (isDirAt(j) ? dirs : files).push(pathAt(j));
-            if (files.length > 0 && (sel.length > 1 || typed === "" || full(typed) === files[0] || results)) { finish(files); return; }
+            if (files.length > 0 && (sel.length > 1 || typed === "" || files[0].endsWith("/" + nameField.text) || results)) { finish(files); return; }
             if (files.length === 0 && dirs.length === 1 && typed === "") { go(dirs[0]); return; }
         }
         if (typed === "") { say("Pick a file first"); return; }
@@ -342,7 +348,10 @@ FloatingWindow {
             var ctrl = event.modifiers & Qt.ControlModifier, alt = event.modifiers & Qt.AltModifier;
             if (win.replacing !== "" || win.naming) {
                 if (event.key === Qt.Key_Escape) { win.replacing = ""; win.naming = false; }
-                else if (win.replacing !== "" && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) win.finish([win.replacing]);
+                else if (win.replacing !== "" && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                    // never by the same press that asked, held down or doubled
+                    if (!event.isAutoRepeat && Date.now() - win.askedAt > 700) win.finish([win.replacing]);
+                }
                 else return;
             }
             else if (event.key === Qt.Key_Escape) { if (win.filterOpen) win.filterOpen = false; else if (win.results) win.go(win.path, false); else win.cancel(); }
@@ -350,6 +359,7 @@ FloatingWindow {
             else if (ctrl && event.key === Qt.Key_F) searchField.forceActiveFocus();
             else if (ctrl && event.key === Qt.Key_L) { nameField.forceActiveFocus(); nameField.selectAll(); }
             else if (ctrl && event.key === Qt.Key_A && win.ask.multiple) { var s = {}; for (var i = 0; i < win.count(); i++) if (win.wantFolder || !win.isDirAt(i)) s[win.pathAt(i)] = true; win.selected = s; win.showName(); }
+            else if (event.key === Qt.Key_Tab) { nameField.forceActiveFocus(); nameField.selectAll(); }
             else if (event.key === Qt.Key_Backspace || (alt && event.key === Qt.Key_Left)) win.back();
             else if (alt && event.key === Qt.Key_Up) win.up();
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -663,9 +673,10 @@ FloatingWindow {
                             selectByMouse: true
                             selectionColor: Theme.accent
                             clip: true
-                            onTextEdited: if (!win.saving) win.clearSel()
+                            onTextEdited: win.clearSel()
                             onAccepted: win.accept()
                             Keys.onEscapePressed: win.cancel()
+                            Keys.onTabPressed: keys.forceActiveFocus()
                             Keys.onDownPressed: { keys.forceActiveFocus(); win.step(0, 0); }
                         }
                         Text {

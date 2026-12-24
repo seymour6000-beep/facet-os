@@ -68,7 +68,7 @@ class Base(unittest.TestCase):
 
 class Filters(Base):
     def test_globs_and_mime(self):
-        self.assertEqual(pick.clean_filter("Text", [(0, "*.txt"), (0, "*.md")]), {"name": "Text", "globs": ["*.txt", "*.md"]})
+        self.assertEqual(pick.clean_filter("Text", [(0, "*.txt"), (0, "*.md")]), {"name": "Text", "globs": ["*.txt", "*.md"], "ext": ".txt"})
         self.assertEqual(pick.clean_filter("All", [(0, "*.txt"), (0, "*")])["globs"], ["*"])
         if os.path.exists(pick.GLOBS2):
             self.assertIn("*.png", pick.clean_filter("Pictures", [(1, "image/*")])["globs"])
@@ -76,9 +76,20 @@ class Filters(Base):
         # a kind nobody knows shows every file, not an empty window
         self.assertEqual(pick.clean_filter("?", [(1, "application/x-nobody-knows")])["globs"], ["*"])
 
+    def test_the_ending_a_name_gets(self):
+        ext = lambda *rules: pick.clean_filter("x", list(rules))["ext"]
+        if os.path.exists(pick.GLOBS2):
+            self.assertEqual(ext((1, "image/jpeg")), ".jpg")
+            self.assertEqual(ext((1, "video/mp4")), ".mp4")
+        self.assertEqual(ext((1, "image/*")), "", "any picture: no guessing")
+        self.assertEqual(ext((1, "image/png"), (1, "image/jpeg")), "")
+        self.assertEqual(ext((0, "*")), "")
+        self.assertEqual(ext((0, "*.[jJ][pP][gG]")), "")
+
     def test_labels(self):
         self.assertEqual(pick.plain_label("_Open"), "Open")
         self.assertEqual(pick.plain_label("&Save"), "Save")
+        self.assertEqual(pick.plain_label("my_file"), "my_file")
         self.assertEqual(pick.plain_label("Save && close"), "Save & close")
 
 
@@ -92,7 +103,7 @@ class Cli(Base):
         r = self.cli("--title", "Vertex Write", "--getopenfilename", self.home + "/Documents", "*.txt *.odt|Documents\n*.txt|Plain text")
         self.assertEqual((r.returncode, r.stdout), (0, f + "\n"))
         a = self.asked()[0]
-        self.assertEqual((a["mode"], a["title"], a["folder"], a["filters"][0]), ("open", "Vertex Write", self.home + "/Documents", {"name": "Documents", "globs": ["*.txt", "*.odt"]}))
+        self.assertEqual((a["mode"], a["title"], a["folder"], a["filters"][0]), ("open", "Vertex Write", self.home + "/Documents", {"name": "Documents", "globs": ["*.txt", "*.odt"], "ext": ".txt"}))
         self.assertEqual(os.listdir(self.run_ + "/facet"), [], "the private folder is gone afterwards")
 
     def test_save_and_cancel(self):
@@ -276,6 +287,17 @@ class Wiring(unittest.TestCase):
         s = read("usr/share/vertex/quickshell/facet-files/Picker.qml")
         self.assertIn("onVisibleChanged: if (!visible && ready) cancel()", s)
         self.assertIn("textFormat: Text.PlainText", s)
+
+    def test_picker_saves_where_you_picked(self):
+        s = read("usr/share/vertex/quickshell/facet-files/Picker.qml")
+        a = s[s.index("function accept()"):s.index("function look(")]
+        self.assertLess(a.index("if (isDirAt(i)) { go(sel[0]); return; }"), a.index('typed === ""'), "a picked folder is opened, whatever the name says")
+        self.assertIn("look(sel[0], (p3, w3) => win.saveAt(p3, w3))", a)
+        self.assertIn("!event.isAutoRepeat && Date.now() - win.askedAt > 700", s, "holding Enter never replaces a file")
+
+    def test_one_password_question_at_a_time(self):
+        s = read("usr/share/vertex/quickshell/facet/PasswordPrompt.qml")
+        self.assertIn("if (root.current && !root.current.isCompleted) agent.flow.cancelAuthenticationRequest();", s)
 
     def test_password_window(self):
         s = read("usr/share/vertex/quickshell/facet/PasswordPrompt.qml")
