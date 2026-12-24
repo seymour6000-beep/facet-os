@@ -65,6 +65,11 @@ ColumnLayout {
         facetIcon: "vol-2"
     }
     SectionNote { visible: sec.outputs.length === 0; text: "No speakers or headphones found." }
+    FButton {
+        visible: sec.outputs.length > 0
+        text: "Test sound"
+        onClicked: Ui.run(["facet-system", "sound", "test"])
+    }
     Repeater {
         model: sec.outputs.length > 1 ? sec.outputs : []
         delegate: DeviceRow {
@@ -109,9 +114,40 @@ ColumnLayout {
         }
     }
 
-    FButton {
-        Layout.topMargin: 6
-        text: "More sound settings"
-        onClicked: { Ui.settingsOpen = false; Ui.run(["systemsettings", "kcm_pulseaudio"]); }
+    // ── Modes (5.2: until 5.1 a button opened KDE's sound settings) ──
+    readonly property var cards: (cardQ.result ? cardQ.result.cards : []).filter(c => c.modes.length > 1)
+    SysQuery { id: cardQ }
+    onShownChanged: if (shown) cardQ.load(["sound"])
+    SectionHeading { visible: sec.cards.length > 0; text: "Modes" }
+    SectionNote { visible: sec.cards.length > 0; text: "How each device is used. Leave these alone if your sound works." }
+    Repeater {
+        model: sec.cards
+        delegate: ColumnLayout {
+            id: cardBox
+            required property var modelData
+            Layout.fillWidth: true
+            spacing: 8
+            Text { Layout.fillWidth: true; text: cardBox.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 14; elide: Text.ElideRight }
+            Flow {
+                Layout.fillWidth: true
+                spacing: 8
+                Repeater {
+                    model: cardBox.modelData.modes
+                    delegate: Rectangle {
+                        id: mode
+                        required property var modelData
+                        readonly property bool on: cardBox.modelData.mode === modelData.id
+                        width: modeText.implicitWidth + 26
+                        height: 34
+                        radius: Theme.cornerR(10, 2)
+                        color: on ? Theme.acc(0.24) : modeMouse.containsMouse ? Theme.hover : Theme.field
+                        border.width: 1
+                        border.color: on ? Theme.lit(0.5) : Theme.edge
+                        Text { id: modeText; anchors.centerIn: parent; text: mode.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; font.weight: mode.on ? Font.DemiBold : Font.Normal }
+                        MouseArea { id: modeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (!mode.on) cardQ.act(["sound", "mode", cardBox.modelData.id, mode.modelData.id]) }
+                    }
+                }
+            }
+        }
     }
 }

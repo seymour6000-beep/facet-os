@@ -40,6 +40,7 @@ PanelWindow {
         { id: "taskbar",    label: "Taskbar",        facet: "taskbar",    headline: "Your taskbar",         blurb: "Style, size, and what's on it" },
         { id: "weather",    label: "Weather",        facet: "weather-partly", headline: "Weather",          blurb: "Your town, °C or °F, on or off" },
         { id: "gaming",     label: "Gaming",         facet: "controller", headline: "Ready to play",        blurb: "Clips, FPS overlay, controllers and game boost" },
+        { id: "controllers", label: "Controllers",   facet: "controller", headline: "Your controllers",     blurb: "Controllers and wheels, and whether they work" },
         { id: "keyboard",   label: "Keyboard",       facet: "keyboard",        headline: "Keyboard",             blurb: "Layout, key repeat and Num Lock" },
         { id: "mouse",      label: "Mouse",          facet: "mouse",      headline: "Mouse",                blurb: "Pointer and scroll speed, acceleration and buttons" },
         { id: "phone",      label: "Phone link",     facet: "phone",      headline: "Your phone and PC",    blurb: "Your phones on this PC" },
@@ -69,6 +70,7 @@ PanelWindow {
         taskbar: "taskbar bar style floating islands dock glow size icons centre center search clock date weather town desktops auto-hide hide",
         weather: "town city temperature celsius fahrenheit forecast storm warning snow alert",
         gaming: "clips record fps overlay controller dlss windows anti-cheat boost steam",
+        controllers: "controller gamepad joystick wheel xbox playstation test buttons rumble logitech pedals",
         keyboard: "layout language repeat num lock keys emoji",
         mouse: "pointer speed scroll wheel acceleration swap buttons left-handed cursor",
         startup: "start-up autostart open sign in login steam discord boot chrome faster",
@@ -1386,6 +1388,7 @@ PanelWindow {
                 }
                 AppsSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "apps" }
                 NotifySection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "notify" }
+                ControllersSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "controllers" }
                 PrintersSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "printers" }
                 TimeSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "time" }
                 StorageSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "storage" }
@@ -1617,8 +1620,9 @@ PanelWindow {
                     }
                     SettingRow {
                         title: "Controllers"
+                        detail: "Check that a controller or wheel works."
                         action: "Open"
-                        onActivated: { Ui.settingsOpen = false; Ui.run(["facet-open", "controllers"]); }
+                        onActivated: Ui.settingsPage = "controllers"
                     }
                 }
 
@@ -1647,12 +1651,7 @@ PanelWindow {
                             onActivated: Phone.toggle(modelData.id)
                         }
                     }
-                    SettingRow {
-                        title: "Pair a phone"
-                        detail: "Install \"KDE Connect\" on the phone (Google Play for Android, App Store for iPhone), open it on the same Wi-Fi, then accept the pairing on both. iPhones can share files, the clipboard and links; Android phones can also show notifications and texts."
-                        action: "Pair"
-                        onActivated: { Ui.settingsOpen = false; Ui.run(["facet-phone", "pair"]); }
-                    }
+                    PhonePairing { Layout.fillWidth: true; shown: win.visible && Ui.settingsPage === "phone" }
                 }
 
                 // Files & search

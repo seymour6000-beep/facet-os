@@ -181,6 +181,10 @@ done
 for f in Theme Prism HaloLine VCard Icon IconButton FButton; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-files/$f.qml
 done
+# Task Manager (5.2) too.
+for f in Theme Prism HaloLine VCard Icon FButton; do
+    cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-tasks/$f.qml
+done
 # Pictures open in Facet Photos, videos and music in Facet Player. Merged into the
 # image's own default-apps lists so nothing else the base image sets is lost.
 python3 -I - /usr/share/facet/mimeapps-facet.list /etc/xdg/mimeapps.list /etc/xdg/kde-mimeapps.list <<'PY'
@@ -350,6 +354,8 @@ test -f /usr/share/vertex/quickshell/facet-media/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-mail/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-write/FButton.qml
 test -f /usr/share/vertex/quickshell/facet-files/VCard.qml
+# 5.2: Task Manager
+test -f /usr/share/vertex/quickshell/facet-tasks/VCard.qml && test -x /usr/bin/vertex-tasks && python3 -m py_compile /usr/libexec/facet/tasks.py
 # 5.1: the Open and Save windows, the password window and the mouse pointer
 test -f /usr/share/vertex/quickshell/facet-files/PickerShell.qml && test -x /usr/libexec/facet/pick.py && test -x /usr/libexec/facet/polkit-fallback
 python3 -m py_compile /usr/libexec/facet/pick.py && python3 -c 'import dbus, dbus.mainloop.glib; from gi.repository import GLib'
@@ -366,7 +372,7 @@ python3 -m py_compile /usr/libexec/facet/niri-windows.py /usr/bin/vertex-niri-di
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login \
-         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-bandbox /usr/bin/facet-clips /usr/bin/facet-overlay /usr/bin/facet-files /usr/bin/facet-snip /usr/bin/facet-windows /usr/bin/vertex-browser /usr/bin/vertex-niri-session /usr/libexec/facet/*; do
+         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-bandbox /usr/bin/facet-clips /usr/bin/facet-overlay /usr/bin/facet-files /usr/bin/facet-snip /usr/bin/facet-windows /usr/bin/vertex-browser /usr/bin/vertex-tasks /usr/bin/vertex-niri-session /usr/libexec/facet/*; do
     [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac
     bash -n "$s"

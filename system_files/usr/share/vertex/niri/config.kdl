@@ -160,6 +160,7 @@ binds {
     Mod+Shift+G      hotkey-overlay-title="Games on the big screen" { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "bigscreen" "toggle"; }
     Mod+G            hotkey-overlay-title="Game bar"     { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "gamebar" "toggle"; }
     Mod+A            hotkey-overlay-title="Control deck" { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "deck" "toggle"; }
+    Ctrl+Shift+Escape hotkey-overlay-title="Task Manager" { spawn "vertex-tasks"; }
     Ctrl+Alt+Delete  hotkey-overlay-title="Power menu"   { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "power" "open"; }
     Alt+F10          hotkey-overlay-title="Save clip"    { spawn "facet-clips" "save"; }
     Mod+L            hotkey-overlay-title="Lock"         { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "lock" "lock"; }

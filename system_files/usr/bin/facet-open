@@ -101,7 +101,8 @@ case "${1:-}" in
     power)
         exec qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call power open ;;
     taskmanager)
-        # What's running and how hard the PC is working (taskbar right-click, 1.4.0).
+        # What's running and how hard the PC is working: Vertex's own since 5.2.
+        have vertex-tasks && have qs && exec vertex-tasks
         have plasma-systemmonitor && exec plasma-systemmonitor
         flat io.missioncenter.MissionCenter && exec flatpak run io.missioncenter.MissionCenter
         have gnome-system-monitor && exec gnome-system-monitor

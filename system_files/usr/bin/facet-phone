@@ -4,7 +4,10 @@
   facet-phone status              JSON: home network?, and each paired phone with battery
                                   and its latest notifications
   facet-phone home on|off         mark the network you're on now as home (phone link only works there)
-  facet-phone pair                open KDE Connect to pair a phone (accept on both devices)
+  facet-phone nearby              phones you could pair: [{id, name, type, state, code}] (5.2)
+                                  state: no | asked (you asked) | asks (the phone asked)
+  facet-phone pair ID             ask that phone to pair, or say yes to it
+  facet-phone unpair ID           forget it, or take the question back
   facet-phone ring ID             make the phone ring (to find it)
   facet-phone send ID FILE        send a file to the phone
   facet-phone send-pick ID        choose a file, then send it
@@ -60,6 +63,27 @@ def active_connection():
         if len(parts) == 3 and re.search(r"ethernet|wireless|wifi", parts[1]):
             return parts[0], re.sub(r"\\(.)", r"\1", parts[2])      # nmcli writes ":" as "\:"
     return "", ""
+
+
+def nearby():
+    """Phones and other KDE Connect devices in reach that aren't paired yet."""
+    run(["busctl", "--user", "call", KDEC, "/modules/kdeconnect", KDEC + ".daemon", "forceOnNetworkChange"], timeout=4)      # look again
+    code, text = run(["busctl", "--user", "--json=short", "call", KDEC, "/modules/kdeconnect", KDEC + ".daemon", "devices", "bb", "true", "false"], timeout=4)
+    try:
+        ids = json.loads(text)["data"][0] if code == 0 else []
+    except (ValueError, KeyError, IndexError, TypeError):
+        ids = []
+    found = []
+    for i in ids:
+        if not isinstance(i, str) or not ID_RE.match(i):
+            continue
+        path = "/modules/kdeconnect/devices/" + i
+        state = bus_prop(path, KDEC + ".device", "pairState")
+        if state == 3 or state is None and bus_prop(path, KDEC + ".device", "isPaired"):
+            continue
+        found.append({"id": i, "name": bus_prop(path, KDEC + ".device", "name") or "Phone", "type": bus_prop(path, KDEC + ".device", "type") or "phone",
+                      "state": {1: "asked", 2: "asks"}.get(state, "no"), "code": (bus_prop(path, KDEC + ".device", "verificationKey") or "") if state in (1, 2) else ""})
+    return found
 
 
 def phones():
@@ -170,14 +194,16 @@ def main(argv):
         return 0
     if len(a) == 2 and a[0] == "home" and a[1] in ("on", "off"):
         return set_home(a[1] == "on")
-    if a == ["pair"]:
-        for cmd in (["kdeconnect-app"], ["systemsettings", "kcm_kdeconnect"]):
-            try:
-                subprocess.Popen(cmd, start_new_session=True)
-                return 0
-            except OSError:
-                continue
-        return 1
+    if a == ["nearby"]:
+        print(json.dumps(nearby()))
+        return 0
+    if len(a) == 2 and a[0] in ("pair", "unpair") and ID_RE.match(a[1]):
+        path = "/modules/kdeconnect/devices/" + a[1]
+        state = bus_prop(path, KDEC + ".device", "pairState")
+        what = "acceptPairing" if state == 2 else "requestPairing"
+        if a[0] == "unpair":
+            what = "cancelPairing" if state in (1, 2) else "unpair"
+        return run(["busctl", "--user", "call", KDEC, path, KDEC + ".device", what])[0]
     if a == ["commands"]:
         return add_commands()
     if len(a) >= 2 and ID_RE.match(a[1]):

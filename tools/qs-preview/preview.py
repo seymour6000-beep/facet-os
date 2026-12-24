@@ -33,6 +33,7 @@ H = int(os.environ.get("VP_H", "1440"))
 
 
 SHARED = {"facet-files": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton"],
+          "facet-tasks": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "FButton"],
           "facet-write": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton"],
           "facet-mail": ["Theme", "Glass", "HaloLine", "Icon", "IconButton"],
           "facet-media": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider"],
@@ -262,6 +263,15 @@ def fixtures(tmp):
     canned["/usr/libexec/facet/account.py password"] = {"ok": True, "keyring": True}
     canned["/usr/libexec/facet/account.py name"] = {"ok": True, "full": "Greg"}
     canned["/usr/libexec/facet/emoji.py recent"] = ["😂", "👍", "🚚", "🎄", "❤️", "🔥", "🍁"]
+    def task(k, name, icon, kind, cpu, mem, end=True):
+        return {"key": k, "name": name, "icon": icon, "kind": kind, "n": 3, "cpu": cpu, "mem": mem * 1048576, "end": ["9:9"] if end else [], "all": ["9:9"] if end else []}
+    canned["/usr/libexec/facet/tasks.py watch"] = "".join(json.dumps({
+        "cpu": {"name": "AMD Ryzen 5 5600X", "load": 34 + 22 * ((i * 7) % 5) / 5, "cores": [], "temp": 62}, "mem": {"total": 32 << 30, "used": (13 << 30) + i * 30000000, "swapTotal": 8 << 30, "swapUsed": 0},
+        "gpu": {"name": "GeForce RTX 3060", "load": 55 + 35 * ((i * 11) % 7) / 7, "temp": 71, "used": 7.4 * 2 ** 30, "total": 12 * 2 ** 30, "watts": 140},
+        "net": {"down": 2.4e6 * (1 + (i * 5) % 9), "up": 4e5 * (1 + i % 3)}, "disk": {"read": 6e6 * ((i * 3) % 8), "write": 3e6 * (i % 4)}, "uptime": 19520, "count": 412,
+        "items": [task("game:1551360", "Forza Horizon 5", "applications-games-app", "app", 31.2, 9200), task("app:google-chrome", "Google Chrome", "internet-web-browser", "app", 3.4, 2650),
+                  task("app:steam", "Steam", "applications-games-app", "app", 1.1, 780), task("app:discord", "Discord", "internet-mail", "app", 0.6, 510), task("app:vertex-files", "Files", "system-file-manager", "app", 0, 140),
+                  task("vertex", "Vertex desktop", "facet", "vertex", 1.8, 620, False), task("bg:kdeconnectd", "kdeconnectd", "", "background", 0, 48), task("system:NetworkManager", "NetworkManager", "", "system", 0, 22, False)]}) + "\n" for i in range(40))
     json.dump(canned, open(os.path.join(tmp, "canned.json"), "w"))
     json.dump([
         {"description": "Speakers (Realtek ALC897)", "name": "alsa_output.analog", "isSink": True, "isStream": False, "volume": 0.62},
