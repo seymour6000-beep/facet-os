@@ -119,6 +119,19 @@ E""")
 E""")
         body = open(self.run_report("manual", env=env).stdout.strip()).read()
         self.assertIn("Crashed: 2026-12-23 18:39:12 (no details)\nCrashed: 2026-12-22 10:00:00\n#0 older_crash", body)
+        # one thread only, then an older crash: the older one's date doesn't trail behind
+        mk("coredumpctl", """cat <<'E'
+     Timestamp: Wed 2026-12-23 18:39:12 AST (3h ago)
+                Stack trace of thread 7:
+                #0  0x00007f1f5a3c1b2d newest_crash (libc.so.6 + 0x1)
+
+     Timestamp: Tue 2026-12-22 10:00:00 AST (1 day ago)
+                Stack trace of thread 9:
+                #0  0x00007f1f5a3c1b2d older_crash (libc.so.6 + 0x1)
+E""")
+        body = open(self.run_report("manual", env=env).stdout.strip()).read()
+        self.assertIn("Crashed: 2026-12-23 18:39:12\n#0 newest_crash", body)
+        self.assertNotIn("2026-12-22", body)
 
     def test_detect_rate_limited_once_per_day(self):
         import tempfile, stat
