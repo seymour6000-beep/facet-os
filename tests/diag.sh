@@ -4,7 +4,8 @@ set -u
 export XDG_RUNTIME_DIR=/tmp/x; mkdir -p -m 700 $XDG_RUNTIME_DIR
 export LIBGL_ALWAYS_SOFTWARE=1 USER=greg HOME=/tmp/h LC_ALL=C.UTF-8; mkdir -p $HOME/.local/state/facet /tmp/o $HOME/Desktop $HOME/.config
 echo off > $HOME/.local/state/facet/wallpaper; touch $HOME/.local/state/facet/holidays-off
-dnf5 -y -q install --setopt=install_weak_deps=False gdb >/tmp/o/dnf.log 2>&1 || tail -5 /tmp/o/dnf.log
+dnf5 -y -q install --setopt=install_weak_deps=False gdb wlrctl >/tmp/o/dnf.log 2>&1 || tail -5 /tmp/o/dnf.log
+command -v wlrctl || { cat /tmp/o/dnf.log; dnf5 -q repoquery wlrctl ydotool; }
 rm -f /usr/bin/kdeconnectd /usr/libexec/kdeconnectd
 echo "/tmp/o/core.%e.%p" > /proc/sys/kernel/core_pattern
 for v in old new; do
@@ -24,19 +25,8 @@ Item {
     property var taskbar: null
     property var button: null
     property int n: 0
-    property bool seen: false
-    Timer {
-        running: ham.button !== null
-        repeat: true
-        interval: 100
-        onTriggered: {
-            ham.n += 1;
-            ham.button.clicked();
-            var r = Math.random();
-            interval = r < 0.7 ? 105 + Math.random() * 45 : r < 0.9 ? 5 + Math.random() * 100 : 150 + Math.random() * 40;
-            if (ham.n % 200 === 0) console.info("HITS " + ham.n + " up=" + ham.taskbar.peekUp());
-        }
-    }
+    Connections { target: ham.button; function onClicked() { ham.n += 1; } }
+    Timer { running: ham.button !== null; repeat: true; interval: 10000; onTriggered: { var p = ham.button.mapToItem(null, ham.button.width / 2, ham.button.height / 2); console.info("CLICKS " + ham.n + " up=" + ham.taskbar.peekUp() + " button at " + p.x + "," + p.y); } }
 }
 Q
 done
@@ -52,17 +42,38 @@ sleep 2
 dolphin $HOME >/dev/null 2>&1 & sleep 7; dolphin --new-window $HOME/Desktop >/dev/null 2>&1 & sleep 7
 facet-windows minimize "$(python3 -c 'import json,sys; print(",".join(w["id"] for w in json.load(open(sys.argv[1]))))' $XDG_RUNTIME_DIR/facet/windows.json)"; sleep 2
 ulimit -c unlimited
-for v in old new; do
-    for m in threaded threaded2 basic; do
-        QS_DISABLE_CRASH_HANDLER=1 QSG_RENDER_LOOP=${m%2} qs -p /tmp/v/$v/shell.qml > /tmp/o/$v-$m.log 2>&1 &
-        eval "p_$m=$!"; sleep 1
-    done
-    for i in $(seq 200); do sleep 1; done
-    for m in threaded threaded2 basic; do
-        eval "p=\$p_$m"; l=/tmp/o/$v-$m.log
-        echo "=== $v $m: $(kill -0 $p 2>/dev/null && echo alive || { wait $p; echo "DIED rc=$?"; }) | $(grep -o 'HITS.*' $l | tail -1)"
-        kill -9 $p 2>/dev/null
-    done
+cat > /tmp/mouse.py <<'P'
+# a mouse: clicks the taskbar button on and off, wanders onto the previews, clicks there and beside them
+import random, subprocess, sys, time
+end = time.time() + float(sys.argv[1]); random.seed(int(sys.argv[2])); pos = [0, 0]
+def w(*a): subprocess.run(["wlrctl", "pointer"] + [str(x) for x in a], stdout=subprocess.DEVNULL)
+def to(x, y):
+    w("move", x - pos[0], y - pos[1]); pos[:] = [x, y]
+def click(): w("click", "left")
+def home():
+    w("move", -9000, -9000); pos[:] = [0, 0]
+B = (368, 470); last = 0; k = 0
+while time.time() < end:
+    if time.time() - last > 8:
+        last = time.time(); home(); to(*B)
+        subprocess.run("facet-windows minimize \"$(python3 -c 'import json,os; print(\",\".join(w[\"id\"] for w in json.load(open(os.environ[\"XDG_RUNTIME_DIR\"]+\"/facet/windows.json\"))))')\"", shell=True, stdout=subprocess.DEVNULL)
+    r = random.random(); k += 1
+    if r < 0.62:
+        to(*B); [click() or time.sleep(random.uniform(0, 0.14)) for _ in range(random.randint(1, 7))]
+    elif r < 0.82: to(random.randint(130, 600), random.randint(270, 415)); time.sleep(random.uniform(0, 0.4))
+    elif r < 0.90: to(random.randint(130, 600), random.randint(270, 415)); click()
+    elif r < 0.95: to(random.randint(700, 1200), random.randint(50, 300)); click(); time.sleep(random.uniform(0, 1.2))
+    else: time.sleep(random.uniform(0.2, 1.3))
+print("mouse rounds", k)
+P
+for t in old:threaded:1 old:basic:2 new:threaded:1 new:basic:2; do
+    v=${t%%:*}; m=${t#*:}; seed=${m##*:}; m=${m%%:*}; l=/tmp/o/$v-$m.log
+    QS_DISABLE_CRASH_HANDLER=1 QSG_RENDER_LOOP=$m WAYLAND_DEBUG=0 qs -p /tmp/v/$v/shell.qml > $l 2>&1 & p=$!
+    sleep 8
+    python3 /tmp/mouse.py 170 $seed & mp=$!
+    for i in $(seq 175); do sleep 1; kill -0 $p 2>/dev/null || break; kill -0 $mp 2>/dev/null || break; done
+    echo "=== $v $m after ${i}s: $(kill -0 $p 2>/dev/null && echo alive || { wait $p; echo "DIED rc=$?"; }) | $(grep -o 'CLICKS.*' $l | tail -1)"
+    kill $mp 2>/dev/null; kill -9 $p 2>/dev/null; sleep 1
 done
 timeout 5 niri msg action quit --skip-confirmation
 IN
