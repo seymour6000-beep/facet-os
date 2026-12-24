@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "VertexWinterHaul",
+    "Name": "Winter Haul",
+    "Authors": [
+      {
+        "Name": "Vertex OS"
+      }
+    ],
+    "License": "CC-BY-SA-4.0"
+  }
+}

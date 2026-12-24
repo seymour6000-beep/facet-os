@@ -285,6 +285,15 @@ sleep 14
 shot christmas-desktop 1
 $Q ipc call launcher open >> $L 2>&1; shot christmas-start-menu 2; $Q ipc call launcher close >> $L 2>&1
 $Q ipc call lock lock >> $L 2>&1; shot christmas-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
+step "snow piles up (4.3)"
+dolphin "$HOME/Documents" > /tmp/nout/dolphin-snow.log 2>&1 &
+sleep 60; cat "$XDG_RUNTIME_DIR/facet/windows.json" >> $L; echo >> $L
+grep -q '"z"' "$XDG_RUNTIME_DIR/facet/windows.json" && echo "SNOW-PLACES-OK" >> $L
+shot christmas-snow 1
+wid=$(python3 -c 'import json, os; print(int([w["id"] for w in json.load(open(os.environ["XDG_RUNTIME_DIR"] + "/facet/windows.json")) if w["app"] == "org.kde.dolphin"][0][-13:-1]))' 2>/dev/null)
+niri msg action move-floating-window --id "$wid" -x +300 -y +200 >> $L 2>&1; shot christmas-snow-moved 6
+niri msg action fullscreen-window --id "$wid" >> $L 2>&1; shot christmas-snow-fullscreen 3
+timeout 10 niri msg action close-window --id "$wid" >> $L 2>&1; sleep 2
 echo newyear > "$HOME/.local/state/facet/season-preview"; sleep 6
 shot newyear-desktop 1
 sleep 0.7; shot newyear-desktop-2 0
@@ -302,6 +311,15 @@ $Q ipc call weather open >> $L 2>&1; shot gpu-weather 2; $Q ipc call weather clo
 $Q ipc call launcher open >> $L 2>&1; shot gpu-start-menu 2; $Q ipc call launcher close >> $L 2>&1
 $Q ipc call settings page look >> $L 2>&1; shot gpu-settings 3; $Q ipc call settings close >> $L 2>&1
 $Q ipc call updates open >> $L 2>&1; shot gpu-updates 3; $Q ipc call updates close >> $L 2>&1
+step "themes and taskbar styles (4.3)"
+for th in light cream black pine; do facet-look theme $th >> $L 2>&1; sleep 2
+    $Q ipc call deck open >> $L 2>&1; shot theme-$th 2; $Q ipc call deck close >> $L 2>&1; done
+facet-look theme light; facet-look taskbar dock; $Q ipc call launcher open >> $L 2>&1; shot theme-light-start 2; $Q ipc call launcher close >> $L 2>&1
+$Q ipc call settings page look >> $L 2>&1; shot theme-light-settings 3; $Q ipc call settings close >> $L 2>&1
+facet-files "$HOME" > /tmp/nout/files-light.log 2>&1 & sleep 5; shot theme-light-files 1; pkill -f quickshell/facet-files; sleep 1
+facet-look theme dark; facet-look taskbar glow; facet-look bar size large; facet-look bar apps center; sleep 2; shot taskbar-glow-large 1
+facet-look taskbar tinted; facet-look bar size small; facet-look bar search icon; sleep 2; shot taskbar-tinted-small 1
+facet-look taskbar vertex; rm -f "$HOME/.local/state/facet/taskbar-options"; [ "$(facet-look theme status)" = dark ] && echo "THEMES-OK" >> $L; sleep 1
 mv /tmp/steam-kept "$ST"
 $Q ipc call bigscreen open >> $L 2>&1; shot gpu-big-screen 5; $Q ipc call bigscreen close >> $L 2>&1; sleep 1
 $Q ipc call report quick "" >> $L 2>&1; shot gpu-report-quick 2; $Q ipc call report close >> $L 2>&1
@@ -347,12 +365,12 @@ cat > /tmp/host.sh <<'EOF'
 #!/usr/bin/env bash
 unset DISPLAY
 # vblank_mode=0: nested Niri mustn't wait on KWin's frame callbacks (it hangs otherwise)
-vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 900 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
+vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 1140 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
 EOF
 chmod +x /tmp/host.sh /tmp/inside.sh
 for compose in O Q; do
     rm -f /tmp/nout/steps.log
-    KWIN_COMPOSE=$compose timeout 960 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+    KWIN_COMPOSE=$compose timeout 1200 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
         --exit-with-session /tmp/host.sh > /tmp/nout/kwin-$compose.log 2>&1
     grep -q DONE /tmp/nout/steps.log 2>/dev/null && break
     echo "== niri under KWin ($compose) didn't finish; niri log:"; tail -15 /tmp/nout/niri.log
@@ -462,13 +480,14 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
          "EMOJI-OK:the emoji wasn't typed" "CLIPBOARD-KEPT:the emoji picker lost what was copied"; do
     grep -q "^${t%%:*}" /tmp/nout/steps.log || { echo "SMOKE FAIL: ${t#*:}"; fail=1; }
 done
+for ok in SNOW-PLACES-OK THEMES-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }
 grep -q GREETER-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the sign-in screen stopped"; fail=1; }
-if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
+if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
     echo "SMOKE FAIL: QML problems on Niri:"
-    grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
+    grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
     fail=1
 fi
 [ "$fail" = 0 ] && echo "SMOKE OK: Vertex on Niri"

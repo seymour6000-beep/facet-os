@@ -20,7 +20,7 @@ Rectangle {
     function focusInput() { input.forceActiveFocus(); input.selectAll(); }
 
     radius: Theme.cornerR(12, 4)
-    color: current ? Theme.acc(0.30) : (looped ? Theme.acc2(0.16) : (hover.hovered ? Qt.rgba(1, 1, 1, 0.08) : Theme.field))
+    color: current ? Theme.acc(0.30) : (looped ? Theme.acc2(0.16) : (hover.hovered ? Theme.over(0.08) : Theme.field))
     border.width: current || input.activeFocus || problem !== "" ? 2 : 1
     border.color: problem !== "" ? Theme.bad : (current ? Theme.accent : (input.activeFocus ? Theme.acc(0.7) : (looped ? Theme.acc2(0.45) : Theme.edge)))
     Behavior on color { ColorAnimation { duration: 90 } }
@@ -35,7 +35,7 @@ Rectangle {
         width: numText.implicitWidth + 12
         height: 20
         radius: Theme.cornerR(6, 2)
-        color: numMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : (cell.looped ? Theme.acc2(0.35) : "transparent")
+        color: numMouse.containsMouse ? Theme.over(0.14) : (cell.looped ? Theme.acc2(0.35) : "transparent")
         Text {
             id: numText
             anchors.centerIn: parent
@@ -62,7 +62,7 @@ Rectangle {
         width: 22
         height: 20
         radius: Theme.cornerR(6, 2)
-        color: playMouse.containsMouse ? Theme.accent : Qt.rgba(1, 1, 1, 0.10)
+        color: playMouse.containsMouse ? Theme.accent : Theme.over(0.10)
         Text {
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: 1

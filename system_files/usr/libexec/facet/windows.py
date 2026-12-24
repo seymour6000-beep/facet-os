@@ -80,6 +80,7 @@ def clean_list(text):
             g = [_int(v, -100000, 100000) for v in g]
             if None not in g and g[2] > 0 and g[3] > 0:
                 item["g"] = g
+                item["z"] = _int(w.get("z"), 0, 100000) or 0     # 4.3: which is in front (the snow)
         out.append(item)
     return out
 

@@ -10,7 +10,7 @@ Rectangle {
 
     implicitHeight: 34
     radius: Theme.cornerR(10, 3)
-    color: active ? Theme.acc(0.22) : (m.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field)
+    color: active ? Theme.acc(0.22) : (m.containsMouse ? Theme.over(0.12) : Theme.field)
     border.width: 1
     border.color: active ? Theme.acc(0.5) : Theme.edge
 

@@ -11,7 +11,7 @@ Rectangle {
     implicitHeight: 22
     radius: 11
     opacity: enabled2 ? 1 : 0.5
-    color: checked ? Theme.accent : Qt.rgba(1, 1, 1, 0.16)
+    color: checked ? Theme.accent : Theme.over(0.16)
     Behavior on color { ColorAnimation { duration: Theme.anim } }
 
     Rectangle {

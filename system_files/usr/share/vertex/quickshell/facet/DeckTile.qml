@@ -17,7 +17,7 @@ Rectangle {
     radius: Theme.cornerR(16, 4)        // 4.0: follows Corner style
     color: m.pressed ? Theme.pressed
          : lit ? (m.containsMouse ? Theme.acc(0.34) : Theme.acc(0.24))
-         : (m.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field)
+         : (m.containsMouse ? Theme.over(0.12) : Theme.field)
     border.width: 1
     border.color: lit ? Theme.acc(0.5) : Theme.edge
     Behavior on color { ColorAnimation { duration: Theme.anim } }

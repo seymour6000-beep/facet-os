@@ -23,6 +23,14 @@ ShellRoot {
                         screen: perScreen.modelData
                     }
                 }
+                // 4.3: snow that settles on the taskbar and on windows at Christmas
+                LazyLoader {
+                    active: Quickshell.env("VERTEX_COMPOSITOR") === "niri" && Theme.season === "christmas"
+                    SnowPile {
+                        screen: perScreen.modelData
+                        first: perScreen.modelData === Quickshell.screens[0]
+                    }
+                }
                 // 2.2.1: the 2.1.1 desktop layer is switched off. It sat over KDE's
                 // desktop and blocked clicks there (icons, files). DesktopLayer.qml
                 // stays for a later, safer version; don't add it back without a

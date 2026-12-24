@@ -64,7 +64,7 @@ Rectangle {
             width: parent.width
             height: 4
             radius: 2
-            color: Qt.rgba(1, 1, 1, 0.1)
+            color: Theme.over(0.1)
             Rectangle {
                 width: parent.width * Math.max(0, Math.min(1, row.meter))
                 height: parent.height

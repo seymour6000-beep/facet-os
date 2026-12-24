@@ -9,7 +9,7 @@ import unittest
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SF = os.path.join(ROOT, "system_files")
 QS = os.path.join(SF, "usr/share/vertex/quickshell/facet")
-STYLES = ["vertex", "floating", "islands", "clear", "solid"]
+STYLES = ["vertex", "floating", "islands", "clear", "solid", "tinted", "glow", "dock"]      # 4.3: three more
 
 
 def read(*p):
@@ -63,7 +63,7 @@ class Shell(unittest.TestCase):
         self.assertIn("visible: !bar.islands && !bar.floating", b)
         # the default (Vertex) keeps the old spacing
         self.assertIn("readonly property int edgePad: floating ? floatSide + 6 : 6", b)
-        self.assertIn("x: startIsland.x - 6 + startIsland.width + Theme.islandGap", b)
+        self.assertIn("readonly property real leftmost: startIsland.x - 6 + startIsland.width + Theme.islandGap", b)
         # height unchanged, so menus and flyouts still line up above it
         self.assertIn("implicitHeight: Theme.barHeight + Theme.gap", b)
 

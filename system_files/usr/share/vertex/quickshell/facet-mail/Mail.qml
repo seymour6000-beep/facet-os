@@ -33,7 +33,7 @@ FloatingWindow {
     title: composing ? "New message — Vertex Mail" : (current ? current.subject + " — Vertex Mail" : "Vertex Mail")
     implicitWidth: 1500
     implicitHeight: 900
-    color: "#0a0d17"
+    color: Theme.room
 
     onVisibleChanged: if (!visible) Qt.quit()
     Timer {
@@ -192,8 +192,8 @@ FloatingWindow {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0; color: "#111830" }
-            GradientStop { position: 1; color: "#0a0d17" }
+            GradientStop { position: 0; color: Theme.themeName === "dark" ? "#111830" : Theme.win }
+            GradientStop { position: 1; color: Theme.room }
         }
     }
 
@@ -243,7 +243,7 @@ FloatingWindow {
                         implicitWidth: googleText.implicitWidth + 32
                         implicitHeight: 40
                         radius: Theme.cornerR(20, 5)
-                        color: googleMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.08)
+                        color: googleMouse.containsMouse ? Theme.hover : Theme.over(0.08)
                         border.width: 1
                         border.color: Theme.edge
                         Text {
@@ -493,7 +493,7 @@ FloatingWindow {
                     width: list.width
                     height: 74
                     radius: Theme.cornerR(12, 4)
-                    color: open ? Theme.pressed : (rowMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.03))
+                    color: open ? Theme.pressed : (rowMouse.containsMouse ? Theme.hover : Theme.over(0.03))
                     border.width: open ? 1 : 0
                     border.color: Theme.acc(0.5)
                     Rectangle {
@@ -689,7 +689,7 @@ FloatingWindow {
                             width: attRow.implicitWidth + 24
                             height: 38
                             radius: Theme.cornerR(19, 5)
-                            color: attMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.06)
+                            color: attMouse.containsMouse ? Theme.hover : Theme.over(0.06)
                             border.width: 1
                             border.color: Theme.edge
                             Row {

@@ -35,6 +35,11 @@ Singleton {
     property string reportPicture: ""
     property bool reportsOpen: false
     property bool bigOpen: false        // 4.1: Big screen (your games, for a controller)
+    onBigOpenChanged: Theme.onPicture = bigOpen || welcomeOpen
+    onWelcomeOpenChanged: Theme.onPicture = bigOpen || welcomeOpen
+    // 4.3: the taskbar's pieces for the snow on top: { screen name: [{x, y, w}] }
+    property var barTops: ({})
+    function setBarTops(screen, pieces) { var m = Object.assign({}, barTops); m[screen] = pieces; barTops = m; }
     function reportProblem() { closeAll(); settingsOpen = false; run(["facet-report", "quick"]); }
     function openReports() { closeAll(); settingsOpen = false; reportQuick = false; reportsOpen = true; }
     function openBig() { closeAll(); settingsOpen = false; gamebarOpen = false; bigOpen = true; }

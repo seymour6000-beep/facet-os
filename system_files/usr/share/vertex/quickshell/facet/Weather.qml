@@ -18,6 +18,10 @@ Singleton {
     // 4.0: each kind of weather in its own soft colour (sun amber, rain blue…)
     function tintOf(icon) {
         var k = String(icon || "");
+        var c = skyTint(k);
+        return Theme.light ? Theme.inked(Qt.darker(c, 1.0)) : c;
+    }
+    function skyTint(k) {
         if (k === "clear") return "#fcd34d";
         if (k === "partly") return "#fde7a3";
         if (k === "clear-night" || k === "partly-night") return "#c7d2fe";

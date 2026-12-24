@@ -18,7 +18,9 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    readonly property bool tinted: tint.a > 0
+    // 4.3: Vertex's own icons are drawn white: on a light theme they turn dark by themselves
+    readonly property color paint: tint.a > 0 ? tint : (Theme.light && facet !== "" && facet !== failedFacet ? Theme.text : "transparent")
+    readonly property bool tinted: paint.a > 0
     // 4.0: a Vertex icon that fails to load falls back to the theme icon without
     // breaking the `facet` binding (3.x set facet to "", so an icon that changes,
     // like Wi-Fi strength, could stay stuck on the fallback for good).
@@ -62,8 +64,8 @@ Item {
         source: img
         visible: root.tinted && img.status === Image.Ready
         colorization: 1.0
-        colorizationColor: root.tint
-        brightness: 1.0
+        colorizationColor: root.paint
+        brightness: Theme.light ? 0 : 1.0       // (it brightens the colour too: too pale on a light theme)
     }
 
     Text {

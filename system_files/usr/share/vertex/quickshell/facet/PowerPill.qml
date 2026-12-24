@@ -14,7 +14,7 @@ Rectangle {
     radius: Theme.cornerR(12, 3)
     color: m.pressed ? Theme.pressed
          : m.containsMouse ? (danger ? Qt.rgba(0.97, 0.44, 0.44, 0.16) : Theme.acc(0.16))
-         : Qt.rgba(1, 1, 1, 0.04)
+         : Theme.over(0.04)
     border.width: 1
     border.color: m.containsMouse ? (danger ? Qt.rgba(0.97, 0.44, 0.44, 0.55) : Theme.lit(0.5)) : Theme.edge
     Behavior on color { ColorAnimation { duration: Theme.motionFast } }

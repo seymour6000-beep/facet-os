@@ -34,7 +34,7 @@ ColumnLayout {
             readonly property real frac: modelData.size > 0 ? Math.min(1, modelData.used / modelData.size) : 0
             Layout.fillWidth: true
             implicitHeight: 74
-            color: Qt.rgba(1, 1, 1, 0.035)
+            color: Theme.over(0.035)
             radius: Theme.cornerR(8, 0)
             border.width: 1
             border.color: Theme.edge
@@ -59,7 +59,7 @@ ColumnLayout {
                 width: parent.width - 32
                 height: 10
                 radius: 5
-                color: Qt.rgba(1, 1, 1, 0.08)
+                color: Theme.over(0.08)
                 Rectangle {
                     width: Math.max(10, parent.width * disk.frac)
                     height: parent.height

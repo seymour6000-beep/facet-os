@@ -63,7 +63,7 @@ FloatingWindow {
     title: (modified ? "• " : "") + (rev >= 0 && song ? song.title : "BandBox") + " — BandBox"
     implicitWidth: 1480
     implicitHeight: 940
-    color: "#0a0d17"
+    color: Theme.room
 
     onVisibleChanged: if (!visible) leave()
     Timer {

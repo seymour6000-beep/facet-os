@@ -29,7 +29,7 @@ class T(unittest.TestCase):
         browser = palettes(read("usr/share/vertex/browser/Theme.qml"))
         self.assertTrue({"vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite",
                          "christmas", "newyear"} <= set(shell))      # last two: holiday themes (3.2.0)
-        self.assertEqual(len(shell), 39)                             # 3.9.0: 37 + 2 holiday
+        self.assertEqual(len(shell), 59)                             # 3.9.0: 37 + 2 holiday
         self.assertEqual(shell, browser)
         self.assertEqual(shell["vertex"], ("#5b8cff", "#8b5cf6"))     # default unchanged
 

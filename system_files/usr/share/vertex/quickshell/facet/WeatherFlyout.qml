@@ -233,7 +233,7 @@ PanelWindow {
                             implicitWidth: 110
                             implicitHeight: 6
                             readonly property real per: width / Math.max(1, win.week.max - win.week.min)
-                            Rectangle { anchors.fill: parent; radius: Theme.cornerR(3, 1); color: Qt.rgba(1, 1, 1, 0.07) }
+                            Rectangle { anchors.fill: parent; radius: Theme.cornerR(3, 1); color: Theme.over(0.07) }
                             Rectangle {
                                 x: (modelData.lo - win.week.min) * span.per
                                 width: Math.max(6, (modelData.hi - modelData.lo) * span.per)

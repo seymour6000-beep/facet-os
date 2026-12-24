@@ -11,7 +11,7 @@ Rectangle {
     implicitWidth: row.implicitWidth + 20
     implicitHeight: 34
     radius: Theme.cornerR(10, 3)
-    color: checked ? Theme.acc(0.20) : (m.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Theme.field)
+    color: checked ? Theme.acc(0.20) : (m.containsMouse ? Theme.over(0.10) : Theme.field)
     border.width: 1
     border.color: checked ? Theme.acc(0.5) : Theme.edge
     Behavior on color { ColorAnimation { duration: Theme.anim } }

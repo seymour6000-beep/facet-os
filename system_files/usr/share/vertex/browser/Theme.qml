@@ -5,6 +5,12 @@ import QtQuick
 // Vertex 2 look for Vertex Browser: the shell's Theme tokens without Quickshell
 // (the browser runs on its own Qt WebEngine host, see build_files/vertex-browser).
 QtObject {
+    // 4.3: names the shell's glass uses. The browser itself stays dark on every theme.
+    readonly property bool light: false
+    readonly property string themeName: "dark"
+    readonly property color win: "#0d1222"
+    function over(a) { return Qt.rgba(1, 1, 1, a); }
+    function shade(a) { return Qt.rgba(0, 0, 0, a); }
     readonly property color panel: Qt.rgba(0.07, 0.09, 0.16, 0.80)
     readonly property color panelStrong: Qt.rgba(0.05, 0.07, 0.12, 0.96)
     readonly property color edge: Qt.rgba(1, 1, 1, 0.11)
@@ -58,6 +64,26 @@ QtObject {
         volcano:   { a: "#ff4d1a", b: "#ffb020", light: "#ff9d81", light2: "#ffd484", mid: "#ff7c37", deep: "#592522", deep2: "#594524" },
         midnight:  { a: "#4f6bd8", b: "#1e2a78", light: "#9eaeea", light2: "#838ab5", mid: "#576cc3", deep: "#212e5f", deep2: "#111a40" },
         silver:    { a: "#cbd5e1", b: "#94a3b8", light: "#e2e8ee", light2: "#c4ccd8", mid: "#c3cdda", deep: "#485062", deep2: "#374055" },
+        candycane: { a: "#ef233c", b: "#f8fafc", light: "#f68694", light2: "#fbfcfd", mid: "#f37686", deep: "#54172d", deep2: "#575c6a" },
+        evergreen: { a: "#1f8a5b", b: "#c8a24a", light: "#84bfa5", light2: "#e1cc9b", mid: "#669e6a", deep: "#113837", deep2: "#474032" },
+        holly:     { a: "#16a34a", b: "#dc2626", light: "#7fcc9b", light2: "#ec8888", mid: "#668d56", deep: "#0f4032", deep2: "#4e1826" },
+        frost:     { a: "#a5d8ff", b: "#e0f2fe", light: "#ceeaff", light2: "#eef8fe", mid: "#bfe4ff", deep: "#3c516b", deep2: "#4f5a6b" },
+        aqua:      { a: "#06d6d6", b: "#22d3ee", light: "#76e8e8", light2: "#85e7f6", mid: "#2bdae1", deep: "#09515e", deep2: "#125066" },
+        seafoam:   { a: "#8de4c1", b: "#6ec6d8", light: "#c0f0dd", light2: "#afe0ea", mid: "#92dfcf", deep: "#355558", deep2: "#2b4c5f" },
+        pistachio: { a: "#b5d99c", b: "#7fb685", light: "#d6eac9", light2: "#b9d7bc", mid: "#b0d4a2", deep: "#41524c", deep2: "#304644" },
+        olive:     { a: "#a3a847", b: "#6b7a2e", light: "#cccf9a", light2: "#aeb68c", mid: "#9fa656", deep: "#3c4231", deep2: "#2a3329" },
+        mustard:   { a: "#e3b23c", b: "#b0802a", light: "#f0d594", light2: "#d4b98a", mid: "#d9ae4f", deep: "#50452d", deep2: "#403527" },
+        honey:     { a: "#ffc145", b: "#ff8a3d", light: "#ffdd99", light2: "#ffbf94", mid: "#ffba59", deep: "#594a30", deep2: "#59382d" },
+        tangerine: { a: "#ff7a00", b: "#ffb703", light: "#ffb673", light2: "#ffd774", mid: "#ff9a1f", deep: "#59331a", deep2: "#59471b" },
+        rust:      { a: "#c2512a", b: "#7c2d12", light: "#dd9f8a", light2: "#b78c7d", mid: "#b75c3d", deep: "#462627", deep2: "#2f1b20" },
+        maple:     { a: "#d1361f", b: "#f59e0b", light: "#e69084", light2: "#faca79", mid: "#e06a35", deep: "#4a1e24", deep2: "#563f1d" },
+        wine:      { a: "#9b1c4a", b: "#5b1035", light: "#c8829b", light2: "#a57c90", mid: "#96345a", deep: "#391532", deep2: "#25112b" },
+        plum:      { a: "#8e4585", b: "#5e2a84", light: "#c199bc", light2: "#a68abb", mid: "#8f5493", deep: "#352244", deep2: "#261a44" },
+        grape:     { a: "#7c3aed", b: "#c026d3", light: "#b793f5", light2: "#dc88e7", mid: "#9e4ce8", deep: "#2f1f66", deep2: "#45185d" },
+        flamingo:  { a: "#ff6f91", b: "#ff9671", light: "#ffb0c2", light2: "#ffc5b1", mid: "#ff8b96", deep: "#593048", deep2: "#593c3e" },
+        cotton:    { a: "#ff9ecf", b: "#8ecbff", light: "#ffcae5", light2: "#c1e2ff", mid: "#e1b6e1", deep: "#593f5c", deep2: "#354d6b" },
+        denim:     { a: "#4f7cac", b: "#2f4b6e", light: "#9eb7d1", light2: "#8d9caf", mid: "#5c7fa6", deep: "#213451", deep2: "#17243d" },
+        steel:     { a: "#7d93ad", b: "#4b5d73", light: "#b8c4d2", light2: "#9ca6b2", mid: "#7f92a8", deep: "#2f3b51", deep2: "#1f2a3f" },
         // 3.2.0 holiday themes (not in the picker; they switch on by date)
         christmas: { a: "#e5484d", b: "#2f9e6a", light: "#ffb4b7", light2: "#8fe3b8", mid: "#f2c75c", deep: "#5c1418", deep2: "#0f3d26" },
         newyear:   { a: "#f6c453", b: "#a78bfa", light: "#fde68a", light2: "#ddd6fe", mid: "#fbbf24", deep: "#5e4410", deep2: "#3b2a7a" }

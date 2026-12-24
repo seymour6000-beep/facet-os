@@ -17,7 +17,7 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             implicitHeight: 40
-            color: mouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.03)
+            color: mouse.containsMouse ? Theme.hover : Theme.over(0.03)
             radius: Theme.cornerR(6, 0)
             Row {
                 x: 14

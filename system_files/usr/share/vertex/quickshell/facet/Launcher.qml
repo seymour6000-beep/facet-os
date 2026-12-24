@@ -627,7 +627,7 @@ PanelWindow {
                                 height: 18
                                 width: pinHint.implicitWidth + 12
                                 radius: 9
-                                color: cell.pinnedApp ? Theme.acc(0.30) : Qt.rgba(1, 1, 1, 0.06)
+                                color: cell.pinnedApp ? Theme.acc(0.30) : Theme.over(0.06)
                                 Text {
                                     id: pinHint
                                     anchors.centerIn: parent

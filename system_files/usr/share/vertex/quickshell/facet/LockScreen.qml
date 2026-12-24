@@ -39,11 +39,13 @@ Scope {
         failed = false;
         message = "";
         Ui.bigOpen = false;          // 4.1: a controller must not start games behind the lock
+        Theme.onPicture = true;          // 4.3: white writing over the picture on every theme
         lockObj.locked = true;
         remember(true);
     }
     function unlock() {
         lockObj.locked = false;
+        Theme.onPicture = Ui.bigOpen;
         remember(false);
     }
     // 4.0: Niri keeps the screen locked if the shell stops (a crash), but then nobody

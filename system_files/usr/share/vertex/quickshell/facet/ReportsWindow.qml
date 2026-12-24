@@ -140,7 +140,7 @@ PanelWindow {
                                     width: (steps.width - 12) / 3
                                     height: 5
                                     radius: Theme.cornerR(2.5, 1)
-                                    color: index < win.stage(row.modelData.state) ? row.tone : Qt.rgba(1, 1, 1, 0.12)
+                                    color: index < win.stage(row.modelData.state) ? row.tone : Theme.over(0.12)
                                 }
                             }
                         }

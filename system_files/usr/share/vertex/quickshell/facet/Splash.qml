@@ -60,7 +60,7 @@ PanelWindow {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: splash.name !== "" ? "Welcome, " + splash.name : "Welcome"
-                color: Theme.text
+                color: "#eef2ff"
                 opacity: Math.min(1, splash.progress * 2)
                 font.family: Theme.font
                 font.pixelSize: 34

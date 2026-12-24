@@ -15,7 +15,7 @@ Rectangle {
     opacity: enabled2 ? 1 : 0.45
     color: danger ? (m.containsMouse ? "#ef5a5a" : Qt.rgba(0.97, 0.44, 0.44, 0.85))
          : primary ? (m.containsMouse ? Theme.accentMid : Theme.accent)      // 4.0: hover in your accent (was fixed blue)
-         : (m.pressed ? Theme.pressed : (m.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field))
+         : (m.pressed ? Theme.pressed : (m.containsMouse ? Theme.over(0.12) : Theme.field))
     border.width: primary || danger ? 0 : 1
     border.color: Theme.edge
 
@@ -23,7 +23,7 @@ Rectangle {
         id: label
         anchors.centerIn: parent
         text: b.text
-        color: "white"
+        color: Theme.light && !b.primary && !b.danger ? Theme.text : "white"
         font.family: Theme.font
         font.pixelSize: 13
         font.weight: Font.DemiBold

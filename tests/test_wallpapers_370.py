@@ -50,11 +50,12 @@ class T(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(WALLS)),
                          sorted(["VertexPrism", "VertexLattice", "VertexHorizon", "VertexShards", "VertexShore", "VertexGlow",
                                  "VertexConstellation", "VertexNeon", "VertexEclipse", "VertexPeaks", "VertexWaves", "VertexDunes",
-                             "VertexRedRock", "VertexRockies", "VertexCoastHighway", "VertexMotherRoad"]))  # 3.9.1
+                             "VertexRedRock", "VertexRockies", "VertexCoastHighway", "VertexMotherRoad",  # 3.9.1
+                             "VertexCabin", "VertexTree", "VertexVillage", "VertexWinterHaul", "VertexBaubles", "VertexCandyCane"]))  # 4.3.0
 
     def test_every_picture_every_size(self):
         walls, sizes, _ = theme_wallpapers()
-        self.assertEqual(len(walls), 16)
+        self.assertEqual(len(walls), 22)
         self.assertGreaterEqual(len(sizes), 8)
         for wid, label, d in walls:
             meta = json.load(open(os.path.join(WALLS, d, "metadata.json")))
@@ -100,7 +101,7 @@ class T(unittest.TestCase):
 
     def test_shell_uses_the_set(self):
         w = open(os.path.join(QS, "Wallpaper.qml")).read()
-        self.assertIn('Theme.wallpaperFile(mode === "on" ? "glow" : mode, width, height)', w)
+        self.assertIn('Theme.wallpaperFile(shown === "on" ? "glow" : shown, width, height)', w)
         self.assertIn("Theme.wallpaperDir(m)", w)
         s = open(os.path.join(QS, "SignInView.qml")).read()
         self.assertIn("Theme.wallpaperFile(Theme.signInWallpaper", s)

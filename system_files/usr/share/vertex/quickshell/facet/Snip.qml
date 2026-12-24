@@ -251,7 +251,7 @@ PanelWindow {
             anchors.topMargin: 10
             text: win.mode === "region" ? "Drag a box around what you want · Esc to close"
                 : win.mode === "window" ? "Click a window · Esc to close" : ""
-            color: Theme.text
+            color: "#eef2ff"
             style: Text.Outline
             styleColor: Qt.rgba(0, 0, 0, 0.5)
             font.family: Theme.font
