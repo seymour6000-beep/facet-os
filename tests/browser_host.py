@@ -186,6 +186,10 @@ def main():
     if not os.path.exists(prism):
         import shutil
         shutil.copyfile(os.path.join(ROOT, "system_files/usr/share/vertex/quickshell/facet/Prism.qml"), prism)
+    line = os.path.join(ROOT, "system_files/usr/share/vertex/browser/HaloLine.qml")         # 5.0: the same
+    if not os.path.exists(line):
+        import shutil
+        shutil.copyfile(os.path.join(ROOT, "system_files/usr/share/vertex/quickshell/facet/HaloLine.qml"), line)
     qml = os.environ.get("VERTEX_BROWSER_QML", os.path.join(ROOT, "system_files/usr/share/vertex/browser/Browser.qml"))
     engine.load(QUrl.fromLocalFile(qml))
     if not engine.rootObjects():

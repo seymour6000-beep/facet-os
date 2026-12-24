@@ -107,15 +107,16 @@ PanelWindow {
         onClicked: win.hide()
     }
 
-    Prism {
+    LiftCard {          // 5.0: rises out of the taskbar's line of light
         id: card
+        standoff: 12
         strong: true
         revealed: win.open
         revealOrigin: Item.Bottom
         width: win.columns * 52 + 40
         height: 520
         anchors.horizontalCenter: parent.horizontalCenter
-        y: win.height - Theme.barHeight - Theme.gap - height - 12
+        y: win.height - Theme.barHeight - Theme.gap - height - gap
 
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton }
 

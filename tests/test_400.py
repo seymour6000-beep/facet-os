@@ -171,7 +171,7 @@ class Files(unittest.TestCase):
         f = read("system_files/usr/bin/facet-files")
         self.assertIn('command -v dolphin >/dev/null 2>&1 && exec dolphin --new-window "$arg"', f)   # fallback
         b = read("build_files/build.sh")
-        self.assertIn("for f in Theme Prism VCard Icon IconButton FButton; do\n    cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-files/$f.qml", b)
+        self.assertIn("for f in Theme Prism HaloLine VCard Icon IconButton FButton; do\n    cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-files/$f.qml", b)
 
     def test_trash_never_deletes(self):
         h = read("system_files/usr/libexec/facet/files.py")

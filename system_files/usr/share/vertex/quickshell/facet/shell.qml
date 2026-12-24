@@ -5,6 +5,9 @@ import QtQuick
 import Quickshell
 
 ShellRoot {
+    // 5.0: changes to the Halo look, once (it may arrive while you're signed in)
+    Component.onCompleted: Quickshell.execDetached(["facet-look", "upgrade"])
+
     // Taskbar on every screen.
     Variants {
         model: Quickshell.screens

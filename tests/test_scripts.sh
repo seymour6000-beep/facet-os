@@ -175,7 +175,7 @@ facet-look accent vertex
 rm -f "$ST/corner-style"; touch "$ST/round-corners"
 check "from before 3.8.0: rounded marker alone reads as Rounded" '[ "$(facet-look corners status)" = round ]'
 rm -f "$ST/round-corners"
-check "nothing saved: Cut" '[ "$(facet-look corners status)" = cut ]'
+check "nothing saved: Halo (5.0)" '[ "$(facet-look corners status)" = halo ]'
 facet-look corners cut; rm -f "$ST/corner-style" "$ST/round-corners"
 
 echo "taskbar windows and screen corners (1.7.1)"
@@ -287,7 +287,7 @@ echo "wallpaper set (3.7.0)"
 check "KDE: a named picture is applied" 'grep -q "evaluateScript.*org.kde.image.*VertexShore" "$LOG" && [ "$(facet-wallpaper current)" = shore ] && [ "$(facet-wallpaper status)" = off ]'
 facet-wallpaper nonsense >/dev/null 2>&1; rc=$?
 check "unknown picture refused, choice unchanged" '[ $rc = 2 ] && [ "$(facet-wallpaper current)" = shore ]'
-check "lists all of them" '[ "$(facet-wallpaper list | wc -l)" = 22 ]'
+check "lists all of them" '[ "$(facet-wallpaper list | wc -l)" = 24 ]'
 VERTEX_COMPOSITOR=niri facet-wallpaper eclipse
 check "Niri: one of the newest pictures can be picked" '[ "$(cat "$ST/wallpaper")" = eclipse ]'
 : > "$LOG"; VERTEX_COMPOSITOR=niri facet-wallpaper lattice

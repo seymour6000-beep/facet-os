@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<defs><linearGradient id="l" gradientUnits="userSpaceOnUse" x1="8" y1="6" x2="56" y2="58"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#bfe6fb"/></linearGradient></defs><g fill="none" stroke="url(#l)" stroke-width="1.85" stroke-linejoin="miter" stroke-linecap="square" transform="translate(32 32) scale(1.62) translate(-32 -33)"><circle cx="32" cy="33" r="12"/><path d="M20 33h24M32 21c-6 7-6 17 0 24M32 21c6 7 6 17 0 24"/></g>
+</svg>

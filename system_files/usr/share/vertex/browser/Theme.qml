@@ -8,22 +8,22 @@ QtObject {
     // 4.3: names the shell's glass uses. The browser itself stays dark on every theme.
     readonly property bool light: false
     readonly property string themeName: "dark"
-    readonly property color win: "#0d1222"
+    readonly property color win: "#0c1126"
     function over(a) { return Qt.rgba(1, 1, 1, a); }
     function shade(a) { return Qt.rgba(0, 0, 0, a); }
-    readonly property color panel: Qt.rgba(0.07, 0.09, 0.16, 0.80)
-    readonly property color panelStrong: Qt.rgba(0.05, 0.07, 0.12, 0.96)
+    readonly property color panel: Qt.rgba(0.058, 0.078, 0.172, 0.86)
+    readonly property color panelStrong: Qt.rgba(0.045, 0.060, 0.135, 0.96)
     readonly property color edge: Qt.rgba(1, 1, 1, 0.11)
     readonly property color hover: Qt.rgba(1, 1, 1, 0.08)
     readonly property color pressed: Qt.rgba(1, 1, 1, 0.14)
     readonly property color field: Qt.rgba(1, 1, 1, 0.06)
     readonly property color text: "#eef2ff"
-    readonly property color dim: "#9aa6c4"
-    readonly property color faint: "#64708f"
+    readonly property color dim: "#a3aecb"
+    readonly property color faint: "#6d7898"
     readonly property color good: "#34d399"
     readonly property color warn: "#fbbf24"
     readonly property color bad: "#f87171"
-    readonly property color ink: "#070a16"
+    readonly property color ink: "#05070f"
     // 3.1.0: accent colour from Settings > Look & feel (vertex-browser passes it
     // in VERTEX_ACCENT when the browser opens). Same names as the shell's Theme.
     readonly property var accents: ({
@@ -105,9 +105,9 @@ QtObject {
 
     // Browser surfaces: the tab strip sits on ink, the toolbar and active tab share one navy.
     readonly property color frame: "#080b18"
-    readonly property color bar: "#10152a"
+    readonly property color bar: "#0a0e20"
     readonly property color barPrivate: "#1a1233"
-    readonly property color page: "#0a0d17"
+    readonly property color page: "#070a18"
 
     readonly property string font: "Inter"
     readonly property string mono: "JetBrains Mono"
@@ -117,8 +117,8 @@ QtObject {
     // separate rounded cards, so here the rounded styles are outlines with curves.
     readonly property string cornerStyle: {
         var s = Host.env("VERTEX_CORNER_STYLE");
-        if (["cut", "gem", "sharp", "round", "soft", "leaf", "notch", "mirror", "bubble"].indexOf(s) >= 0) return s;
-        return Host.env("VERTEX_ROUND_CORNERS") === "1" ? "round" : "cut";
+        if (["halo", "cut", "gem", "sharp", "round", "soft", "leaf", "notch", "mirror", "bubble"].indexOf(s) >= 0) return s;
+        return Host.env("VERTEX_ROUND_CORNERS") === "1" ? "round" : "halo";
     }
     readonly property bool roundCorners: ["round", "soft", "leaf", "bubble"].indexOf(cornerStyle) >= 0
     readonly property int cut: 22
@@ -126,6 +126,7 @@ QtObject {
     // how much of each corner is cut (or curved), clockwise from the top left
     function cutsFor(s, c) {
         switch (s) {
+        case "halo": return [c * 0.75, c * 0.75, 0, 0];
         case "cut": return [c, 0, c, 0];
         case "gem": return [c * 0.7, c * 0.7, c * 0.7, c * 0.7];
         case "notch": return [c, 0, 0, 0];
@@ -164,8 +165,21 @@ QtObject {
         var p = corner(s, cutsFor(s, c)[2], 2, w, h);
         return [Qt.point(w, Math.max(0, p[0].y - up))].concat(p, [Qt.point(Math.max(0, p[p.length - 1].x - along), h)]);
     }
-    function litTL(s, c, w, h) { return litStart(s, c, w, h, h * 0.25, w * 0.2); }
-    function litBR(s, c, w, h) { return litEnd(s, c, w, h, h * 0.25, w * 0.2); }
+    // 5.0 Halo (Prism.qml, HaloLine.qml): the same line of light as the shell's
+    readonly property bool halo: cornerStyle === "halo"
+    function haloAt(t, a) {
+        var stops = [[0, accent], [0.35, Qt.lighter(accentLight, 1.12)], [0.7, accent2], [1, Qt.darker(accent2, 1.35)]];
+        t = Math.max(0, Math.min(1, t));
+        for (var i = 1; i < stops.length; i++) {
+            if (t <= stops[i][0]) {
+                var k = (t - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]), p = stops[i - 1][1], q = stops[i][1];
+                return Qt.rgba(p.r + (q.r - p.r) * k, p.g + (q.g - p.g) * k, p.b + (q.b - p.b) * k, a === undefined ? 1 : a);
+            }
+        }
+        return Qt.rgba(accent2.r, accent2.g, accent2.b, a === undefined ? 1 : a);
+    }
+    function litTL(s, c, w, h) { return s === "halo" ? corner(s, cutsFor(s, c)[0], 0, w, h) : litStart(s, c, w, h, h * 0.25, w * 0.2); }
+    function litBR(s, c, w, h) { return s === "halo" ? corner(s, cutsFor(s, c)[1], 1, w, h) : litEnd(s, c, w, h, h * 0.25, w * 0.2); }
     readonly property int radius: 18
     readonly property int smallRadius: 12
 
@@ -176,6 +190,6 @@ QtObject {
     readonly property int motionSlow: reduceMotion ? 0 : 460
 
     readonly property string iconDir: Host.env("VERTEX_ICON_DIR") || "/usr/share/facet/icons"
-    readonly property string wallpaper: Host.env("VERTEX_RIDGELINE") || "/usr/share/wallpapers/VertexShore/contents/images/3440x1440.jpg"
+    readonly property string wallpaper: Host.env("VERTEX_RIDGELINE") || "/usr/share/wallpapers/VertexHalo/contents/images/3440x1440.jpg"
     function icon(name) { return "file://" + iconDir + "/" + name + ".svg"; }
 }

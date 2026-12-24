@@ -15,11 +15,11 @@ const qsRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../syste
 const dir = path.join(qsRoot, "facet");
 const ownDir = path.join(qsRoot, target);
 // facet-media gets these copied from the shell at build time
-const shared = target === "facet-mail" ? ["Theme", "Glass", "Icon", "IconButton"]
-    : target === "facet-write" ? ["Theme", "Glass", "Icon", "IconButton", "FButton"]
-    : target === "facet-bandbox" ? ["Theme", "Glass", "Icon", "IconButton", "FButton", "FSlider", "FSwitch"]
-    : target === "facet-files" ? ["Theme", "Prism", "VCard", "Icon", "IconButton", "FButton"]
-    : ["Theme", "Glass", "Icon", "IconButton", "FSlider"];
+const shared = target === "facet-mail" ? ["Theme", "Glass", "HaloLine", "Icon", "IconButton"]
+    : target === "facet-write" ? ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton"]
+    : target === "facet-bandbox" ? ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "FSlider", "FSwitch"]
+    : target === "facet-files" ? ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton"]
+    : ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider"];
 const where = {};
 for (const f of fs.readdirSync(ownDir).filter(f => f.endsWith(".qml"))) where[f] = path.join(ownDir, f);
 if (target !== "facet") for (const n of shared) if (!where[n + ".qml"]) where[n + ".qml"] = path.join(dir, n + ".qml");

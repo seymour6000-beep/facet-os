@@ -25,9 +25,13 @@ PanelWindow {
     }
     // Same height as 1.x so menus/flyouts that line up above the taskbar
     // (Theme.barHeight + Theme.gap) still sit just above the islands.
-    implicitHeight: Theme.barHeight + Theme.gap
+    readonly property int barH: Theme.barHeight + Theme.gap
+    // 5.0 Halo: room above the bar for the line of light to rise over the app in front.
+    // It is only drawn there: windows still end at the bar, and clicks go through it.
+    readonly property int headroom: Theme.taskbarStyle === "halo" ? 26 : 0
+    implicitHeight: barH + headroom
     // Auto-hide (1.1.2): no reserved space, so windows and games use the full height.
-    exclusiveZone: Ui.taskbarAutoHide ? 0 : implicitHeight
+    exclusiveZone: Ui.taskbarAutoHide ? 0 : barH
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "facet-taskbar"
@@ -66,6 +70,7 @@ PanelWindow {
     readonly property int islandPad: 6
     // 3.10.0: taskbar style (Settings > Look & feel > Taskbar)
     readonly property string look: Theme.taskbarStyle
+    readonly property bool halo: look === "halo"            // 5.0
     readonly property bool floating: look === "floating"
     readonly property bool islands: look === "islands" || look === "dock"
     readonly property bool centered: look === "dock" || Theme.barOption("apps") === "center"      // 4.3
@@ -148,6 +153,11 @@ PanelWindow {
         }
     }
 
+    // 5.0: the button of the app in front, for Halo's peak (TaskButton.qml says which)
+    property var front: null
+    readonly property real frontX: front ? appsIsland.x + appsRow.x + front.x + front.width / 2 : width / 2
+    function setFront(b, on) { if (on) front = b; else if (front === b) front = null; }     // (a button that goes away sets this to null by itself)
+
     property var peekOwner: null
     property bool peekPinned: false      // opened by a click: stays until you pick or leave it
     function peekAt(item, pinned) {
@@ -202,8 +212,8 @@ PanelWindow {
         id: panel
         anchors.left: parent.left
         anchors.right: parent.right
-        height: bar.implicitHeight
-        y: bar.shown ? 0 : bar.implicitHeight + 2
+        height: bar.barH
+        y: bar.shown ? bar.headroom : bar.implicitHeight + 2
         Behavior on y { NumberAnimation { duration: Theme.anim + 60; easing.type: Easing.OutCubic } }
 
         HoverHandler { id: panelHover }
@@ -214,7 +224,7 @@ PanelWindow {
         // (see-through, no texture) and Solid (deep, plain, accent line on top).
         Rectangle {
             id: rail
-            visible: !bar.islands && !bar.floating
+            visible: !bar.islands && !bar.floating && !bar.halo
             anchors.fill: parent
             color: bar.look === "clear" ? Qt.rgba(Theme.panelStrong.r, Theme.panelStrong.g, Theme.panelStrong.b, 0.12)
                  : bar.look === "solid" || bar.look === "glow" ? Theme.solid
@@ -273,6 +283,40 @@ PanelWindow {
                 }
             }
         }
+        // 5.0 Halo: nearly black, with one line of light along the top that rises into a
+        // small peak over the app in front (and glides to the next one when you switch).
+        Item {
+            id: haloBar
+            visible: bar.halo
+            anchors.fill: parent
+            Rectangle { anchors.fill: parent; color: Theme.barInk }
+            readonly property real half: 24
+            // the peak goes away while a panel is lifted out of the line
+            readonly property bool wanted: bar.front !== null && !(Theme.lifts && Ui.liftOpen)
+            property real px: bar.frontX
+            property real rise: wanted ? 1 : 0
+            Behavior on px { enabled: haloBar.rise > 0.05; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
+            Behavior on rise { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
+            readonly property real tip: -11 * rise
+            readonly property bool peaked: rise > 0.02
+            readonly property real leftEnd: peaked ? Math.max(0, px - half) : width / 2
+            readonly property real rightStart: peaked ? Math.min(width, px + half) : width / 2
+            Shape {
+                visible: haloBar.peaked
+                anchors.fill: parent
+                antialiasing: true
+                ShapePath {
+                    strokeWidth: 0
+                    strokeColor: "transparent"
+                    fillColor: Theme.barInk
+                    PathPolyline { path: [Qt.point(haloBar.px - haloBar.half, 0.5), Qt.point(haloBar.px, haloBar.tip), Qt.point(haloBar.px + haloBar.half, 0.5), Qt.point(haloBar.px - haloBar.half, 0.5)] }
+                }
+            }
+            HaloLine { x: 0; y: -1; width: haloBar.leftEnd; t0: 0; t1: haloBar.leftEnd / Math.max(1, haloBar.width) }
+            HaloLine { x: haloBar.rightStart; y: -1; width: haloBar.width - x; t0: x / Math.max(1, haloBar.width); t1: 1 }
+            HaloStroke { visible: haloBar.peaked; x1: haloBar.px - haloBar.half; y1: 0; x2: haloBar.px; y2: haloBar.tip; t: haloBar.px / Math.max(1, haloBar.width) }
+            HaloStroke { visible: haloBar.peaked; x1: haloBar.px; y1: haloBar.tip; x2: haloBar.px + haloBar.half; y2: 0; t: haloBar.px / Math.max(1, haloBar.width) }
+        }
         // Floating: one bar with your corner style, lifted off the edges
         Item {
             id: floatBar
@@ -293,7 +337,7 @@ PanelWindow {
         // thin dividers where the islands used to end
         Rectangle {
             x: startIsland.x + startIsland.width + Math.round(Theme.islandGap / 2)
-            visible: !bar.islands
+            visible: !bar.islands && !bar.halo
             anchors.verticalCenter: parent.verticalCenter
             width: 1
             height: Math.round(parent.height * 0.5)
@@ -301,7 +345,7 @@ PanelWindow {
         }
         Rectangle {
             x: statusIsland.x - Math.round(Theme.islandGap / 2)
-            visible: !bar.islands
+            visible: !bar.islands && !bar.halo
             anchors.verticalCenter: parent.verticalCenter
             width: 1
             height: Math.round(parent.height * 0.5)
@@ -361,8 +405,8 @@ PanelWindow {
                     implicitWidth: bar.searchBox ? 168 : bar.btn
                     implicitHeight: bar.btn - 6
                     radius: Theme.cornerR(12, 5)
-                    color: searchMouse.pressed ? Theme.pressed : (searchMouse.containsMouse ? Theme.hover : Theme.field)
-                    border.width: 1
+                    color: searchMouse.pressed ? Theme.pressed : (searchMouse.containsMouse ? Theme.hover : bar.halo ? "transparent" : Theme.field)
+                    border.width: bar.halo ? 0 : 1
                     border.color: Ui.launcherOpen ? Theme.lit(0.45) : Theme.edge
                     Behavior on color { ColorAnimation { duration: Theme.anim } }
                     Row {
@@ -979,6 +1023,7 @@ PanelWindow {
                     clip: true
                     // the Vertex edge: a short blue-to-violet line along the bottom, cut at the chevron angle
                     Canvas {
+                        visible: !bar.halo
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         anchors.rightMargin: 10

@@ -103,6 +103,8 @@ Singleton {
     onCalendarOpenChanged: if (calendarOpen) notifyUnseen = 0
     // Game mode bar (2.0.0): Super+G over a game
     property bool gamebarOpen: false
+    // 5.0: a panel is lifted out of the taskbar's line of light (LiftCard.qml)
+    readonly property bool liftOpen: launcherOpen || deckOpen || powerOpen || weatherOpen || calendarOpen || (menuOpen && menuY < 0)
 
     // Facet OS version (written into the image at build time).
     FileView {

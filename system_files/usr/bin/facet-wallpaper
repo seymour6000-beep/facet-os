@@ -5,6 +5,7 @@
 #   NAME      a still picture: prism, lattice, shards, shore, glow, horizon,
 #             constellation, neon, eclipse, peaks, waves or dunes (3.7.0),
 #             redrock, rockies, coasthwy or motherroad (3.9.1, trucking scenes),
+#             halo or halorise (5.0),
 #             cabin, xmastree, village, winterhaul, baubles or candycane (4.3.0, Christmas)
 #   picture FILE  your own picture (Vertex Photos > Set as background; kept as a
 #             copy, so moving or deleting the original changes nothing) (4.0, Niri)
@@ -20,10 +21,11 @@ source /usr/libexec/facet/common.sh
 
 ANIM=org.facet.aurora
 WALLS=/usr/share/wallpapers
-NAMES="prism lattice shards shore glow horizon constellation neon eclipse peaks waves dunes redrock rockies coasthwy motherroad cabin xmastree village winterhaul baubles candycane"
+NAMES="halo halorise prism lattice shards shore glow horizon constellation neon eclipse peaks waves dunes redrock rockies coasthwy motherroad cabin xmastree village winterhaul baubles candycane"
 
 dir_of() {   # prism -> VertexPrism
     case "$1" in
+        halo) echo VertexHalo ;; halorise) echo VertexHaloRise ;;      # 5.0
         prism) echo VertexPrism ;; lattice) echo VertexLattice ;; shards) echo VertexShards ;;
         shore) echo VertexShore ;; glow) echo VertexGlow ;; horizon) echo VertexHorizon ;;
         constellation) echo VertexConstellation ;; neon) echo VertexNeon ;; eclipse) echo VertexEclipse ;;

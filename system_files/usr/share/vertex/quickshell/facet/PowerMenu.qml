@@ -224,7 +224,7 @@ PanelWindow {
         elide: Text.ElideRight
     }
 
-    Glass {
+    LiftCard {          // 5.0: rises out of the taskbar's line of light
         id: card
         strong: true
         revealed: pm.visible
@@ -233,8 +233,8 @@ PanelWindow {
         height: body.implicitHeight + 40
         anchors.bottom: parent.bottom
         anchors.right: parent.right
-        anchors.bottomMargin: Theme.barHeight + Theme.gap * 2
-        anchors.rightMargin: Theme.gap
+        anchors.bottomMargin: Theme.barHeight + Theme.gap + gap
+        anchors.rightMargin: lifted ? 34 : Theme.gap
         radius: 24
 
         MouseArea { anchors.fill: parent }   // keep clicks inside

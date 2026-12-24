@@ -94,19 +94,21 @@ PanelWindow {
         Keys.onLeftPressed: if (win.trayStack.length > 0) win.activate({ back: true })
     }
 
-    Glass {
+    LiftCard {          // 5.0: the taskbar's menus rise out of its line of light
         id: card
+        standoff: 10
+        liftable: !atPointer
         strong: true
         revealed: win.visible
         revealOrigin: atPointer ? Item.TopLeft : Item.Bottom
         radius: 16
         width: 280
-        height: list.implicitHeight + 16
+        height: list.implicitHeight + (lifted ? 34 : 16)
         // taskbar menus rise from the taskbar; the desktop menu (2.1.1) opens at the pointer
         readonly property bool atPointer: Ui.menuY >= 0
-        x: Math.max(Theme.gap, Math.min(win.width - width - Theme.gap, atPointer ? Ui.menuX + 2 : Ui.menuX - width / 2))
+        x: Math.max(lifted ? 24 : Theme.gap, Math.min(win.width - width - (lifted ? 24 : Theme.gap), atPointer ? Ui.menuX + 2 : Ui.menuX - width / 2))
         y: atPointer ? Math.max(Theme.gap, Math.min(win.height - Theme.barHeight - Theme.gap - height - 6, Ui.menuY + 2))
-                     : win.height - Theme.barHeight - Theme.gap - height - 10
+                     : win.height - Theme.barHeight - Theme.gap - height - gap
 
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton }
 
@@ -116,6 +118,7 @@ PanelWindow {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: 8
+            anchors.topMargin: card.lifted ? 16 : 8
             spacing: 2
 
             // heading (app name, "Taskbar", ...)

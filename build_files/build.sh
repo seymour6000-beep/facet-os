@@ -90,7 +90,7 @@ for w in /usr/share/wallpapers/*; do
 done
 echo "facet: removed $removed unused stock wallpapers"
 set -x
-for w in VertexPrism VertexLattice VertexHorizon VertexShards VertexShore VertexGlow VertexConstellation VertexNeon VertexEclipse VertexPeaks VertexWaves VertexDunes VertexRedRock VertexRockies VertexCoastHighway VertexMotherRoad VertexCabin VertexTree VertexVillage VertexWinterHaul VertexBaubles VertexCandyCane; do test -f /usr/share/wallpapers/$w/contents/images/3440x1440.jpg; done
+for w in VertexHalo VertexHaloRise VertexPrism VertexLattice VertexHorizon VertexShards VertexShore VertexGlow VertexConstellation VertexNeon VertexEclipse VertexPeaks VertexWaves VertexDunes VertexRedRock VertexRockies VertexCoastHighway VertexMotherRoad VertexCabin VertexTree VertexVillage VertexWinterHaul VertexBaubles VertexCandyCane; do test -f /usr/share/wallpapers/$w/contents/images/3440x1440.jpg; done
 
 # 1.0.3: don't pop up the "Bazzite Portal" welcome app for new accounts (Facet has
 # its own welcome). The app itself stays available in the launcher.
@@ -166,19 +166,19 @@ fi
 
 # ---------------------------------------------------------------- Facet Photos + Player (1.3.0)
 # The two apps share Facet's look: copy the shell's building blocks next to them.
-for f in Theme Glass Icon IconButton FSlider; do
+for f in Theme Glass HaloLine Icon IconButton FSlider; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-media/$f.qml
 done
 # Facet Mail (1.5.0) shares them too.
-for f in Theme Glass Icon IconButton; do
+for f in Theme Glass HaloLine Icon IconButton; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-mail/$f.qml
 done
 # Vertex Write (1.6.0) too.
-for f in Theme Glass Icon IconButton FButton; do
+for f in Theme Glass HaloLine Icon IconButton FButton; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-write/$f.qml
 done
 # Vertex Files (4.0) too.
-for f in Theme Prism VCard Icon IconButton FButton; do
+for f in Theme Prism HaloLine VCard Icon IconButton FButton; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-files/$f.qml
 done
 # Pictures open in Facet Photos, videos and music in Facet Player. Merged into the
@@ -210,7 +210,7 @@ command -v kdialog >/dev/null || echo "facet: kdialog not available; Vertex Writ
 dnf5 -y install fluidsynth fluid-soundfont-gm
 command -v fluidsynth >/dev/null
 test -f /usr/share/soundfonts/FluidR3_GM.sf2 || test -f /usr/share/soundfonts/default.sf2
-for f in Theme Glass Icon IconButton FButton FSlider FSwitch; do
+for f in Theme Glass HaloLine Icon IconButton FButton FSlider FSwitch; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-bandbox/$f.qml
 done
 # .bbox songs: their own file type and icon
@@ -227,6 +227,7 @@ rm -rf "$BB_HOME"
 # "browser" stage. Shares Prism (the cut-corner panel) with the shell.
 dnf5 -y install qt6-qtwebengine qt6-qtwebchannel
 cp /usr/share/vertex/quickshell/facet/Prism.qml /usr/share/vertex/browser/Prism.qml
+cp /usr/share/vertex/quickshell/facet/HaloLine.qml /usr/share/vertex/browser/HaloLine.qml          # 5.0
 # 2.2.3: the ad blocker's list (StevenBlack's hosts, fetched by CI; built-in fallback)
 ab=-; [ -s "$CTX/build_files/adblock-hosts.txt" ] && ab="$CTX/build_files/adblock-hosts.txt"
 python3 -I "$CTX/build_files/make-adblock-list.py" "$ab" "$CTX/build_files/adblock-builtin.txt" /usr/share/vertex/browser/adblock-domains.txt
@@ -316,7 +317,7 @@ chmod 0755 /usr/bin/vertex-niri-session /usr/bin/vertex-niri-display /usr/libexe
 niri validate -c /usr/share/vertex/niri/config.kdl
 niri validate -c /usr/share/vertex/greeter/niri.kdl
 # The sign-in screen shares the shell's look.
-for f in Theme Prism Icon FacetLogo SignInView Seasonal; do
+for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView Seasonal; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/greeter/$f.qml
 done
 # greetd's account for the sign-in screen (the package makes "greetd" or "greeter").

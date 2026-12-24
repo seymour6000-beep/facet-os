@@ -42,8 +42,8 @@ constexpr int Grab = 6;           // invisible resize strip around the frame
 constexpr int ButtonW = 44;
 constexpr int ButtonH = 32;
 
-static const QColor Ink(0x0f, 0x14, 0x26);
-static const QColor InkInactive(0x0c, 0x10, 0x1d);
+static const QColor Ink(0x0c, 0x11, 0x26);
+static const QColor InkInactive(0x08, 0x0b, 0x18);
 static const QColor TextActive(0xee, 0xf2, 0xff);
 static const QColor TextInactive(0x7c, 0x88, 0xa8);
 // 3.1.0: the coloured edges follow Settings > Look & feel > Accent colour
@@ -67,15 +67,21 @@ struct Corners { int tl, tr; };
 static Corners cornerCuts()
 {
     const QString s = readWord(QStringLiteral("corner-style"));
+    if (s == QLatin1String("halo") || (s.isEmpty() && qEnvironmentVariable("VERTEX_ROUND_CORNERS") != QLatin1String("1")))
+        return {Cut, Cut};       // 5.0: the default
     if (s == QLatin1String("cut") || s == QLatin1String("notch"))
         return {Cut, 0};
     if (s == QLatin1String("mirror"))
         return {0, Cut};
     if (s == QLatin1String("gem"))
         return {11, 11};
-    if (s.isEmpty())
-        return {qEnvironmentVariable("VERTEX_ROUND_CORNERS") == QLatin1String("1") ? 0 : Cut, 0};
     return {0, 0};
+}
+// 5.0: Halo: a line of light along the whole top of the window
+static bool haloLook()
+{
+    const QString s = readWord(QStringLiteral("corner-style"));
+    return s == QLatin1String("halo") || (s.isEmpty() && qEnvironmentVariable("VERTEX_ROUND_CORNERS") != QLatin1String("1"));
 }
 static Edge accentEdges()
 {
@@ -255,6 +261,27 @@ protected:
             edge << edge.first();
             p.drawPolyline(edge);
             const qreal h = y1 - y0, w = x1 - x0;
+            if (haloLook()) {
+                // up the left cut, along the top, dying away to the right; a soft light under it
+                const QPolygonF top = QPolygonF() << QPointF(x0 + 0.5, y0 + c) << QPointF(x0 + c, y0 + 1)
+                                                  << QPointF(x1 - cr, y0 + 1) << QPointF(x1 - 0.5, y0 + cr);
+                const qreal k = active ? 1.0 : 0.35;
+                const qreal pens[3][2] = {{9, 0.10}, {5, 0.20}, {2, 1.0}};
+                for (const auto &pen : pens) {
+                    QLinearGradient light(x0, 0, x1, 0);
+                    QColor a = m_edge.first, z = m_edge.second;
+                    a.setAlphaF(pen[1] * k);
+                    z.setAlphaF(pen[1] * k * 0.9);
+                    light.setColorAt(0, a);
+                    light.setColorAt(0.55, z);
+                    z.setAlphaF(pen[1] * k * 0.08);
+                    light.setColorAt(1, z);
+                    p.setPen(QPen(QBrush(light), pen[0]));
+                    p.setClipPath(frame);
+                    p.drawPolyline(top);
+                }
+                p.setClipping(false);
+            } else {
             QColor b = m_edge.first;
             b.setAlphaF(active ? 0.65 : 0.25);
             p.setPen(QPen(b, 1.5));
@@ -265,6 +292,7 @@ protected:
             p.setPen(QPen(v, 1.5));
             p.drawPolyline(QPolygonF() << QPointF(x1 - 0.5, y1 - h * 0.22) << QPointF(x1 - 0.5, y1 - 0.5)
                                        << QPointF(x1 - w * 0.18, y1 - 0.5));
+            }
         }
 
         // buttons

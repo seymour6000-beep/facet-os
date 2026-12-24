@@ -48,14 +48,14 @@ def theme_wallpapers():
 class T(unittest.TestCase):
     def test_old_wallpapers_removed(self):
         self.assertEqual(sorted(os.listdir(WALLS)),
-                         sorted(["VertexPrism", "VertexLattice", "VertexHorizon", "VertexShards", "VertexShore", "VertexGlow",
+                         sorted(["VertexHalo", "VertexHaloRise", "VertexPrism", "VertexLattice", "VertexHorizon", "VertexShards", "VertexShore", "VertexGlow",
                                  "VertexConstellation", "VertexNeon", "VertexEclipse", "VertexPeaks", "VertexWaves", "VertexDunes",
                              "VertexRedRock", "VertexRockies", "VertexCoastHighway", "VertexMotherRoad",  # 3.9.1
                              "VertexCabin", "VertexTree", "VertexVillage", "VertexWinterHaul", "VertexBaubles", "VertexCandyCane"]))  # 4.3.0
 
     def test_every_picture_every_size(self):
         walls, sizes, _ = theme_wallpapers()
-        self.assertEqual(len(walls), 22)
+        self.assertEqual(len(walls), 24)
         self.assertGreaterEqual(len(sizes), 8)
         for wid, label, d in walls:
             meta = json.load(open(os.path.join(WALLS, d, "metadata.json")))
@@ -81,7 +81,7 @@ class T(unittest.TestCase):
         build = read("build_files/build.sh")
         for _, _, d in walls:
             self.assertIn(d, build)
-        self.assertIn('signInWallpaper: "shore"', t)
+        self.assertIn('signInWallpaper: "halo"', t)
 
     def test_nothing_points_at_old_pictures(self):
         bad = re.compile(r"wallpapers/(FacetAurora|FacetSignIn|VertexRidgeline)")

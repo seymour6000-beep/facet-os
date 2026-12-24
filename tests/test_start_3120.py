@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""3.12.0: "Horizon" start menu (Greg's pick of ten mock-ups)."""
+"""The start menu's layout (3.12.0 Horizon; 5.0 Halo) and its Steam pictures."""
 import json
 import os
 import subprocess
@@ -11,20 +11,18 @@ QML = open(os.path.join(ROOT, "system_files/usr/share/vertex/quickshell/facet/La
 
 
 class Layout(unittest.TestCase):
-    def test_full_width_strip_above_the_taskbar(self):
-        card = QML.split("Glass {\n        id: card")[1]
-        for must in ("anchors.left: parent.left", "anchors.right: parent.right",
-                     "anchors.bottomMargin: Theme.barHeight + Theme.gap * 2", "revealOrigin: Item.Bottom"):
-            self.assertIn(must, card)
+    # 5.0: Halo's Start replaced the wide strip; what it offers is the same
+    def test_lifted_out_of_the_taskbar(self):
+        card = QML.split("LiftCard {\n        id: card")[1]
+        self.assertIn("y: parent.height - Theme.barHeight - Theme.gap - gap - height", card)
 
     def test_sections_in_order(self):
-        order = ["1. search", "2. pinned apps", "3. games, as tall posters", "4. recent files", "5. weather and power"]
+        order = ["---- search", "---- apps, and files beside them", "---- games, as wide pictures", "---- you, and power"]
         at = [QML.index(o) for o in order]
         self.assertEqual(at, sorted(at))
 
     def test_search_makes_room(self):
         self.assertIn("readonly property bool showGames: games.length > 0 && home", QML)
-        self.assertIn("Layout.fillWidth: !win.home || (!win.showGames && win.files.length === 0)", QML)
 
     def test_keeps_what_worked(self):
         for must in ("id: input", "id: grid", "win.launchIndex(win.selected)", "win.webSearch()", "win.togglePinAt(cell.modelData)",
@@ -32,9 +30,8 @@ class Layout(unittest.TestCase):
                      "win.openFile(fileRow.modelData)", 'Ui.run(["facet-power", "lock"])'):
             self.assertIn(must, QML)
 
-    def test_posters(self):
-        self.assertIn('win.fileUrl(gameCard.modelData.poster || gameCard.modelData.art || "")', QML)
-        self.assertIn("width: Math.round(height * 0.68)", QML)
+    def test_wide_pictures(self):
+        self.assertIn('win.fileUrl(gameCard.modelData.art || gameCard.modelData.hero || gameCard.modelData.poster || "")', QML)
 
 
 class Poster(unittest.TestCase):

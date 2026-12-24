@@ -307,7 +307,7 @@ class Backup(Base):
         undo = [b for b in self.back("list")[0] if b["name"] == res["undo"]][0]
         self.assertTrue(self.back("restore", undo["path"])[0]["ok"])
         self.assertEqual(self.tool("facet-look", "accent", "status"), "vertex")
-        self.assertEqual(self.tool("facet-look", "corners", "status"), "cut")
+        self.assertEqual(self.tool("facet-look", "corners", "status"), "halo")
 
     def craft(self, settings, extra=(), fmt=1):
         p = os.path.join(self.tmp, "Documents", "x.vertexbackup")

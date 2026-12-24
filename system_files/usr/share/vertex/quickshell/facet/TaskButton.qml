@@ -19,11 +19,15 @@ IconButton {
     readonly property bool inFront: Windows.hasActive(pinId)
     readonly property bool starting: Apps.launching[pinId] !== undefined
 
+    readonly property bool halo: Theme.taskbarStyle === "halo"       // 5.0: the bar's own line marks the app in front
+    onInFrontChanged: if (taskbar && taskbar.setFront) taskbar.setFront(tb, inFront)
+    onTaskbarChanged: if (taskbar && taskbar.setFront && inFront) taskbar.setFront(tb, true)
+
     icons: entry.icons
     iconSize: Theme.barHeight >= 60 ? 38 : Theme.barHeight < 50 ? 23 : 29        // 4.3: with the taskbar's size
     letter: String(entry.name || "?").charAt(0)
     dot: false
-    active: inFront
+    active: inFront && !halo
 
     onClicked: {
         if (drag.active) return;
@@ -37,7 +41,7 @@ IconButton {
 
     // ── open / in front indicators ──
     Shape {
-        visible: tb.isOpen
+        visible: tb.isOpen && !tb.halo
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 1
@@ -55,7 +59,7 @@ IconButton {
     }
     // several windows: a second, fainter chevron just above
     Shape {
-        visible: tb.windowCount > 1 && !tb.inFront
+        visible: tb.windowCount > 1 && !tb.inFront && !tb.halo
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 4
@@ -70,11 +74,24 @@ IconButton {
             PathPolyline { path: [Qt.point(1, 1), Qt.point(5, 4.2), Qt.point(9, 1)] }
         }
     }
+    // 5.0 Halo: a small dash under an open app, two when it has several windows
+    Row {
+        visible: tb.halo && tb.isOpen && !tb.inFront
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 1
+        spacing: 3
+        Repeater {
+            model: Math.max(1, Math.min(2, tb.windowCount))
+            Rectangle { width: 7; height: 2; color: Theme.accentLight }
+        }
+    }
     // in front: a lit blue-to-violet underline that slides out from the middle
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 1
+        visible: !tb.halo
         height: 3
         radius: 1.5
         width: tb.inFront ? (tb.windowCount > 1 ? 22 : 16) : 0
@@ -89,6 +106,7 @@ IconButton {
     }
     // a soft glow behind the app in front
     Rectangle {
+        visible: !tb.halo
         anchors.fill: parent
         anchors.margins: 2
         radius: tb.radius

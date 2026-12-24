@@ -108,15 +108,15 @@ PanelWindow {
     // click outside: close (never while it's being sent)
     MouseArea { anchors.fill: parent; onClicked: if (!win.aside) Ui.reportQuick = false }
 
-    Glass {
+    LiftCard {          // 5.0: rises out of the taskbar's line of light
         id: card
         strong: true
         revealed: win.visible
         revealOrigin: Item.BottomRight
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.rightMargin: Theme.gap + 4
-        anchors.bottomMargin: Theme.barHeight + Theme.gap * 2
+        anchors.rightMargin: lifted ? 34 : Theme.gap + 4
+        anchors.bottomMargin: Theme.barHeight + Theme.gap + gap
         width: Math.min(win.width - 24, 560)
         height: col.implicitHeight + 48
 

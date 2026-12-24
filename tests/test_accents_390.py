@@ -43,7 +43,7 @@ class T(unittest.TestCase):
             if f.endswith(".qml"):
                 self.assertNotIn("0.64, 0.55, 0.98", open(os.path.join(QS, f)).read(), f)
         for f in ("Glass.qml", "Prism.qml"):
-            self.assertIn("strokeColor: Theme.lit2(0.6)", open(os.path.join(QS, f)).read())
+            self.assertIn("strokeColor: Theme.lit2(Theme.halo ? 0.2 : 0.6)", open(os.path.join(QS, f)).read())
 
     def test_new_corner_styles(self):
         t = read("system_files/usr/share/vertex/quickshell/facet/Theme.qml")
