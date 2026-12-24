@@ -403,9 +403,10 @@ def autostart_dirs():
     return os.path.join(CONFIG, "autostart"), [os.path.join(d, "autostart") for d in system if d]
 
 
-def is_chrome(name):
-    """Chrome never opens by itself at sign-in (niri-startup holds it back), so it's never offered."""
-    return "hrome" in name
+def is_chrome(name, entry=None):
+    """Chrome never opens by itself at sign-in (niri-startup holds it back), so it's never
+    offered, whatever its launcher is called."""
+    return "hrome" in name or "hrome" in (entry or {}).get("Exec", "")
 
 
 def runs_here(entry):
@@ -433,6 +434,8 @@ def startup():
             if not APP_ID_RE.match(n) or is_chrome(n):
                 continue
             e = parse_desktop(os.path.join(d, n))
+            if is_chrome(n, e):
+                continue
             if d == mine and n in found and e.get("Hidden") == "true":
                 found[n] = dict(found[n], on=False)          # the system's, turned off by you
                 continue
@@ -445,7 +448,7 @@ def startup():
             found[n] = {"id": n, "name": app.get("Name") or e.get("Name") or n[:-8],
                         "icon": app.get("Icon") or e.get("Icon") or "", "on": e.get("Hidden") != "true"}
     more = [{"id": n, "name": e.get("Name") or n[:-8], "icon": e.get("Icon", "")} for n, e in apps_.items()
-            if shown(n) and n not in found and APP_ID_RE.match(n) and not is_chrome(n) and e.get("Terminal") != "true"]
+            if shown(n) and n not in found and APP_ID_RE.match(n) and not is_chrome(n, e) and not n.startswith("facet-shell") and e.get("Terminal") != "true"]
     key = lambda a: a["name"].lower()
     return {"apps": sorted(found.values(), key=key), "more": sorted(more, key=key)}
 
@@ -467,7 +470,7 @@ def set_hidden(text, hidden):
 
 
 def startup_set(name, on):
-    if not APP_ID_RE.match(name) or is_chrome(name):
+    if not APP_ID_RE.match(name) or on and is_chrome(name, parse_desktop(desktop_files().get(name, os.devnull))):
         print("that app can't open at sign-in", file=sys.stderr)
         return 2
     mine, system = autostart_dirs()

@@ -3,7 +3,7 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
-## 4.2.0
+## 4.2.0 — December 24, 2026
 **New**
 - **Startup apps** (Settings → Startup apps). See what opens by itself when you sign in, switch things on or off, and add any app you have. Steam and Discord start quietly in the tray. Chrome still never opens by itself.
 - **Mouse** (Settings → Mouse). Pointer speed, scroll speed and swapping the buttons, all working straight away. Acceleration is there too, and still off unless you turn it on.
