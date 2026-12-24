@@ -268,6 +268,15 @@ class List(Case):
         self.reports("list")
         self.assertEqual(len(self.gh.seen) - n, 2)                          # the version is remembered
 
+    def test_reports_without_the_label_are_found_and_old_ones_stay(self):
+        self.gh.issues = [issue(65), issue(20, "closed", "completed")]
+        self.reports("list")
+        self.assertTrue(all("labels=" not in s[1] for s in self.gh.seen))
+        self.gh.issues = [issue(n, pull_request={}) for n in range(170, 70, -1)]        # a hundred newer pull requests
+        self.assertEqual([i["number"] for i in self.reports("list")["items"]], [65, 20])
+        self.gh.issues = [issue(20, "closed", "completed")]                                # 65 is gone from where it should be
+        self.assertEqual([i["number"] for i in self.reports("list")["items"]], [20])
+
     def test_offline_shows_the_last_list(self):
         self.gh.issues = [issue(72)]
         self.reports("list")

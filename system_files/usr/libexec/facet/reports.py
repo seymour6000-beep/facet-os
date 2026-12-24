@@ -205,7 +205,9 @@ def epoch(s):
 
 def refresh():
     """Bring the list up to date; None when GitHub can't be reached (the old list stays)."""
-    code, issues = call("GET", "issues?state=all&labels=%s&creator=%s&per_page=30" % (LABEL, OWNER))
+    # (not by label: reports sent from the web page don't have it. Pull requests come along
+    # in the same list and are left out below.)
+    code, issues = call("GET", "issues?state=all&creator=%s&per_page=100" % OWNER)
     if code != 200 or not isinstance(issues, list):
         return None
     c = load_cache()
@@ -241,6 +243,10 @@ def refresh():
     # one that was sent a moment ago may not be in GitHub's list yet
     have = {i["number"] for i in items}
     items = [i for i in c["items"] if i["number"] not in have and time.time() - i.get("when", 0) < 600] + items
+    # older than GitHub's newest hundred: as we last saw them
+    have = {i["number"] for i in items}
+    first = min([i["number"] for i in issues if isinstance(i, dict) and isinstance(i.get("number"), int)] or [0])
+    items = (items + [i for i in c["items"] if i["number"] not in have and i["number"] < first])[:40]
     c.update(items=items, checked=int(time.time()))
     return c, old
 
