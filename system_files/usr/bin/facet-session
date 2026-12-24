@@ -52,9 +52,8 @@ flock -n 9 || { facet_log "already running"; exit 0; }
 
 [ "$LIVE" = 1 ] || /usr/libexec/facet/firstlogin || true
 
-# 1.2.2: with automatic sign-in the lock comes first. Start Facet (and its
-# splash) right after you unlock, so the splash is what you see, not hidden
-# behind the lock.
+# 1.2.2: with automatic sign-in the lock comes first. Start Facet
+# right after you unlock.
 screen_locked() {
     busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive 2>/dev/null \
         | grep -q "^b true"
@@ -70,10 +69,6 @@ fi
 [ "$LIVE" = 1 ] || [ "${FACET_WARM:-1}" = 0 ] || { setsid /usr/libexec/facet/prewarm >/dev/null 2>&1 < /dev/null 9>&- & }
 
 fails=0
-# 3.0.1 (Greg): no start-up splash and no start-up sound.
-splash=0
-# 1.8.0: started again after an update went in without a restart: no splash
-[ "${FACET_RESTARTED:-0}" = 1 ] && splash=0
 welcome=0
 [ -f "$FACET_STATE/welcome-v1" ] || welcome=1
 # 1.0.3 (Greg's choice): no setup screen at first sign-in. 1.3.2: the PIN
@@ -94,9 +89,8 @@ while :; do
     rm_=0; [ -f "$FACET_STATE/reduce-motion" ] && rm_=1
     rc_=0; [ -f "$FACET_STATE/round-corners" ] && rc_=1     # 2.0.0: Look & feel > Corner style
     cs_="$(facet-look corners status 2>/dev/null || echo cut)"  # 3.8.0: six corner styles
-    FACET_LIVE=$LIVE FACET_SPLASH=$splash FACET_WELCOME=$welcome FACET_SETUP=$setup FACET_AUTOHIDE=$ah FACET_REDUCE_MOTION=$rm_ VERTEX_ROUND_CORNERS=$rc_ VERTEX_CORNER_STYLE=$cs_ "$QS" -p /usr/share/vertex/quickshell/facet/shell.qml 9>&- &
+    FACET_LIVE=$LIVE FACET_WELCOME=$welcome FACET_SETUP=$setup FACET_AUTOHIDE=$ah FACET_REDUCE_MOTION=$rm_ VERTEX_ROUND_CORNERS=$rc_ VERTEX_CORNER_STYLE=$cs_ "$QS" -p /usr/share/vertex/quickshell/facet/shell.qml 9>&- &
     pid=$!
-    splash=0
     welcome=0
     [ -f "$FACET_STATE/setup-v1" ] && setup=0
     [ "$LIVE" = 1 ] && setup=0

@@ -8,7 +8,7 @@ import Quickshell.Wayland
 PanelWindow {
     id: tour
 
-    visible: Ui.welcomeOpen && Ui.splashDone
+    visible: Ui.welcomeOpen
     anchors {
         top: true
         bottom: true
@@ -33,18 +33,22 @@ PanelWindow {
           body: "Press the Windows key (or click the Vertex button) and start typing. Enter opens the top app. If nothing matches, Enter searches the web in Chrome." },
         { art: "wifi",  title: "Get online",
           body: "Click the status icons at the bottom right, then Internet. Pick your Wi-Fi network, type the password, and you're connected. Ethernet just works." },
-        { art: "games", title: "Play your Steam games",
-          body: "Open Steam and sign in. Windows games run through Proton, which turns DirectX 9, 10, 11 and 12 into Vulkan. Epic and GOG games go through Heroic. For online games, check areweanticheatyet.com first." },
-        { art: "hdr",   title: "Sharp and smooth",
+        { art: "games", title: "Play your games",
+          body: "Open Steam and sign in: Windows games just run. Super+Shift+G opens the big games screen, made for a controller, with your games, clips and screenshots. Alt+F10 saves the last moments of a game once Save clips is on in Settings, Gaming." },
+        { art: "screen",   title: "Sharp and smooth",
           body: "The ★ size and the fastest refresh rate are already picked for every screen; change them in Settings, Display. For the most from a game, add  facet-game %command%  to its Steam launch options." },
         { art: "bar",   title: "Desktops, windows and screenshots",
           body: "Super+D shows the desktop and brings your windows back. The + on the taskbar opens another desktop. Super+Left and Right fill half the screen. Print Screen or Super+Shift+S takes a picture of any part of it." },
+        { art: "bar",   title: "Quick keys",
+          body: "Super+. opens the emoji picker. Super+V shows what you copied before. Super+E opens Files, where you can drag things between windows and undo with Ctrl+Z." },
+        { art: "done",  title: "Something wrong?",
+          body: "Right-click the Vertex button, choose Report a problem and say what happened in a line. Settings, About, Your reports shows what's been fixed. Save your settings to one file in Settings, Backup." },
         { art: "security", title: "Protected from day one",
           body: "A firewall blocks incoming connections, downloads are scanned for viruses every week, and the system's core files can't be changed by apps. The Security card in the control deck shows everything at a glance." },
         { art: "windows", title: "Windows is still there",
           body: "Click the power button at the bottom right and choose Restart into Windows. You can also pick a system from your PC's boot menu." },
         { art: "done",  title: "You're all set",
-          body: "Updates download on their own, and a pop-up tells you when one is ready. You can open this tour again from the launcher: search for \"Vertex Welcome\"." }
+          body: "Updates download on their own, and a pop-up tells you when one is ready. You can open this tour again in Settings, About." }
     ]
     readonly property var cur: pages[page]
 
@@ -189,7 +193,7 @@ PanelWindow {
 
                     // wifi deck mock
                     Rectangle {
-                        visible: tour.cur.art === "wifi" || tour.cur.art === "windows" || tour.cur.art === "hdr" || tour.cur.art === "security"
+                        visible: tour.cur.art === "wifi" || tour.cur.art === "windows" || tour.cur.art === "screen" || tour.cur.art === "security"
                         anchors.right: parent.right
                         y: 0
                         width: 210; height: parent.height - 36; radius: 12
@@ -198,9 +202,9 @@ PanelWindow {
                         Column {
                             x: 12; y: 12; spacing: 6
                             width: parent.width - 24
-                            Text { text: tour.cur.art === "wifi" ? "Internet · Connected" : (tour.cur.art === "hdr" ? "Display · 165 Hz" : (tour.cur.art === "security" ? "Security · Protected" : "Power")); color: Theme.good; font.pixelSize: 11; font.family: Theme.font }
+                            Text { text: tour.cur.art === "wifi" ? "Internet · Connected" : (tour.cur.art === "screen" ? "Display · 165 Hz" : (tour.cur.art === "security" ? "Security · Protected" : "Power")); color: Theme.good; font.pixelSize: 11; font.family: Theme.font }
                             Repeater {
-                                model: tour.cur.art === "wifi" ? ["Home-WiFi", "Neighbour-5G", "Cafe Guest"] : (tour.cur.art === "hdr" ? ["3440 × 1440", "100% ★", "165 Hz"] : (tour.cur.art === "security" ? ["✓ Firewall on", "✓ No threats found", "✓ Updates automatic"] : ["Shut down", "Restart into Windows", "Restart"]))
+                                model: tour.cur.art === "wifi" ? ["Home-WiFi", "Neighbour-5G", "Cafe Guest"] : (tour.cur.art === "screen" ? ["3440 × 1440", "100% ★", "165 Hz"] : (tour.cur.art === "security" ? ["✓ Firewall on", "✓ No threats found", "✓ Updates automatic"] : ["Shut down", "Restart into Windows", "Restart"]))
                                 delegate: Rectangle {
                                     required property var modelData
                                     required property int index

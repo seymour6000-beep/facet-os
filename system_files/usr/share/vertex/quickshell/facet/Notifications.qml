@@ -150,7 +150,7 @@ Scope {
 
     PanelWindow {
         id: win
-        visible: root.cards.length > 0 && !root.quiet && Ui.splashDone
+        visible: root.cards.length > 0 && !root.quiet
         anchors {
             top: true
             left: true

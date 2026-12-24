@@ -76,10 +76,7 @@ PanelWindow {
     readonly property bool showGames: games.length > 0 && home
 
     readonly property int tileRadius: Theme.cornerR(12, 4)
-    readonly property string userName: {
-        var n = Quickshell.env("USER") || "";
-        return n === "" ? "" : n.charAt(0).toUpperCase() + n.slice(1);
-    }
+    readonly property string userName: Ui.accountName
 
     // 3.6.0: "ipc call launcher search TEXT"
     Connections {

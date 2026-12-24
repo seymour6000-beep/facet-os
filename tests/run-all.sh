@@ -46,6 +46,7 @@ echo "== 4.0.0 apps";     python3 -W ignore tests/test_400_apps.py 2>&1 | tail -
 echo "== 4.0.0 (the shell review)"; python3 -W ignore tests/test_400_shell.py 2>&1 | tail -1
 echo "== 4.0.0 (scripts)"; python3 -W ignore tests/test_400_scripts.py 2>&1 | tail -1
 echo "== 4.1.0";          python3 -W ignore tests/test_410.py 2>&1 | tail -1
+echo "== 4.5.0";          python3 -W ignore tests/test_450.py 2>&1 | tail -1
 echo "== 4.2.0";          python3 -W ignore tests/test_420.py 2>&1 | tail -1
 echo "== 4.3.0";          python3 -W ignore tests/test_430.py 2>&1 | tail -1
 echo "== 4.4.0 and 4.4.1"; python3 -W ignore tests/test_440.py 2>&1 | tail -1

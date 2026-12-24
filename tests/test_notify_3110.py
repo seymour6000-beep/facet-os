@@ -27,7 +27,7 @@ class T(unittest.TestCase):
         self.assertIn("root.held = hovered || stripHover.hovered", QML)
 
     def test_still_quiet_in_games_and_dnd(self):
-        self.assertIn("visible: root.cards.length > 0 && !root.quiet && Ui.splashDone", QML)
+        self.assertIn("visible: root.cards.length > 0 && !root.quiet", QML)
 
     def test_motion_respects_reduce_motion(self):
         self.assertIn("running: win.visible && !Theme.reduceMotion", QML)

@@ -11,7 +11,7 @@ PanelWindow {
 
     property int secondsLeft: 60
 
-    visible: Ui.restartAskVersion !== "" && Ui.splashDone
+    visible: Ui.restartAskVersion !== ""
     anchors {
         top: true
         right: true

@@ -12,7 +12,7 @@ import Quickshell.Wayland
 PanelWindow {
     id: gb
 
-    visible: Ui.gamebarOpen && Ui.splashDone
+    visible: Ui.gamebarOpen
     anchors {
         top: true
         bottom: true

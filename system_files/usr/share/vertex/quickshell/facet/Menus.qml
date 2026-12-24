@@ -61,7 +61,7 @@ Singleton {
             { label: "Display", action: () => Ui.openSettings("display"), facet: "display" },
             { label: "Sound", action: () => Ui.openSettings("sound"), facet: "sound" },
             { label: "Internet", action: () => Ui.openSettings("internet"), facet: "internet" },
-            { label: "Appearance", action: () => Ui.openSettings("appearance"), facet: "background" },
+            { label: "Background", action: () => Ui.openSettings("appearance"), facet: "background" },
             { label: "Updates", action: () => Ui.openSettings("updates"), facet: "update" }
         ];
         else if (id.indexOf("win:") === 0) {
@@ -115,7 +115,7 @@ Singleton {
             sep,
             { label: "Show weather", checked: Weather.enabled, action: () => Weather.setEnabled(!Weather.enabled), facet: "weather-partly" },
             { label: "Auto-hide taskbar", checked: Ui.taskbarAutoHide, action: () => Ui.setTaskbarAutoHide(!Ui.taskbarAutoHide), facet: "fullscreen" },
-            { label: "Taskbar settings…", action: () => Ui.openSettings("look"), facet: "settings" }
+            { label: "Taskbar settings…", action: () => Ui.openSettings("taskbar"), facet: "settings" }
         ];
     }
     function status() {

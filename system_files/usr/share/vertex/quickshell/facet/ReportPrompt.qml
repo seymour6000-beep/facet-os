@@ -8,7 +8,7 @@ import Quickshell.Wayland
 PanelWindow {
     id: ask
 
-    visible: Ui.reportAskPath !== "" && Ui.splashDone && !Ui.reportShown
+    visible: Ui.reportAskPath !== "" && !Ui.reportShown
     anchors {
         top: true
         right: true

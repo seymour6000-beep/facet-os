@@ -6,7 +6,7 @@
 set -u
 export XDG_RUNTIME_DIR=/tmp/xdg; mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 export QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 KWIN_COMPOSE=Q QT_QUICK_BACKEND=software
-export FACET_SPLASH=0 FACET_WELCOME=0 FACET_SETUP=0 FACET_LIVE=0 USER=greg HOME=/tmp/home
+export FACET_WELCOME=0 FACET_SETUP=0 FACET_LIVE=0 USER=greg HOME=/tmp/home
 mkdir -p "$HOME"
 # 1.6.0: weather from a fake Open-Meteo (the saved Amherst sample), never the real one.
 python3 -m http.server 8765 --bind 127.0.0.1 --directory /t/fixtures > /tmp/fakeweather.log 2>&1 &
@@ -35,7 +35,7 @@ qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report ask /usr/shar
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report close >> /tmp/ipc.log 2>&1
 # Every Settings page, checked for a squeezed/blank page (1.2.1).
 echo "== settings pages" >> /tmp/ipc.log
-for pg in display sound power bluetooth internet look appearance weather gaming keyboard mouse apps startup notify printers storage files security time access account backup updates about; do
+for pg in display sound power bluetooth internet look appearance taskbar weather gaming keyboard mouse apps startup notify printers storage files security time access account backup updates about; do
     qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page "$pg" >> /tmp/ipc.log 2>&1; sleep 2
 done
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings close >> /tmp/ipc.log 2>&1; sleep 1
@@ -205,7 +205,7 @@ echo "== settings layout"; grep -E "FACET-LAYOUT-(OK|FAIL)" "$LOG" | sed 's/.*FA
 if grep -q "FACET-LAYOUT-FAIL" "$LOG"; then
     echo "SMOKE FAIL: a Settings page was squeezed or blank"; fail=1
 fi
-for pg in display sound power bluetooth internet look appearance weather gaming keyboard mouse apps startup notify printers storage files security time access account backup updates about; do
+for pg in display sound power bluetooth internet look appearance taskbar weather gaming keyboard mouse apps startup notify printers storage files security time access account backup updates about; do
     grep -q "FACET-LAYOUT-OK settings page=$pg " "$LOG" || { echo "SMOKE FAIL: Settings page '$pg' didn't pass its layout check"; fail=1; }
 done
 if grep -qE "No such target|not found|[Nn]o running|not expected|Run with --help|[Ee]rror" /tmp/ipc.log 2>/dev/null; then

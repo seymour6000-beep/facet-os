@@ -6,6 +6,8 @@ JSON. Paths are passed as separate arguments (never through a shell).
                                   eject (a USB stick), dev (plugged in, not open yet)}
   files.py mount DEV              open a USB drive that's plugged in: {ok, path}
   files.py eject PATH             everything written, closed and safe to unplug
+  files.py undo KIND FROM TO...   take back what a command here did. The commands say what in
+                                  "undo": {kind, pairs: [[from, to], ...]}
   files.py drop DEST SRC...       can these be dropped here? {ok, items} (nothing is changed)
   files.py search ROOT QUERY      files and folders under ROOT whose name has QUERY
                                   (hidden folders skipped, at most 400, 8 levels)
@@ -23,6 +25,7 @@ import re
 import shutil
 import subprocess
 import sys
+from urllib.parse import unquote_to_bytes
 
 MAX_RESULTS = 400
 MAX_DEPTH = 8
@@ -329,7 +332,7 @@ def transfer(kind, dest, srcs):
     dest = real(dest)
     if not os.path.isdir(dest):
         fail("That folder isn't there any more.")
-    done, errors = [], []
+    done, errors, pairs = [], [], []
     for s in srcs:
         s = real(s)
         if not os.path.lexists(s):
@@ -346,19 +349,93 @@ def transfer(kind, dest, srcs):
         try:
             (copy_any if kind == "copy" else move_any)(s, target)
             done.append(target)
+            pairs.append([s, target])
         except OSError:
             errors.append(os.path.basename(s))
     if kind == "copy" and done:
         flush(dest)
-    return {"ok": not errors, "done": done, "failed": errors}
+    return {"ok": not errors, "done": done, "failed": errors, "undo": {"kind": kind, "pairs": pairs}}
+
+
+def trash_folders(p):
+    """The trash folders something at P can land in: yours, and the ones on its own drive."""
+    data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    res = [(os.path.join(data, "Trash"), None)]
+    top = os.path.dirname(p)
+    while not os.path.ismount(top) and top != "/":
+        top = os.path.dirname(top)
+    uid = str(os.getuid())
+    return res + [(os.path.join(top, ".Trash", uid), top), (os.path.join(top, ".Trash-" + uid), top)]
+
+
+def trash_notes(folder):
+    try:
+        return {n for n in os.listdir(os.path.join(folder, "info")) if n.endswith(".trashinfo")}
+    except OSError:
+        return set()
+
+
+def noted_path(folder, top, note):
+    """Where a thing in the trash came from, by its note."""
+    try:
+        with open(os.path.join(folder, "info", note), encoding="utf-8", errors="surrogateescape") as f:
+            for line in f:
+                if line.startswith("Path="):
+                    p = os.fsdecode(unquote_to_bytes(line[5:].rstrip("\n")))
+                    return os.path.normpath(p if p.startswith("/") else os.path.join(top or "/", p))
+    except OSError:
+        pass
+    return None
 
 
 def trash(srcs):
-    done, errors = [], []
+    done, errors, pairs = [], [], []
     for s in srcs:
         s = real(s)
+        before = {f: trash_notes(f) for f, _ in trash_folders(s)}
         r = subprocess.run(["gio", "trash", "--", s], capture_output=True)
         (done if r.returncode == 0 else errors).append(os.path.basename(s))
+        if r.returncode != 0:
+            continue
+        # which one is it in there? the new note that names it (so it can be put back)
+        for f, top in trash_folders(s):
+            for n in trash_notes(f) - before[f]:
+                got = noted_path(f, top, n)
+                if got and os.path.realpath(os.path.dirname(got)) == os.path.realpath(os.path.dirname(s)) and os.path.basename(got) == os.path.basename(s):
+                    pairs.append([s, os.path.join(f, "files", n[:-10])])
+    return {"ok": not errors, "done": done, "failed": errors, "undo": {"kind": "trash", "pairs": pairs}}
+
+
+def undo(kind, pairs):
+    """Take back what was just done. Nothing is ever replaced or deleted: things only move
+    back to an empty place, copies go to the Trash, and a new folder goes only if it's empty."""
+    done, errors = [], []
+    for a, b in reversed(pairs):
+        a, b = real(a) if a else "", real(b)
+        name = os.path.basename(a or b)
+        try:
+            if kind == "copy":
+                if not os.path.lexists(b):
+                    continue                    # gone already
+                if not trash([b])["ok"]:
+                    raise OSError
+            elif kind == "mkdir":
+                os.rmdir(b)
+            else:                               # move, rename, trash: B goes back to A
+                if not os.path.lexists(b) or not os.path.isdir(os.path.dirname(a)) or (os.path.lexists(a) and not same_but_case(a, b)):
+                    raise OSError
+                if kind == "trash":
+                    folder, note = os.path.dirname(os.path.dirname(b)), os.path.basename(b) + ".trashinfo"
+                    top = next((t for f, t in trash_folders(a) if os.path.normpath(f) == folder), "")
+                    if top == "" or noted_path(folder, top, note) is None:
+                        raise OSError
+                    move_any(b, a)
+                    os.unlink(os.path.join(folder, "info", note))
+                else:
+                    move_any(b, a)
+            done.append(name)
+        except OSError:
+            errors.append(name)
     return {"ok": not errors, "done": done, "failed": errors}
 
 
@@ -397,6 +474,8 @@ def main(argv):
         out(search(real(args[0]), args[1]))
     elif cmd in ("copy", "move") and len(args) >= 2:
         out(transfer(cmd, args[0], args[1:]))
+    elif cmd == "undo" and len(args) >= 3 and len(args) % 2 and args[0] in ("move", "copy", "rename", "mkdir", "trash"):
+        out(undo(args[0], list(zip(args[1::2], args[2::2]))))
     elif cmd == "trash" and args:
         out(trash(args))
     elif cmd == "rename" and len(args) == 2:
@@ -409,7 +488,7 @@ def main(argv):
             os.rename(s, t)
         except OSError:
             fail("Couldn't rename it.")
-        out({"ok": True, "path": t})
+        out({"ok": True, "path": t, "undo": {"kind": "rename", "pairs": [[s, t]] if s != t else []}})
     elif cmd == "mkdir" and len(args) == 2:
         parent = real(args[0])
         n = free_name(parent, plain_name(args[1]))
@@ -417,7 +496,7 @@ def main(argv):
             os.mkdir(os.path.join(parent, n))
         except OSError:
             fail("Couldn't make a folder here.")
-        out({"ok": True, "path": os.path.join(parent, n)})
+        out({"ok": True, "path": os.path.join(parent, n), "undo": {"kind": "mkdir", "pairs": [["", os.path.join(parent, n)]]}})
     elif cmd == "info" and len(args) == 1:
         try:
             out(info(args[0]))

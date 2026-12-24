@@ -40,7 +40,7 @@ ST="$XDG_STATE_HOME/facet"
 echo "facet-session"
 cat > "$FAKE/qs" <<EOF
 #!/usr/bin/env bash
-echo "qs splash=\$FACET_SPLASH welcome=\$FACET_WELCOME setup=\$FACET_SETUP live=\$FACET_LIVE autohide=\${FACET_AUTOHIDE:-unset}" >> "$LOG"
+echo "qs start welcome=\$FACET_WELCOME setup=\$FACET_SETUP live=\$FACET_LIVE autohide=\${FACET_AUTOHIDE:-unset}" >> "$LOG"
 n=\$(cat "$T/qsruns" 2>/dev/null || echo 0); echo \$((n+1)) > "$T/qsruns"
 exit \${QS_RC:-1}
 EOF
@@ -49,7 +49,7 @@ QS_RC=1 timeout 30 facet-session; rc=$?
 check "gives up after 3 crashes" '[ "$(cat $T/qsruns)" = 3 ] && [ $rc = 1 ]'
 check "restores Plasma panel after crashes" 'grep -q "loadTemplate" "$LOG"'
 check "warns the user" 'grep -q "^notify-send" "$LOG"'
-check "no splash (3.0.1); welcome tour only on first start" '[ "$(grep -c "qs splash=0 welcome=1" $LOG)" = 1 ] && [ "$(grep -c "qs splash=0 welcome=0" $LOG)" = 2 ]'
+check "welcome tour only on first start" '[ "$(grep -c "qs start welcome=1" $LOG)" = 1 ] && [ "$(grep -c "qs start welcome=0" $LOG)" = 2 ]'
 check "first login set dark look + wallpaper" 'grep -q "plasma-apply-colorscheme BreezeDark" "$LOG" && grep -q "VertexPrism" "$LOG" && grep -q "^kscreen-doctor\|facet-display" "$LOG"'
 check "first login set keyboard shortcuts" 'grep -q "Meta+Space" "$LOG" && grep -q "ModifierOnlyShortcuts" "$LOG"'
 : > "$LOG"; rm -f "$T/qsruns"
@@ -83,7 +83,7 @@ check "--classic restores panel and remembers" '[ -f "$ST/classic" ] && grep -q 
 timeout 10 facet-session; check "classic mode: Facet does not start" '[ ! -f "$T/qsruns" ]'
 rm -f "$ST/classic"
 
-echo "auto sign-in: splash after the PIN (1.2.2)"
+echo "auto sign-in: Vertex after the PIN (1.2.2)"
 cp "$FAKE/busctl" "$T/busctl.bak"
 mkdir -p "$T/autoroot/etc/plasmalogin.conf.d"
 printf '[Autologin]\nUser=%s\n' "$(id -un)" > "$T/autoroot/etc/plasmalogin.conf.d/zz-facet-autologin.conf"
@@ -99,10 +99,10 @@ BUSCTL
 chmod +x "$FAKE/busctl"
 rm -rf "$ST"; mkdir -p "$ST"; : > "$LOG"; rm -f "$T/qsruns" "$T/lockcalls"
 FACET_ROOT="$T/autoroot" QS_RC=0 timeout 30 facet-session
-check "waits for the PIN, then starts Facet" 'grep -E "unlocked-at|qs splash=0" "$LOG" | head -1 | grep -q unlocked-at && grep -q "qs splash=0" "$LOG"'
+check "waits for the PIN, then starts Facet" 'grep -E "unlocked-at|qs start" "$LOG" | head -1 | grep -q unlocked-at && grep -q "qs start" "$LOG"'
 rm -f "$T/lockcalls"; : > "$LOG"; rm -f "$T/qsruns"
 FACET_ROOT="$T/no-autologin" QS_RC=0 timeout 30 facet-session
-check "no auto sign-in: no waiting" '[ ! -f "$T/lockcalls" ] && grep -q "qs splash" "$LOG"'
+check "no auto sign-in: no waiting" '[ ! -f "$T/lockcalls" ] && grep -q "qs start" "$LOG"'
 cp "$T/busctl.bak" "$FAKE/busctl"
 
 echo "files look (1.3.4)"
@@ -254,7 +254,7 @@ echo "live USB session"
 mkdir -p "$T/liveroot/etc"; echo live > "$T/liveroot/etc/facet-live"
 rm -rf "$ST"; mkdir -p "$ST"; : > "$LOG"; rm -f "$T/qsruns"
 FACET_ROOT="$T/liveroot" QS_RC=0 timeout 30 facet-session
-check "live USB: no PIN setup or tour, Install button on" 'grep -q "qs splash=0 welcome=0 setup=0 live=1" "$LOG"'
+check "live USB: no PIN setup or tour, Install button on" 'grep -q "qs start welcome=0 setup=0 live=1" "$LOG"'
 check "normal sign-in never forces the setup screen (1.0.3)" '! grep -q "setup=1" "$LOG"'
 check "auto-hide taskbar off by default (1.1.2)" '! grep -q "autohide=1" "$LOG"'
 echo "facet-taskbar (1.1.2)"

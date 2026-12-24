@@ -182,6 +182,14 @@ class Files(unittest.TestCase):
             i = h.index("def %s(" % name)
             return h[i:h.index("\n\n\n", i)]
         rest = h.replace(part("copy_file"), "").replace(part("move_any"), "")
+        # 4.5, Undo: once a file is back from the Trash, the Trash's own note about it goes too. Only that.
+        note = 'os.unlink(os.path.join(folder, "info", note))'
+        self.assertEqual(rest.count(note), 1)
+        self.assertLess(rest.index("move_any(b, a)\n                    " + note), rest.index(note))
+        rest = rest.replace(note, "")
+        # ...and taking back "New folder" uses rmdir, which refuses a folder with anything in it
+        self.assertEqual(rest.count("os.rmdir(b)"), 1)
+        rest = rest.replace("os.rmdir(b)", "")
         for bad in ("os.remove", "os.unlink", "shutil.rmtree", "rmdir"):
             self.assertNotIn(bad, rest)
         m = part("move_any")

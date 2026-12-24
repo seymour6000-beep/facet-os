@@ -49,7 +49,7 @@ grep -q "CopyStub {" $F/WindowPeek.qml || { echo "SMOKE FAIL: couldn't put the p
 cat > /tmp/inside.sh <<'IN'
 #!/usr/bin/env bash
 # runs inside Niri (WAYLAND_DISPLAY and NIRI_SOCKET are Niri's)
-export QT_QPA_PLATFORM=wayland VERTEX_COMPOSITOR=niri FACET_SMOKE=1 FACET_SPLASH=0 FACET_WELCOME=0 FACET_SETUP=0 FACET_LIVE=0
+export QT_QPA_PLATFORM=wayland VERTEX_COMPOSITOR=niri FACET_SMOKE=1 FACET_WELCOME=0 FACET_SETUP=0 FACET_LIVE=0
 export QT_WAYLAND_DECORATION=vertex vblank_mode=0 QT_QPA_PLATFORMTHEME=kde
 # software drawing for the test PC (no GPU) and the still background, to keep it light
 export QT_QUICK_BACKEND=software
@@ -105,7 +105,7 @@ echo vertex > "$HOME/.local/state/facet/accent"; sleep 2
 step "taskbar styles (3.10.0)"
 for t in floating islands clear solid; do echo $t > "$HOME/.local/state/facet/taskbar-style"; sleep 1; shot taskbar-$t 1; done
 echo vertex > "$HOME/.local/state/facet/taskbar-style"; sleep 1
-$Q ipc call settings page look >> $L 2>&1; shot settings-taskbar 3; $Q ipc call settings close >> $L 2>&1
+$Q ipc call settings page taskbar >> $L 2>&1; shot settings-taskbar 3; $Q ipc call settings close >> $L 2>&1
 step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 3; $Q ipc call notify close >> $L 2>&1
 step "light beam with a thumbnail (3.11.0)"
 pic="$(ls /usr/share/wallpapers/*/contents/images/*.jpg 2>/dev/null | head -1)"
@@ -260,7 +260,22 @@ wtype -k Escape; wtype -k Home; sleep 0.3; wtype -k F2; sleep 1
 /usr/libexec/facet/emoji.py type "🚚" >> $L 2>&1; echo "emoji rc=$?" >> $L; sleep 0.5; wtype -k Return; sleep 1.5
 ls "$A" >> $L; ls "$A" | grep -q "🚚" && echo "EMOJI-OK" >> $L
 [ "$(timeout 5 wl-paste --no-newline)" = "what I copied" ] && echo "CLIPBOARD-KEPT" >> $L
+# 4.5: Ctrl+Z puts the old name back, then Delete and Ctrl+Z bring a file back from the Trash
+wtype -M ctrl z -m ctrl; sleep 1.5
+ls "$A" | grep -q "🚚" || { [ "$(ls "$A" | wc -l)" = 4 ] && echo "UNDO-RENAME-OK" >> $L; }
+wtype -k Escape; wtype -k Home; sleep 0.3; wtype -k Delete; sleep 2; ls "$A" >> $L
+if [ "$(ls "$A" | wc -l)" = 3 ]; then shot files-undo 0; wtype -M ctrl z -m ctrl; sleep 2; [ "$(ls "$A" | wc -l)" = 4 ] && echo "UNDO-TRASH-OK" >> $L; fi
 pkill -f quickshell/facet-files; sleep 1
+step "changing a password with the system's own passwd (4.5)"
+if [ "$(id -u)" = 0 ] && useradd -M smokeuser >> $L 2>&1; then
+    echo 'smokeuser:Old-horse-77' | chpasswd >> $L 2>&1
+    pw() { printf '%s\n' "$1" | runuser -u smokeuser -- /usr/libexec/facet/account.py password; }
+    { pw '{"old":"not-the-one-1","new":"Brand-new-88-x"}'; pw '{"old":"Old-horse-77","new":"ab"}'; pw '{"old":"Old-horse-77","new":"Brand-new-88-x"}'; } > /tmp/nout/passwd.log 2>&1
+    cat /tmp/nout/passwd.log >> $L
+    sed -n 1p /tmp/nout/passwd.log | grep -q "current password isn't right" && sed -n 2p /tmp/nout/passwd.log | grep -q "too short" && sed -n 3p /tmp/nout/passwd.log | grep -q '"ok": true' && echo "PASSWORD-OK" >> $L
+    userdel smokeuser >> $L 2>&1
+fi
+$Q ipc call settings page account >> $L 2>&1; shot settings-account 3; $Q ipc call settings close >> $L 2>&1
 step "Settings > Sound (4.0)"; $Q ipc call settings page sound >> $L 2>&1; shot settings-sound 3; $Q ipc call settings close >> $L 2>&1
 step "screenshot tool (4.0)"
 VERTEX_COMPOSITOR=niri facet-snip open >> $L 2>&1; echo "snip rc=$?" >> $L; shot snip-bar 2; $Q ipc call snip close >> $L 2>&1; sleep 1
@@ -483,6 +498,7 @@ grep -hE "Further crash information|[Cc]rashed" /tmp/nout/qs.log /tmp/nout/qs-ho
 [ "$(cat /tmp/nout/qs.log /tmp/nout/qs-holiday.log | grep -c "PEEKS-DONE ok")" -ge 2 ] || { echo "SMOKE FAIL: the window previews weren't clicked: $(grep -h PEEKS-DONE /tmp/nout/qs*.log)"; fail=1; }
 for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a start-up app didn't work" "BACKUP-OK:saving and restoring settings didn't work" \
          "FILES-COPY-OK:copying between two Files windows didn't work" "FILES-CUT-OK:cutting between two Files windows didn't work" \
+         "UNDO-RENAME-OK:undoing a rename in Files didn't work" "UNDO-TRASH-OK:undoing a delete in Files didn't work" "PASSWORD-OK:changing a password didn't work" \
          "EMOJI-OK:the emoji wasn't typed" "CLIPBOARD-KEPT:the emoji picker lost what was copied"; do
     grep -q "^${t%%:*}" /tmp/nout/steps.log || { echo "SMOKE FAIL: ${t#*:}"; fail=1; }
 done

@@ -136,7 +136,7 @@ class Shell(unittest.TestCase):
         self.assertIn('property string themeName: "dark"', THEME)
 
     def test_no_fixed_white_layers_left_on_panels(self):
-        fine = {"Theme", "Seasonal", "BigScreen", "SignInView", "Splash", "LockScreen", "DesktopLayer", "Welcome", "Snip", "SnipEditor", "Wallpaper"}
+        fine = {"Theme", "Seasonal", "BigScreen", "SignInView", "LockScreen", "DesktopLayer", "Welcome", "Snip", "SnipEditor", "Wallpaper"}
         for d in ("facet", "facet-files", "facet-write", "facet-mail", "facet-bandbox"):
             for f in sorted(os.listdir(os.path.join(QS, d))):
                 if f.endswith(".qml") and f[:-4] not in fine:

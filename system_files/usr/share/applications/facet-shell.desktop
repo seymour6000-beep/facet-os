@@ -7,3 +7,4 @@ Exec=facet-session --facet
 Icon=facet
 Categories=Settings;DesktopSettings;
 Keywords=facet;shell;panel;taskbar;
+OnlyShowIn=KDE;

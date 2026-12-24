@@ -120,6 +120,8 @@ Singleton {
         for (var i = 0; i < vals.length; i++) {
             var e = vals[i];
             if (!e || e.noDisplay) continue;
+            // 4.5: only for getting back from KDE's own desktop; there Plasma's menu has it
+            if (e.id === "facet-shell") continue;
             out.push({
                 id: e.id || e.name,
                 name: e.name,
@@ -166,7 +168,8 @@ Singleton {
         return any;
     }
     onRunningChanged: settle()
-    function search(query) { return Logic.rank(list, query); }
+    // 4.5: Power is a button on the taskbar already: found by typing, not in the full list
+    function search(query) { return Logic.rank(query.trim() === "" ? list.filter(a => a.id !== "facet-power") : list, query); }
 
     Process {
         id: poll
