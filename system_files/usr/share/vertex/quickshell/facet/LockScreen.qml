@@ -45,7 +45,7 @@ Scope {
     }
     function unlock() {
         lockObj.locked = false;
-        Theme.onPicture = Ui.bigOpen;
+        Theme.onPicture = Ui.welcomeOpen;
         remember(false);
     }
     // 4.0: Niri keeps the screen locked if the shell stops (a crash), but then nobody

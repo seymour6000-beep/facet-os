@@ -5,6 +5,8 @@
                                   Uses the cache when it's under 14 minutes old; when
                                   the internet is down it returns the last reading with
                                   "stale": true (never an error pop-up).
+  facet-weather alerts [--notify] Environment Canada's warnings for your town (4.4.1; towns in
+                                  Canada). --notify also pops one up the first time it's seen.
   facet-weather config            JSON: {"enabled", "unit", "place", "lat", "lon", ...}
   facet-weather set enabled on|off
   facet-weather set unit c|f
@@ -12,10 +14,14 @@
   facet-weather search NAME       JSON list of matching places (Open-Meteo geocoding)
 
 Data: Open-Meteo (open-meteo.com): no account and no key. Only the place's
-coordinates are sent. Default place: Amherst, Nova Scotia.
+coordinates are sent. Warnings: Environment and Climate Change Canada (geo.weather.gc.ca),
+asked for the area around the town. Default place: Amherst, Nova Scotia.
 """
+import datetime
 import json
+import math
 import os
+import subprocess
 import sys
 import time
 import urllib.parse
@@ -89,11 +95,11 @@ def config():
     return c
 
 
-def get(url, params, timeout=10):
+def get(url, params, timeout=10, most=2_000_000):
     req = urllib.request.Request(url + "?" + urllib.parse.urlencode(params),
                                  headers={"User-Agent": "Vertex-OS-weather/1.6"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read(2_000_000).decode("utf-8"))
+        return json.loads(r.read(most).decode("utf-8"))
 
 
 def hour_label(iso):
@@ -227,11 +233,191 @@ def cmd_set(args):
     return config()
 
 
+# ---------------------------------------------------------------- storm warnings (4.4.1)
+ALERTS_URL = os.environ.get("FACET_ALERTS_URL", "https://geo.weather.gc.ca/geomet")
+ALERTS_CACHE = os.path.join(CACHE_DIR, "weather-alerts.json")
+ALERTS_FRESH = 8 * 60
+LEVEL = {"red": 3, "orange": 2, "yellow": 1}
+KIND = {"warning": 3, "watch": 2, "advisory": 1, "statement": 0}
+
+
+def in_ring(lon, lat, ring):
+    inside, j = False, len(ring) - 1
+    for i in range(len(ring)):
+        (xi, yi), (xj, yj) = ring[i][:2], ring[j][:2]
+        if (yi > lat) != (yj > lat) and lon < (xj - xi) * (lat - yi) / (yj - yi) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def covers(geometry, lon, lat):
+    """Is your town inside the area the warning is for?"""
+    if not isinstance(geometry, dict):
+        return False
+    c = geometry.get("coordinates") or []
+    polys = [c] if geometry.get("type") == "Polygon" else c if geometry.get("type") == "MultiPolygon" else []
+    # (the first ring is the outline, any others are holes in it)
+    return any(p and in_ring(lon, lat, p[0]) and not any(in_ring(lon, lat, h) for h in p[1:]) for p in polys)
+
+
+def moment(v):
+    """An ISO time as seconds, or 0."""
+    try:
+        t = datetime.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        return int((t if t.tzinfo else t.replace(tzinfo=datetime.timezone.utc)).timestamp())
+    except (ValueError, OverflowError):
+        return 0
+
+
+def one_line(v, limit):
+    return " ".join(clean(v).split())[:limit]
+
+
+def clean(v):
+    """Plain writing: no control characters, nothing that looks like markup."""
+    return "".join(" " if ch.isspace() and ch != "\n" else ch for ch in str(v or "") if ch.isspace() or ch.isprintable()).replace("<", "‹").replace(">", "›")
+
+
+def usable(g):
+    """An outline we can read (numbers, in rings)?"""
+    try:
+        c = g["coordinates"]
+        polys = [c] if g["type"] == "Polygon" else c if g["type"] == "MultiPolygon" else None
+        return bool(polys) and all(len(p[0]) >= 3 and all(isinstance(n, (int, float)) for r in p for pt in r for n in pt[:2]) and
+                                   all(len(pt) >= 2 for r in p for pt in r) for p in polys)
+    except (TypeError, KeyError, IndexError):
+        return False
+
+
+def read_alerts(raw, c, now):
+    """(the warnings for your town, could we read all of it?). Something we can't make out
+    is never taken for "nothing": the caller then keeps what it knew and says it isn't sure."""
+    if not isinstance(raw, dict) or raw.get("type") != "FeatureCollection" or not isinstance(raw.get("features"), list):
+        raise ValueError("not the answer we know")
+    best, sure = {}, True
+    for f in raw["features"]:
+        p = f.get("properties") if isinstance(f, dict) else None
+        if not isinstance(p, dict) or not usable(f.get("geometry")):
+            sure = False
+            continue
+        if not covers(f["geometry"], c["lon"], c["lat"]):
+            continue
+        if one_line(p.get("status_en"), 20).lower() in ("ended", "cancelled", "canceled"):
+            continue
+        # how long this notice holds, and when the weather should be over: it can last longer than forecast
+        expires, ends = moment(p.get("expiration_datetime")), moment(p.get("event_end_datetime"))
+        gone = max(expires, ends)
+        if gone and gone < now:
+            continue
+        name = one_line(p.get("alert_name_en") or p.get("alert_short_name_en"), 80)
+        kind = one_line(p.get("alert_type"), 20).lower()
+        if not name:
+            sure = False
+            continue
+        if kind not in KIND:            # a new kind of notice: shown, by what its name says
+            kind = next((k for k in KIND if k in name.lower().split()), "advisory")
+            sure = sure and bool(p.get("alert_type"))
+        colour = one_line(p.get("risk_colour_en"), 20).lower()
+        if colour not in LEVEL:
+            colour = {"warning": "orange", "watch": "yellow", "advisory": "yellow"}.get(kind, "")
+        # "yellow warning - snowfall" and "snowfall warning" both come out as "Snowfall warning"
+        words = name.lower().replace(" - ", " ").split()
+        what = " ".join(w for w in words if w not in LEVEL and w != kind)
+        title = ("%s %s" % (what, kind)).strip() if what and kind in words else name
+        a = {"key": "%s %s" % (what or name.lower(), kind), "title": title[:1].upper() + title[1:], "kind": kind, "colour": colour,
+             "level": LEVEL.get(colour, 0), "issued": moment(p.get("publication_datetime")), "until": ends or expires, "gone": gone,
+             "area": one_line(p.get("feature_name_en"), 80), "text": "\n".join(l.strip() for l in clean(p.get("alert_text_en")).split("\n")).strip()[:1500]}
+        old = best.get(a["key"])
+        if old is None or (a["level"], a["issued"]) > (old["level"], old["issued"]):
+            best[a["key"]] = a
+    return list(best.values()), sure
+
+
+def until(t, now):
+    if not t or t <= now:
+        return ""
+    a, b = time.localtime(t), time.localtime(now)
+    clock = ("%d %s" % ((a.tm_hour % 12) or 12, "AM" if a.tm_hour < 12 else "PM")) if a.tm_min == 0 else \
+        "%d:%02d %s" % ((a.tm_hour % 12) or 12, a.tm_min, "AM" if a.tm_hour < 12 else "PM")
+    return "Until " + (clock if a[:3] == b[:3] else time.strftime("%A ", a) + clock)
+
+
+def cmd_alerts(notify):
+    c, now = config(), int(time.time())
+    here = [round(c["lat"], 3), round(c["lon"], 3)]
+    if not c["enabled"] or c["country"] not in ("", "Canada"):
+        return {"ok": True, "covered": False, "alerts": []}
+    cache = load_json(ALERTS_CACHE, {})
+    if cache.get("place") != here:
+        cache = {"place": here, "seen": cache.get("seen")}
+    known = [a for a in cache.get("alerts") or [] if isinstance(a, dict) and "key" in a]
+    fresh = False        # a full answer just now
+    # "asked" is the last try, "checked" the last answer we could read all of
+    if not 0 <= now - (cache.get("asked") or 0) < ALERTS_FRESH:
+        cache["asked"] = now
+        km = 40
+        dlat, dlon = km / 111.0, km / (111.0 * max(0.1, math.cos(math.radians(c["lat"]))))
+        try:
+            raw = get(ALERTS_URL, {"SERVICE": "WFS", "VERSION": "2.0.0", "REQUEST": "GetFeature", "TYPENAMES": "Current-Alerts", "outputFormat": "application/json",
+                                   "BBOX": "%.4f,%.4f,%.4f,%.4f,EPSG:4326" % (c["lat"] - dlat, c["lon"] - dlon, c["lat"] + dlat, c["lon"] + dlon)}, 15, 12_000_000)
+            got, sure = read_alerts(raw, c, now)
+            if sure:
+                known, cache["checked"], cache["unsure"] = got, now, False
+                fresh = True
+            else:
+                cache["unsure"] = True
+                keys = {a["key"] for a in got}
+                known = got + [a for a in known if a["key"] not in keys]
+        except Exception:        # offline or an odd answer: what we knew, until it runs out
+            pass
+    known = [a for a in known if not a.get("gone") or a["gone"] > now]
+    alerts = cache["alerts"] = sorted(known, key=lambda a: (-a["level"], -KIND[a["kind"]], -a["issued"]))[:6]
+    # a pop-up once for each warning or watch, and again only if it gets worse. Forgotten half
+    # a day after a full answer first came without it (storms like to come in pairs); time
+    # with the PC off or offline doesn't count. seen: {warning: [level, gone since (0 = still on)]}
+    seen = {k: v for k, v in (cache.get("seen") or {}).items() if isinstance(v, list) and len(v) == 2 and not (fresh and v[1] and now - v[1] >= 12 * 3600)}
+    here_now = {"%s %s" % (a["key"], here) for a in alerts}
+    for k, v in seen.items():
+        if fresh and not v[1] and k.endswith(str(here)) and k not in here_now:
+            v[1] = now
+    news = []
+    for a in alerts:
+        a["when"] = until(a["until"], now)
+        k = "%s %s" % (a["key"], here)
+        if notify and a["kind"] in ("warning", "watch") and (k not in seen or seen[k][0] < a["level"]):
+            news.append(a)
+        if notify or k in seen:
+            seen[k] = [max(a["level"], seen.get(k, [0])[0]), 0]
+    cache["seen"] = seen
+    try:
+        save_json(ALERTS_CACHE, cache)
+    except OSError:              # a full drive: it can't be remembered, so no pop-up (it would come back every time)
+        news = []
+    for a in news:
+        tell(a, c)
+    checked = cache.get("checked") or 0
+    return {"ok": now - checked < 3600 and not cache.get("unsure"), "covered": True, "checked": checked, "alerts": alerts,
+            "url": "https://weather.gc.ca/en/location/index.html?coords=%.3f,%.3f" % (c["lat"], c["lon"])}
+
+
+def tell(a, c):
+    first = next((l for l in a["text"].split("\n") if len(l) > 20), "")
+    body = " · ".join(x for x in (c["place"], a["when"]) if x) + ("\n" + first[:180] if first else "")
+    try:
+        subprocess.run(["notify-send", "-a", "Weather", "-u", "critical" if a["colour"] == "red" else "normal", "-i", "weather-app", "--", a["title"], body],
+                       capture_output=True, timeout=10)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+
+
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else ""
     try:
         if cmd == "now":
             res = cmd_now("--force" in argv[2:])
+        elif cmd == "alerts":
+            res = cmd_alerts("--notify" in argv[2:])
         elif cmd == "config":
             res = config()
         elif cmd == "search":

@@ -20,6 +20,7 @@ printf '[Desktop Entry]\nName=Google Chrome\nIcon=google-chrome\nExec=google-chr
 touch "$HOME/Desktop/Notes.txt" "$HOME/Desktop/Screenshot.png"
 python3 -m http.server 8766 --bind 127.0.0.1 --directory /t/fixtures > /tmp/fakeweather-n.log 2>&1 &
 export FACET_WEATHER_URL=http://127.0.0.1:8766/open-meteo-amherst.json
+export FACET_ALERTS_URL=http://127.0.0.1:8766/ec-alerts-amherst.json
 export FACET_GEO_URL=http://127.0.0.1:8766/open-meteo-geocode-amherst.json
 printf 'greg:x:1000:1000:Greg:/home/greg:/bin/bash\n' > /tmp/passwd-greg
 
@@ -113,6 +114,10 @@ sleep 1; notify-send -a Gmail "Home Depot: your order is ready" "Pick it up toda
 notify-send -a YouTube -i "$pic" -A watch=Watch -A later=Later "Building a cabin in 30 days, start to finish" "Northwoods Builds · just uploaded" >> $L 2>&1 &
 shot notifications-beam 3; $Q ipc call notify close >> $L 2>&1
 step "volume"; $Q ipc call osd open >> $L 2>&1; shot volume 1; $Q ipc call osd close >> $L 2>&1
+step "storm warning (4.4.1)"
+$Q ipc call weather refresh >> $L 2>&1; sleep 4; facet-weather alerts | head -c 400 >> $L; echo >> $L
+facet-weather alerts | grep -q "Snowfall warning" && echo "STORM-OK" >> $L
+$Q ipc call weather open >> $L 2>&1; shot storm-warning 3; $Q ipc call weather close >> $L 2>&1; $Q ipc call notify close >> $L 2>&1
 step "power & sleep page (3.4.0)"; $Q ipc call settings page power >> $L 2>&1; shot settings-power 3; $Q ipc call settings close >> $L 2>&1
 step "file search in Start (3.6.0)"
 mkdir -p "$HOME/Documents"; : > "$HOME/Documents/Budget 2026.xlsx"; : > "$HOME/Documents/Budget notes.txt"
@@ -321,6 +326,7 @@ facet-look theme dark; facet-look taskbar glow; facet-look bar size large; facet
 facet-look taskbar tinted; facet-look bar size small; facet-look bar search icon; sleep 2; shot taskbar-tinted-small 1
 facet-look taskbar vertex; rm -f "$HOME/.local/state/facet/taskbar-options"; [ "$(facet-look theme status)" = dark ] && echo "THEMES-OK" >> $L; sleep 1
 mv /tmp/steam-kept "$ST"
+facet-look theme light; sleep 1; $Q ipc call bigscreen open >> $L 2>&1; shot big-screen-light 5; $Q ipc call bigscreen close >> $L 2>&1; facet-look theme dark; sleep 1
 $Q ipc call bigscreen open >> $L 2>&1; shot gpu-big-screen 5; $Q ipc call bigscreen close >> $L 2>&1; sleep 1
 $Q ipc call report quick "" >> $L 2>&1; shot gpu-report-quick 2; $Q ipc call report close >> $L 2>&1
 $Q ipc call lock lock >> $L 2>&1; shot gpu-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
@@ -480,7 +486,7 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
          "EMOJI-OK:the emoji wasn't typed" "CLIPBOARD-KEPT:the emoji picker lost what was copied"; do
     grep -q "^${t%%:*}" /tmp/nout/steps.log || { echo "SMOKE FAIL: ${t#*:}"; fail=1; }
 done
-for ok in SNOW-PLACES-OK THEMES-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done
+for ok in SNOW-PLACES-OK THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }

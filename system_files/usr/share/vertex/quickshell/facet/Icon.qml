@@ -14,6 +14,7 @@ Item {
     property int size: 20
     property color tint: "transparent"
     property string letter: ""
+    property bool exact: false          // 4.4.1: this very colour (a warning's orange must not come out yellow)
 
     implicitWidth: size
     implicitHeight: size
@@ -65,7 +66,7 @@ Item {
         visible: root.tinted && img.status === Image.Ready
         colorization: 1.0
         colorizationColor: root.paint
-        brightness: Theme.light ? 0 : 1.0       // (it brightens the colour too: too pale on a light theme)
+        brightness: Theme.light || root.exact ? 0 : 1.0       // (it brightens the colour too: too pale on a light theme)
     }
 
     Text {

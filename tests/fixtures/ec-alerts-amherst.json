@@ -1,0 +1,170 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -64.6,
+       45.6
+      ],
+      [
+       -63.8,
+       45.6
+      ],
+      [
+       -63.8,
+       46.0
+      ],
+      [
+       -64.6,
+       46.0
+      ],
+      [
+       -64.6,
+       45.6
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "alert_type": "warning",
+    "status_en": "issued",
+    "risk_colour_en": "orange",
+    "publication_datetime": "2026-12-24T08:00:00Z",
+    "expiration_datetime": "2099-12-25T00:00:00Z",
+    "event_end_datetime": "2099-12-25T10:00:00Z",
+    "feature_name_en": "Cumberland County North",
+    "alert_text_en": "Snowfall, with total amounts of 20 to 30 cm expected.\n\nWhat:\nTotal snowfall amounts of 20 to 30 cm. Strong northeast winds gusting to 70 km/h and blowing snow.\n\nWhen:\nBeginning this evening and continuing through Friday morning.\n\nVisibility will be suddenly reduced to near zero at times. Consider postponing non-essential travel.",
+    "alert_code": "SNW",
+    "alert_name_en": "yellow warning - snowfall"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -64.6,
+       45.6
+      ],
+      [
+       -63.8,
+       45.6
+      ],
+      [
+       -63.8,
+       46.0
+      ],
+      [
+       -64.6,
+       46.0
+      ],
+      [
+       -64.6,
+       45.6
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "alert_type": "statement",
+    "status_en": "issued",
+    "risk_colour_en": null,
+    "publication_datetime": "2026-12-24T08:00:00Z",
+    "expiration_datetime": "2099-12-25T00:00:00Z",
+    "event_end_datetime": "2099-12-25T10:00:00Z",
+    "feature_name_en": "Cumberland County North",
+    "alert_text_en": "Another system may bring snow on the weekend.",
+    "alert_name_en": "special weather statement"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -64.6,
+       45.6
+      ],
+      [
+       -63.8,
+       45.6
+      ],
+      [
+       -63.8,
+       46.0
+      ],
+      [
+       -64.6,
+       46.0
+      ],
+      [
+       -64.6,
+       45.6
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "alert_type": "warning",
+    "status_en": "ended",
+    "risk_colour_en": "yellow",
+    "publication_datetime": "2026-12-24T08:00:00Z",
+    "expiration_datetime": "2099-12-25T00:00:00Z",
+    "event_end_datetime": "2099-12-25T10:00:00Z",
+    "feature_name_en": "Cumberland County North",
+    "alert_text_en": "",
+    "alert_name_en": "wind warning"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -61,
+       45
+      ],
+      [
+       -60,
+       45
+      ],
+      [
+       -60,
+       46
+      ],
+      [
+       -61,
+       46
+      ],
+      [
+       -61,
+       45
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "alert_type": "warning",
+    "status_en": "issued",
+    "risk_colour_en": "red",
+    "publication_datetime": "2026-12-24T08:00:00Z",
+    "expiration_datetime": "2099-12-25T00:00:00Z",
+    "event_end_datetime": "2099-12-25T10:00:00Z",
+    "feature_name_en": "Cumberland County North",
+    "alert_text_en": "",
+    "alert_name_en": "storm surge warning"
+   }
+  }
+ ]
+}
