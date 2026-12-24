@@ -21,7 +21,7 @@ Item {
         repeat: true
         interval: ham.hitsLeft > 20 ? ham.gaps[ham.hitsLeft % ham.gaps.length] : ham.slow[ham.hitsLeft % ham.slow.length]
         onTriggered: {
-            if (ham.hitsLeft <= 0 || !ham.button) { stop(); ham.taskbar.peekDone(); console.log("PEEKS-DONE " + (ham.button ? "ok" : "no window")); return; }
+            if (ham.hitsLeft <= 0 || !ham.button) { stop(); ham.taskbar.peekDone(); console.info("PEEKS-DONE " + (ham.button ? "ok" : "no window")); return; }
             ham.hitsLeft -= 1;
             ham.button.clicked();
         }

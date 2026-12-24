@@ -34,6 +34,17 @@ EOF
 timeout 120 dnf5 -y -q install --setopt=install_weak_deps=False grim > /tmp/nout/grim-install.log 2>&1 || echo "(grim not installed)"
 niri validate -c /tmp/niri-test.kdl || { echo "SMOKE FAIL: test niri config invalid"; exit 1; }
 
+# The live pictures in the window previews need a graphics card: without one, this nested
+# Niri ends the shell's connection as soon as one is made ("zwp_linux_dmabuf_v1 … need at
+# least 4"). A stand-in for the test only, so everything else about the previews is tested.
+F=/usr/share/vertex/quickshell/facet
+cat > $F/CopyStub.qml <<'EOF'
+import QtQuick
+Item { property var captureSource: null; property bool live: false; property bool paintCursor: false; property bool hasContent: false }
+EOF
+sed -i 's/ScreencopyView {/CopyStub {/' $F/WindowPeek.qml
+grep -q "CopyStub {" $F/WindowPeek.qml || { echo "SMOKE FAIL: couldn't put the preview stand-in in place"; exit 1; }
+
 cat > /tmp/inside.sh <<'IN'
 #!/usr/bin/env bash
 # runs inside Niri (WAYLAND_DISPLAY and NIRI_SOCKET are Niri's)
@@ -60,7 +71,6 @@ shot() {
     [ -n "$f" ] && mv "$f" "/tmp/nshots/$1.png" && echo "shot $1 ok" >> $L || echo "shot $1 MISSING" >> $L
 }
 # Greg's crash (#65): two minimised windows of one app, its button clicked very fast.
-# (Minimised on purpose: a live picture of a window needs a graphics card, which this test PC hasn't got.)
 hammer() {
     dolphin --new-window "$HOME/Desktop" > /tmp/nout/dolphin-2.log 2>&1 &
     sleep 6
