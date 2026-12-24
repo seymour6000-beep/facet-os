@@ -8,7 +8,7 @@ import Quickshell.Wayland
 PanelWindow {
     id: win
 
-    visible: Ui.weatherOpen && Weather.has
+    visible: Ui.weatherOpen && (Weather.has || Weather.alerts.length > 0)
     screen: Ui.flyoutScreen
     anchors {
         top: true
@@ -128,7 +128,7 @@ PanelWindow {
                             font.family: Theme.font
                             font.pixelSize: 13
                             wrapMode: Text.WordWrap
-                            maximumLineCount: al.all ? 14 : 3
+                            maximumLineCount: al.all ? 10 : 3
                             elide: Text.ElideRight
                         }
                         Text {

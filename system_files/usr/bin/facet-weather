@@ -271,47 +271,67 @@ def moment(v):
 
 
 def one_line(v, limit):
-    return " ".join(str(v or "").split())[:limit]
+    return " ".join(clean(v).split())[:limit]
+
+
+def clean(v):
+    """Plain writing: no control characters, nothing that looks like markup."""
+    return "".join(ch for ch in str(v or "") if ch == "\n" or ch.isprintable()).replace("<", "‹").replace(">", "›")
+
+
+def usable(g):
+    """An outline we can read (numbers, in rings)?"""
+    try:
+        c = g["coordinates"]
+        polys = [c] if g["type"] == "Polygon" else c if g["type"] == "MultiPolygon" else None
+        return bool(polys) and all(len(p[0]) >= 3 and all(isinstance(n, (int, float)) for r in p for pt in r for n in pt[:2]) and
+                                   all(len(pt) >= 2 for r in p for pt in r) for p in polys)
+    except (TypeError, KeyError, IndexError):
+        return False
 
 
 def read_alerts(raw, c, now):
+    """(the warnings for your town, could we read all of it?). Something we can't make out
+    is never taken for "nothing": the caller then keeps what it knew and says it isn't sure."""
     if not isinstance(raw, dict) or raw.get("type") != "FeatureCollection" or not isinstance(raw.get("features"), list):
         raise ValueError("not the answer we know")
-    best = {}
+    best, sure = {}, True
     for f in raw["features"]:
         p = f.get("properties") if isinstance(f, dict) else None
-        if not isinstance(p, dict):
+        if not isinstance(p, dict) or not usable(f.get("geometry")):
+            sure = False
             continue
-        try:
-            if not covers(f.get("geometry"), c["lon"], c["lat"]):
-                continue
-        except (TypeError, ValueError, IndexError):
+        if not covers(f["geometry"], c["lon"], c["lat"]):
             continue
-        kind = one_line(p.get("alert_type"), 20).lower()
-        if kind not in KIND or one_line(p.get("status_en"), 20).lower() in ("ended", "cancelled", "canceled"):
+        if one_line(p.get("status_en"), 20).lower() in ("ended", "cancelled", "canceled"):
             continue
-        # how long this notice holds, and when the weather itself is over
+        # how long this notice holds, and when the weather should be over: it can last longer than forecast
         expires, ends = moment(p.get("expiration_datetime")), moment(p.get("event_end_datetime"))
-        if expires and expires < now:
+        gone = max(expires, ends)
+        if gone and gone < now:
             continue
+        name = one_line(p.get("alert_name_en") or p.get("alert_short_name_en"), 80)
+        kind = one_line(p.get("alert_type"), 20).lower()
+        if not name:
+            sure = False
+            continue
+        if kind not in KIND:            # a new kind of notice: shown, by what its name says
+            kind = next((k for k in KIND if k in name.lower().split()), "advisory")
+            sure = sure and bool(p.get("alert_type"))
         colour = one_line(p.get("risk_colour_en"), 20).lower()
         if colour not in LEVEL:
             colour = {"warning": "orange", "watch": "yellow", "advisory": "yellow"}.get(kind, "")
-        name = one_line(p.get("alert_name_en") or p.get("alert_short_name_en"), 80)
-        if not name:
-            continue
         # "yellow warning - snowfall" and "snowfall warning" both come out as "Snowfall warning"
         words = name.lower().replace(" - ", " ").split()
         what = " ".join(w for w in words if w not in LEVEL and w != kind)
-        title = ("%s %s" % (what, kind)).strip() if what else name
-        text = str(p.get("alert_text_en") or "").replace("\r", "")
+        title = ("%s %s" % (what, kind)).strip() if what and kind in words else name
         a = {"key": "%s %s" % (what or name.lower(), kind), "title": title[:1].upper() + title[1:], "kind": kind, "colour": colour,
-             "level": LEVEL.get(colour, 0), "issued": moment(p.get("publication_datetime")), "until": ends or expires,
-             "area": one_line(p.get("feature_name_en"), 80), "text": "\n".join(l.strip() for l in text.split("\n")).strip()[:1500]}
+             "level": LEVEL.get(colour, 0), "issued": moment(p.get("publication_datetime")), "until": ends or expires, "gone": gone,
+             "area": one_line(p.get("feature_name_en"), 80), "text": "\n".join(l.strip() for l in clean(p.get("alert_text_en")).split("\n")).strip()[:1500]}
         old = best.get(a["key"])
         if old is None or (a["level"], a["issued"]) > (old["level"], old["issued"]):
             best[a["key"]] = a
-    return sorted(best.values(), key=lambda a: (-a["level"], -KIND[a["kind"]], -a["issued"]))[:6]
+    return list(best.values()), sure
 
 
 def until(t, now):
@@ -330,30 +350,44 @@ def cmd_alerts(notify):
         return {"ok": True, "covered": False, "alerts": []}
     cache = load_json(ALERTS_CACHE, {})
     if cache.get("place") != here:
-        cache = {"place": here}
-    age = now - (cache.get("checked") or 0)
-    if not 0 <= age < ALERTS_FRESH:
+        cache = {"place": here, "seen": cache.get("seen")}
+    known = [a for a in cache.get("alerts") or [] if isinstance(a, dict) and "key" in a]
+    # "asked" is the last try, "checked" the last answer we could read all of
+    if not 0 <= now - (cache.get("asked") or 0) < ALERTS_FRESH:
+        cache["asked"] = now
         km = 40
         dlat, dlon = km / 111.0, km / (111.0 * max(0.1, math.cos(math.radians(c["lat"]))))
         try:
             raw = get(ALERTS_URL, {"SERVICE": "WFS", "VERSION": "2.0.0", "REQUEST": "GetFeature", "TYPENAMES": "Current-Alerts", "outputFormat": "application/json",
                                    "BBOX": "%.4f,%.4f,%.4f,%.4f,EPSG:4326" % (c["lat"] - dlat, c["lon"] - dlon, c["lat"] + dlat, c["lon"] + dlon)}, 15, 12_000_000)
-            cache.update(alerts=read_alerts(raw, c, now), checked=now)
+            got, sure = read_alerts(raw, c, now)
+            if sure:
+                known, cache["checked"] = got, now
+            else:
+                keys = {a["key"] for a in got}
+                known = got + [a for a in known if a["key"] not in keys]
         except Exception:        # offline or an odd answer: what we knew, until it runs out
             pass
-    alerts = [a for a in cache.get("alerts") or [] if not a.get("until") or a["until"] > now]
-    seen = {k: v for k, v in (cache.get("seen") or {}).items() if isinstance(v, list) and len(v) == 2 and now - v[1] < 2 * 86400}
+    known = [a for a in known if not a.get("gone") or a["gone"] > now]
+    alerts = cache["alerts"] = sorted(known, key=lambda a: (-a["level"], -KIND[a["kind"]], -a["issued"]))[:6]
+    # a pop-up once for each warning or watch, again only if it gets worse, or if it's a new
+    # one after half a day without (storms like to come in pairs)
+    seen = {k: v for k, v in (cache.get("seen") or {}).items() if isinstance(v, list) and len(v) == 2 and now - v[1] < 12 * 3600}
+    news = []
     for a in alerts:
         a["when"] = until(a["until"], now)
-        # a pop-up once for each warning or watch, and again only if it gets worse
-        level = a["level"]
-        news = a["kind"] in ("warning", "watch") and (a["key"] not in seen or seen[a["key"]][0] < level)
-        if notify and news:
-            tell(a, c)
-        if notify or a["key"] in seen:
-            seen[a["key"]] = [max(level, seen.get(a["key"], [0])[0]), now]
+        k = "%s %s" % (a["key"], here)
+        if notify and a["kind"] in ("warning", "watch") and (k not in seen or seen[k][0] < a["level"]):
+            news.append(a)
+        if notify or k in seen:
+            seen[k] = [max(a["level"], seen.get(k, [0])[0]), now]
     cache["seen"] = seen
-    save_json(ALERTS_CACHE, cache)
+    try:
+        save_json(ALERTS_CACHE, cache)
+    except OSError:              # a full drive: it can't be remembered, so no pop-up (it would come back every time)
+        news = []
+    for a in news:
+        tell(a, c)
     checked = cache.get("checked") or 0
     return {"ok": now - checked < 3600, "covered": True, "checked": checked, "alerts": alerts,
             "url": "https://weather.gc.ca/en/location/index.html?coords=%.3f,%.3f" % (c["lat"], c["lon"])}
@@ -365,7 +399,7 @@ def tell(a, c):
     try:
         subprocess.run(["notify-send", "-a", "Weather", "-u", "critical" if a["colour"] == "red" else "normal", "-i", "weather-app", "--", a["title"], body],
                        capture_output=True, timeout=10)
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, ValueError, subprocess.SubprocessError):
         pass
 
 

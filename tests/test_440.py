@@ -59,7 +59,8 @@ class Alerts(unittest.TestCase):
         if later:
             p = self.t + "/k/facet/weather-alerts.json"
             c = json.load(open(p))
-            c["checked"] -= later
+            c["checked"] = c.get("checked", 0) - later
+            c["asked"] -= later
             json.dump(c, open(p, "w"))
         r = subprocess.run([sys.executable, "-I", USR + "/bin/facet-weather", *a], env=self.env, capture_output=True, text=True, timeout=30)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -107,7 +108,14 @@ class Alerts(unittest.TestCase):
             self.assertEqual(len(self.ask("alerts", later=1)["alerts"]), 2)       # an odd answer never reads as "all clear"
 
     def test_over_is_over(self):
-        self.srv.answer["features"][0]["properties"].update(event_end_datetime=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 2)))
+        p = self.srv.answer["features"][0]["properties"]
+        stamp = lambda s: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + s))
+        # the storm lasts longer than forecast: still in force, so still shown
+        p.update(event_end_datetime=stamp(-600), expiration_datetime=stamp(7200))
+        a = self.ask("alerts")["alerts"][0]
+        self.assertEqual((a["title"], a["when"]), ("Snowfall warning", ""))
+        p.update(event_end_datetime=stamp(2), expiration_datetime=stamp(1))
+        self.ask("alerts", later=900)
         self.assertEqual(self.ask("alerts")["alerts"][0]["title"], "Snowfall warning")
         time.sleep(2.2)
         self.assertNotIn("Snowfall warning", [a["title"] for a in self.ask("alerts")["alerts"]])
@@ -121,6 +129,44 @@ class Alerts(unittest.TestCase):
                                        {"geometry": good["geometry"], "properties": dict(good["properties"], risk_colour_en=7, expiration_datetime="x", event_end_datetime=[], alert_text_en=3)}]
         r = self.ask("alerts", "--notify")
         self.assertEqual([(a["title"], a["colour"], a["when"]) for a in r["alerts"]], [("Snowfall warning", "orange", "")])
+        self.assertFalse(r["ok"])                                                 # couldn't read all of it: says so
+
+    def test_what_it_cannot_read_is_never_all_clear(self):
+        self.ask("alerts")
+        def odd(change):
+            self.srv.answer = copy.deepcopy(SAMPLE)
+            for f in self.srv.answer["features"]:
+                change(f)
+            return self.ask("alerts", later=4000)
+        for change in (lambda f: f.update(geometry=None), lambda f: f["properties"].pop("alert_name_en"), lambda f: f.update(properties=None),
+                       lambda f: f["properties"].update(kind=f["properties"].pop("alert_type"))):
+            r = odd(change)
+            self.assertFalse(r["ok"])
+            self.assertIn("Snowfall warning", [a["title"] for a in r["alerts"]])     # what it knew stays
+        r = odd(lambda f: f["properties"].update(alert_type="notice", alert_name_en="blizzard notice"))
+        self.assertIn("Blizzard notice", [a["title"] for a in r["alerts"]])          # a kind it doesn't know is shown
+
+    def test_a_full_drive_means_no_endless_pop_ups(self):
+        os.makedirs(self.t + "/k")
+        open(self.t + "/k/facet", "w").close()                                       # its folder can't be made
+        for _ in range(3):
+            self.assertEqual(self.ask("alerts", "--notify")["alerts"][0]["title"], "Snowfall warning")
+        self.assertEqual(self.log(), [])
+
+    def test_text_is_only_text(self):
+        self.srv.answer["features"][0]["properties"].update(alert_text_en="<a href='x'>Heavy snow is on\x00 its way</a> to you today", alert_name_en="snowfall\x1b warning")
+        self.ask("alerts", "--notify")
+        self.assertEqual(len([l for l in self.log() if "Snowfall warning" in l]), 1)
+        self.assertNotRegex(" ".join(self.log()), "[<>\x00\x1b]")
+
+    def test_the_next_storm_pops_up_too(self):
+        self.ask("alerts", "--notify")
+        p = self.t + "/k/facet/weather-alerts.json"
+        c = json.load(open(p))
+        c["seen"] = {k: [v[0], v[1] - 13 * 3600] for k, v in c["seen"].items()}
+        json.dump(c, open(p, "w"))
+        self.ask("alerts", "--notify")
+        self.assertEqual(sum("Snowfall warning" in l for l in self.log()), 2)
 
     def test_towns_elsewhere_and_weather_off(self):
         self.ask("set", "place", "Bangor", "Maine", "United States", "44.80", "-68.77")

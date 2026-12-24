@@ -699,7 +699,7 @@ PanelWindow {
                 // click for the forecast. Hidden until there's a first reading, or when switched off.
                 Rectangle {
                     id: weatherBtn
-                    visible: Weather.enabled && Weather.has
+                    visible: Weather.enabled && (Weather.has || Weather.storm !== null)
                     implicitWidth: weatherRow.implicitWidth + 22
                     implicitHeight: bar.btn - 2
                     radius: Theme.cornerR(12, 5)

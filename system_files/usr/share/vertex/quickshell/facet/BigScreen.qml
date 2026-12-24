@@ -593,6 +593,13 @@ PanelWindow {
                 font.family: Theme.font
                 font.pixelSize: 30 * win.s
             }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: win.pad ? "LB RB for the next page  ·  B for the desktop" : "Tab for the next page  ·  Esc for the desktop"
+                color: Theme.dim
+                font.family: Theme.font
+                font.pixelSize: 22 * win.s
+            }
         }
     }
 }
