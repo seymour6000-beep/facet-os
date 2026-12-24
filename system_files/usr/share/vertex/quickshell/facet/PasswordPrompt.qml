@@ -26,6 +26,7 @@ Scope {
         property bool isResponseRequired: true
         property bool responseVisible: false
         property bool failed: false
+        property bool isCompleted: false
         property var identities: []
         property var selectedIdentity: null
         signal authenticationFailed()
@@ -33,8 +34,18 @@ Scope {
         function cancelAuthenticationRequest() { root.demoOpen = false; }
     }
 
-    PolkitAgent { id: agent }
-    readonly property var flow: demo && demoOpen ? demoFlow : agent.isActive ? agent.flow : null
+    // One question at a time. A second one that arrives while you're typing is turned down
+    // (its app can ask again), as KDE's window does: Quickshell 0.3 would drop the first
+    // one without an answer, and the app that asked it would wait for ever.
+    property var current: null
+    PolkitAgent {
+        id: agent
+        onAuthenticationRequestStarted: {
+            if (root.current && !root.current.isCompleted) agent.flow.cancelAuthenticationRequest();
+            else root.current = agent.flow;
+        }
+    }
+    readonly property var flow: demo && demoOpen ? demoFlow : current
     readonly property bool open: flow !== null && flow !== undefined
     property bool wrong: false
     property bool more: false
@@ -58,6 +69,7 @@ Scope {
         target: root.open ? root.flow : null
         ignoreUnknownSignals: true
         function onAuthenticationFailed() { root.wrong = true; pw.text = ""; if (!Theme.reduceMotion) shake.restart(); focusSoon.restart(); }
+        function onIsCompletedChanged() { if (root.current && root.current.isCompleted) root.current = null; }
         function onIsResponseRequiredChanged() { if (root.flow && root.flow.isResponseRequired) focusSoon.restart(); }
     }
     Timer { id: focusSoon; interval: 1; onTriggered: pw.forceActiveFocus() }
@@ -77,7 +89,7 @@ Scope {
             var prog = t.split("/").length > 1 ? t.substring(t.indexOf("/")).split(/[^A-Za-z0-9_.+\/-]/)[0] : "";      // the first path in it
             return prog !== "" ? "To run “" + prog.substring(prog.lastIndexOf("/") + 1) + "” as administrator." : t;
         }
-        return t.replace(/^Authentication is (required|needed) to /i, "To ").replace(/^To (\w)/, (a, c) => "To " + c) + (/[.!?]$/.test(t) || t === "" ? "" : ".");
+        return t.replace(/^(Authentication is (required|needed) to |Enter your password to )/i, "To ").replace(/^To (\w)/, (a, c) => "To " + c) + (/[.!?]$/.test(t) || t === "" ? "" : ".");
     }
 
     PanelWindow {
@@ -164,7 +176,7 @@ Scope {
                             border.width: 1
                             border.color: on ? Theme.lit(0.5) : Theme.edge
                             Text { id: whoText; anchors.centerIn: parent; text: who.modelData.displayName || who.modelData.string || ""; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
-                            MouseArea { id: whoMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (!who.on) { root.wrong = false; pw.text = ""; root.flow.selectedIdentity = who.modelData; } }
+                            MouseArea { id: whoMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (!who.on) { root.wrong = false; pw.text = ""; root.flow.selectedIdentity = who.modelData; root.wrong = false; } }
                         }
                     }
                 }
