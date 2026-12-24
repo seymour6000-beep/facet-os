@@ -218,7 +218,7 @@ PanelWindow {
         horizontalAlignment: Text.AlignHCenter
         visible: pm.pending === null
         text: pm.hint !== "" ? pm.hint : "Hold Shut down for one second — no accidental clicks"
-        color: pm.hint !== "" ? "#eef2ff" : "#8a95b3"        // (over the desktop, not on glass)
+        color: pm.hint !== "" ? "#eef2ff" : Theme.light ? "#9aa6c4" : Theme.faint        // (over the desktop, not on glass)
         font.family: Theme.font
         font.pixelSize: 13
         elide: Text.ElideRight

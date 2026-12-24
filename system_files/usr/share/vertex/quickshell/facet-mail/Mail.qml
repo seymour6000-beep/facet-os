@@ -33,7 +33,7 @@ FloatingWindow {
     title: composing ? "New message — Vertex Mail" : (current ? current.subject + " — Vertex Mail" : "Vertex Mail")
     implicitWidth: 1500
     implicitHeight: 900
-    color: Theme.win2
+    color: Theme.room
 
     onVisibleChanged: if (!visible) Qt.quit()
     Timer {
@@ -192,8 +192,8 @@ FloatingWindow {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0; color: Theme.light ? Theme.win : "#111830" }
-            GradientStop { position: 1; color: Theme.win2 }
+            GradientStop { position: 0; color: Theme.themeName === "dark" ? "#111830" : Theme.win }
+            GradientStop { position: 1; color: Theme.room }
         }
     }
 

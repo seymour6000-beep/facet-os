@@ -93,7 +93,7 @@ ColumnLayout {
                             id: chipText
                             anchors.centerIn: parent
                             text: Math.round(chip.modelData * 100) + "%" + (chip.rec ? " ★" : "")
-                            color: chip.on ? "white" : Theme.text
+                            color: Theme.light && !chip.on ? Theme.text : "white"
                             font.family: Theme.font
                             font.pixelSize: 12
                         }
@@ -128,7 +128,7 @@ ColumnLayout {
                             id: rateText
                             anchors.centerIn: parent
                             text: Math.round(rate.modelData) + " Hz"
-                            color: rate.on ? "white" : Theme.text
+                            color: Theme.light && !rate.on ? Theme.text : "white"
                             font.family: Theme.font
                             font.pixelSize: 12
                         }

@@ -25,7 +25,7 @@ ShellRoot {
                 }
                 // 4.3: snow that settles on the taskbar and on windows at Christmas
                 LazyLoader {
-                    active: Quickshell.env("VERTEX_COMPOSITOR") === "niri" && Theme.season === "christmas" && Theme.snowPile
+                    active: Quickshell.env("VERTEX_COMPOSITOR") === "niri" && Theme.season === "christmas"
                     SnowPile {
                         screen: perScreen.modelData
                         first: perScreen.modelData === Quickshell.screens[0]

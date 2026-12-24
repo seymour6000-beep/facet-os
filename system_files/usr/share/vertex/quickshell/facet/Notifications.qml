@@ -240,7 +240,7 @@ Scope {
                     fillGradient: LinearGradient {
                         x1: 0; y1: 0; x2: 0; y2: strip.height
                         GradientStop { position: 0; color: Theme.light ? Qt.rgba(1, 1, 1, 0.98) : Theme.themeName === "dark" ? Qt.rgba(0.09, 0.11, 0.19, 0.97) : Theme.win }
-                        GradientStop { position: 1; color: Theme.panelStrong }
+                        GradientStop { position: 1; color: Theme.themeName === "dark" ? Qt.rgba(0.05, 0.07, 0.12, 0.96) : Theme.panelStrong }
                     }
                     startX: 0; startY: 0
                     PathLine { x: strip.width; y: 0 }
@@ -452,7 +452,7 @@ Scope {
                         ShapePath {
                             strokeWidth: 1
                             strokeColor: Theme.edge
-                            fillColor: Theme.panelStrong
+                            fillColor: Theme.themeName === "dark" ? Qt.rgba(0.05, 0.07, 0.12, 0.9) : Theme.panelStrong
                             startX: 0; startY: 0
                             PathLine { x: tab.width; y: 0 }
                             PathLine { x: tab.width - 22; y: tab.height }

@@ -147,7 +147,7 @@ PanelWindow {
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         text: "Super+G or Esc to close · the game keeps running"
-        color: Theme.dim
+        color: Theme.light ? "#c3cbe0" : Theme.dim
         font.family: Theme.font
         font.pixelSize: 13
     }

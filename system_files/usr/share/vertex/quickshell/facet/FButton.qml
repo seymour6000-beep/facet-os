@@ -23,7 +23,7 @@ Rectangle {
         id: label
         anchors.centerIn: parent
         text: b.text
-        color: b.primary || b.danger ? "white" : Theme.text
+        color: Theme.light && !b.primary && !b.danger ? Theme.text : "white"
         font.family: Theme.font
         font.pixelSize: 13
         font.weight: Font.DemiBold

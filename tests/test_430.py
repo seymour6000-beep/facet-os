@@ -183,9 +183,9 @@ class Shell(unittest.TestCase):
     def test_snow_never_gets_in_the_way(self):
         q = read(QS, "facet/SnowPile.qml")
         self.assertIn("mask: Region { }", q)                                        # clicks go through
-        self.assertIn("visible: !full", q)                                          # not over games
+        self.assertIn("showing: Theme.snowPile && !full", q)                                          # not over games
         self.assertIn("WlrKeyboardFocus.None", q)
-        self.assertRegex(read(QS, "facet/shell.qml"), r'Theme\.season === "christmas" && Theme\.snowPile\n\s+SnowPile')
+        self.assertRegex(read(QS, "facet/shell.qml"), r'Theme\.season === "christmas"\n\s+SnowPile')
 
 
 class Bridge(unittest.TestCase):

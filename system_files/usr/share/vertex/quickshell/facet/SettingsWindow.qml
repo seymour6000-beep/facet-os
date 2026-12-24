@@ -1228,7 +1228,7 @@ PanelWindow {
                         title: "Christmas background"
                         detail: "A Christmas picture from Dec 24 to 26, a different one each day. Yours comes back after. Never over a photo of your own."
                         switchable: true
-                        checked: Theme.holidayBackground === "on" || Theme.season === "christmas" && Theme.holidayWallOn
+                        checked: Theme.holidayBackground !== "off" && Theme.holidayBackground !== String(Theme.seasonClock.date.getFullYear())
                         onToggled: on => Ui.run(["facet-look", "holiday-background", on ? "on" : "off"])
                     }
                     Item {

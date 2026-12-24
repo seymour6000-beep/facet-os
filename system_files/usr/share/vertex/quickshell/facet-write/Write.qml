@@ -54,7 +54,7 @@ FloatingWindow {
     title: (modified ? "• " : "") + fileName + " — Vertex Write"
     implicitWidth: 1400
     implicitHeight: 920
-    color: Theme.win2
+    color: Theme.room
 
     onVisibleChanged: if (!visible) leave()
     Timer {

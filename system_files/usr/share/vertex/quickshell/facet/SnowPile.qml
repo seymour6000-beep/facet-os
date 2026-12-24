@@ -21,7 +21,10 @@ PanelWindow {
     WlrLayershell.namespace: "vertex-snow"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region { }
-    visible: !full
+
+    // Always there at Christmas, only its contents come and go: a surface that comes back
+    // later would land in front of a panel that's open (Settings, Updates…).
+    readonly property bool showing: Theme.snowPile && !full
 
     property bool first: true           // Niri tells where windows are on one screen's desktop: the main one
     readonly property bool full: { var t = ToplevelManager.toplevels.values; for (var i = 0; i < t.length; i++) if (t[i].fullscreen) return true; return false; }
@@ -78,58 +81,74 @@ PanelWindow {
     Timer {
         interval: 4000
         repeat: true
-        running: win.visible && !win.calm && Theme.season === "christmas"
+        running: win.showing && !win.calm && Theme.season === "christmas"
         onTriggered: { win.ticks++; win.fall(); }
     }
 
-    Repeater {
-        model: win.ids
-        delegate: Item {
-            id: cap
-            required property string modelData
-            readonly property var spot: win.spots[modelData] || null
-            readonly property string place: spot ? spot.x + "," + spot.y + "," + spot.w : ""
-            readonly property int seed: (parseInt(modelData.replace(/[^0-9]/g, "").slice(-6), 10) || 1) % 97 + 3
-            property real amount: win.calm ? 0.8 : 0
-            onPlaceChanged: if (!win.calm) amount = 0          // moved: it fell off
-            Connections {
-                target: win
-                function onFall() { if (cap.amount < 1) cap.amount = Math.min(1, cap.amount + (cap.amount < 0.25 ? 0.04 : 0.02)); }
-            }
-            Repeater {
-                model: cap.spot ? cap.spot.segs : []
-                delegate: SnowBank {
-                    required property var modelData
-                    x: modelData[0]
-                    y: cap.spot ? cap.spot.y : 0
-                    width: modelData[1] - modelData[0]
-                    openLeft: modelData[2]
-                    openRight: modelData[3]
-                    deep: 17
-                    seed: cap.seed
-                    amount: cap.amount
+    // the taskbar's
+    property real barAmount: calm ? 0.8 : 0.3
+    onFall: if (barAmount < 1) barAmount = Math.min(1, barAmount + 0.015)
+
+    // how much lies on each window, kept while it's covered, away or minimised: only moving
+    // it (or its top edge) shakes the snow off
+    property var kept: ({})
+    Item {
+        anchors.fill: parent
+        visible: win.showing
+        Repeater {
+            model: win.ids
+            delegate: Item {
+                id: cap
+                required property string modelData
+                readonly property var spot: win.spots[modelData] || null
+                readonly property string place: spot ? spot.x + "," + spot.y + "," + spot.w : ""
+                readonly property int seed: (parseInt(modelData.replace(/[^0-9]/g, "").slice(-6), 10) || 1) % 97 + 3
+                property real amount: win.calm ? 0.8 : 0
+                property bool ready: false
+                onPlaceChanged: if (ready && place !== "" && !win.calm) { amount = 0; keep(); }          // moved: it fell off
+                onAmountChanged: if (ready) keep()
+                function keep() { if (place !== "") win.kept[modelData] = { place: place, amount: amount }; }
+                Component.onCompleted: {
+                    var k = win.kept[modelData];
+                    if (k && k.place === place && !win.calm) amount = k.amount;
+                    ready = true;
+                }
+                Connections {
+                    target: win
+                    function onFall() { if (cap.amount < 1) cap.amount = Math.min(1, cap.amount + (cap.amount < 0.25 ? 0.04 : 0.02)); }
+                }
+                Repeater {
+                    model: cap.spot ? cap.spot.segs : []
+                    delegate: SnowBank {
+                        required property var modelData
+                        x: modelData[0]
+                        y: cap.spot ? cap.spot.y : 0
+                        width: modelData[1] - modelData[0]
+                        openLeft: modelData[2]
+                        openRight: modelData[3]
+                        deep: 17
+                        seed: cap.seed
+                        amount: cap.amount
+                    }
                 }
             }
         }
-    }
 
-    // the taskbar, by its pieces (Taskbar.qml says where they are)
-    property real barAmount: calm ? 0.8 : 0.3
-    onFall: if (barAmount < 1) barAmount = Math.min(1, barAmount + 0.015)
-    Repeater {
-        model: win.pieces
-        delegate: SnowBank {
-            required property var modelData
-            required property int index
-            x: modelData.x
-            y: win.barTop + modelData.y
-            width: modelData.w
-            openLeft: modelData.x <= 0
-            openRight: modelData.x + modelData.w >= win.width
-            deep: win.maxed ? 5 : 15            // out of the way of a maximised window
-            seed: 11 + index * 7
-            amount: win.barAmount
+        // the taskbar, by its pieces (Taskbar.qml says where they are)
+        Repeater {
+            model: win.pieces
+            delegate: SnowBank {
+                required property var modelData
+                required property int index
+                x: modelData.x
+                y: win.barTop + modelData.y
+                width: modelData.w
+                openLeft: modelData.x <= 0
+                openRight: modelData.x + modelData.w >= win.width
+                deep: win.maxed ? 5 : 15            // out of the way of a maximised window
+                seed: 11 + index * 7
+                amount: win.barAmount
+            }
         }
     }
-
 }

@@ -32,7 +32,7 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: { var n = text().trim(); themeName = (n in themes) ? n : "dark"; }
+        onLoaded: { var n = text().trim(); themeName = themeOrder.indexOf(n) >= 0 ? n : "dark"; }
         onLoadFailed: themeName = "dark"
     }
     function four(c) { return Qt.rgba(c[0], c[1], c[2], c[3]); }
@@ -42,6 +42,7 @@ Singleton {
     readonly property color panelStrong: four(look.strong)
     readonly property color win: look.win               // an app's window, top and bottom
     readonly property color win2: look.win2
+    readonly property color room: themeName === "dark" || onPicture ? "#0a0d17" : look.win2     // a plain app window
     readonly property color solid: look.solid
     readonly property color edge: over(light ? 0.19 : 0.11)
     readonly property color hover: over(0.08)
@@ -274,7 +275,7 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             var n = text().trim();
-            accentName = (n in accents) ? n : "vertex";
+            accentName = accentOrder.indexOf(n) >= 0 ? n : "vertex";
         }
         onLoadFailed: accentName = "vertex"
     }
