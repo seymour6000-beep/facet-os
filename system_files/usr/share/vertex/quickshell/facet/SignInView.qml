@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 
 // Vertex 3.0: the sign-in screen's layout (Vertex 2 design,
@@ -104,21 +105,30 @@ Item {
         running: true
     }
 
-    // 4.0: the card stands on a soft glow of your accent
-    Rectangle {
+    // 4.0: the card stands on a soft glow of your accent (4.1: a round glow pressed
+    // flat, so it fades out all around; it used to end in a faint straight line)
+    Shape {
+        id: glow
         visible: view.main
-        anchors.horizontalCenter: card.horizontalCenter
-        y: card.y + card.height - height * 0.5
-        width: card.width * 0.9
-        height: 90 * view.s
-        radius: height / 2
-        opacity: 0.55
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: Theme.acc(0.0) }
-            GradientStop { position: 0.35; color: Theme.acc(0.10) }
-            GradientStop { position: 0.65; color: Theme.acc2(0.10) }
-            GradientStop { position: 1.0; color: Theme.acc2(0.0) }
+        readonly property real r: card.width * 0.62
+        width: r * 2
+        height: r * 2
+        x: card.x + card.width / 2 - r
+        y: card.y + card.height - r
+        transform: Scale { origin.x: glow.r; origin.y: glow.r; yScale: 0.17 }
+        ShapePath {
+            strokeWidth: 0
+            strokeColor: "transparent"
+            fillGradient: RadialGradient {
+                centerX: glow.r; centerY: glow.r
+                focalX: glow.r; focalY: glow.r
+                centerRadius: glow.r
+                GradientStop { position: 0.0; color: Theme.acc(0.22) }
+                GradientStop { position: 0.45; color: Theme.acc2(0.09) }
+                GradientStop { position: 0.8; color: Theme.acc2(0.015) }
+                GradientStop { position: 1.0; color: Theme.acc2(0.0) }
+            }
+            PathPolyline { path: [Qt.point(0, 0), Qt.point(glow.r * 2, 0), Qt.point(glow.r * 2, glow.r * 2), Qt.point(0, glow.r * 2), Qt.point(0, 0)] }
         }
     }
     Prism {

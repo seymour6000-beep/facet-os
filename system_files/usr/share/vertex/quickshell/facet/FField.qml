@@ -8,6 +8,8 @@ Rectangle {
     property bool password: false
     property string icon: ""            // 4.0: a Vertex icon in front of the text
     property bool clearOnEsc: false     // Esc empties the field first
+    property bool closesPanels: true    // Esc closes the open panel (4.1: or just says `escaped`)
+    signal escaped()
     signal accepted()
 
     function focusInput() { input.forceActiveFocus(); }
@@ -45,7 +47,7 @@ Rectangle {
         passwordCharacter: "•"
         clip: true
         onAccepted: f.accepted()
-        Keys.onEscapePressed: event => { if (f.clearOnEsc) { if (text !== "") text = ""; else event.accepted = false; } else Ui.closeAll(); }
+        Keys.onEscapePressed: event => { if (f.clearOnEsc) { if (text !== "") text = ""; else event.accepted = false; } else { f.escaped(); if (f.closesPanels) Ui.closeAll(); } }
 
         Text {
             anchors.verticalCenter: parent.verticalCenter

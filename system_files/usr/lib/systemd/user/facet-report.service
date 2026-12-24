@@ -6,3 +6,5 @@ After=graphical-session.target
 Type=oneshot
 Nice=10
 ExecStart=/usr/bin/facet-report detect
+# 4.1: a pop-up when a report of yours is fixed
+ExecStart=-/usr/libexec/facet/reports.py check

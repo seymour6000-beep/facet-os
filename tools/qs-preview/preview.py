@@ -204,7 +204,15 @@ def fixtures(tmp):
     walls = os.path.join(ROOT, "system_files/usr/share/wallpapers")
     shots = [os.path.join(walls, d, "contents", "screenshot.jpg") for d in ("VertexRockies", "VertexNeon", "VertexDunes", "VertexMotherRoad")]
     names = [("1551360", "Forza Horizon 5", "Yesterday"), ("892970", "Valheim", "3 days ago"), ("252950", "Rocket League", "Last week"), ("227300", "Euro Truck Simulator 2", "2 weeks ago")]
-    canned["facet-steam-recent"] = [{"appid": a, "name": n, "when": w, "poster": p} for (a, n, w), p in zip(names, shots)]
+    canned["facet-steam-recent"] = [{"appid": a, "name": n, "when": w, "poster": p, "hero": p.replace("screenshot.jpg", "images/3440x1440.jpg"), "minutes": m}
+                                    for (a, n, w), p, m in zip(names, shots, (2520, 1100, 45, 0))]
+    now = 1798070000
+    canned["/usr/libexec/facet/reports.py status"] = {"connected": os.environ.get("VP_CONNECTED", "1") == "1"}
+    canned["/usr/libexec/facet/reports.py list"] = {"ok": True, "items": [
+        {"number": 71, "title": "Sound: No sound from my headset after I woke the PC up", "when": now, "state": "sent", "version": ""},
+        {"number": 66, "title": "Screen: The taskbar slid away over the previews", "when": now - 2 * 86400, "state": "fixing", "version": ""},
+        {"number": 35, "title": "The Vertex desktop crashed", "when": now - 3 * 86400, "state": "fixed", "version": "3.9.4"}]}
+    canned["facet-report quick-send"] = {"ok": True, "number": 72}
     canned["facet-recent-files"] = [
         {"path": "/home/greg/Documents/Invoice 2026-12.pdf", "name": "Invoice 2026-12.pdf", "folder": "Documents", "when": "2 hours ago", "kind": "document"},
         {"path": "/home/greg/Pictures/cabin.jpg", "name": "cabin.jpg", "folder": "Pictures", "when": "Yesterday", "kind": "image"},

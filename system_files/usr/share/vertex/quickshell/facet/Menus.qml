@@ -22,6 +22,8 @@ Singleton {
             { label: "Task manager", action: () => Ui.run(["facet-open", "taskmanager"]), facet: "activity" },
             { label: "Record the screen (Super+Alt+R)", action: () => Ui.run(["facet-record", "toggle"]), facet: "video" },
             { label: "Settings", action: () => Ui.openSettings(""), facet: "settings" },
+            { label: "Games on the big screen", action: () => Ui.openBig(), facet: "controller" },
+            { label: "Report a problem", action: () => Ui.reportProblem(), facet: "bug" },
             sep,
             { label: "Lock", action: () => Ui.run(["facet-power", "lock"]), facet: "lock" },
             { label: "Power options…", action: () => Ui.togglePower(), facet: "power" }
@@ -45,7 +47,8 @@ Singleton {
         else if (id === "steam") m = [
             { label: "Library", action: () => Ui.run(["facet-open", "steam", "steam://open/games"]), facet: "controller" },
             { label: "Store", action: () => Ui.run(["facet-open", "steam", "steam://store"]), facet: "store" },
-            { label: "Downloads", action: () => Ui.run(["facet-open", "steam", "steam://open/downloads"]), facet: "update" }
+            { label: "Downloads", action: () => Ui.run(["facet-open", "steam", "steam://open/downloads"]), facet: "update" },
+            { label: "Games on the big screen", action: () => Ui.openBig(), facet: "controller" }
         ];
         else if (id === "terminal") m = [
             { label: "New window", action: () => Apps.open("terminal"), facet: "terminal" }

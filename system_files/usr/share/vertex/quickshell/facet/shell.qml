@@ -41,6 +41,9 @@ ShellRoot {
     UpdatePopup {}
     ReportWindow {}
     ReportPrompt {}
+    ReportQuick {}          // 4.1
+    ReportsWindow {}        // 4.1
+    BigScreen {}            // 4.1
     AntiCheatPrompt {}
     RestartPrompt {}
     WeatherFlyout {}

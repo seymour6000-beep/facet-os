@@ -3,6 +3,15 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 4.1.0 — December 24, 2026
+**New**
+- **Big screen for your games.** Your Steam games fill the whole screen: the last one you played is up first, with its own artwork, when you last played it and for how long. Made for a controller: stick or D-pad to choose, A to play, X for options, LB and RB for your clips and screenshots, B to go back. The keyboard and mouse work too. Open it with Super+Shift+G, "Big screen" in the start menu, or a right-click on the Vertex or Steam button.
+- **Reporting a problem takes one line.** Right-click the Vertex button → Report a problem (or Settings → About). Tap what it's about, type what went wrong, press Send. Connect GitHub once and it goes straight there, with a small picture of your screen if you turn that on. Not connected, it opens the filled-in page in Chrome as before.
+- **Your reports** (Settings → About): what you've sent and whether each one is sent, being fixed or fixed. A pop-up tells you when one gets fixed.
+
+**Better**
+- The glow under the password box fades out softly now, without a faint straight edge.
+
 ## 4.0.1 — December 24, 2026
 - **Clicking an app's window previews on and off very fast** is steadier: the preview card's window now stays put while you click. In 4.0.0 it was removed and made again in the middle of its own fade, which is the most likely cause of the taskbar crash you reported (#65).
 - **Reports say exactly where Vertex last crashed,** which should help find it if it happens again.

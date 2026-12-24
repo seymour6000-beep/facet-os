@@ -131,7 +131,19 @@ done
 printf "\"UserLocalConfigStore\"\n{\n\t\"Software\"\n\t{\n\t\t\"Valve\"\n\t\t{\n\t\t\t\"Steam\"\n\t\t\t{\n\t\t\t\t\"apps\"\n\t\t\t\t{\n$apps\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n" > "$ST/userdata/1/config/localconfig.vdf"
 facet-steam-recent --limit 4 >> $L 2>&1
 $Q ipc call launcher open >> $L 2>&1; shot start-menu-games 3; $Q ipc call launcher close >> $L 2>&1
-rm -rf "$ST"
+step "big screen (4.1)"
+facet-steam-recent --all --limit 60 >> $L 2>&1
+$Q ipc call bigscreen open >> $L 2>&1; shot big-screen 4
+pgrep -f libexec/facet/gamepad.py >/dev/null && echo "GAMEPAD-ON" >> $L
+$Q ipc call bigscreen close >> $L 2>&1; sleep 2
+pgrep -f libexec/facet/gamepad.py >/dev/null && echo "GAMEPAD-LEFT-ON" >> $L || echo "GAMEPAD-OFF" >> $L
+step "quick report (4.1)"
+WAYLAND_DISPLAY="$WAYLAND_DISPLAY" facet-report quick >> $L 2>&1; shot report-quick 2
+ls -l "$XDG_RUNTIME_DIR/facet/report" >> $L 2>&1; ls "$XDG_RUNTIME_DIR"/facet/report/screen-*.jpg >/dev/null 2>&1 && echo "REPORT-PICTURE" >> $L
+$Q ipc call report close >> $L 2>&1
+printf '{"items": [{"number": 72, "title": "Sound: No sound from my headset", "when": %s, "state": "sent", "version": ""}, {"number": 65, "title": "The Vertex desktop crashed", "when": %s, "state": "fixed", "version": "4.0.1"}], "checked": 0, "seeded": true}' "$(date +%s)" "$(( $(date +%s) - 90000 ))" > "$HOME/.local/state/facet/reports.json"
+FACET_GITHUB_API= $Q ipc call report list >> $L 2>&1; shot reports-list 4; $Q ipc call report close >> $L 2>&1
+mv "$ST" /tmp/steam-kept
 step "storage page (3.6.0)"; $Q ipc call settings page storage >> $L 2>&1; shot settings-storage 4; $Q ipc call settings close >> $L 2>&1
 step "new settings pages (3.5.0)"
 echo on > "$HOME/.local/state/facet/clock24"; sleep 1
@@ -245,6 +257,10 @@ $Q ipc call weather open >> $L 2>&1; shot gpu-weather 2; $Q ipc call weather clo
 $Q ipc call launcher open >> $L 2>&1; shot gpu-start-menu 2; $Q ipc call launcher close >> $L 2>&1
 $Q ipc call settings page look >> $L 2>&1; shot gpu-settings 3; $Q ipc call settings close >> $L 2>&1
 $Q ipc call updates open >> $L 2>&1; shot gpu-updates 3; $Q ipc call updates close >> $L 2>&1
+mv /tmp/steam-kept "$ST"
+$Q ipc call bigscreen open >> $L 2>&1; shot gpu-big-screen 5; $Q ipc call bigscreen close >> $L 2>&1; sleep 1
+$Q ipc call report quick "" >> $L 2>&1; shot gpu-report-quick 2; $Q ipc call report close >> $L 2>&1
+$Q ipc call lock lock >> $L 2>&1; shot gpu-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
 
 step "sign-in screen"
 mkdir -p /tmp/gaccent; echo ember > /tmp/gaccent/greg
@@ -390,6 +406,8 @@ grep -q '"app_id":"vertex-files"' /tmp/nout/windows-vfiles.json || { echo "SMOKE
 grep -q "^RELOCKED=true" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock screen didn't come back after the shell stopped while locked"; fail=1; }
 grep -q "^UNLOCKED=false note=gone" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock left its note behind"; fail=1; }
 grep -q FILES-ENDED /tmp/nout/steps.log || { echo "SMOKE FAIL: Vertex Files kept running after its window closed"; fail=1; }
+grep -q "^GAMEPAD-ON" /tmp/nout/steps.log && grep -q "^GAMEPAD-OFF" /tmp/nout/steps.log || { echo "SMOKE FAIL: the controller reader didn't start and stop with Big screen"; fail=1; }
+grep -q "^REPORT-PICTURE" /tmp/nout/steps.log || { echo "SMOKE FAIL: no screen picture for the quick report"; fail=1; }
 grep -q "^PEEKS-ALIVE" /tmp/nout/steps.log && grep -q "^PEEKS-GPU-ALIVE" /tmp/nout/steps.log || { echo "SMOKE FAIL: the shell crashed when the window previews were clicked on and off fast (#65)"; fail=1; }
 # (Quickshell starts itself again after a crash under the same process id: its log tells)
 grep -hE "Further crash information|[Cc]rashed" /tmp/nout/qs.log /tmp/nout/qs-holiday.log | grep -q . && { echo "SMOKE FAIL: the shell crashed: $(grep -hE "Further crash information|[Cc]rashed" /tmp/nout/qs.log /tmp/nout/qs-holiday.log | head -3)"; fail=1; }

@@ -1537,8 +1537,15 @@ PanelWindow {
                     AboutSection { Layout.fillWidth: true; shown: win.visible && Ui.settingsPage === "about" }
                     SettingRow {
                         title: "Report a problem"
+                        detail: "Say what went wrong in a line. Also under a right-click on the Vertex button."
                         action: "Report"
-                        onActivated: { Ui.settingsOpen = false; Ui.run(["facet-report", "manual"]); }
+                        onActivated: Ui.reportProblem()
+                    }
+                    SettingRow {
+                        title: "Your reports"
+                        detail: "What you've sent, and what's been fixed."
+                        action: "Show"
+                        onActivated: Ui.openReports()
                     }
                     SettingRow {
                         title: "Welcome tour"
