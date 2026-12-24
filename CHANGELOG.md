@@ -3,6 +3,19 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 5.0.0 — December 24, 2026
+**Halo: a completely new look**
+- **One line of light runs along the taskbar,** blue on the left and violet on the right, on a nearly black desktop. It rises into a small peak over the app you're using, and glides across when you switch.
+- **Start lifts out of the line.** So do the control deck, the calendar, the weather, the power menu, the taskbar's menus, the clipboard, the emoji picker and the report card.
+- **A new Start menu:** search on top, your apps with your recent files beside them, your last four Steam games as wide pictures, and power along the bottom.
+- **A new sign-in and lock screen:** a big clock, and your password held in the line of light.
+- **Simple line icons** for Vertex's own apps, folders and files. Steam, Chrome and other apps keep their own.
+- **Windows have the light along the top** instead of cut corners at two ends. Settings, Files, Mail, the browser and the games screen all follow.
+- **Two new backgrounds,** Halo and Halo Rise.
+- Your accent colour, pinned apps, taskbar size, themes and Christmas (Dec 24 to 26) all work with it. If your background is a photo of your own, it stays.
+
+**Prefer the old one?** Settings → Theme & colours → Back to the Vertex 4 look puts your theme, corners, taskbar, icons and background back the way they were. Start keeps its new layout. You can switch as often as you like.
+
 ## 4.5.0 — December 24, 2026
 **Settings, tidied up**
 - **Look & feel is now three shorter pages:** Theme & colours, Background and Taskbar. Everything is still there.

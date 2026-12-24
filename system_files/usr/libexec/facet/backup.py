@@ -40,7 +40,7 @@ SWITCHES = ("mouse", "search", "motion", "warm", "clips", "cliplen", "overlay", 
             "screenoff", "sleep", "nightmode", "nightwarm")
 # everything a damaged or made-up file can throw: one bad backup must not hide the good ones
 DAMAGED = (OSError, ValueError, OverflowError, RuntimeError, NotImplementedError, EOFError, zlib.error, zipfile.BadZipFile)
-LOOK = ("theme", "accent", "accent-animate", "corners", "taskbar", "holidays", "snow", "holiday-background")
+LOOK = ("theme", "accent", "accent-animate", "corners", "taskbar", "icons", "holidays", "snow", "holiday-background")
 WORD = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
 
 
@@ -255,7 +255,7 @@ def restore(path):
     for k in LOOK:
         v = look.get(k)
         if isinstance(v, str) and WORD.match(v) and v != "status":
-            do({"accent": "Accent colour", "corners": "Corner style", "taskbar": "Taskbar style"}.get(k, "Theme & colours"), "facet-look", k, v)
+            do({"accent": "Accent colour", "corners": "Corner style", "taskbar": "Taskbar style", "icons": "Icons"}.get(k, "Theme & colours"), "facet-look", k, v)
     for k, v in list(dig(s, "bar", dict).items())[:20]:
         if isinstance(k, str) and isinstance(v, str) and re.match(r"^[a-z]+$", k) and WORD.match(v):
             do("Taskbar choices", "facet-look", "bar", k, v)

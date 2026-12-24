@@ -8,7 +8,7 @@ import unittest
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 QS = os.path.join(ROOT, "system_files/usr/share/vertex/quickshell/facet")
-STYLES = ["cut", "gem", "sharp", "round", "soft", "leaf", "notch", "mirror", "bubble"]   # 3.9.0: +3
+STYLES = ["halo", "cut", "gem", "sharp", "round", "soft", "leaf", "notch", "mirror", "bubble"]   # 3.9.0: +3
 
 
 def read(*p):
@@ -22,7 +22,7 @@ class T(unittest.TestCase):
         self.assertEqual(ids, STYLES)
         self.assertIn("readonly property bool roundCorners: isRounded(cornerStyle)", t)
         self.assertIn('Quickshell.env("VERTEX_CORNER_STYLE")', t)
-        self.assertIn('Quickshell.env("VERTEX_ROUND_CORNERS") === "1" ? "round" : "cut"', t)   # old sign-ins
+        self.assertIn('Quickshell.env("VERTEX_ROUND_CORNERS") === "1" ? "round" : "halo"', t)   # old sign-ins
 
     def test_nothing_assigns_the_old_switch(self):
         for f in os.listdir(QS):

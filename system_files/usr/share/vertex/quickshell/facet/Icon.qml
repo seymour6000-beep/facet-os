@@ -20,19 +20,30 @@ Item {
     implicitHeight: size
 
     // 4.3: Vertex's own icons are drawn white: on a light theme they turn dark by themselves
-    readonly property color paint: tint.a > 0 ? tint : (Theme.light && facet !== "" && facet !== failedFacet ? Theme.text : "transparent")
+    property bool overWall: false         // 5.0: on the desktop background: white on every theme, like the names under them
+    readonly property color paint: tint.a > 0 ? tint : (Theme.light && !overWall && ((facet !== "" && facet !== failedFacet) || lined) ? Theme.text : "transparent")
     readonly property bool tinted: paint.a > 0
     // 4.0: a Vertex icon that fails to load falls back to the theme icon without
     // breaking the `facet` binding (3.x set facet to "", so an icon that changes,
     // like Wi-Fi strength, could stay stuck on the fallback for good).
     property string failedFacet: ""
+    // 5.0: Vertex's own app, folder and file icons as bare lines (Settings > Theme &
+    // colours > Icons): /usr/share/icons/Halo has the same names as the crystal ones.
+    // Other apps keep their own icons.
+    property bool noLine: false         // the line version didn't load: the crystal one then
+    function lineOf(n) {
+        var dir = Theme.iconStyle === "lines" && !noLine ? Theme.lineIcons[n] : undefined;
+        return dir ? "file:///usr/share/icons/Halo/scalable/" + dir + "/" + n + ".svg" : "";
+    }
+    readonly property bool lined: String(resolved).indexOf("/icons/Halo/") > 0
     readonly property string resolved: {
         if (facet !== "" && facet !== failedFacet) return "file:///usr/share/facet/icons/" + facet + ".svg";
         var list = [];
         if (name) list.push(name);
         if (names) list = list.concat(names);
         for (var i = 0; i < list.length; i++) {
-            var p = "";
+            var p = lineOf(list[i]);
+            if (p) return p;
             try { p = Quickshell.iconPath(list[i], true); } catch (e) { p = ""; }
             if (p) return p;
         }
@@ -41,6 +52,8 @@ Item {
         if (list.length > 0) {
             var generic = ["application-x-executable", "applications-other", "unknown"];
             for (var j = 0; j < generic.length; j++) {
+                p = lineOf(generic[j]);
+                if (p) return p;
                 try { p = Quickshell.iconPath(generic[j], true); } catch (e2) { p = ""; }
                 if (p) return p;
             }
@@ -53,7 +66,11 @@ Item {
         anchors.fill: parent
         source: root.resolved
         sourceSize: Qt.size(root.size * 2, root.size * 2)
-        onStatusChanged: if (status === Image.Error && root.facet !== "") root.failedFacet = root.facet
+        onStatusChanged: {
+            if (status !== Image.Error) return;
+            if (root.lined) root.noLine = true;
+            else if (root.facet !== "") root.failedFacet = root.facet;
+        }
         fillMode: Image.PreserveAspectFit
         smooth: true
         asynchronous: true

@@ -99,6 +99,38 @@ def page(g, band=None):
               '<path d="M38 59l14-10v10z" fill="#060a1a" fill-opacity="0.22"/>')
     return s + glyph(g)
 
+# --- 5.0 Halo: the same symbols as bare lines ------------------------------
+# No tile: the glyph itself, bigger, in thin white lines with a cool light from the
+# top left. The shell uses these (Icon.qml); KDE and other apps keep the crystal ones.
+HALO_DEFS = ('<defs><linearGradient id="l" gradientUnits="userSpaceOnUse" x1="8" y1="6" x2="56" y2="58">'
+             '<stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="{0}"/></linearGradient></defs>')
+HALO_END = {"vertex": "#c3cfff", "files": "#b9ccff", "net": "#bfe6fb", "media": "#dccbff", "games": "#d3c6ff"}
+
+
+def halo(g, fam="vertex", scale=1.62, about=(32, 33)):
+    """A glyph on its own, grown around its middle so it fills the icon."""
+    width = 3.0 / scale
+    g = g.replace('fill="#ffffff"', 'fill="url(#l)"').replace('fill="#fff"', 'fill="url(#l)"')
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">\n' + HALO_DEFS.format(HALO_END[fam])
+            + f'<g fill="none" stroke="url(#l)" stroke-width="{width:.3g}" stroke-linejoin="miter" stroke-linecap="square" '
+            f'transform="translate(32 32) scale({scale}) translate({-about[0]} {-about[1]})">{g}</g>\n</svg>\n')
+
+
+HALO_FOLDER = '<path d="M7 14h17l6 7h27v31H7z"/>'
+HALO_FOLDER_OPEN = '<path d="M7 52V14h17l6 7h23v8"/><path d="M7 52l8-23h46l-8 23z"/>'
+HALO_PAGE = '<path d="M14 7h24l12 12v38H14z"/><path d="M38 7v12h12"/>'
+
+
+def halo_on(shape, g, scale=0.8, about=(32, 33), to=(32, 38), fam="files"):
+    """A line shape (folder, page) with a small symbol on it."""
+    inner = ""
+    if g:
+        g = g.replace('fill="#ffffff"', 'fill="url(#l)"').replace('fill="#fff"', 'fill="url(#l)"')
+        inner = f'<g stroke-width="{2.6 / scale:.3g}" transform="translate({to[0]} {to[1]}) scale({scale}) translate({-about[0]} {-about[1]})">{g}</g>'
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">\n' + HALO_DEFS.format(HALO_END[fam])
+            + f'<g fill="none" stroke="url(#l)" stroke-width="3" stroke-linejoin="miter" stroke-linecap="square">{shape}{inner}</g>\n</svg>\n')
+
+
 def body(shape, g=""):
     """Devices: the object itself in the crystal material."""
     return (shape.replace("BODY", 'fill="url(#b)" stroke="url(#e)" stroke-width="2.4"')
@@ -341,6 +373,48 @@ def main():
         for ctx, nm in (("apps", "facet-bandbox"), ("mimetypes", "application-x-bandbox")):
             shutil.copy(os.path.join(ROOT, ctx, nm + ".svg"), os.path.join(hi, ctx, nm + ".svg"))
     print(f"wrote {n} icons")
+    if len(sys.argv) <= 1:
+        make_halo()
+
+
+def make_halo():
+    """5.0: the line versions, in their own folder, and the list of names Theme.qml reads."""
+    import sys
+    global ROOT
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from make_folders import GLYPHS
+    keep, ROOT = ROOT, os.path.join(ROOT, "..", "..", "Halo", "scalable")
+    shutil.rmtree(os.path.join(ROOT, ".."), ignore_errors=True)
+    names = []
+
+    def put(ctx, nm, svg_):
+        write(ctx, nm, svg_)
+        names.append(ctx + "/" + nm)
+
+    for name, (g, aliases) in APPS.items():
+        for nm in [name] + aliases:
+            put("apps", nm, halo(g, FAMILY_OF.get(name, "vertex")))
+    for name, g in CATEGORIES.items():
+        put("categories", name, halo(g, FAMILY_OF.get(name, "vertex")))
+    for name, (g, band, aliases) in MIMES.items():
+        for nm in [name] + aliases:
+            put("mimetypes", nm, halo_on(HALO_PAGE, g, 0.72, (32, 33), (32, 38), "vertex"))
+    for nm, g in GLYPHS.items():
+        put("places", nm, halo_on(HALO_FOLDER_OPEN if nm == "folder-open" else HALO_FOLDER, g, 0.82, (32, 37), (32, 37)))
+    drive = '<path d="M8 20h48v24H8z"/><path d="M8 34h48"/><path d="M46 39h2"/>'
+    usb = '<path d="M20 28h24v28H20z"/><path d="M25 28V10h14v18"/><path d="M29 17h1M34 17h1"/>'
+    bin_ = '<path d="M10 17h44M25 17V9h14v8M15 17l3 39h28l3-39"/>'
+    lines = {"drive-harddisk": drive, "drive-harddisk-solidstate": drive, "drive-removable-media": usb, "drive-removable-media-usb": usb, "media-removable": usb,
+             "folder-root": drive, "network-workgroup": '<path d="M22 8h20v14H22zM8 42h18v14H8zM38 42h18v14H38z"/><path d="M32 22v10M17 42V32h30v10"/>',
+             "user-trash": bin_, "trash-empty": bin_}
+    full = bin_ + '<path d="M26 26l1.500 21M38 26l-1.500 21"/>'
+    lines.update({"user-trash-full": full, "trash-full": full})
+    for nm, shape in lines.items():
+        put("places", nm, halo_on(shape, ""))
+    with open(os.path.join(ROOT, "..", "names"), "w") as f:
+        f.write("\n".join(sorted(names)) + "\n")
+    ROOT = keep
+    print(f"wrote {len(names)} line icons")
 
 
 if __name__ == "__main__":

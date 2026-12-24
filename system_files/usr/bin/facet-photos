@@ -7,7 +7,7 @@ case "$arg" in file://*) arg="$(python3 -I -c 'import sys, urllib.parse; print(u
 # Settings > Look & feel as it is now (the session's own copy is from sign-in)
 state="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
 style="$(head -c 16 "$state/corner-style" 2>/dev/null | tr -cd a-z)"
-[ -n "$style" ] || { [ -f "$state/round-corners" ] && style=round || style=cut; }
+[ -n "$style" ] || { [ -f "$state/round-corners" ] && style=round || style=halo; }
 export VERTEX_CORNER_STYLE="$style"
 [ -f "$state/reduce-motion" ] && export FACET_REDUCE_MOTION=1 || export FACET_REDUCE_MOTION=0
 # very large photos (100 megapixels and up) need more than Qt's usual 256 MB

@@ -20,6 +20,13 @@
 # facet-look bar KEY VALUE — 4.3.0: size, apps, search, date, weather, desktops, overview.
 # facet-look snow on|off|status, holiday-background on|off|skip|status — 4.3.0: Christmas:
 #   snow settles on the taskbar and windows; a Christmas picture ("skip": not this year).
+# facet-look icons lines|crystal|status — 5.0: Vertex's app icons as bare lines (default)
+#   or 4.x's crystal tiles.
+# facet-look whole halo|classic — 5.0: the whole look at once: Halo, or Vertex 4's
+#   (what you had before 5.0: theme, corners, taskbar style, icons, background).
+# facet-look upgrade — 5.0: the first time 5.0 runs, change to Halo once. What you had is
+#   kept for "whole classic". Does nothing after that. Your accent colour, taskbar size,
+#   pins and your own background picture stay as they are.
 # facet-look frames — 2.0.2: app windows (Files, Settings, Konsole...) get the
 #   Vertex Prism frame with cut corners, or KDE's Breeze frame when Rounded.
 #   Only if the Vertex Prism plugin is installed; otherwise nothing changes.
@@ -29,7 +36,7 @@ F="$FACET_STATE/round-corners"
 STYLE="$FACET_STATE/corner-style"
 corner_style() {   # what you picked; before 3.8.0 only the marker existed
     local s; s="$(cat "$STYLE" 2>/dev/null | head -1)"
-    case "$s" in cut|gem|sharp|round|soft|leaf|notch|mirror|bubble) echo "$s" ;; *) [ -f "$F" ] && echo round || echo cut ;; esac
+    case "$s" in halo|cut|gem|sharp|round|soft|leaf|notch|mirror|bubble) echo "$s" ;; *) [ -f "$F" ] && echo round || echo halo ;; esac
 }
 PLUGIN="${FACET_ROOT:-}/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so"
 
@@ -77,17 +84,26 @@ share_accent() {
     ( umask 022; printf '%s\n' "$1" > "$dir/$me" ) 2>/dev/null || true
 }
 
-themes=" dark black slate plum pine cocoa light cream "
-theme_now() { local t; t="$(head -c 16 "$FACET_STATE/theme" 2>/dev/null | tr -cd a-z)"; [[ -n "$t" && "$themes" == *" $t "* ]] && echo "$t" || echo dark; }
+themes=" halo dark black slate plum pine cocoa light cream "
+theme_now() { local t; t="$(head -c 16 "$FACET_STATE/theme" 2>/dev/null | tr -cd a-z)"; [[ -n "$t" && "$themes" == *" $t "* ]] && echo "$t" || echo halo; }
 apply_theme() {      # the rest of the PC: Chrome and other apps, then KDE's
     local want=dark; case "$1" in light|cream) want=light ;; esac
     command -v gsettings >/dev/null && gsettings set org.gnome.desktop.interface color-scheme "prefer-$want" >/dev/null 2>&1
     command -v plasma-apply-colorscheme >/dev/null || return 0
+    [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] || local -x QT_QPA_PLATFORM=offscreen       # 5.0: before the desktop is up
     if [ "$want" = light ]; then plasma-apply-colorscheme BreezeLight
     elif [ -f "${FACET_ROOT:-}/usr/share/color-schemes/FacetGlass.colors" ]; then plasma-apply-colorscheme FacetGlass
     else plasma-apply-colorscheme BreezeDark; fi >/dev/null 2>&1
     return 0
 }
+# 5.0: the whole look in one go: theme, corners, taskbar, icons, background
+wear() {
+    "$0" theme "$1"; "$0" corners "$2"; "$0" taskbar "$3"; "$0" icons "$4"
+    if [ "${VERTEX_COMPOSITOR:-}" = niri ]; then facet-wallpaper "$5" >/dev/null 2>&1
+    else printf '%s\n' "$5" > "$FACET_STATE/wallpaper"; fi      # on KDE (the safety net) Plasma keeps its picture; this is for Niri
+    return 0
+}
+old() { sed -n "s/^$1=\([a-z0-9]\{1,16\}\)\$/\1/p" "$FACET_STATE/look-4" 2>/dev/null | head -1; }      # what you had before 5.0
 bar_ok() {
     case "$1=$2" in
         size=small|size=normal|size=large|apps=left|apps=center|search=box|search=icon|search=off|date=on|date=off|\
@@ -98,7 +114,7 @@ bar_ok() {
 
 case "${1:-}:${2:-}" in
     theme:status)   theme_now ;;
-    theme:dark|theme:black|theme:slate|theme:plum|theme:pine|theme:cocoa|theme:light|theme:cream)
+    theme:halo|theme:dark|theme:black|theme:slate|theme:plum|theme:pine|theme:cocoa|theme:light|theme:cream)
         was="$(theme_now)"
         mkdir -p "$FACET_STATE"
         printf '%s\n' "$2" > "$FACET_STATE/theme.tmp" && mv -f "$FACET_STATE/theme.tmp" "$FACET_STATE/theme"
@@ -148,7 +164,7 @@ case "${1:-}:${2:-}" in
         fi
         ;;
     corners:status) corner_style ;;
-    corners:cut|corners:gem|corners:sharp|corners:round|corners:soft|corners:leaf|corners:notch|corners:mirror|corners:bubble)
+    corners:halo|corners:cut|corners:gem|corners:sharp|corners:round|corners:soft|corners:leaf|corners:notch|corners:mirror|corners:bubble)
         mkdir -p "$FACET_STATE"
         printf '%s\n' "$2" > "$STYLE.tmp" && mv -f "$STYLE.tmp" "$STYLE"
         case "$2" in round|soft|leaf|bubble) touch "$F" ;; *) rm -f "$F" ;; esac
@@ -157,10 +173,32 @@ case "${1:-}:${2:-}" in
         true ;;
     # 3.10.0: taskbar style (Settings > Look & feel > Taskbar)
     taskbar:status) t="$(cat "$FACET_STATE/taskbar-style" 2>/dev/null | head -1)"
-                    case "$t" in vertex|floating|islands|clear|solid|tinted|glow|dock) echo "$t" ;; *) echo vertex ;; esac ;;
-    taskbar:vertex|taskbar:floating|taskbar:islands|taskbar:clear|taskbar:solid|taskbar:tinted|taskbar:glow|taskbar:dock)
+                    case "$t" in halo|vertex|floating|islands|clear|solid|tinted|glow|dock) echo "$t" ;; *) echo halo ;; esac ;;
+    taskbar:halo|taskbar:vertex|taskbar:floating|taskbar:islands|taskbar:clear|taskbar:solid|taskbar:tinted|taskbar:glow|taskbar:dock)
         mkdir -p "$FACET_STATE"
         printf '%s\n' "$2" > "$FACET_STATE/taskbar-style.tmp" && mv -f "$FACET_STATE/taskbar-style.tmp" "$FACET_STATE/taskbar-style" ;;
+    # 5.0
+    icons:lines|icons:crystal)
+        mkdir -p "$FACET_STATE"
+        printf '%s\n' "$2" > "$FACET_STATE/icon-style.tmp" && mv -f "$FACET_STATE/icon-style.tmp" "$FACET_STATE/icon-style" ;;
+    icons:status)   [ "$(head -c 16 "$FACET_STATE/icon-style" 2>/dev/null | tr -cd a-z)" = crystal ] && echo crystal || echo lines ;;
+    whole:halo)     wear halo halo halo lines "$([ "$(head -c 8 "$FACET_STATE/wallpaper" 2>/dev/null | tr -cd a-z)" = own ] && echo own || echo halo)" ;;
+    whole:classic)
+        t="$(old theme)"; c="$(old corners)"; b="$(old taskbar)"; w="$(old wallpaper)"
+        wear "${t:-dark}" "${c:-cut}" "${b:-vertex}" crystal "${w:-on}" ;;
+    upgrade:)
+        [ -f "$FACET_STATE/look-5" ] && exit 0
+        mkdir -p "$FACET_STATE"
+        exec 8> "$FACET_STATE/look-5.lock"; flock -w 15 8 2>/dev/null     # one at a time
+        [ -f "$FACET_STATE/look-5" ] && exit 0
+        # (before 5.0 a missing file meant navy, cut corners and the Vertex taskbar)
+        o_c="$(head -c 16 "$STYLE" 2>/dev/null | tr -cd a-z)"; [ -n "$o_c" ] || { [ -f "$F" ] && o_c=round || o_c=cut; }
+        o_t="$(head -c 16 "$FACET_STATE/theme" 2>/dev/null | tr -cd a-z)"
+        o_b="$(head -c 16 "$FACET_STATE/taskbar-style" 2>/dev/null | tr -cd a-z)"
+        o_w="$(head -c 32 "$FACET_STATE/wallpaper" 2>/dev/null | tr -cd a-z0-9)"
+        printf 'theme=%s\ncorners=%s\ntaskbar=%s\nwallpaper=%s\n' "${o_t:-dark}" "$o_c" "${o_b:-vertex}" "${o_w:-on}" > "$FACET_STATE/look-4"
+        touch "$FACET_STATE/look-5"         # first, so a problem below can't make it change your look again later
+        wear halo halo halo lines "$([ "$o_w" = own ] && echo own || echo halo)" ;;
     frames:)        frames ;;
-    *) echo "usage: facet-look corners cut|gem|sharp|round|soft|leaf|notch|mirror|bubble|status | facet-look accent NAME|status | facet-look taskbar vertex|floating|islands|clear|solid|tinted|glow|dock|status | facet-look theme NAME|status | facet-look bar KEY VALUE | facet-look snow on|off | facet-look holiday-background on|off|skip | facet-look frames" >&2; exit 2 ;;
+    *) echo "usage: facet-look corners halo|cut|gem|sharp|round|soft|leaf|notch|mirror|bubble|status | facet-look accent NAME|status | facet-look taskbar halo|vertex|floating|islands|clear|solid|tinted|glow|dock|status | facet-look theme NAME|status | facet-look bar KEY VALUE | facet-look snow on|off | facet-look holiday-background on|off|skip | facet-look icons lines|crystal | facet-look whole halo|classic | facet-look upgrade | facet-look frames" >&2; exit 2 ;;
 esac

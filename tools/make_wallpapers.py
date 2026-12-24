@@ -58,6 +58,8 @@ WALLPAPERS = [
     ("VertexWaves", "Silk Waves"),
     ("VertexDunes", "Moonlit Dunes"),
     ("VertexEclipse", "Eclipse"),
+    ("VertexHalo", "Halo"),                # 5.0
+    ("VertexHaloRise", "Halo Rise"),
 ]
 
 
@@ -769,7 +771,81 @@ def draw_eclipse(W, H):
     return vignette(img, 0.4)
 
 
+def limb(ctx, W, H, cx, cy, R, thick, power=1.0):
+    """5.0: the edge of a planet lit from behind: a thin white-blue rim, blue then
+    violet light above it, a little blue just inside."""
+    g = cairo.RadialGradient(cx, cy, R - thick * 1.3, cx, cy, R + thick * 5)
+    span = thick * 6.3
+    ink = (0x04, 0x06, 0x0e)
+    for d, col, a in ((-1.3, ink, 0), (-0.9, (0x12, 0x1c, 0x46), 0.35), (-0.35, (0x2b, 0x44, 0xa0), 0.85), (-0.10, LIGHT, 1),
+                      (0.0, (0xd6, 0xe2, 0xff), 1), (0.10, LIGHT, 1), (0.26, (0x63, 0x6e, 0xff), 0.95), (0.62, (0x55, 0x3d, 0xc4), 0.80),
+                      (1.25, (0x35, 0x26, 0x85), 0.55), (2.3, (0x1c, 0x18, 0x4e), 0.30), (3.6, (0x0e, 0x0f, 0x2c), 0.12), (5.0, ink, 0)):
+        g.add_color_stop_rgba((d + 1.3) * thick / span, *c(col, a * power))
+    ctx.set_source(g)
+    ctx.paint()
+
+
+def halo_base(W, H, seed):
+    s, ctx = surface(W, H)
+    base_gradient(ctx, W, H, (0x05, 0x07, 0x12), (0x07, 0x0a, 0x18))
+    stars(ctx, W, H, seed, int(W * H / 22000), a=0.35)
+    return s, ctx
+
+
+def shade_sides(img, focus, strength):
+    """The light dies away towards the sides, away from `focus` (0..1 across)."""
+    H, W = img.shape[:2]
+    x = np.linspace(0, 1, W, dtype=np.float32)
+    m = np.clip(1 - strength * np.abs(x - focus) ** 1.35 * 1.9, 0.10, 1)
+    # (red and green go first, so the light turns blue as it fades instead of grey)
+    m = np.stack([m ** 0.85, m ** 1.5, m ** 1.75], axis=1)
+    return (img.astype(np.float32) * m[None, :, :]).astype(np.uint8)
+
+
+def draw_halo(W, H):
+    u = min(W, H)
+    s, ctx = halo_base(W, H, 211)
+    R = max(W * 0.62, H * 1.1)
+    cx, cy = W * 0.63, H * 0.58 + R
+    # inside the planet it is dark, with no stars
+    ctx.set_source_rgba(*c((0x04, 0x06, 0x0f)))
+    ctx.arc(cx, cy, R, 0, 2 * math.pi)
+    ctx.fill()
+    limb(ctx, W, H, cx, cy, R, u * 0.042)
+    img = shade_sides(to_bgr(s), 0.62, 0.95)
+    img = glow(img, u * 0.02, 0.20)
+    return glow(img, u * 0.14, 0.28)
+
+
+def draw_halorise(W, H):
+    u = min(W, H)
+    s, ctx = halo_base(W, H, 223)
+    R = max(W * 0.95, H * 1.6)
+    cx, cy = W * 0.5, H * 0.66 + R
+    ctx.set_source_rgba(*c((0x04, 0x06, 0x0f)))
+    ctx.arc(cx, cy, R, 0, 2 * math.pi)
+    ctx.fill()
+    limb(ctx, W, H, cx, cy, R, u * 0.03)
+    img = shade_sides(to_bgr(s), 0.5, 1.05)
+    # the star just coming over the edge
+    s2, d = surface(W, H)
+    d.set_source_rgba(0, 0, 0, 0)
+    d.paint()
+    sx, sy = W * 0.5, H * 0.66
+    radial(d, sx, sy, u * 0.42, (0x5b, 0x5a, 0xf0), 0.50)
+    radial(d, sx, sy, u * 0.13, LIGHT, 0.55)
+    radial(d, sx, sy, u * 0.035, (0xff, 0xff, 0xff), 1.0)
+    img = cv2.add(img, to_bgr(s2))
+    # the planet hides the lower half of its glow
+    yy, xx = np.ogrid[0:H, 0:W]
+    inside = np.clip((R - np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)) / (u * 0.05), 0, 1).astype(np.float32)
+    img = (img.astype(np.float32) * (1 - 0.88 * inside[:, :, None])).astype(np.uint8)
+    return glow(img, u * 0.05, 0.30)
+
+
 DRAW = {
+    "VertexHalo": draw_halo,
+    "VertexHaloRise": draw_halorise,
     "VertexPrism": draw_prism,
     "VertexLattice": draw_lattice,
     "VertexShards": draw_shards,

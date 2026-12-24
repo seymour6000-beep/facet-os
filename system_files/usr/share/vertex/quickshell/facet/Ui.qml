@@ -38,6 +38,9 @@ Singleton {
     onWelcomeOpenChanged: Theme.onPicture = welcomeOpen
     // 4.3: the taskbar's pieces for the snow on top: { screen name: [{x, y, w}] }
     property var barTops: ({})
+    // 5.0: where Halo's line of light peaks on each screen, so the snow lies over it
+    property var barPeaks: ({})
+    function setBarPeak(name, x, rise) { var o = Object.assign({}, barPeaks); o[name] = { x: x, rise: rise }; barPeaks = o; }
     function setBarTops(screen, pieces) { var m = Object.assign({}, barTops); m[screen] = pieces; barTops = m; }
     function reportProblem() { closeAll(); settingsOpen = false; run(["facet-report", "quick"]); }
     function openReports() { closeAll(); settingsOpen = false; reportQuick = false; reportsOpen = true; }
@@ -103,6 +106,11 @@ Singleton {
     onCalendarOpenChanged: if (calendarOpen) notifyUnseen = 0
     // Game mode bar (2.0.0): Super+G over a game
     property bool gamebarOpen: false
+    // 5.0: a panel is lifted out of the taskbar's line of light (LiftCard.qml)
+    readonly property bool liftOpen: launcherOpen || deckOpen || powerOpen || weatherOpen || calendarOpen || (menuOpen && menuY < 0)
+        || clipboardOpen || emojiOpen || reportQuick
+    property bool clipboardOpen: false      // (these two open themselves: ClipboardPanel.qml, EmojiPanel.qml)
+    property bool emojiOpen: false
 
     // Facet OS version (written into the image at build time).
     FileView {

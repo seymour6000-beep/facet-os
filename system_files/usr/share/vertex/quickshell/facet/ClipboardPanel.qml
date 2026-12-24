@@ -12,6 +12,7 @@ PanelWindow {
     id: win
 
     property bool open: false
+    Binding { target: Ui; property: "clipboardOpen"; value: win.open }
     property var items: []
     property int current: 0
     readonly property string helper: "/usr/libexec/facet/clipboard.py"
@@ -73,15 +74,16 @@ PanelWindow {
         }
     }
 
-    Prism {
+    LiftCard {          // 5.0: rises out of the taskbar's line of light
         id: card
+        standoff: 12
         strong: true
         revealed: win.open
         revealOrigin: Item.Bottom
         width: 520
         height: Math.min(660, head.height + 46 + (win.items.length > 0 ? list.contentHeight : 60))
         anchors.horizontalCenter: parent.horizontalCenter
-        y: win.height - Theme.barHeight - Theme.gap - height - 12
+        y: win.height - Theme.barHeight - Theme.gap - height - gap
 
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton }
 

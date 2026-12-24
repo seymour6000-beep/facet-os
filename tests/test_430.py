@@ -71,18 +71,18 @@ class Look(unittest.TestCase):
     def test_names_match_the_shell(self):
         order = re.findall(r'"(\w+)"', re.search(r"themeOrder: \[(.*?)\]", THEME).group(1))
         self.assertEqual(sorted(order), sorted(themes()))
-        self.assertEqual(len(order), 8)
+        self.assertEqual(len(order), 9)       # 5.0: + halo
         for n in order:
             self.assertEqual(self.look("theme", n)[0], 0, n)
             self.assertEqual(self.look("theme", "status"), (0, n))
         self.assertEqual(self.look("theme", "nope")[0], 2)
         self.assertEqual(self.look("theme", "status"), (0, order[-1]))
 
-    def test_dark_unless_you_pick(self):
-        self.assertEqual(self.look("theme", "status"), (0, "dark"))
+    def test_halo_unless_you_pick(self):
+        self.assertEqual(self.look("theme", "status"), (0, "halo"))
         with open(self.t + "/state/facet/theme", "w") as f:
             f.write("$(rm -rf)\n")
-        self.assertEqual(self.look("theme", "status"), (0, "dark"))
+        self.assertEqual(self.look("theme", "status"), (0, "halo"))
 
     def test_other_apps_follow_light_and_dark(self):
         self.look("accent", "ember")
@@ -133,7 +133,7 @@ class Shell(unittest.TestCase):
 
     def test_dark_is_what_it_always_was(self):
         self.assertEqual(themes()["dark"][2:], ("[0.07, 0.09, 0.16, 0.80]", "[0.05, 0.07, 0.12, 0.94]", "#0d1222", "#080a14", "#06080d", "#eef2ff", "#9aa6c4", "#64708f"))
-        self.assertIn('property string themeName: "dark"', THEME)
+        self.assertIn('property string themeName: "halo"', THEME)
 
     def test_no_fixed_white_layers_left_on_panels(self):
         fine = {"Theme", "Seasonal", "BigScreen", "SignInView", "LockScreen", "DesktopLayer", "Welcome", "Snip", "SnipEditor", "Wallpaper"}

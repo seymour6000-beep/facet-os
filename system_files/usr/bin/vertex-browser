@@ -7,7 +7,7 @@ export VERTEX_VERSION="$(cat /usr/share/facet/version 2>/dev/null || echo 1.0)"
 # Settings > Look & feel: corner style and reduce motion, same as the shell
 state="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
 style="$(head -c 16 "$state/corner-style" 2>/dev/null | tr -cd a-z)"
-[ -n "$style" ] || { [ -f "$state/round-corners" ] && style=round || style=cut; }
+[ -n "$style" ] || { [ -f "$state/round-corners" ] && style=round || style=halo; }
 export VERTEX_CORNER_STYLE="$style"
 [ -f "$state/accent" ] && export VERTEX_ACCENT="$(head -c 16 "$state/accent" | tr -cd "a-z")"
 # 3.2.0: holiday themes (same dates as the shell)

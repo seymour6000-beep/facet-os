@@ -148,6 +148,9 @@ PanelWindow {
                 deep: win.maxed ? 5 : 15            // out of the way of a maximised window
                 seed: 11 + index * 7
                 amount: win.barAmount
+                readonly property var peak: (win.screen && Ui.barPeaks[win.screen.name]) || null
+                bump: peak && Theme.taskbarStyle === "halo" ? peak.rise : 0
+                bumpX: peak ? peak.x - x : 0
             }
         }
     }

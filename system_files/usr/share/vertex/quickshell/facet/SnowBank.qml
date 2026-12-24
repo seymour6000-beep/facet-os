@@ -9,6 +9,9 @@ Item {
     property real amount: 0
     property real deep: 18              // as high as it gets
     property int seed: 1
+    property real bump: 0               // 5.0: what it lies on rises this much around bumpX (Halo's peak)
+    property real bumpX: 0
+    function lift(x) { return bump * Math.max(0, 1 - Math.abs(x - bumpX) / 26); }
     property bool openLeft: false       // hidden behind something there: no soft end
     property bool openRight: false
     visible: amount > 0.02 && width > 24
@@ -25,9 +28,9 @@ Item {
     }
     readonly property var outline: {
         var n = Math.max(8, Math.round(width / 9)), h = deep * amount, out = [Qt.point(0, 0)], i, x;
-        for (i = 0; i <= n; i++) { x = width * i / n; out.push(Qt.point(x, -h * drift(x) * ends(x))); }
+        for (i = 0; i <= n; i++) { x = width * i / n; out.push(Qt.point(x, -h * drift(x) * ends(x) - lift(x))); }
         // the underside hangs over the edge here and there
-        for (i = n; i >= 0; i--) { x = width * i / n; out.push(Qt.point(x, ends(x) * Math.min(1, amount * 1.6) * (1.6 + 1.9 * Math.max(0, Math.sin(x / 23 + seed) + 0.6 * Math.sin(x / 9.5 + seed * 2))))); }
+        for (i = n; i >= 0; i--) { x = width * i / n; out.push(Qt.point(x, ends(x) * Math.min(1, amount * 1.6) * (1.6 + 1.9 * Math.max(0, Math.sin(x / 23 + seed) + 0.6 * Math.sin(x / 9.5 + seed * 2)))) - lift(x)); }
         out.push(Qt.point(0, 0));
         return out;
     }

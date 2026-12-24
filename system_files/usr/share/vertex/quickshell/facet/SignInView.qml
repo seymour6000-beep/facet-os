@@ -2,11 +2,9 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 
-// Vertex 3.0: the sign-in screen's layout (Vertex 2 design,
-// docs/v2/screens/01-signin.jpg), shared by the sign-in screen
+// Vertex 5.0 "Halo": the sign-in screen's layout, shared by the sign-in screen
 // (/usr/share/vertex/greeter) and the lock screen (LockScreen.qml).
-// Big clock with date and weather, the Prism card with your initial, name and
-// password, the Vertex mark and version bottom-left, and network, power and
+// Big clock with date and weather, your name, the password in the line of light, the Vertex mark and version bottom-left, and network, power and
 // "Restart into Windows" bottom-right.
 Item {
     id: view
@@ -38,8 +36,11 @@ Item {
 
     Rectangle { anchors.fill: parent; color: Theme.ink }
     Image {
-        anchors.fill: parent
-        // 3.7.0: Northern Shore (was the Vertex 2 Ridgeline)
+        id: pic
+        width: parent.width
+        height: parent.height
+        // 5.0: a little lower than on the desktop, so the light isn't behind the password
+        y: Math.round(view.height * 0.25)
         source: Theme.wallpaperFile(Theme.signInWallpaper, view.width, view.height)
         fillMode: Image.PreserveAspectCrop
         sourceSize: Qt.size(view.width, view.height)
@@ -47,6 +48,16 @@ Item {
         smooth: true
         opacity: status === Image.Ready ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.motionSlow; easing.type: Easing.OutCubic } }
+    }
+
+    Rectangle {
+        y: pic.y - 1
+        width: parent.width
+        height: view.height * 0.16
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.ink }
+            GradientStop { position: 1; color: "transparent" }
+        }
     }
 
     SystemClock { id: now; precision: SystemClock.Minutes }
@@ -58,7 +69,7 @@ Item {
         text: (view.clock24 ? now.date.getHours() : (now.date.getHours() + 11) % 12 + 1) + ":" + ("0" + now.date.getMinutes()).slice(-2)
         color: "#f4f6ff"
         font.family: Theme.font
-        font.weight: Font.Light
+        font.weight: Font.ExtraLight
         font.pixelSize: 222 * view.s
     }
     Row {
@@ -105,211 +116,178 @@ Item {
         running: true
     }
 
-    // 4.0: the card stands on a soft glow of your accent (4.1: a round glow pressed
-    // flat, so it fades out all around; it used to end in a faint straight line)
-    Shape {
-        id: glow
-        visible: view.main
-        readonly property real r: card.width * 0.62
-        width: r * 2
-        height: r * 2
-        x: card.x + card.width / 2 - r
-        y: card.y + card.height - r
-        transform: Scale { origin.x: glow.r; origin.y: glow.r; yScale: 0.17 }
-        ShapePath {
-            strokeWidth: 0
-            strokeColor: "transparent"
-            fillGradient: RadialGradient {
-                centerX: glow.r; centerY: glow.r
-                focalX: glow.r; focalY: glow.r
-                centerRadius: glow.r
-                GradientStop { position: 0.0; color: Theme.acc(0.22) }
-                GradientStop { position: 0.45; color: Theme.acc2(0.09) }
-                GradientStop { position: 0.8; color: Theme.acc2(0.015) }
-                GradientStop { position: 1.0; color: Theme.acc2(0.0) }
+    // 5.0 "Halo": one line of light right across the screen, lifted in the middle to
+    // hold your password. Your name is just above it, messages just below.
+    Item {
+        id: halo
+        readonly property real lineY: Math.round(1000 * view.s)
+        readonly property real w: Math.round(560 * view.s)
+        readonly property real h: Math.round(104 * view.s)
+        readonly property real c: Math.round(24 * view.s)
+        readonly property real l: Math.round((view.width - w) / 2)
+        readonly property real r: l + w
+        function t(px) { return px / Math.max(1, view.width); }
+        anchors.fill: parent
+        Shape {
+            visible: view.main
+            anchors.fill: parent
+            antialiasing: true
+            ShapePath {
+                strokeWidth: 0
+                strokeColor: "transparent"
+                fillColor: Theme.panelStrong
+                PathPolyline {
+                    path: [Qt.point(halo.l - halo.c, halo.lineY), Qt.point(halo.l, halo.lineY - halo.c), Qt.point(halo.l, halo.lineY - halo.h + halo.c), Qt.point(halo.l + halo.c, halo.lineY - halo.h),
+                           Qt.point(halo.r - halo.c, halo.lineY - halo.h), Qt.point(halo.r, halo.lineY - halo.h + halo.c), Qt.point(halo.r, halo.lineY - halo.c), Qt.point(halo.r + halo.c, halo.lineY), Qt.point(halo.l - halo.c, halo.lineY)]
+                }
             }
-            PathPolyline { path: [Qt.point(0, 0), Qt.point(glow.r * 2, 0), Qt.point(glow.r * 2, glow.r * 2), Qt.point(0, glow.r * 2), Qt.point(0, 0)] }
+        }
+        HaloLine { visible: !view.main; y: halo.lineY - 1; width: view.width }
+        HaloLine { visible: view.main; y: halo.lineY - 1; width: halo.l - halo.c; t1: halo.t(width) }
+        HaloLine { visible: view.main; x: halo.r + halo.c; y: halo.lineY - 1; width: view.width - x; t0: halo.t(x) }
+        HaloLine { visible: view.main; x: halo.l + halo.c; y: halo.lineY - halo.h - 1; width: halo.w - halo.c * 2; t0: halo.t(x); t1: halo.t(x + width) }
+        HaloStroke { visible: view.main; x1: halo.l - halo.c; y1: halo.lineY; x2: halo.l; y2: halo.lineY - halo.c; t: halo.t(halo.l) }
+        HaloStroke { visible: view.main; x1: halo.l; y1: halo.lineY - halo.c; x2: halo.l; y2: halo.lineY - halo.h + halo.c; t: halo.t(halo.l) }
+        HaloStroke { visible: view.main; x1: halo.l; y1: halo.lineY - halo.h + halo.c; x2: halo.l + halo.c; y2: halo.lineY - halo.h; t: halo.t(halo.l) }
+        HaloStroke { visible: view.main; x1: halo.r - halo.c; y1: halo.lineY - halo.h; x2: halo.r; y2: halo.lineY - halo.h + halo.c; t: halo.t(halo.r) }
+        HaloStroke { visible: view.main; x1: halo.r; y1: halo.lineY - halo.h + halo.c; x2: halo.r; y2: halo.lineY - halo.c; t: halo.t(halo.r) }
+        HaloStroke { visible: view.main; x1: halo.r; y1: halo.lineY - halo.c; x2: halo.r + halo.c; y2: halo.lineY; t: halo.t(halo.r) }
+    }
+    // your name (click it to sign in as someone else, when there is someone else)
+    Text {
+        visible: view.main
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: halo.lineY - halo.h - 62 * view.s
+        text: view.userName
+        color: "#f4f6ff"
+        font.family: Theme.font
+        font.weight: Font.DemiBold
+        font.pixelSize: 32 * view.s
+        MouseArea {
+            anchors.fill: parent
+            anchors.margins: -12
+            enabled: view.canSwitchUser && !view.busy
+            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: { pw.text = ""; view.switchUser(); }
         }
     }
-    Prism {
+    Item {
         id: card
         visible: view.main
-        width: 600 * view.s
-        height: 320 * view.s
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: 763 * view.s
-        strong: true
-        cut: 22 * view.s
+        x: halo.l
+        y: halo.lineY - halo.h
+        width: halo.w
+        height: halo.h
+        Rectangle {
+            anchors.centerIn: parent
+            width: parent.width - 36 * view.s
+            height: 60 * view.s
+            id: field
+            color: "transparent"
+            radius: Theme.cornerR(12, 4)
+            // a wrong password gives the field a small shake
+            transform: Translate { id: nudge }
+            SequentialAnimation {
+                id: shake
+                NumberAnimation { target: nudge; property: "x"; to: -9 * view.s; duration: 45 }
+                NumberAnimation { target: nudge; property: "x"; to: 8 * view.s; duration: 70 }
+                NumberAnimation { target: nudge; property: "x"; to: -5 * view.s; duration: 60 }
+                NumberAnimation { target: nudge; property: "x"; to: 0; duration: 60 }
+            }
+            Connections {
+                target: view
+                function onFailedChanged() { if (view.failed && !Theme.reduceMotion) shake.restart(); }
+            }
+            border.width: view.failed ? 1 : 0
+            border.color: Theme.bad
 
-        Column {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 40 * view.s
-            spacing: 0
-
+            TextInput {
+                id: pw
+                anchors.left: parent.left
+                anchors.right: eye.left
+                anchors.leftMargin: 22 * view.s
+                anchors.rightMargin: 12 * view.s
+                anchors.verticalCenter: parent.verticalCenter
+                echoMode: eyeMouse.pressed ? TextInput.Normal : TextInput.Password
+                passwordCharacter: "•"
+                color: Theme.text
+                font.family: Theme.font
+                font.pixelSize: 22 * view.s
+                font.letterSpacing: 6 * view.s
+                focus: view.main
+                enabled: !view.busy
+                onAccepted: { view.submit(text); text = ""; }
+                Component.onCompleted: if (view.main) forceActiveFocus()
+            }
+            Text {
+                anchors.left: pw.left
+                anchors.verticalCenter: parent.verticalCenter
+                visible: pw.text === "" && !view.busy
+                text: "Password"
+                color: Theme.dim
+                font.family: Theme.font
+                font.pixelSize: 20 * view.s
+            }
+            // hold to see what you typed
             Item {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 96 * view.s
-                height: 96 * view.s
-                Canvas {
-                    anchors.fill: parent
-                    onWidthChanged: requestPaint()
-                        readonly property string accentKey: Theme.accentOverride + Theme.accentName + Theme.season
-                        onAccentKeyChanged: requestPaint()
-                    onPaint: {
-                        var c = getContext("2d"), w = width, h = height, k = 18 * view.s;
-                        c.reset();
-                        var g = c.createLinearGradient(0, 0, w, h);
-                        // 4.0: a cut crystal in your accent, lit from the top left
-                        g.addColorStop(0, Theme.accent.toString());
-                        g.addColorStop(1, Theme.accent2.toString());
-                        c.fillStyle = g;
-                        c.beginPath();
-                        c.moveTo(k, 0); c.lineTo(w, 0); c.lineTo(w, h - k);
-                        c.lineTo(w - k, h); c.lineTo(0, h); c.lineTo(0, k); c.closePath();
-                        c.fill();
-                        c.save(); c.clip();
-                        c.fillStyle = "rgba(255,255,255,0.20)";
-                        c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w * 0.5, h * 0.42); c.lineTo(0, h * 0.62); c.closePath(); c.fill();
-                        c.fillStyle = "rgba(6,10,26,0.26)";
-                        c.beginPath(); c.moveTo(w, h * 0.30); c.lineTo(w, h); c.lineTo(w * 0.22, h); c.lineTo(w * 0.5, h * 0.42); c.closePath(); c.fill();
-                        c.restore();
-                    }
-                }
-                Text {
+                id: eye
+                anchors.right: go.left
+                anchors.rightMargin: 10 * view.s
+                anchors.verticalCenter: parent.verticalCenter
+                width: 32 * view.s
+                height: 44 * view.s
+                visible: pw.text !== ""
+                Icon {
                     anchors.centerIn: parent
-                    text: (view.userName || "?").charAt(0).toUpperCase()
-                    color: "#f4f6ff"
-                    font.family: Theme.font
-                    font.weight: Font.DemiBold
-                    font.pixelSize: 40 * view.s
+                    facet: eyeMouse.pressed ? "eye" : "eye-off"
+                    size: 20 * view.s
+                    tint: eyeMouse.containsMouse ? Theme.text : Theme.dim
                 }
                 MouseArea {
+                    id: eyeMouse
                     anchors.fill: parent
-                    enabled: view.canSwitchUser && !view.busy
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: { pw.text = ""; view.switchUser(); }
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
                 }
             }
-            Item { width: 1; height: 18 * view.s }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: view.userName
-                color: "#f4f6ff"
-                font.family: Theme.font
-                font.weight: Font.DemiBold
-                font.pixelSize: 30 * view.s
-            }
-            Item { width: 1; height: 26 * view.s }
-
             Rectangle {
-                width: 500 * view.s
-                height: 60 * view.s
-                id: field
-                color: Qt.rgba(1, 1, 1, 0.06)
-                radius: Theme.cornerR(12, 4)
-                // a wrong password gives the field a small shake
-                transform: Translate { id: nudge }
-                SequentialAnimation {
-                    id: shake
-                    NumberAnimation { target: nudge; property: "x"; to: -9 * view.s; duration: 45 }
-                    NumberAnimation { target: nudge; property: "x"; to: 8 * view.s; duration: 70 }
-                    NumberAnimation { target: nudge; property: "x"; to: -5 * view.s; duration: 60 }
-                    NumberAnimation { target: nudge; property: "x"; to: 0; duration: 60 }
+                id: go
+                radius: Theme.cornerR(9, 3)
+                scale: goMouse.pressed ? 0.94 : 1
+                Behavior on scale { NumberAnimation { duration: 90 } }
+                anchors.right: parent.right
+                anchors.rightMargin: 10 * view.s
+                anchors.verticalCenter: parent.verticalCenter
+                width: 44 * view.s
+                height: 44 * view.s
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: Theme.accent }
+                    GradientStop { position: 1; color: Theme.accent2 }
                 }
-                Connections {
-                    target: view
-                    function onFailedChanged() { if (view.failed && !Theme.reduceMotion) shake.restart(); }
+                opacity: view.busy ? 0.5 : 1
+                Icon {
+                    anchors.centerIn: parent
+                    facet: "chevron-right"
+                    size: 20 * view.s
                 }
-                border.width: pw.activeFocus || view.failed ? 1 : 0
-                border.color: view.failed ? Theme.bad : Theme.edgeLit
-
-                TextInput {
-                    id: pw
-                    anchors.left: parent.left
-                    anchors.right: eye.left
-                    anchors.leftMargin: 22 * view.s
-                    anchors.rightMargin: 12 * view.s
-                    anchors.verticalCenter: parent.verticalCenter
-                    echoMode: eyeMouse.pressed ? TextInput.Normal : TextInput.Password
-                    passwordCharacter: "•"
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: 22 * view.s
-                    font.letterSpacing: 6 * view.s
-                    focus: view.main
-                    enabled: !view.busy
-                    onAccepted: { view.submit(text); text = ""; }
-                    Component.onCompleted: if (view.main) forceActiveFocus()
+                MouseArea {
+                    id: goMouse
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { view.submit(pw.text); pw.text = ""; }
                 }
-                Text {
-                    anchors.left: pw.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: pw.text === "" && !view.busy
-                    text: "Password"
-                    color: Theme.faint
-                    font.family: Theme.font
-                    font.pixelSize: 20 * view.s
-                }
-                // hold to see what you typed
-                Item {
-                    id: eye
-                    anchors.right: go.left
-                    anchors.rightMargin: 10 * view.s
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 32 * view.s
-                    height: 44 * view.s
-                    visible: pw.text !== ""
-                    Icon {
-                        anchors.centerIn: parent
-                        facet: eyeMouse.pressed ? "eye" : "eye-off"
-                        size: 20 * view.s
-                        tint: eyeMouse.containsMouse ? Theme.text : Theme.dim
-                    }
-                    MouseArea {
-                        id: eyeMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                    }
-                }
-                Rectangle {
-                    id: go
-                    radius: Theme.cornerR(9, 3)
-                    scale: goMouse.pressed ? 0.94 : 1
-                    Behavior on scale { NumberAnimation { duration: 90 } }
-                    anchors.right: parent.right
-                    anchors.rightMargin: 10 * view.s
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 44 * view.s
-                    height: 44 * view.s
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: Theme.accent }
-                        GradientStop { position: 1; color: Theme.accent2 }
-                    }
-                    opacity: view.busy ? 0.5 : 1
-                    Icon {
-                        anchors.centerIn: parent
-                        facet: "chevron-right"
-                        size: 20 * view.s
-                    }
-                    MouseArea {
-                        id: goMouse
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: { view.submit(pw.text); pw.text = ""; }
-                    }
-                }
-            }
-            Item { width: 1; height: 12 * view.s }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: view.busy ? view.busyText : view.message
-                color: view.failed ? "#fca5a5" : Theme.dim
-                font.family: Theme.font
-                font.pixelSize: 17 * view.s
             }
         }
+    }
+    Text {
+        visible: view.main
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: halo.lineY + 26 * view.s
+        text: view.busy ? view.busyText : view.message
+        color: view.failed ? "#fca5a5" : Theme.dim
+        font.family: Theme.font
+        font.pixelSize: 18 * view.s
     }
 
     // bottom-left: the Vertex mark and version

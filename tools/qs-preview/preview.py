@@ -32,11 +32,11 @@ W = int(os.environ.get("VP_W", "3440"))
 H = int(os.environ.get("VP_H", "1440"))
 
 
-SHARED = {"facet-files": ["Theme", "Prism", "VCard", "Icon", "IconButton", "FButton"],
-          "facet-write": ["Theme", "Glass", "Icon", "IconButton", "FButton"],
-          "facet-mail": ["Theme", "Glass", "Icon", "IconButton"],
-          "facet-media": ["Theme", "Glass", "Icon", "IconButton", "FSlider"],
-          "facet-bandbox": ["Theme", "Glass", "Icon", "IconButton", "FButton", "FSlider", "FSwitch"]}
+SHARED = {"facet-files": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton"],
+          "facet-write": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton"],
+          "facet-mail": ["Theme", "Glass", "HaloLine", "Icon", "IconButton"],
+          "facet-media": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider"],
+          "facet-bandbox": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "FSlider", "FSwitch"]}
 
 
 def preprocess(src_dir, dst_dir):
@@ -64,8 +64,9 @@ def preprocess(src_dir, dst_dir):
         t = re.sub(r"^    anchors\.(top|bottom|left|right): true$", r"    panelAnchors.\1: true", t, flags=re.M)
         # windows inside a Scope: their `anchors {` is the window's too
         t = re.sub(r"(PanelWindow \{(?:(?!\bItem\b|\bRectangle\b).)*?)\n( +)anchors \{", r"\1\n\2panelAnchors {", t, flags=re.S) if f != "Taskbar.qml" else t
+        t = t.replace("/usr/share/icons/Halo/names", os.path.join(ROOT, "system_files/usr/share/icons/Halo/names"))
         t = t.replace("ExclusionMode.Ignore", "0").replace("ExclusionMode.Normal", "1")
-        for real in ("facet/icons", "wallpapers", "plasma/wallpapers"):      # this tree's files, not the PC's
+        for real in ("facet/icons", "icons/Halo", "wallpapers", "plasma/wallpapers"):      # this tree's files, not the PC's
             t = t.replace("file:///usr/share/" + real + "/", "file://" + os.path.join(ROOT, "system_files/usr/share", real) + "/")
         t = t.replace("Qt.quit()", "void 0")            # apps that end when their window closes
         root = re.search(r"^([A-Z]\w*)\s*\{", t, flags=re.M)
@@ -92,7 +93,7 @@ class Env(QObject):
         self.vars = {
             "HOME": os.path.join(tmp, "home"), "XDG_RUNTIME_DIR": os.path.join(tmp, "run"),
             "XDG_STATE_HOME": os.path.join(tmp, "state"), "VERTEX_COMPOSITOR": "niri", "USER": "greg",
-            "VERTEX_CORNER_STYLE": os.environ.get("VP_CORNERS", "cut"), "FACET_WELCOME": "0",
+            "VERTEX_CORNER_STYLE": os.environ.get("VP_CORNERS", "halo"), "FACET_WELCOME": "0",
         }
 
     rootChanged = Signal()
@@ -190,7 +191,7 @@ def fixtures(tmp):
                  ("Downloads/bazzite.iso", 3000000), ("Documents/notes.txt", 300)):
         open(os.path.join(home, f), "wb").write(b"x" * n)
     open(os.path.join(state, "facet", "accent"), "w").write(os.environ.get("VP_ACCENT", "vertex"))
-    for var, name in (("VP_THEME", "theme"), ("VP_BAR", "taskbar-style"), ("VP_BAROPT", "taskbar-options"), ("VP_SEASON", "season-preview")):
+    for var, name in (("VP_THEME", "theme"), ("VP_BAR", "taskbar-style"), ("VP_BAROPT", "taskbar-options"), ("VP_SEASON", "season-preview"), ("VP_ICONS", "icon-style")):
         if os.environ.get(var):
             open(os.path.join(state, "facet", name), "w").write(os.environ[var])
     wins = [
@@ -276,7 +277,7 @@ def fixtures(tmp):
     pick = None
     for dirpath, _, files in os.walk(wp):
         for f in sorted(files):
-            if f.startswith("3440x1440") and "Shore" in dirpath:
+            if f.startswith("3440x1440") and os.environ.get("VP_WALL", "Halo/") in dirpath + "/":
                 pick = os.path.join(dirpath, f)
     if not pick:
         for dirpath, _, files in os.walk(wp):

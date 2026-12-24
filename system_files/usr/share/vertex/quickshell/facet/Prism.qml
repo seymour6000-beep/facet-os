@@ -48,13 +48,13 @@ Item {
         // lit edges: blue around the top-left cut, violet around the bottom-right one
         ShapePath {
             strokeWidth: 1.5
-            strokeColor: Theme.lit(0.6)
+            strokeColor: Theme.lit(Theme.halo ? 0.9 : 0.6)
             fillColor: "transparent"
             PathPolyline { path: Theme.litTL(Theme.cornerStyle, prism.cut, prism.width, prism.height) }
         }
         ShapePath {
             strokeWidth: 1.5
-            strokeColor: Theme.lit2(0.6)   // 3.9.0: your accent's second colour
+            strokeColor: Theme.lit2(Theme.halo ? 0.2 : 0.6)   // 3.9.0: your accent's second colour
             fillColor: "transparent"
             PathPolyline { path: Theme.litBR(Theme.cornerStyle, prism.cut, prism.width, prism.height) }
         }
@@ -79,6 +79,18 @@ Item {
             PathMove { x: prism.width * 0.62; y: 0 }
             PathLine { x: prism.width * 0.62 - prism.height * 0.5; y: prism.height }
         }
+    }
+
+    // 5.0 Halo: the line of light along the top, dying away to the right
+    HaloLine {
+        readonly property real end: Theme.cutsFor(Theme.cornerStyle, prism.cut)[0]      // (the browser cuts a little less)
+        visible: Theme.halo && prism.cut > 0
+        x: end
+        y: -height / 2
+        width: prism.width - end * 2
+        glow: prism.width > 260
+        fade: true
+        opacity: prism.unfold
     }
 
     Item { id: inner; anchors.fill: parent }

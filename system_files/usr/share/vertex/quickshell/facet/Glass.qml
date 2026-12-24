@@ -50,13 +50,13 @@ Rectangle {
         }
         ShapePath {
             strokeWidth: 1.5
-            strokeColor: Theme.lit(0.6)
+            strokeColor: Theme.lit(Theme.halo ? 0.9 : 0.6)
             fillColor: "transparent"
             PathPolyline { path: Theme.litTL(Theme.cornerStyle, glass.cutSize, glass.width, glass.height) }
         }
         ShapePath {
             strokeWidth: 1.5
-            strokeColor: Theme.lit2(0.6)   // 3.9.0: your accent's second colour
+            strokeColor: Theme.lit2(Theme.halo ? 0.2 : 0.6)   // 3.9.0: your accent's second colour
             fillColor: "transparent"
             PathPolyline { path: Theme.litBR(Theme.cornerStyle, glass.cutSize, glass.width, glass.height) }
         }
@@ -70,6 +70,17 @@ Rectangle {
             }
             PathPolyline { path: Theme.cutOutline(Theme.cornerStyle, glass.cutSize, glass.width, glass.height * 0.45) }
         }
+    }
+
+    // 5.0 Halo: the line of light along the top, dying away to the right (this panel
+    // clips, so its glow falls inside)
+    HaloLine {
+        visible: Theme.halo
+        x: glass.cutSize
+        y: 0
+        width: glass.width - glass.cutSize * 2
+        glow: glass.width > 260
+        fade: true
     }
 
     Rectangle {

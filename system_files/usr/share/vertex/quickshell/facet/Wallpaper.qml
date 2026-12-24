@@ -287,6 +287,7 @@ PanelWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 8
                 size: 52
+                overWall: true
                 names: [tile.modelData.icon, tile.modelData.dir ? "folder" : "text-x-generic", "application-x-executable"]
             }
             Text {

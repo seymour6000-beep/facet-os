@@ -21,6 +21,8 @@ if [ ! -f "$STATE/wallpaper" ]; then
     else echo on; fi > "$STATE/wallpaper"
 fi
 
+VERTEX_COMPOSITOR=niri timeout 20 /usr/bin/facet-look upgrade 2>/dev/null       # 5.0: the Halo look, once
+
 rm -f "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet/locked"     # you just signed in: not locked
 export VERTEX_COMPOSITOR=niri
 [ -f "$STATE/round-corners" ] && export VERTEX_ROUND_CORNERS=1

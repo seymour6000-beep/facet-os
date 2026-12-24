@@ -7,11 +7,13 @@ import Quickshell.Io
 // Facet "glass" look: deep navy panels, soft white edges, blue-violet accent.
 Singleton {
     // 4.3: themes (Settings > Look & feel > Theme), kept in ~/.local/state/facet/theme
-    // (one word; "dark", the look Vertex has always had, if missing). `light` ones have
+    // (one word; "halo" if missing). `light` ones have
     // dark writing on pale glass. over() is the faint layer on top of a panel (white on
     // dark, ink on light) and shade() the darker one: use them, not fixed white or black.
+    // 5.0: "halo", nearly black with a touch of blue, is Vertex's look now. "dark" is 4.x's navy.
     readonly property var themes: ({
-        dark:  { label: "Dark",  blurb: "Vertex's own deep navy", light: false, panel: [0.07, 0.09, 0.16, 0.80], strong: [0.05, 0.07, 0.12, 0.94], win: "#0d1222", win2: "#080a14", solid: "#06080d", text: "#eef2ff", dim: "#9aa6c4", faint: "#64708f" },
+        halo:  { label: "Halo",  blurb: "Nearly black (5.0)", light: false, panel: [0.058, 0.078, 0.172, 0.86], strong: [0.045, 0.060, 0.135, 0.93], win: "#0c1126", win2: "#070a18", solid: "#05070f", text: "#eef2ff", dim: "#a3aecb", faint: "#6d7898" },
+        dark:  { label: "Navy",  blurb: "The deep navy of Vertex 4", light: false, panel: [0.07, 0.09, 0.16, 0.80], strong: [0.05, 0.07, 0.12, 0.94], win: "#0d1222", win2: "#080a14", solid: "#06080d", text: "#eef2ff", dim: "#9aa6c4", faint: "#64708f" },
         black: { label: "Black", blurb: "Pure black, easiest at night", light: false, panel: [0.0, 0.0, 0.0, 0.82], strong: [0.012, 0.012, 0.016, 0.96], win: "#050506", win2: "#000000", solid: "#000000", text: "#f4f5f7", dim: "#a2a6b0", faint: "#6c707a" },
         slate: { label: "Slate", blurb: "Neutral grey, no blue in it", light: false, panel: [0.14, 0.15, 0.165, 0.84], strong: [0.115, 0.122, 0.135, 0.95], win: "#202227", win2: "#17181c", solid: "#121316", text: "#f1f2f4", dim: "#abb0ba", faint: "#7a808c" },
         plum:  { label: "Plum",  blurb: "Warm, dark purple", light: false, panel: [0.13, 0.07, 0.16, 0.82], strong: [0.10, 0.05, 0.125, 0.95], win: "#20112a", win2: "#130919", solid: "#0f0714", text: "#f8efff", dim: "#bda6cb", faint: "#866f95" },
@@ -20,29 +22,29 @@ Singleton {
         light: { label: "Light", blurb: "Bright frosted glass", light: true, panel: [0.955, 0.965, 0.99, 0.94], strong: [0.95, 0.96, 0.985, 0.97], win: "#f4f6fc", win2: "#e6eaf5", solid: "#ffffff", text: "#141a2c", dim: "#48526e", faint: "#737d98" },
         cream: { label: "Cream", blurb: "Bright and warm, like paper", light: true, panel: [0.98, 0.955, 0.915, 0.95], strong: [0.975, 0.95, 0.905, 0.97], win: "#fbf6ec", win2: "#f0e6d5", solid: "#fffaf0", text: "#2b2118", dim: "#64543f", faint: "#8d7b66" }
     })
-    readonly property var themeOrder: ["dark", "black", "slate", "plum", "pine", "cocoa", "light", "cream"]
-    property string themeName: "dark"
+    readonly property var themeOrder: ["halo", "dark", "black", "slate", "plum", "pine", "cocoa", "light", "cream"]
+    property string themeName: "halo"
     // pictures fill these whole screens (lock, sign-in, Big screen, photos, videos), so the
     // writing on them stays white whatever theme you picked
     property bool onPicture: false
-    readonly property var look: themes[onPicture ? "dark" : themeName] || themes.dark
+    readonly property var look: themes[onPicture ? "halo" : themeName] || themes.halo
     readonly property bool light: look.light
     property FileView themeFile: FileView {
         path: stateDir + "/theme"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: { var n = text().trim(); themeName = themeOrder.indexOf(n) >= 0 ? n : "dark"; }
-        onLoadFailed: themeName = "dark"
+        onLoaded: { var n = text().trim(); themeName = themeOrder.indexOf(n) >= 0 ? n : "halo"; }
+        onLoadFailed: themeName = "halo"
     }
     function four(c) { return Qt.rgba(c[0], c[1], c[2], c[3]); }
-    function over(a) { return light ? Qt.rgba(0.07, 0.10, 0.22, a * 0.8) : Qt.rgba(1, 1, 1, a); }
+    function over(a) { return light ? Qt.rgba(0.07, 0.10, 0.22, a * 0.8) : themeName === "halo" || onPicture ? Qt.rgba(0.62, 0.71, 1, a * 1.15) : Qt.rgba(1, 1, 1, a); }     // (Halo: bluish, not grey)
     function shade(a) { return light ? Qt.rgba(0.10, 0.14, 0.30, a * 0.22) : Qt.rgba(0, 0, 0, a); }
     readonly property color panel: four(look.panel)
     readonly property color panelStrong: four(look.strong)
     readonly property color win: look.win               // an app's window, top and bottom
     readonly property color win2: look.win2
-    readonly property color room: themeName === "dark" || onPicture ? "#0a0d17" : look.win2     // a plain app window
+    readonly property color room: themeName === "dark" ? "#0a0d17" : look.win2     // a plain app window
     readonly property color solid: look.solid
     readonly property color edge: over(light ? 0.19 : 0.11)
     readonly property color hover: over(0.08)
@@ -209,6 +211,49 @@ Singleton {
     // so they ignored the accent colour you picked.
     function acc(a) { return Qt.rgba(accent.r, accent.g, accent.b, a); }
     function acc2(a) { return Qt.rgba(accent2.r, accent2.g, accent2.b, a); }
+    // 5.0 "Halo": the colour of the line of light at `t` (0 = left edge of the screen,
+    // 1 = right): your accent, brightest a third of the way in, then its second colour.
+    function haloAt(t, a) {
+        var stops = [[0, accent], [0.35, light ? accent : Qt.lighter(accentLight, 1.12)], [0.7, accent2], [1, Qt.darker(accent2, light ? 1.0 : 1.35)]];
+        t = Math.max(0, Math.min(1, t));
+        for (var i = 1; i < stops.length; i++) {
+            if (t <= stops[i][0]) {
+                var k = (t - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]), p = stops[i - 1][1], q = stops[i][1];
+                return Qt.rgba(p.r + (q.r - p.r) * k, p.g + (q.g - p.g) * k, p.b + (q.b - p.b) * k, a === undefined ? 1 : a);
+            }
+        }
+        return Qt.rgba(accent2.r, accent2.g, accent2.b, a === undefined ? 1 : a);
+    }
+    readonly property bool halo: cornerStyle === "halo"
+    // panels rise out of the taskbar's line of light (LiftCard.qml)
+    readonly property bool lifts: halo && taskbarStyle === "halo"
+    // the Halo taskbar itself: solid, so the panels above it join on without a seam
+    readonly property color barInk: solid
+    // 5.0: app icons as bare lines (like the rest of Halo), or 4.x's crystal tiles.
+    // Kept in ~/.local/state/facet/icon-style (one word); "lines" if missing.
+    property string iconStyle: "lines"
+    property FileView iconFile: FileView {
+        path: stateDir + "/icon-style"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: iconStyle = text().trim() === "crystal" ? "crystal" : "lines"
+        onLoadFailed: iconStyle = "lines"
+    }
+    // { icon name: its folder } for every line icon (written by tools/make_icons.py)
+    property var lineIcons: ({})
+    property FileView lineFile: FileView {
+        path: "/usr/share/icons/Halo/names"
+        blockLoading: true
+        printErrors: false
+        onLoaded: {
+            var o = {};
+            text().split("\n").forEach(function (l) { var i = l.indexOf("/"); if (i > 0) o[l.substring(i + 1)] = l.substring(0, i); });
+            lineIcons = o;
+        }
+        onLoadFailed: lineIcons = ({})
+    }
+
     property FileView accentAnimFile: FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/accent-animated"
         watchChanges: true
@@ -218,8 +263,9 @@ Singleton {
     }
 
     // 3.10.0: taskbar style (Settings > Look & feel > Taskbar). Kept in
-    // ~/.local/state/facet/taskbar-style (one word); "vertex" if missing.
+    // ~/.local/state/facet/taskbar-style (one word); "halo" if missing (5.0).
     readonly property var taskbarStyles: [
+        { id: "halo",     label: "Halo",     blurb: "One line of light that rises over the app in front" },
         { id: "vertex",   label: "Vertex",   blurb: "Edge to edge with the crystal texture" },
         { id: "floating", label: "Floating", blurb: "One bar lifted off the screen edges" },
         { id: "islands",  label: "Islands",  blurb: "Three separate floating pieces" },
@@ -257,16 +303,16 @@ Singleton {
         for (var i = 0; i < taskbarStyles.length; i++) if (taskbarStyles[i].id === s) return true;
         return false;
     }
-    property string taskbarStyle: "vertex"
+    property string taskbarStyle: "halo"
     property FileView taskbarFile: FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/taskbar-style"
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
             var n = text().trim();
-            taskbarStyle = validTaskbar(n) ? n : "vertex";
+            taskbarStyle = validTaskbar(n) ? n : "halo";
         }
-        onLoadFailed: taskbarStyle = "vertex"
+        onLoadFailed: taskbarStyle = "halo"
     }
 
     property FileView accentFile: FileView {
@@ -282,6 +328,8 @@ Singleton {
     // 3.7.0: the Vertex wallpaper set (facet-wallpaper NAME). "sizes" are the
     // shapes each one is drawn in; the closest shape to the screen is used.
     readonly property var wallpapers: [
+        { id: "halo",    label: "Halo",           dir: "VertexHalo" },          // 5.0
+        { id: "halorise", label: "Halo Rise",     dir: "VertexHaloRise" },
         { id: "prism",   label: "Vertex Prism",   dir: "VertexPrism" },
         { id: "lattice", label: "Vertex Lattice", dir: "VertexLattice" },
         { id: "horizon", label: "Vertex Horizon", dir: "VertexHorizon" },
@@ -354,7 +402,7 @@ Singleton {
         onLoadFailed: ownPicture = ""
     }
     // the sign-in and lock screens' picture
-    readonly property string signInWallpaper: "shore"
+    readonly property string signInWallpaper: "halo"
     function wallpaperDir(id) {
         for (var i = 0; i < wallpapers.length; i++)
             if (wallpapers[i].id === id) return wallpapers[i].dir;
@@ -387,6 +435,7 @@ Singleton {
     // 3.8.0: six corner styles. The "cut" family (cut, gem, sharp) draws panels as
     // straight-edged shapes; the "rounded" family (round, soft, leaf) uses curves.
     readonly property var cornerStyles: [
+        { id: "halo",  label: "Halo",    blurb: "Both top corners cut, with a line of light along the top (5.0)" },
         { id: "cut",   label: "Cut",     blurb: "Two corners cut at the logo's angle (Vertex 2)" },
         { id: "gem",   label: "Gem",     blurb: "All four corners cut" },
         { id: "sharp", label: "Sharp",   blurb: "Square corners" },
@@ -405,19 +454,29 @@ Singleton {
     property string cornerStyle: {
         var s = Quickshell.env("VERTEX_CORNER_STYLE") || "";
         if (validCorner(s)) return s;
-        return Quickshell.env("VERTEX_ROUND_CORNERS") === "1" ? "round" : "cut";
+        return Quickshell.env("VERTEX_ROUND_CORNERS") === "1" ? "round" : "halo";
+    }
+    // 5.0: follows the file too (facet-look whole and upgrade change it from outside)
+    property FileView cornerFile: FileView {
+        path: stateDir + "/corner-style"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { var n = text().trim(); if (validCorner(n)) cornerStyle = n; }
     }
     readonly property bool roundCorners: isRounded(cornerStyle)
     function isRounded(s) { return s === "round" || s === "soft" || s === "leaf" || s === "bubble"; }
     // panel cut size and button/tile cut size for the cut family
     function cutFor(s, small) {
         if (s === "cut" || s === "notch" || s === "mirror") return small ? 10 : 22;
+        if (s === "halo") return small ? 6 : 16;
         return s === "gem" ? (small ? 7 : 15) : 0;
     }
     readonly property int cut: cutFor(cornerStyle, false)
     readonly property int cutSmall: cutFor(cornerStyle, true)
     // cut sizes per corner, clockwise from the top left
     function cutsFor(s, c) {
+        if (s === "halo") return [c, c, 0, 0];
         if (s === "gem") return [c, c, c, c];
         if (s === "cut") return [c, 0, c, 0];
         if (s === "notch") return [c, 0, 0, 0];
@@ -433,11 +492,14 @@ Singleton {
     // 3.9.2: the lit edges follow the corner style, so a corner that isn't cut
     // (Mirror's top left, Notch's bottom right…) gets a straight lit corner, not
     // a diagonal over a square corner (which looked like a shadow in the corner).
+    // Halo's top is a HaloLine; these are its two slanted ends.
     function litTL(s, c, w, h) {
+        if (s === "halo") return [Qt.point(0, c), Qt.point(c, 0)];
         var k = cutsFor(s, c)[0];
         return [Qt.point(0, k + h * 0.25), Qt.point(0, k), Qt.point(k, 0), Qt.point(k + w * 0.2, 0)];
     }
     function litBR(s, c, w, h) {
+        if (s === "halo") return [Qt.point(w - c, 0), Qt.point(w, c)];
         var k = cutsFor(s, c)[2];
         return [Qt.point(w, h - k - h * 0.25), Qt.point(w, h - k), Qt.point(w - k, h), Qt.point(w - k - w * 0.2, h)];
     }
@@ -459,9 +521,10 @@ Singleton {
         if (s === "bubble") return Math.round(round * 1.5);
         if (s === "leaf") return Math.round(round * 0.8);
         if (s === "sharp") return 0;
+        if (s === "halo") return Math.min(2, cutValue);
         return cutValue;
     }
-    readonly property color ink: "#070a16"          // deepest navy (sign-in, game mode)
+    readonly property color ink: "#05070f"          // deepest navy (sign-in, game mode)
     readonly property color edgeLit: lit(0.55)
     readonly property int islandGap: 16             // space between the taskbar's three islands
     readonly property int barHeight2: 28 + barHeight

@@ -669,6 +669,21 @@ PanelWindow {
                     Layout.fillWidth: true
                     visible: Ui.settingsPage === "look"
                     spacing: 10
+                    // 5.0: the whole look at once
+                    SettingRow {
+                        title: Theme.lifts ? "Halo, the Vertex 5 look" : "The Vertex 5 look"
+                        detail: Theme.lifts ? "One line of light along the taskbar that lifts up to make Start and the other panels. You can go back to exactly how Vertex looked before 5.0; your accent colour stays either way."
+                                            : "Halo: one line of light along the taskbar that lifts up to make Start and the other panels. Changes the theme, corners, taskbar, icons and background."
+                        action: Theme.lifts ? "Back to the Vertex 4 look" : "Switch to Halo"
+                        onActivated: Ui.run(["facet-look", "whole", Theme.lifts ? "classic" : "halo"])
+                    }
+                    SettingRow {
+                        title: "Line icons"
+                        detail: "Vertex's own apps, folders and files as simple lines. Off: the crystal icons from Vertex 4."
+                        switchable: true
+                        checked: Theme.iconStyle === "lines"
+                        onToggled: on => { Theme.iconStyle = on ? "lines" : "crystal"; Ui.run(["facet-look", "icons", on ? "lines" : "crystal"]); }
+                    }
                     // 4.3: themes besides dark
                     Rectangle {
                         Layout.fillWidth: true

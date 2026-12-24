@@ -9,7 +9,7 @@ import unittest
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SF = os.path.join(ROOT, "system_files")
 QS = os.path.join(SF, "usr/share/vertex/quickshell/facet")
-STYLES = ["vertex", "floating", "islands", "clear", "solid", "tinted", "glow", "dock"]      # 4.3: three more
+STYLES = ["halo", "vertex", "floating", "islands", "clear", "solid", "tinted", "glow", "dock"]      # 4.3: three more
 
 
 def read(*p):
@@ -27,7 +27,7 @@ class Look(unittest.TestCase):
 
     def test_remembers_each_style(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertEqual(self.run_look(tmp, "taskbar", "status").stdout.strip(), "vertex")
+            self.assertEqual(self.run_look(tmp, "taskbar", "status").stdout.strip(), "halo")
             for st in STYLES:
                 self.assertEqual(self.run_look(tmp, "taskbar", st).returncode, 0)
                 self.assertEqual(self.run_look(tmp, "taskbar", "status").stdout.strip(), st)
@@ -43,7 +43,7 @@ class Look(unittest.TestCase):
             os.makedirs(os.path.join(tmp, "facet"), exist_ok=True)
             with open(os.path.join(tmp, "facet", "taskbar-style"), "w") as f:
                 f.write("rm -rf\n")
-            self.assertEqual(self.run_look(tmp, "taskbar", "status").stdout.strip(), "vertex")
+            self.assertEqual(self.run_look(tmp, "taskbar", "status").stdout.strip(), "halo")
 
 
 class Shell(unittest.TestCase):
@@ -52,7 +52,7 @@ class Shell(unittest.TestCase):
         ids = re.findall(r'\{ id: "(\w+)",\s+label: "[^"]+",\s+blurb: "[^"]+" \}', t.split("taskbarStyles:")[1].split("]")[0])
         self.assertEqual(ids, STYLES)
         self.assertIn('/facet/taskbar-style"', t)
-        self.assertIn('taskbarStyle = validTaskbar(n) ? n : "vertex";', t)
+        self.assertIn('taskbarStyle = validTaskbar(n) ? n : "halo";', t)
 
     def test_taskbar_follows_it(self):
         b = read(QS, "Taskbar.qml")
@@ -65,7 +65,8 @@ class Shell(unittest.TestCase):
         self.assertIn("readonly property int edgePad: floating ? floatSide + 6 : 6", b)
         self.assertIn("readonly property real leftmost: startIsland.x - 6 + startIsland.width + Theme.islandGap", b)
         # height unchanged, so menus and flyouts still line up above it
-        self.assertIn("implicitHeight: Theme.barHeight + Theme.gap", b)
+        self.assertIn("readonly property int barH: Theme.barHeight + Theme.gap", b)
+        self.assertIn("exclusiveZone: Ui.taskbarAutoHide ? 0 : barH", b)
 
     def test_settings_picker(self):
         s = read(QS, "SettingsWindow.qml")

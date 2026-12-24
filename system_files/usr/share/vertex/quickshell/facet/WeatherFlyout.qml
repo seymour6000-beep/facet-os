@@ -46,16 +46,17 @@ PanelWindow {
         Keys.onEscapePressed: Ui.weatherOpen = false
     }
 
-    Glass {
+    LiftCard {          // 5.0: rises out of the taskbar's line of light
         id: card
+        standoff: 10
         strong: true
         revealed: win.visible
         revealOrigin: Item.BottomRight
         radius: Theme.radius
         width: 520
         height: body.implicitHeight + 40
-        x: Math.max(Theme.gap, Math.min(win.width - width - Theme.gap, (Ui.weatherRight > 0 ? Ui.weatherRight : win.width) - width + 8))
-        y: win.height - Theme.barHeight - Theme.gap - height - 10
+        x: Math.max(Theme.gap, Math.min(win.width - width - (lifted ? 34 : Theme.gap), (Ui.weatherRight > 0 ? Ui.weatherRight : win.width) - width + 8))
+        y: win.height - Theme.barHeight - Theme.gap - height - gap
 
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton }
 
