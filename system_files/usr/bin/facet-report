@@ -61,9 +61,10 @@ except Exception: print("unknown")' 2>/dev/null)"
     echo "- Plasma: $(plasmashell --version 2>/dev/null | awk '{print $2}')"
 }
 
-# Write a report. $1 key, $2 title, $3 what happened, $4 log text. Prints the file.
+# Write a report. $1 key, $2 title, $3 what happened, $4 log text (the last 80 lines are
+# kept), $5 where Vertex last crashed (kept whole). Prints the file.
 write_report() {
-    local key="$1" title="$2" what="$3" logs="$4" f
+    local key="$1" title="$2" what="$3" logs="$4" crash="${5:-}" f
     f="$REPORTS/$(date +%Y%m%d-%H%M%S)-${key//[^A-Za-z0-9_-]/_}.md"
     {
         echo "$title"
@@ -76,6 +77,13 @@ write_report() {
         echo
         system_info
         echo
+        if [ -n "$crash" ]; then
+            echo "## Vertex's last crash"
+            echo '```'
+            printf '%s\n' "$crash"
+            echo '```'
+            echo
+        fi
         echo "## Recent log lines"
         echo '```'
         printf '%s\n' "$logs" | tail -n 80
@@ -236,9 +244,10 @@ EOF
 
 # Where Vertex's desktop last crashed (this week), from the PC's own crash records: just
 # the list of functions it was in, without addresses. 4.0.1
+# (-r: newest first; plain "-n 1" would give the oldest of the week)
 last_crash() {
     command -v coredumpctl >/dev/null || return 0
-    timeout 10 coredumpctl info --no-pager -n 1 --since "-7 days" /usr/bin/qs /usr/bin/quickshell 2>/dev/null \
+    timeout 10 coredumpctl info --no-pager -r -n 2 --since "-7 days" /usr/bin/qs /usr/bin/quickshell 2>/dev/null \
         | awk '/^ *Timestamp:/ {print "Crashed: " $3 " " $4} /Stack trace of thread/ {if (seen++) exit} seen && /^ *#[0-9]+ / {print}' \
         | sed -E 's/^ *(#[0-9]+) +0x[0-9a-fA-F]+ /\1 /' | head -n 32
 }
@@ -247,12 +256,10 @@ case "${1:-}" in
     detect) detect ;;
     manual)
         f="$(write_report "manual" "Problem report" "(describe what went wrong)" \
-             "$(crash="$(last_crash)"
-             [ -n "$crash" ] && { echo "### Vertex's last crash"; printf '%s\n' "$crash"; echo; }
-             echo "### Last 30 minutes"; journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell|niri" | tail -n 25; echo; [ -n "$crash" ] || startup_logs
+             "$(echo "### Last 30 minutes"; journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell|niri" | tail -n 25; echo; startup_logs
              # 3.10.1: where the last pop-ups' pictures came from (names only, no text)
              np="${XDG_STATE_HOME:-$HOME/.local/state}/facet/notify-pictures.json"
-             [ -s "$np" ] && { echo; echo "### Last notification pictures"; head -c 2500 "$np"; })")"
+             [ -s "$np" ] && { echo; echo "### Last notification pictures"; head -c 2500 "$np"; })" "$(last_crash)")"
         qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report review "$f" >/dev/null 2>&1 || printf '%s\n' "$f" ;;
     url)  url "${2:-Problem report}" ;;
     send)
