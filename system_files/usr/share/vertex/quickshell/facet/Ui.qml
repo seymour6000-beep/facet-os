@@ -35,8 +35,7 @@ Singleton {
     property string reportPicture: ""
     property bool reportsOpen: false
     property bool bigOpen: false        // 4.1: Big screen (your games, for a controller)
-    onBigOpenChanged: Theme.onPicture = bigOpen || welcomeOpen
-    onWelcomeOpenChanged: Theme.onPicture = bigOpen || welcomeOpen
+    onWelcomeOpenChanged: Theme.onPicture = welcomeOpen
     // 4.3: the taskbar's pieces for the snow on top: { screen name: [{x, y, w}] }
     property var barTops: ({})
     function setBarTops(screen, pieces) { var m = Object.assign({}, barTops); m[screen] = pieces; barTops = m; }

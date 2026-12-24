@@ -65,7 +65,7 @@ PanelWindow {
         internet: "wifi wi-fi ethernet cable network password ip connect",
         look: "theme light mode dark mode black accent colour color snow taskbar size icons centre center search clock date corner style taskbar floating islands auto-hide hide motion animation holiday christmas new year theme",
         appearance: "christmas background wallpaper picture photo animated chrome faster start",
-        weather: "town city temperature celsius fahrenheit forecast",
+        weather: "town city temperature celsius fahrenheit forecast storm warning snow alert",
         gaming: "clips record fps overlay mouse acceleration controller dlss windows anti-cheat boost steam",
         keyboard: "layout language repeat num lock keys emoji",
         mouse: "pointer speed scroll wheel acceleration swap buttons left-handed cursor",
@@ -1499,7 +1499,7 @@ PanelWindow {
                     spacing: 10
                     SettingRow {
                         title: "Show weather on the taskbar"
-                        detail: "The temperature by the clock. Click it for the next 12 hours and 5 days."
+                        detail: "The temperature by the clock. Click it for the next 12 hours and 5 days. In Canada it also shows Environment Canada's storm warnings, with a pop-up when a new one comes in."
                         switchable: true
                         checked: Weather.enabled
                         onToggled: on => Weather.setEnabled(on)

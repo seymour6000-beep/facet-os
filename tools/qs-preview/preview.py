@@ -234,6 +234,9 @@ def fixtures(tmp):
         "daily": [{"label": d, "icon": i, "word": w, "hi": h, "lo": l, "pop": p} for d, i, w, h, l, p in (
             ("Today", "snow", "Light snow", 2, -6, 70), ("Tue", "partly", "Partly cloudy", 1, -8, 10), ("Wed", "clear", "Clear", -1, -10, 0),
             ("Thu", "snow", "Snow", 0, -7, 80), ("Fri", "cloudy", "Cloudy", 3, -2, 20))]}
+    canned["facet-weather alerts"] = {"ok": True, "covered": True, "checked": now, "url": "", "alerts": [
+        {"title": "Snowfall warning", "kind": "warning", "colour": os.environ.get("VP_STORM", "orange"), "level": 2, "when": "Until Friday 6 AM",
+         "text": "Snowfall, with total amounts of 20 to 30 cm expected.\n\nWhat:\nTotal snowfall amounts of 20 to 30 cm. Strong northeast winds gusting to 70 km/h and blowing snow."}]} if os.environ.get("VP_STORM") else {"ok": True, "covered": True, "alerts": []}
     canned["facet-net status"] = {"wifiEnabled": False, "hasWifi": False, "wired": True, "wiredName": "Wired connection 1", "connectivity": "full"}
     canned["facet-security status"] = {"ok": True, "issues": [], "summary": "Protected", "firewall": {"on": True, "hosting": False}, "antivirus": {"installed": True, "ageDays": 0},
                                        "secureBoot": "on", "selinux": "enforcing", "encrypted": True, "lastScan": None}

@@ -3,6 +3,17 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 4.4.1 — December 24, 2026
+- **Storm warnings for your town,** straight from Environment Canada. A warning or a watch shows next to the weather on the taskbar in its official colour (yellow, orange or red), and pops up once when it comes in, and again if it gets worse.
+- **Click the weather** to read it and see how long it lasts, along with advisories and special statements. If Vertex can't reach Environment Canada, it says so.
+
+## 4.4.0 — December 24, 2026
+**The games screen, redesigned** (Super+Shift+G)
+- **It looks like the rest of Vertex now:** the same glass with cut corners and lit edges, in your theme, your accent colour and your corner style.
+- **A bar along the top** with Games, Clips and Screenshots, the weather and the clock.
+- **A card for the game you're on,** with Play and its options, and **all your games in a strip along the bottom** like the start menu's, each with its name and when you last played it. Your game's own picture has the rest of the screen.
+- The controller, keyboard and mouse work just as before.
+
 ## 4.3.0 — December 24, 2026
 **Christmas**
 - **Snow piles up** on the taskbar and on top of your windows when they aren't maximized. It builds up over a few minutes and falls off when you move a window. It never shows over a full-screen game, and clicks go straight through it.

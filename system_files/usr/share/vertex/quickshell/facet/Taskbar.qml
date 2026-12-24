@@ -712,6 +712,37 @@ PanelWindow {
                         id: weatherRow
                         anchors.centerIn: parent
                         spacing: 7
+                        // 4.4.1: a storm warning for your town
+                        Rectangle {
+                            id: stormTag
+                            visible: Weather.storm !== null
+                            readonly property color ink: Weather.alertColor(Weather.storm)
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: stormRow.implicitWidth + 16
+                            height: 28
+                            radius: Theme.cornerR(9, 3)
+                            color: Qt.rgba(ink.r, ink.g, ink.b, 0.16)
+                            border.width: 1
+                            border.color: Qt.rgba(ink.r, ink.g, ink.b, 0.6)
+                            Row {
+                                id: stormRow
+                                anchors.centerIn: parent
+                                spacing: 6
+                                Icon { anchors.verticalCenter: parent.verticalCenter; facet: "warning"; size: 16; tint: stormTag.ink; exact: true }
+                                Text {
+                                    visible: bar.roomy
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: Weather.storm ? Weather.storm.title : ""
+                                    textFormat: Text.PlainText
+                                    color: stormTag.ink
+                                    font.family: Theme.font
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                    width: Math.min(implicitWidth, 220)
+                                }
+                            }
+                        }
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
                             facet: Weather.has ? "weather-" + Weather.data.current.icon : "weather-cloudy"
@@ -743,7 +774,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         onContainsMouseChanged: containsMouse && !Ui.weatherOpen && Weather.has
-                            ? bar.tip(weatherBtn, Weather.data.current.word + " · H " + Weather.data.high + "°  L " + Weather.data.low + "°")
+                            ? bar.tip(weatherBtn, (Weather.storm ? Weather.storm.title + (Weather.storm.when ? " · " + Weather.storm.when.charAt(0).toLowerCase() + Weather.storm.when.slice(1) : "") + "  —  " : "") + Weather.data.current.word + " · H " + Weather.data.high + "°  L " + Weather.data.low + "°")
                             : bar.untip(weatherBtn)
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor

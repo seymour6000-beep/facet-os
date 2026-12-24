@@ -30,6 +30,26 @@ Singleton {
         if (k === "storm") return "#c4a7ff";
         return "#d5dcec";
     }
+    // 4.4.1: Environment Canada's warnings for your town (facet-weather alerts), worst first
+    property var alertInfo: null
+    readonly property var alerts: enabled && alertInfo && Array.isArray(alertInfo.alerts) ? alertInfo.alerts : []
+    // the one for the taskbar: a warning or a watch (advisories and statements are in the flyout)
+    readonly property var storm: { for (var i = 0; i < alerts.length; i++) if (alerts[i].kind === "warning" || alerts[i].kind === "watch") return alerts[i]; return null; }
+    // true when we should know but haven't been able to ask for an hour
+    readonly property bool alertsUnknown: enabled && alertInfo !== null && alertInfo.covered === true && alertInfo.ok !== true
+    function alertColor(a) {
+        var c = a && a.colour === "red" ? "#f43f4e" : a && a.colour === "orange" ? "#fb923c" : "#facc15";
+        return Theme.light ? Theme.inked(Qt.darker(c, 1.0)) : c;
+    }
+    function checkAlerts() { if (enabled && !alertProc.running) alertProc.running = true; }
+    Process {
+        id: alertProc
+        command: ["facet-weather", "alerts", "--notify"]
+        stdout: StdioCollector {
+            onStreamFinished: { try { var d = JSON.parse(this.text); if (d && d.alerts) w.alertInfo = d; } catch (e) { } }
+        }
+    }
+    Timer { interval: 10 * 60 * 1000; running: w.enabled; repeat: true; onTriggered: w.checkAlerts() }
     property real lastTick: Date.now()
 
     function refresh(force) {
@@ -54,6 +74,7 @@ Singleton {
                 if (d.enabled === false) { w.enabled = false; w.data = null; return; }
                 w.enabled = true;
                 if (d.ok) w.data = d;          // a failed first try keeps the item hidden
+                w.checkAlerts();               // (also after a new town, or waking up)
             }
         }
     }

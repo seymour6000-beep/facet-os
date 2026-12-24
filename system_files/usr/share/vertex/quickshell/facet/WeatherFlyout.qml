@@ -88,6 +88,71 @@ PanelWindow {
                 }
             }
 
+            // 4.4.1: warnings for your town, worst first. Click one for all of it.
+            Repeater {
+                model: Weather.alerts.slice(0, 3)
+                delegate: Rectangle {
+                    id: al
+                    required property var modelData
+                    required property int index
+                    readonly property color ink: Weather.alertColor(modelData)
+                    property bool all: false
+                    Layout.fillWidth: true
+                    implicitHeight: alCol.implicitHeight + 24
+                    radius: Theme.cornerR(12, 4)
+                    color: Qt.rgba(ink.r, ink.g, ink.b, 0.12)
+                    border.width: 1
+                    border.color: Qt.rgba(ink.r, ink.g, ink.b, 0.5)
+                    Rectangle { x: 0; y: 10; width: 3; height: parent.height - 20; radius: 1.5; color: al.ink }
+                    ColumnLayout {
+                        id: alCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 12
+                        anchors.leftMargin: 16
+                        spacing: 4
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Icon { facet: "warning"; size: 18; tint: al.ink; exact: true }
+                            Text { Layout.fillWidth: true; text: al.modelData.title; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            Text { text: al.modelData.when || ""; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            visible: text !== ""
+                            text: al.all ? al.modelData.text : String(al.modelData.text || "").replace(/\s*\n\s*/g, " ")
+                            textFormat: Text.PlainText
+                            color: Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 13
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: al.all ? 14 : 3
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            visible: al.all
+                            text: "Open on weather.gc.ca ›"
+                            color: Theme.accentLight
+                            font.family: Theme.font
+                            font.pixelSize: 12
+                            MouseArea { anchors.fill: parent; anchors.margins: -6; z: 2; cursorShape: Qt.PointingHandCursor; onClicked: { Ui.weatherOpen = false; Ui.run(["facet-chrome", String(Weather.alertInfo.url)]); } }
+                        }
+                    }
+                    MouseArea { anchors.fill: parent; z: -1; cursorShape: Qt.PointingHandCursor; onClicked: al.all = !al.all }
+                }
+            }
+            Text {
+                visible: Weather.alertsUnknown
+                Layout.fillWidth: true
+                text: "Couldn't check for storm warnings. See weather.gc.ca."
+                color: Theme.warn
+                font.family: Theme.font
+                font.pixelSize: 12
+                wrapMode: Text.WordWrap
+            }
+
             // Now
             RowLayout {
                 Layout.fillWidth: true

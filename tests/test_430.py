@@ -146,7 +146,7 @@ class Shell(unittest.TestCase):
 
     def test_pictures_keep_white_writing(self):
         self.assertIn("Theme.onPicture = true", read(QS, "facet/LockScreen.qml"))
-        self.assertIn("onBigOpenChanged: Theme.onPicture", read(QS, "facet/Ui.qml"))
+        self.assertIn("onWelcomeOpenChanged: Theme.onPicture", read(QS, "facet/Ui.qml"))
         self.assertIn("Theme.onPicture = true", read(QS, "facet-media/shell.qml"))
 
     def test_christmas_background(self):
