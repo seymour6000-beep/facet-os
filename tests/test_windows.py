@@ -61,9 +61,9 @@ class List(unittest.TestCase):
         # dropped, cut to 160); unknown keys still don't. The file is private (0700 dir).
         out = ws.clean_list('[{"id":"%s","app":"org.kde.konsole","cls":"konsole","min":true,'
                             '"active":false,"title":"Inbox\\u0007 (3)","x":1,"desk":2,"here":false,'
-                            '"g":[10,20,800,600]},{"id":"bad","app":"x"}]' % ID)
+                            '"g":[10,20,800,600],"z":3},{"id":"bad","app":"x"}]' % ID)
         self.assertEqual(out, [{"id": ID, "app": "org.kde.konsole", "cls": "konsole", "min": True, "active": False,
-                                "title": "Inbox (3)", "desk": 2, "here": False, "g": [10, 20, 800, 600]}])
+                                "title": "Inbox (3)", "desk": 2, "here": False, "g": [10, 20, 800, 600], "z": 3}])
         out = ws.clean_list('[{"id":"%s","title":"%s","desk":"9","g":[1,2,0,5]}]' % (ID, "x" * 500))
         self.assertEqual(len(out[0]["title"]), 160)
         self.assertEqual(out[0]["desk"], 0)
