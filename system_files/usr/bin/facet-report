@@ -291,7 +291,10 @@ print(t if len(t) <= 90 else t[:89].rsplit(" ", 1)[0] + "…")' "$1" "$(printf '
 last_crash() {
     command -v coredumpctl >/dev/null || return 0
     timeout 10 coredumpctl info --no-pager -r -n 2 --since "-7 days" /usr/bin/qs /usr/bin/quickshell 2>/dev/null \
-        | awk '/^ *Timestamp:/ {if (seen) exit; print "Crashed: " $3 " " $4} /Stack trace of thread/ {if (seen++) exit} seen && /^ *#[0-9]+ / {print}' \
+        | awk '/^ *Timestamp:/ {if (seen) exit; if (t) print t " (no details)"; t = "Crashed: " $3 " " $4}
+               /Stack trace of thread/ {if (seen++) exit; print t}
+               END {if (!seen && t) print t " (no details)"}
+               seen && /^ *#[0-9]+ / {print}' \
         | sed -E 's/^ *(#[0-9]+) +0x[0-9a-fA-F]+ /\1 /' | head -n 32
 }
 

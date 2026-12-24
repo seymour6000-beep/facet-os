@@ -52,6 +52,9 @@ class GitHub(http.server.BaseHTTPRequestHandler):
         if p.startswith("pulls?"):
             return self.answer(200, s.pulls)
         n = int(p.split("/")[1])
+        if not p.split("?")[0].endswith("/comments"):
+            one = s.single.get(n)
+            return self.answer(one if isinstance(one, int) else 200 if one else 404, one)
         self.answer(200, s.comments.get(n, []))
 
     def do_POST(self):
@@ -81,7 +84,7 @@ class Case(unittest.TestCase):
         os.makedirs(self.bin)
         os.symlink(os.path.join(ROOT, "tests", "fake", "secret-tool"), self.bin + "/secret-tool")
         self.gh = http.server.ThreadingHTTPServer(("127.0.0.1", 0), GitHub)
-        for k, v in dict(seen=[], issues=[], pulls=[], comments={}, redirect="", forbid=False).items():
+        for k, v in dict(seen=[], issues=[], pulls=[], comments={}, single={}, redirect="", forbid=False).items():
             setattr(self.gh, k, v)
         threading.Thread(target=self.gh.serve_forever, daemon=True).start()
         self.addCleanup(self.gh.server_close)
@@ -140,7 +143,7 @@ class Token(Case):
 
     def test_token_never_follows_a_redirect_or_an_odd_address(self):
         other = http.server.ThreadingHTTPServer(("127.0.0.1", 0), GitHub)
-        for k, v in dict(seen=[], issues=[], pulls=[], comments={}, redirect="", forbid=False).items():
+        for k, v in dict(seen=[], issues=[], pulls=[], comments={}, single={}, redirect="", forbid=False).items():
             setattr(other, k, v)
         threading.Thread(target=other.serve_forever, daemon=True).start()
         self.gh.redirect = "http://127.0.0.1:%d/repos/seymour6000-beep/facet-os/issues" % other.server_port
@@ -273,8 +276,15 @@ class List(Case):
         self.reports("list")
         self.assertTrue(all("labels=" not in s[1] for s in self.gh.seen))
         self.gh.issues = [issue(n, pull_request={}) for n in range(170, 70, -1)]        # a hundred newer pull requests
+        self.gh.single = {65: 503}                                                        # GitHub is having a moment
         self.assertEqual([i["number"] for i in self.reports("list")["items"]], [65, 20])
-        self.gh.issues = [issue(20, "closed", "completed")]                                # 65 is gone from where it should be
+        self.gh.single = {65: issue(65)}
+        self.assertEqual([i["number"] for i in self.reports("list")["items"]], [65, 20])
+        self.gh.single = {65: issue(65, "closed", "completed", "Crash")}
+        self.later()
+        self.reports("check")                                                              # and its pop-up still comes
+        self.assertIn("Fixed: Crash|", self.logged())
+        self.gh.issues, self.gh.single = [issue(20, "closed", "completed")], {}            # 65 was deleted
         self.assertEqual([i["number"] for i in self.reports("list")["items"]], [20])
 
     def test_offline_shows_the_last_list(self):

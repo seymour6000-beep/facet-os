@@ -212,6 +212,19 @@ def refresh():
         return None
     c = load_cache()
     old = {i["number"]: i for i in c["items"]}
+    # one still waiting that has dropped out of the newest hundred: ask for it by itself
+    full = len(issues) >= 100
+    listed = {i.get("number") for i in issues if isinstance(i, dict)}
+    first = min([n for n in listed if isinstance(n, int)] or [0])
+    gone, unsure = set(), set()
+    for n in [n for n, i in old.items() if n not in listed and i.get("state") in ("sent", "fixing")][:8]:
+        code, one = call("GET", "issues/%d" % n)
+        if code == 200 and isinstance(one, dict) and one.get("number") == n:
+            issues.append(one)
+        elif code in (404, 410):
+            gone.add(n)
+        else:
+            unsure.add(n)
     fixing = set()
     if any(isinstance(i, dict) and i.get("state") == "open" for i in issues):
         _, pulls = call("GET", "pulls?state=open&per_page=50")
@@ -229,7 +242,8 @@ def refresh():
             state = "fixed" if i.get("state_reason") in (None, "completed") else "closed"
             # (the "Fixed in" note may come a while after it's closed)
             fresh = time.time() - epoch(i.get("closed_at")) < 2 * 86400
-            if state == "fixed" and not version and (was.get("state") != "fixed" or fresh) and asked < 12:
+            if state == "fixed" and not version and (was.get("state") != "fixed" or fresh) \
+                    and asked < 12 and len(items) < 40:
                 asked += 1
                 _, comments = call("GET", "issues/%d/comments?per_page=50" % n)
                 for m in comments if isinstance(comments, list) else []:
@@ -244,9 +258,10 @@ def refresh():
     have = {i["number"] for i in items}
     items = [i for i in c["items"] if i["number"] not in have and time.time() - i.get("when", 0) < 600] + items
     # older than GitHub's newest hundred: as we last saw them
-    have = {i["number"] for i in items}
-    first = min([i["number"] for i in issues if isinstance(i, dict) and isinstance(i.get("number"), int)] or [0])
-    items = (items + [i for i in c["items"] if i["number"] not in have and i["number"] < first])[:40]
+    have = {i["number"] for i in items} | gone
+    items += [i for i in c["items"] if i["number"] not in have
+              and (i["number"] in unsure or full and i["number"] < first)]
+    items = sorted(items, key=lambda i: -i["number"])[:40]
     c.update(items=items, checked=int(time.time()))
     return c, old
 
