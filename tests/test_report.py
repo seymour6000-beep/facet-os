@@ -75,6 +75,31 @@ class Script(unittest.TestCase):
         src = open(os.path.join(SF, "usr/bin/facet-report")).read()
         self.assertIn("^ *#[0-9]+ +0x", src)
 
+    def test_report_says_where_the_desktop_last_crashed(self):
+        import tempfile
+        d = tempfile.mkdtemp()
+        fake = os.path.join(d, "bin"); os.makedirs(fake)
+        def mk(name, body):
+            p = os.path.join(fake, name); open(p, "w").write("#!/bin/sh\n" + body + "\n"); os.chmod(p, 0o755)
+        for n in ("rpm-ostree", "lspci", "facet-display", "plasmashell", "nmcli", "hostname", "journalctl"): mk(n, "exit 0")
+        mk("qs", "exit 1")
+        mk("coredumpctl", """cat <<'E'
+           PID: 16526 (qs)
+     Timestamp: Wed 2026-12-23 18:39:12 AST (3h ago)
+  Command Line: qs -p /home/greg/secret-place
+                Stack trace of thread 16526:
+                #0  0x00007f1f5a3c1b2d __pthread_kill_implementation (libc.so.6 + 0x7ab2d)
+                #1  0x00007f1f5b3c1b2d _ZN12QQuickWindow13setVisibleEbQWERTYUIOPAS (libQt6Quick.so.6 + 0x1c1b2d)
+                Stack trace of thread 16530:
+                #0  0x00007f1f5a3c1b2d other_thread (libc.so.6 + 0x1)
+E""")
+        env = {"PATH": fake + ":" + os.environ["PATH"], "XDG_STATE_HOME": d}
+        body = open(self.run_report("manual", env=env).stdout.strip()).read()
+        self.assertIn("### Vertex's last crash\nCrashed: 2026-12-23 18:39:12\n#0 __pthread_kill", body)
+        self.assertIn("#1 _ZN12QQuickWindow13setVisible", body)
+        for no in ("other_thread", "secret-place", "0x00007f1f"):
+            self.assertNotIn(no, body)
+
     def test_detect_rate_limited_once_per_day(self):
         import tempfile, stat
         d = tempfile.mkdtemp()

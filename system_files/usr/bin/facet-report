@@ -234,11 +234,22 @@ print(u)
 EOF
 }
 
+# Where Vertex's desktop last crashed (this week), from the PC's own crash records: just
+# the list of functions it was in, without addresses. 4.0.1
+last_crash() {
+    command -v coredumpctl >/dev/null || return 0
+    timeout 10 coredumpctl info --no-pager -n 1 --since "-7 days" /usr/bin/qs /usr/bin/quickshell 2>/dev/null \
+        | awk '/^ *Timestamp:/ {print "Crashed: " $3 " " $4} /Stack trace of thread/ {if (seen++) exit} seen && /^ *#[0-9]+ / {print}' \
+        | sed -E 's/^ *(#[0-9]+) +0x[0-9a-fA-F]+ /\1 /' | head -n 32
+}
+
 case "${1:-}" in
     detect) detect ;;
     manual)
         f="$(write_report "manual" "Problem report" "(describe what went wrong)" \
-             "$(echo "### Last 30 minutes"; journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell|niri" | tail -n 25; echo; startup_logs
+             "$(crash="$(last_crash)"
+             [ -n "$crash" ] && { echo "### Vertex's last crash"; printf '%s\n' "$crash"; echo; }
+             echo "### Last 30 minutes"; journalctl --user --since -30min -o cat 2>/dev/null | grep -E "facet|quickshell|qml|kwin|plasmashell|niri" | tail -n 25; echo; [ -n "$crash" ] || startup_logs
              # 3.10.1: where the last pop-ups' pictures came from (names only, no text)
              np="${XDG_STATE_HOME:-$HOME/.local/state}/facet/notify-pictures.json"
              [ -s "$np" ] && { echo; echo "### Last notification pictures"; head -c 2500 "$np"; })")"
