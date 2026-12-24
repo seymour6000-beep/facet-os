@@ -103,8 +103,8 @@ $Q ipc call settings page look >> $L 2>&1; shot settings-accent-ember 3; $Q ipc 
 $Q ipc call launcher open >> $L 2>&1; shot start-menu-ember 2; $Q ipc call launcher close >> $L 2>&1
 echo vertex > "$HOME/.local/state/facet/accent"; sleep 2
 step "taskbar styles (3.10.0)"
-for t in floating islands clear solid; do echo $t > "$HOME/.local/state/facet/taskbar-style"; sleep 1; shot taskbar-$t 1; done
-echo vertex > "$HOME/.local/state/facet/taskbar-style"; sleep 1
+for t in floating islands clear solid vertex; do echo $t > "$HOME/.local/state/facet/taskbar-style"; sleep 1; shot taskbar-$t 1; done
+echo halo > "$HOME/.local/state/facet/taskbar-style"; sleep 1
 $Q ipc call settings page taskbar >> $L 2>&1; shot settings-taskbar 3; $Q ipc call settings close >> $L 2>&1
 step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 3; $Q ipc call notify close >> $L 2>&1
 step "light beam with a thumbnail (3.11.0)"
