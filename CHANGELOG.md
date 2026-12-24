@@ -3,6 +3,14 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 5.1.0 — December 24, 2026
+**Three more KDE windows are now Vertex's own**
+- **Open and Save windows:** when Chrome or another app asks you to pick a file or where to save, you get a window that looks and works like Vertex Files: your places and drives on the left, big pictures or a list, search, and new folders. It starts in the folder you used last if the app doesn't say. Saving over a file asks first.
+- **The password window** matches the sign-in screen, and says in plain words what the password is for.
+- **The mouse pointer** is Vertex's own: clean and white, with a ring of blue and violet light when something is busy. It follows the pointer size in Settings → Accessibility.
+
+If one of the new windows ever can't open, KDE's old one appears instead. Steam and a few older apps still use their own file windows.
+
 ## 5.0.0 — December 24, 2026
 **Halo: a completely new look**
 - **One line of light runs along the taskbar,** blue on the left and violet on the right, on a nearly black desktop. It rises into a small peak over the app you're using, and glides across when you switch.

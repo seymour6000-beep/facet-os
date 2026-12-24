@@ -21,7 +21,7 @@ input {
 }
 
 cursor {
-    xcursor-theme "breeze_cursors"
+    xcursor-theme "Vertex"
     xcursor-size 24
     hide-when-typing
 }
@@ -143,6 +143,7 @@ environment {
     QT_QPA_PLATFORMTHEME "kde"            // 3.0.1: your KDE look (Facet icons, colours, fonts) in every Qt app and the shell
     QT_WAYLAND_DECORATION "vertex"        // the Vertex Prism frame on Qt/KDE apps (Files, Konsole…)
     ELECTRON_OZONE_PLATFORM_HINT "auto"
+    PLASMA_INTEGRATION_USE_PORTAL "1"     // 5.1: KDE apps open Vertex's Open and Save windows too
     XDG_CURRENT_DESKTOP "niri:Vertex"
     VERTEX_COMPOSITOR "niri"
 }

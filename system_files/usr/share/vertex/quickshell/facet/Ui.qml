@@ -17,6 +17,7 @@ Singleton {
     property bool launcherOpen: false
     property bool deckOpen: false
     property bool powerOpen: false
+    property bool passwordByKde: false       // 5.1: KDE asks for your password instead (until you sign out)
     property bool updatesOpen: false
     // Auto-hide taskbar (1.1.2, off unless you turn it on).
     property bool taskbarAutoHide: Quickshell.env("FACET_AUTOHIDE") === "1"

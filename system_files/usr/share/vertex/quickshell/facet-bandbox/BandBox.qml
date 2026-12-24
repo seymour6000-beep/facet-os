@@ -129,7 +129,7 @@ FloatingWindow {
         }
     }
     function pickFile(args, done) {
-        var p = pickComp.createObject(win, { command: ["kdialog", "--title", "BandBox"].concat(args), done: done });
+        var p = pickComp.createObject(win, { command: ["/usr/libexec/facet/pick.py", "--title", "BandBox"].concat(args), done: done });
         p.running = true;
     }
 

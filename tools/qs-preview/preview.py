@@ -94,6 +94,7 @@ class Env(QObject):
             "HOME": os.path.join(tmp, "home"), "XDG_RUNTIME_DIR": os.path.join(tmp, "run"),
             "XDG_STATE_HOME": os.path.join(tmp, "state"), "VERTEX_COMPOSITOR": "niri", "USER": "greg",
             "VERTEX_CORNER_STYLE": os.environ.get("VP_CORNERS", "halo"), "FACET_WELCOME": "0",
+            "FACET_DEMO": "1",
         }
 
     rootChanged = Signal()

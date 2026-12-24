@@ -200,9 +200,9 @@ for target in sys.argv[2:]:
 PY
 
 # ---------------------------------------------------------------- Vertex Write (1.6.0)
-# KDE's file window for Open / Save as / Insert picture (usually already there).
+# KDE's file window, in case Vertex's can't open (usually already there).
 dnf5 -y install --skip-unavailable kdialog || true
-command -v kdialog >/dev/null || echo "facet: kdialog not available; Vertex Write's Open window needs it"
+command -v kdialog >/dev/null || echo "facet: kdialog not available; the file window's fallback in Vertex's own apps needs it"
 
 # ---------------------------------------------------------------- BandBox (2.1.0)
 # The band's parts become sound through FluidSynth and the FluidR3 General MIDI
@@ -290,7 +290,8 @@ PY
 # safety net you can pick on the sign-in screen. greetd shows the Vertex sign-in
 # screen (Quickshell) instead of KDE's.
 dnf5 -y install niri xwayland-satellite greetd
-# Screen sharing/screenshots on Niri go through GNOME's portal; Open/Save windows stay KDE's.
+# Screen sharing/screenshots on Niri go through GNOME's portal; Open/Save windows are Vertex's
+# own since 5.1 (pick.py, with KDE's behind it).
 dnf5 -y install --setopt=install_weak_deps=False xdg-desktop-portal-gnome xdg-desktop-portal-gtk
 # 3.3.0: the Windows key on its own opens Start (reads keyboards with python-evdev)
 dnf5 -y install --setopt=install_weak_deps=False python3-evdev wl-clipboard wtype swayidle wlsunset
@@ -349,6 +350,11 @@ test -f /usr/share/vertex/quickshell/facet-media/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-mail/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-write/FButton.qml
 test -f /usr/share/vertex/quickshell/facet-files/VCard.qml
+# 5.1: the Open and Save windows, the password window and the mouse pointer
+test -f /usr/share/vertex/quickshell/facet-files/PickerShell.qml && test -x /usr/libexec/facet/pick.py && test -x /usr/libexec/facet/polkit-fallback
+python3 -m py_compile /usr/libexec/facet/pick.py && python3 -c 'import dbus, dbus.mainloop.glib; from gi.repository import GLib'
+test -s /usr/share/icons/Vertex/cursors/left_ptr
+test -f /usr/share/xdg-desktop-portal/portals/kde.portal || echo "facet: KDE's portal file moved; the Open window has no fallback"
 test -f /usr/share/vertex/quickshell/facet-bandbox/FSwitch.qml
 test -f /usr/share/vertex/browser/Browser.qml && test -f /usr/share/vertex/browser/Prism.qml
 test -f /usr/share/vertex/greeter/Prism.qml && test -s /etc/greetd/config.toml && ! grep -q @GREETER@ /etc/greetd/config.toml

@@ -4,7 +4,7 @@
 hotkey-overlay { skip-at-startup; }
 prefer-no-csd
 cursor {
-    xcursor-theme "breeze_cursors"
+    xcursor-theme "Vertex"
     xcursor-size 24
 }
 input {

@@ -50,6 +50,7 @@ cat > /tmp/inside.sh <<'IN'
 #!/usr/bin/env bash
 # runs inside Niri (WAYLAND_DISPLAY and NIRI_SOCKET are Niri's)
 export QT_QPA_PLATFORM=wayland VERTEX_COMPOSITOR=niri FACET_SMOKE=1 FACET_WELCOME=0 FACET_SETUP=0 FACET_LIVE=0
+export FACET_DEMO=1       # 5.1: the password window can be shown without a real question
 export QT_WAYLAND_DECORATION=vertex vblank_mode=0 QT_QPA_PLATFORMTHEME=kde
 # software drawing for the test PC (no GPU) and the still background, to keep it light
 export QT_QUICK_BACKEND=software
@@ -266,6 +267,44 @@ ls "$A" | grep -q "🚚" || { [ "$(ls "$A" | wc -l)" = 4 ] && echo "UNDO-RENAME-
 wtype -k Escape; wtype -k Home; sleep 0.3; wtype -k Delete; sleep 2; ls "$A" >> $L
 if [ "$(ls "$A" | wc -l)" = 3 ]; then shot files-undo 0; wtype -M ctrl z -m ctrl; sleep 2; [ "$(ls "$A" | wc -l)" = 4 ] && echo "UNDO-TRASH-OK" >> $L; fi
 pkill -f quickshell/facet-files; sleep 1
+step "Open and Save windows (5.1): an app asks the desktop's own service"
+cat > /tmp/ask.py <<'PY'
+import dbus, dbus.mainloop.glib, json, os, sys
+from gi.repository import GLib
+dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+bus = dbus.SessionBus(); loop = GLib.MainLoop()
+path = "/org/freedesktop/portal/desktop/request/%s/t1" % bus.get_unique_name()[1:].replace(".", "_")
+def response(code, results):
+    print("ANSWER", int(code), [str(u) for u in results.get("uris", [])], flush=True); loop.quit()
+bus.add_signal_receiver(response, "Response", "org.freedesktop.portal.Request", None, path)
+o = dbus.Interface(bus.get_object("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop"), "org.freedesktop.portal.FileChooser")
+F = dbus.Array([("Pictures", [(dbus.UInt32(1), "image/*")]), ("All files", [(dbus.UInt32(0), "*")])], signature="(sa(us))")
+opts = {"handle_token": "t1", "filters": F, "current_folder": dbus.ByteArray(os.environ["HOME"].encode() + b"/Pictures\0")}
+if sys.argv[1] == "SaveFile": opts["current_name"] = "Cabin.jpg"
+getattr(o, sys.argv[1])("", sys.argv[2], dbus.Dictionary(opts, signature="sv"))
+GLib.timeout_add(90000, loop.quit); loop.run()
+PY
+pkill -f 'libexec/xdg-desktop-portal'; sleep 1
+XDG_CURRENT_DESKTOP=niri:Vertex dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY NIRI_SOCKET XDG_CURRENT_DESKTOP HOME XDG_RUNTIME_DIR PATH LIBGL_ALWAYS_SOFTWARE QT_QUICK_BACKEND >> $L 2>&1
+python3 /tmp/ask.py OpenFile "Attach pictures" > /tmp/nout/ask-open.log 2>&1 &
+sleep 9; shot picker-open 0
+timeout 10 niri msg --json windows > /tmp/nout/windows-picker.json 2>&1
+grep -q '"app_id":"vertex-picker"' /tmp/nout/windows-picker.json && echo "PICKER-WINDOW" >> $L
+wtype -k End; sleep 1; wtype -k Return; sleep 3; cat /tmp/nout/ask-open.log >> $L
+grep -q "ANSWER 0 .*Pictures/Cabin.jpg" /tmp/nout/ask-open.log && echo "PICKER-OPEN-OK" >> $L
+python3 /tmp/ask.py SaveFile "Save picture" > /tmp/nout/ask-save.log 2>&1 &
+sleep 7; wtype -k Return; sleep 2; shot picker-replace 0             # it's there already: "Replace it?"
+wtype -k Escape; sleep 1; wtype -k Escape; sleep 3; cat /tmp/nout/ask-save.log >> $L
+grep -q "ANSWER 1" /tmp/nout/ask-save.log && echo "PICKER-CANCEL-OK" >> $L
+# a KDE app's file window is Vertex's too
+PLASMA_INTEGRATION_USE_PORTAL=1 kdialog --getsavefilename "$HOME/Documents/plans.txt" > /tmp/nout/kde-pick.log 2>&1 &
+sleep 8; shot picker-save 0; wtype -k Return; sleep 3; cat /tmp/nout/kde-pick.log >> $L
+grep -q "Documents/plans.txt" /tmp/nout/kde-pick.log && echo "PICKER-KDE-OK" >> $L
+pkill -f PickerShell.qml; pkill kdialog
+step "password window (5.1)"
+$Q ipc call password demo >> $L 2>&1; sleep 1; wtype "wrong-one"; shot password 1; wtype -k Return; shot password-wrong 1
+$Q ipc call password close >> $L 2>&1; sleep 1
+$Q ipc call password registered >> $L 2>&1 && echo "PASSWORD-WINDOW" >> $L
 step "changing a password with the system's own passwd (4.5)"
 if [ "$(id -u)" = 0 ] && useradd -M smokeuser >> $L 2>&1; then
     echo 'smokeuser:Old-horse-77' | chpasswd >> $L 2>&1
@@ -502,6 +541,7 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
          "EMOJI-OK:the emoji wasn't typed" "CLIPBOARD-KEPT:the emoji picker lost what was copied"; do
     grep -q "^${t%%:*}" /tmp/nout/steps.log || { echo "SMOKE FAIL: ${t#*:}"; fail=1; }
 done
+for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-KDE-OK PASSWORD-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 for ok in SNOW-PLACES-OK THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }

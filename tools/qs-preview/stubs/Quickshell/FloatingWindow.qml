@@ -4,6 +4,8 @@ Item {
     property string title: ""
     property color color: "#000"
     property var screen: null
+    property size minimumSize
+    property size maximumSize
     readonly property Item contentItem: fw
     width: implicitWidth
     height: implicitHeight

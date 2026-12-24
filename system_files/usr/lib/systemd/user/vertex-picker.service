@@ -1,0 +1,10 @@
+[Unit]
+Description=Vertex Open and Save windows
+PartOf=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.impl.portal.desktop.vertex
+ExecStart=/usr/libexec/facet/pick.py serve
+Restart=on-failure
+RestartSec=2
