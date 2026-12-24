@@ -211,6 +211,51 @@ vf=$(python3 -c 'import json; print([w["id"] for w in json.load(open("/tmp/nout/
 [ -n "$vf" ] && timeout 10 niri msg action close-window --id "$vf" >> $L 2>&1
 sleep 4; pgrep -f quickshell/facet-files >/dev/null && echo "FILES-STILL-RUNNING" >> $L || echo "FILES-ENDED" >> $L
 pkill -f quickshell/facet-files; sleep 1
+step "new pages (4.2)"
+# Settings > Mouse: the real Niri has to take the file it makes
+ST2="$HOME/.local/state/facet"; echo -20 > $ST2/mouse-speed; echo 150 > $ST2/mouse-scroll; echo left > $ST2/mouse-buttons
+/usr/libexec/facet/niri-config >> $L 2>&1
+grep -q "accel-speed -0.20" "$HOME/.config/vertex/niri.kdl" && grep -q "scroll-factor 1.50" "$HOME/.config/vertex/niri.kdl" && grep -q "left-handed" "$HOME/.config/vertex/niri.kdl" \
+    && niri validate -c "$HOME/.config/vertex/niri.kdl" >> $L 2>&1 && echo "MOUSE-OK" >> $L
+rm -f $ST2/mouse-speed $ST2/mouse-scroll $ST2/mouse-buttons
+mkdir -p "$HOME/.local/share/applications"
+printf '[Desktop Entry]\nType=Application\nName=Steam\nIcon=steam\nExec=steam %%U\n' > "$HOME/.local/share/applications/steam.desktop"
+facet-system startup steam.desktop on >> $L 2>&1
+grep -q "^Exec=steam -silent" "$HOME/.config/autostart/steam.desktop" && echo "STARTUP-OK" >> $L
+# Settings > Backup, with every real tool: save, change, restore
+facet-look accent ember >> $L 2>&1; facet-look corners gem >> $L 2>&1
+/usr/libexec/facet/backup.py save > /tmp/nout/backup-save.json 2>> $L
+facet-look accent vertex >> $L 2>&1; facet-look corners cut >> $L 2>&1; rm -f "$HOME/.config/autostart/steam.desktop"
+/usr/libexec/facet/backup.py restore "$(python3 -c 'import json; print(json.load(open("/tmp/nout/backup-save.json"))["path"])')" > /tmp/nout/backup-restore.json 2>> $L
+cat /tmp/nout/backup-save.json /tmp/nout/backup-restore.json >> $L
+[ "$(facet-look accent status)" = ember ] && [ "$(facet-look corners status)" = gem ] && [ -f "$HOME/.config/autostart/steam.desktop" ] && echo "BACKUP-OK" >> $L
+facet-look accent vertex >> $L 2>&1; facet-look corners cut >> $L 2>&1; sleep 1
+for pg in mouse startup backup; do $Q ipc call settings page $pg >> $L 2>&1; shot settings-$pg 3; done
+$Q ipc call settings close >> $L 2>&1
+step "emoji picker (4.2)"
+$Q ipc call emoji open >> $L 2>&1; shot emoji 3; $Q ipc call emoji search truck >> $L 2>&1; shot emoji-search 2; $Q ipc call emoji close >> $L 2>&1; sleep 1
+step "copy and paste between two Files windows, with real keys (4.2)"
+A="$HOME/Documents/from"; B="$HOME/Documents/to"; mkdir -p "$A" "$B"; echo one > "$A/one.txt"; echo two > "$A/two.txt"
+facet-files "$A" > /tmp/nout/files-a.log 2>&1 &
+sleep 6; wtype -M ctrl a -m ctrl; sleep 0.5; wtype -M ctrl c -m ctrl; sleep 1
+facet-files "$B" > /tmp/nout/files-b.log 2>&1 &
+sleep 6; shot files-to-paste 0
+wtype -M ctrl v -m ctrl; sleep 2
+[ "$(cat "$B/one.txt" "$B/two.txt" 2>/dev/null | tr '\n' ' ')" = "one two " ] && [ -f "$A/one.txt" ] && echo "FILES-COPY-OK" >> $L
+# cut in the second window, paste in the first (its copies get a new name there)
+wtype -M ctrl a -m ctrl; sleep 0.5; wtype -M ctrl x -m ctrl; sleep 1
+fa=$(timeout 10 niri msg --json windows | python3 -c 'import json, sys; print([w["id"] for w in json.load(sys.stdin) if w["app_id"] == "vertex-files" and w["title"].startswith("from")][0])' 2>> $L)
+timeout 10 niri msg action focus-window --id "$fa" >> $L 2>&1; sleep 1.5
+wtype -M ctrl v -m ctrl; sleep 2
+[ -z "$(ls -A "$B")" ] && [ "$(ls "$A" | wc -l)" = 4 ] && echo "FILES-CUT-OK" >> $L
+ls -R "$HOME/Documents/from" "$HOME/Documents/to" >> $L; cat "$XDG_RUNTIME_DIR/facet/files-clip.json" >> $L
+# an emoji, typed into a real text field: rename one.txt
+printf 'what I copied' | wl-copy > /dev/null 2>&1; sleep 0.5
+wtype -k Escape; wtype -k Home; sleep 0.3; wtype -k F2; sleep 1
+/usr/libexec/facet/emoji.py type "🚚" >> $L 2>&1; echo "emoji rc=$?" >> $L; sleep 0.5; wtype -k Return; sleep 1.5
+ls "$A" >> $L; ls "$A" | grep -q "🚚" && echo "EMOJI-OK" >> $L
+[ "$(timeout 5 wl-paste --no-newline)" = "what I copied" ] && echo "CLIPBOARD-KEPT" >> $L
+pkill -f quickshell/facet-files; sleep 1
 step "Settings > Sound (4.0)"; $Q ipc call settings page sound >> $L 2>&1; shot settings-sound 3; $Q ipc call settings close >> $L 2>&1
 step "screenshot tool (4.0)"
 VERTEX_COMPOSITOR=niri facet-snip open >> $L 2>&1; echo "snip rc=$?" >> $L; shot snip-bar 2; $Q ipc call snip close >> $L 2>&1; sleep 1
@@ -373,7 +418,7 @@ for d in "$HOME"/.cache/quickshell/crashes/*/; do [ -d "$d" ] || continue; echo 
 echo "== fireworks"; grep -c "vertex-fireworks: burst" /tmp/nout/qs-holiday.log; grep -h "vertex-fireworks" /tmp/nout/qs-holiday.log /tmp/nout/qs.log | sort | uniq -c | sort -rn | head -8; grep -vE "Could not load icon|FileView|locale" /tmp/nout/qs-holiday.log | tail -15
 echo "== holiday shell problems"; grep -iE "error|failed" /tmp/nout/qs-holiday.log | grep -v pipewire | head -15
 echo "== sign-in screen problems"; grep -iE "error|warn|failed" /tmp/nout/greeter.log | head -20
-echo "== Vertex Files problems"; grep -iE "error|warn|failed" /tmp/nout/files.log | head -20
+echo "== Vertex Files problems"; grep -hiE "error|warn|failed" /tmp/nout/files.log /tmp/nout/files-a.log /tmp/nout/files-b.log | head -20
 echo "== dolphin (frame plugin)"; grep -iE "decoration|vertex|error" /tmp/nout/dolphin.log | head -10
 
 # screenshots into the log (JPEG, base64)
@@ -412,13 +457,18 @@ grep -q "^PEEKS-ALIVE" /tmp/nout/steps.log && grep -q "^PEEKS-GPU-ALIVE" /tmp/no
 # (Quickshell starts itself again after a crash under the same process id: its log tells)
 grep -hE "Further crash information|[Cc]rashed" /tmp/nout/qs.log /tmp/nout/qs-holiday.log | grep -q . && { echo "SMOKE FAIL: the shell crashed: $(grep -hE "Further crash information|[Cc]rashed" /tmp/nout/qs.log /tmp/nout/qs-holiday.log | head -3)"; fail=1; }
 [ "$(cat /tmp/nout/qs.log /tmp/nout/qs-holiday.log | grep -c "PEEKS-DONE ok")" -ge 2 ] || { echo "SMOKE FAIL: the window previews weren't clicked: $(grep -h PEEKS-DONE /tmp/nout/qs*.log)"; fail=1; }
+for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a start-up app didn't work" "BACKUP-OK:saving and restoring settings didn't work" \
+         "FILES-COPY-OK:copying between two Files windows didn't work" "FILES-CUT-OK:cutting between two Files windows didn't work" \
+         "EMOJI-OK:the emoji wasn't typed" "CLIPBOARD-KEPT:the emoji picker lost what was copied"; do
+    grep -q "^${t%%:*}" /tmp/nout/steps.log || { echo "SMOKE FAIL: ${t#*:}"; fail=1; }
+done
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }
 grep -q GREETER-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the sign-in screen stopped"; fail=1; }
-if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
+if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
     echo "SMOKE FAIL: QML problems on Niri:"
-    grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
+    grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
     fail=1
 fi
 [ "$fail" = 0 ] && echo "SMOKE OK: Vertex on Niri"

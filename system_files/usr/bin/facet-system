@@ -16,6 +16,14 @@ JSON (or nothing) so the Settings app can show it.
   facet-system keyboard repeat DELAY RATE
   facet-system keyboard numlock on|off
 
+  facet-system mouse                      {speed, scroll, left} (4.2)
+  facet-system mouse speed -100..100      pointer speed (0 = the mouse's own)
+  facet-system mouse scroll 25..400       percent of the normal scroll speed
+  facet-system mouse buttons left|right   which hand: "left" swaps the buttons
+
+  facet-system startup                    {apps: [{id, name, icon, on}], more: [...]} (4.2)
+  facet-system startup ID on|off          open an app at sign-in, or not
+
   facet-system time                       {zone, auto, clock24}
   facet-system time zones [TEXT]          time zones matching TEXT
   facet-system time zone ZONE | auto on|off | clock24 on|off
@@ -353,6 +361,171 @@ def cmd_keyboard(args):
     return 2
 
 
+# ------------------------------------------------------------------ mouse (4.2)
+def whole(name, default, low, high):
+    v = read_state(name, "")
+    return int(v) if re.match(r"^-?[0-9]{1,3}$", v) and low <= int(v) <= high else default
+
+
+def mouse():
+    return {"speed": whole("mouse-speed", 0, -100, 100), "scroll": whole("mouse-scroll", 100, 25, 400),
+            "left": read_state("mouse-buttons", "right") == "left"}
+
+
+def cmd_mouse(args):
+    if not args:
+        return out(mouse())
+    if len(args) == 2 and args[0] in ("speed", "scroll") and re.match(r"^-?[0-9]{1,3}$", args[1]):
+        low, high = (-100, 100) if args[0] == "speed" else (25, 400)
+        if low <= int(args[1]) <= high:
+            write_state("mouse-" + args[0], str(int(args[1])))
+            regen_niri()
+            return 0
+    if len(args) == 2 and args[0] == "buttons" and args[1] in ("left", "right"):
+        write_state("mouse-buttons", args[1])
+        regen_niri()
+        return 0
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+# ------------------------------------------------------------------ start-up apps (4.2)
+# Apps that open when you sign in are .desktop files in ~/.config/autostart (yours) and
+# /etc/xdg/autostart (the system's; a file of yours with the same name goes before it).
+# systemd starts them; it leaves out any with Hidden=true, which is how one is turned off.
+APP_ID_RE = re.compile(r"^[A-Za-z0-9._ -]{1,120}\.desktop$")
+QUIET = {"steam.desktop": "-silent", "com.valvesoftware.Steam.desktop": "-silent",
+         "discord.desktop": "--start-minimized", "com.discordapp.Discord.desktop": "--start-minimized"}
+
+
+def autostart_dirs():
+    system = (os.environ.get("XDG_CONFIG_DIRS") or "/etc/xdg").split(":")
+    return os.path.join(CONFIG, "autostart"), [os.path.join(d, "autostart") for d in system if d]
+
+
+def is_chrome(name):
+    """Chrome never opens by itself at sign-in (niri-startup holds it back), so it's never offered."""
+    return "hrome" in name
+
+
+def runs_here(entry):
+    only = [x for x in entry.get("OnlyShowIn", "").split(";") if x]
+    never = [x for x in entry.get("NotShowIn", "").split(";") if x]
+    return not (only and not {"niri", "Vertex"} & set(only)) and not {"niri", "Vertex"} & set(never)
+
+
+def startup():
+    mine, system = autostart_dirs()
+    installed = desktop_files()
+    apps_ = {n: parse_desktop(p) for n, p in installed.items()}
+
+    def shown(n):
+        e = apps_.get(n, {})
+        return e.get("Type") == "Application" and bool(e.get("Exec")) and e.get("NoDisplay") != "true" and e.get("Hidden") != "true"
+
+    found = {}
+    for d in list(reversed(system)) + [mine]:
+        try:
+            names = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for n in names:
+            if not APP_ID_RE.match(n) or is_chrome(n):
+                continue
+            e = parse_desktop(os.path.join(d, n))
+            if d == mine and n in found and e.get("Hidden") == "true":
+                found[n] = dict(found[n], on=False)          # the system's, turned off by you
+                continue
+            # the system's own helpers (portals, prompts...) aren't apps: leave them out
+            if d != mine and not shown(n):
+                continue
+            if not e.get("Exec") or not runs_here(e) or (d == mine and e.get("NoDisplay") == "true" and not shown(n)):
+                continue
+            app = apps_.get(n, {})
+            found[n] = {"id": n, "name": app.get("Name") or e.get("Name") or n[:-8],
+                        "icon": app.get("Icon") or e.get("Icon") or "", "on": e.get("Hidden") != "true"}
+    more = [{"id": n, "name": e.get("Name") or n[:-8], "icon": e.get("Icon", "")} for n, e in apps_.items()
+            if shown(n) and n not in found and APP_ID_RE.match(n) and not is_chrome(n) and e.get("Terminal") != "true"]
+    key = lambda a: a["name"].lower()
+    return {"apps": sorted(found.values(), key=key), "more": sorted(more, key=key)}
+
+
+def set_hidden(text, hidden):
+    """The [Desktop Entry] part with Hidden= set or taken out; everything else as it was."""
+    result, main_part = [], False
+    for line in text.splitlines():
+        if line.strip().startswith("["):
+            main_part = line.strip() == "[Desktop Entry]"
+            result.append(line)
+            if main_part and hidden:
+                result.append("Hidden=true")
+            continue
+        if main_part and line.partition("=")[0].strip() == "Hidden":
+            continue
+        result.append(line)
+    return "\n".join(result) + "\n"
+
+
+def startup_set(name, on):
+    if not APP_ID_RE.match(name) or is_chrome(name):
+        print("that app can't open at sign-in", file=sys.stderr)
+        return 2
+    mine, system = autostart_dirs()
+    path = os.path.join(mine, name)
+    in_system = any(os.path.isfile(os.path.join(d, name)) for d in system)
+    text = None
+    try:
+        with open(path, encoding="utf-8", errors="surrogateescape") as f:
+            text = f.read()
+    except OSError:
+        pass
+    if text is not None and parse_desktop(path).get("Exec"):
+        text = set_hidden(text, not on)
+    elif in_system:
+        if on:                       # take your "off" away: the system's own file counts again
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+            return reload_user()
+        text = "[Desktop Entry]\nType=Application\nHidden=true\n"
+    else:
+        src = desktop_files().get(name)
+        e = parse_desktop(src) if src else {}
+        if not on or not e.get("Exec") or e.get("Type") != "Application":
+            print("no such app", file=sys.stderr)
+            return 2
+        # what the app's own entry runs, without the places for files and links
+        cmd = re.sub(r"\s+@@u?(?=\s|$)|\s+%[a-zA-Z](?=\s|$)", "", e["Exec"]).strip()
+        if name in QUIET and QUIET[name] not in cmd.split():
+            cmd += " " + QUIET[name]
+        text = "[Desktop Entry]\nType=Application\nName=%s\nExec=%s\n" % (e.get("Name", name[:-8]), cmd)
+        for k in ("Icon", "TryExec", "Path"):
+            if e.get(k):
+                text += "%s=%s\n" % (k, e[k])
+    os.makedirs(mine, exist_ok=True)
+    # a link (some apps make one) is replaced by a file, never written through
+    with open(path + ".tmp", "w", encoding="utf-8", errors="surrogateescape") as f:
+        f.write(text)
+    os.replace(path + ".tmp", path)
+    return reload_user()
+
+
+def reload_user():
+    """systemd reads the list when your session's services start: read it again, so signing out and in is enough."""
+    run(["systemctl", "--user", "daemon-reload"], timeout=20)
+    return 0
+
+
+def cmd_startup(args):
+    if not args:
+        return out(startup())
+    if len(args) == 2 and args[1] in ("on", "off"):
+        return startup_set(args[0], args[1] == "on")
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
 # ------------------------------------------------------------------ date & time
 def zone_now():
     code, text = run(["timedatectl", "show", "-p", "Timezone", "-p", "NTP"], timeout=5)
@@ -665,7 +838,7 @@ def cmd_pc(args):
 
 
 def main(argv):
-    table = {"pc": cmd_pc, "bluetooth": cmd_bluetooth, "apps": cmd_apps, "keyboard": cmd_keyboard, "time": cmd_time,
+    table = {"pc": cmd_pc, "mouse": cmd_mouse, "startup": cmd_startup, "bluetooth": cmd_bluetooth, "apps": cmd_apps, "keyboard": cmd_keyboard, "time": cmd_time,
              "printers": cmd_printers, "access": cmd_access, "notify": cmd_notify, "storage": cmd_storage}
     if not argv or argv[0] not in table:
         print(__doc__.strip(), file=sys.stderr)

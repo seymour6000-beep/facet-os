@@ -3,6 +3,19 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 4.2.0
+**New**
+- **Startup apps** (Settings → Startup apps). See what opens by itself when you sign in, switch things on or off, and add any app you have. Steam and Discord start quietly in the tray. Chrome still never opens by itself.
+- **Mouse** (Settings → Mouse). Pointer speed, scroll speed and swapping the buttons, all working straight away. Acceleration is there too, and still off unless you turn it on.
+- **Back up your settings** (Settings → Backup). One click saves your colours, taskbar, pinned apps, background, desktop icon spots and settings to one file, on this PC or straight onto a USB stick. After a reinstall, click Restore and they're back. It never holds passwords, accounts, Wi-Fi or your files, and restoring always saves the settings you have first.
+- **Emoji picker** (Super+.). Search for one ("truck", "happy") or look through the groups, then click it or press Enter and it goes where you were typing. The ones you use come first, and what you had copied stays copied.
+
+**Vertex Files**
+- **Copy or cut in one window and paste in another.**
+- **Drag files** to a folder, to the sidebar, to another Files window or into another app. Vertex asks "Move here" or "Copy here" when you let go, so nothing moves by accident.
+- **Eject USB sticks** with the button next to their name. It says when the stick is safe to unplug, and if something on it is still open it tells you instead.
+- **USB sticks show up as soon as you plug them in.** Click one to open it. Before, a stick only showed once another app had opened it.
+
 ## 4.1.0 — December 24, 2026
 **New**
 - **Big screen for your games.** Your Steam games fill the whole screen: the last one you played is up first, with its own artwork, when you last played it and for how long. Made for a controller: stick or D-pad to choose, A to play, X for options, LB and RB for your clips and screenshots, B to go back. The keyboard and mouse work too. Open it with Super+Shift+G, "Big screen" in the start menu, or a right-click on the Vertex or Steam button.
