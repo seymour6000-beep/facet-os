@@ -153,8 +153,8 @@ PanelWindow {
                         // the empty chevron
                         ShapePath {
                             strokeWidth: 1
-                            strokeColor: Qt.rgba(1, 1, 1, 0.14)
-                            fillColor: Qt.rgba(1, 1, 1, 0.07)
+                            strokeColor: Theme.over(0.14)
+                            fillColor: Theme.over(0.07)
                             PathPolyline { path: tile.chevron(tile.width, tile.height) }
                         }
                     }
@@ -324,8 +324,8 @@ PanelWindow {
                         strokeColor: Theme.edge
                         fillGradient: LinearGradient {
                             x1: 0; y1: 0; x2: notesBox.width; y2: notesBox.height
-                            GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.07) }
-                            GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0.035) }
+                            GradientStop { position: 0; color: Theme.over(0.07) }
+                            GradientStop { position: 1; color: Theme.over(0.035) }
                         }
                         PathPolyline { path: win.cutPath(notesBox.c, notesBox.width, notesBox.height) }
                     }

@@ -41,8 +41,9 @@ PanelWindow {
         onLoadFailed: root.mode = "on"
     }
 
-    readonly property string picture: mode === "own" && Theme.ownPicture !== "" ? Theme.ownPicture
-        : mode === "own" ? Theme.wallpaperFile("prism", width, height) : Theme.wallpaperFile(mode === "on" ? "glow" : mode, width, height)
+    readonly property string shown: Theme.shownWall(mode)      // 4.3: a Christmas one at Christmas
+    readonly property string picture: shown === "own" && Theme.ownPicture !== "" ? Theme.ownPicture
+        : shown === "own" ? Theme.wallpaperFile("prism", width, height) : Theme.wallpaperFile(shown === "on" ? "glow" : shown, width, height)
 
     // Pause the animation while any window is maximised or full screen (games).
     readonly property bool hold: {
@@ -54,7 +55,7 @@ PanelWindow {
     }
     // 3.9.0: animated accents hold still at the same times
     Binding { target: Theme; property: "accentHold"; value: root.hold }
-    readonly property bool animated: mode === "on"
+    readonly property bool animated: shown === "on"
     readonly property bool moving: animated && !hold && !Theme.reduceMotion
 
     Image {

@@ -64,8 +64,8 @@ Item {
             strokeColor: "transparent"
             fillGradient: LinearGradient {
                 x1: 0; y1: 0; x2: 0; y2: prism.height * 0.45
-                GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.06) }
-                GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+                GradientStop { position: 0; color: Theme.over(0.06) }
+                GradientStop { position: 1; color: Theme.over(0) }
             }
             PathPolyline { path: prism.outline(prism.cut, prism.width, prism.height * 0.45) }
         }

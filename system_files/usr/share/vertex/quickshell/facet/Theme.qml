@@ -6,15 +6,50 @@ import Quickshell.Io
 
 // Facet "glass" look: deep navy panels, soft white edges, blue-violet accent.
 Singleton {
-    readonly property color panel: Qt.rgba(0.07, 0.09, 0.16, 0.80)
-    readonly property color panelStrong: Qt.rgba(0.05, 0.07, 0.12, 0.94)
-    readonly property color edge: Qt.rgba(1, 1, 1, 0.11)
-    readonly property color hover: Qt.rgba(1, 1, 1, 0.08)
-    readonly property color pressed: Qt.rgba(1, 1, 1, 0.14)
-    readonly property color field: Qt.rgba(1, 1, 1, 0.06)
-    readonly property color text: "#eef2ff"
-    readonly property color dim: "#9aa6c4"
-    readonly property color faint: "#64708f"
+    // 4.3: themes (Settings > Look & feel > Theme), kept in ~/.local/state/facet/theme
+    // (one word; "dark", the look Vertex has always had, if missing). `light` ones have
+    // dark writing on pale glass. over() is the faint layer on top of a panel (white on
+    // dark, ink on light) and shade() the darker one: use them, not fixed white or black.
+    readonly property var themes: ({
+        dark:  { label: "Dark",  blurb: "Vertex's own deep navy", light: false, panel: [0.07, 0.09, 0.16, 0.80], strong: [0.05, 0.07, 0.12, 0.94], win: "#0d1222", win2: "#080a14", solid: "#06080d", text: "#eef2ff", dim: "#9aa6c4", faint: "#64708f" },
+        black: { label: "Black", blurb: "Pure black, easiest at night", light: false, panel: [0.0, 0.0, 0.0, 0.82], strong: [0.012, 0.012, 0.016, 0.96], win: "#050506", win2: "#000000", solid: "#000000", text: "#f4f5f7", dim: "#a2a6b0", faint: "#6c707a" },
+        slate: { label: "Slate", blurb: "Neutral grey, no blue in it", light: false, panel: [0.14, 0.15, 0.165, 0.84], strong: [0.115, 0.122, 0.135, 0.95], win: "#202227", win2: "#17181c", solid: "#121316", text: "#f1f2f4", dim: "#abb0ba", faint: "#7a808c" },
+        plum:  { label: "Plum",  blurb: "Warm, dark purple", light: false, panel: [0.13, 0.07, 0.16, 0.82], strong: [0.10, 0.05, 0.125, 0.95], win: "#20112a", win2: "#130919", solid: "#0f0714", text: "#f8efff", dim: "#bda6cb", faint: "#866f95" },
+        pine:  { label: "Pine",  blurb: "Deep forest green", light: false, panel: [0.045, 0.12, 0.105, 0.82], strong: [0.03, 0.085, 0.075, 0.95], win: "#0d211d", win2: "#071411", solid: "#050f0d", text: "#ecfaf4", dim: "#9abdb1", faint: "#66877c" },
+        cocoa: { label: "Cocoa", blurb: "Dark chocolate brown", light: false, panel: [0.15, 0.11, 0.085, 0.84], strong: [0.115, 0.082, 0.062, 0.95], win: "#251b14", win2: "#17100b", solid: "#120c08", text: "#fdf4ec", dim: "#c8b3a3", faint: "#907c6d" },
+        light: { label: "Light", blurb: "Bright frosted glass", light: true, panel: [0.955, 0.965, 0.99, 0.94], strong: [0.95, 0.96, 0.985, 0.97], win: "#f4f6fc", win2: "#e6eaf5", solid: "#ffffff", text: "#141a2c", dim: "#48526e", faint: "#737d98" },
+        cream: { label: "Cream", blurb: "Bright and warm, like paper", light: true, panel: [0.98, 0.955, 0.915, 0.95], strong: [0.975, 0.95, 0.905, 0.97], win: "#fbf6ec", win2: "#f0e6d5", solid: "#fffaf0", text: "#2b2118", dim: "#64543f", faint: "#8d7b66" }
+    })
+    readonly property var themeOrder: ["dark", "black", "slate", "plum", "pine", "cocoa", "light", "cream"]
+    property string themeName: "dark"
+    // pictures fill these whole screens (lock, sign-in, Big screen, photos, videos), so the
+    // writing on them stays white whatever theme you picked
+    property bool onPicture: false
+    readonly property var look: themes[onPicture ? "dark" : themeName] || themes.dark
+    readonly property bool light: look.light
+    property FileView themeFile: FileView {
+        path: stateDir + "/theme"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { var n = text().trim(); themeName = (n in themes) ? n : "dark"; }
+        onLoadFailed: themeName = "dark"
+    }
+    function four(c) { return Qt.rgba(c[0], c[1], c[2], c[3]); }
+    function over(a) { return light ? Qt.rgba(0.07, 0.10, 0.22, a * 0.8) : Qt.rgba(1, 1, 1, a); }
+    function shade(a) { return light ? Qt.rgba(0.10, 0.14, 0.30, a * 0.22) : Qt.rgba(0, 0, 0, a); }
+    readonly property color panel: four(look.panel)
+    readonly property color panelStrong: four(look.strong)
+    readonly property color win: look.win               // an app's window, top and bottom
+    readonly property color win2: look.win2
+    readonly property color solid: look.solid
+    readonly property color edge: over(light ? 0.19 : 0.11)
+    readonly property color hover: over(0.08)
+    readonly property color pressed: over(0.14)
+    readonly property color field: over(0.06)
+    readonly property color text: look.text
+    readonly property color dim: look.dim
+    readonly property color faint: look.faint
     // 3.1.0: accent colour (Settings > Look & feel > Accent colour). Each choice
     // is a matched pair (like Vertex's blue and violet) plus their lighter and
     // deeper shades, so every edge, glow, switch and button follows along.
@@ -60,11 +95,31 @@ Singleton {
         volcano:   { label: "Volcano", a: "#ff4d1a", b: "#ffb020", light: "#ff9d81", light2: "#ffd484", mid: "#ff7c37", deep: "#592522", deep2: "#594524" },
         midnight:  { label: "Midnight", a: "#4f6bd8", b: "#1e2a78", light: "#9eaeea", light2: "#838ab5", mid: "#576cc3", deep: "#212e5f", deep2: "#111a40" },
         silver:    { label: "Silver", a: "#cbd5e1", b: "#94a3b8", light: "#e2e8ee", light2: "#c4ccd8", mid: "#c3cdda", deep: "#485062", deep2: "#374055" },
+        candycane: { label: "Candy Cane", a: "#ef233c", b: "#f8fafc", light: "#f68694", light2: "#fbfcfd", mid: "#f37686", deep: "#54172d", deep2: "#575c6a" },
+        evergreen: { label: "Evergreen", a: "#1f8a5b", b: "#c8a24a", light: "#84bfa5", light2: "#e1cc9b", mid: "#669e6a", deep: "#113837", deep2: "#474032" },
+        holly:     { label: "Holly", a: "#16a34a", b: "#dc2626", light: "#7fcc9b", light2: "#ec8888", mid: "#668d56", deep: "#0f4032", deep2: "#4e1826" },
+        frost:     { label: "Frost", a: "#a5d8ff", b: "#e0f2fe", light: "#ceeaff", light2: "#eef8fe", mid: "#bfe4ff", deep: "#3c516b", deep2: "#4f5a6b" },
+        aqua:      { label: "Aqua", a: "#06d6d6", b: "#22d3ee", light: "#76e8e8", light2: "#85e7f6", mid: "#2bdae1", deep: "#09515e", deep2: "#125066" },
+        seafoam:   { label: "Seafoam", a: "#8de4c1", b: "#6ec6d8", light: "#c0f0dd", light2: "#afe0ea", mid: "#92dfcf", deep: "#355558", deep2: "#2b4c5f" },
+        pistachio: { label: "Pistachio", a: "#b5d99c", b: "#7fb685", light: "#d6eac9", light2: "#b9d7bc", mid: "#b0d4a2", deep: "#41524c", deep2: "#304644" },
+        olive:     { label: "Olive", a: "#a3a847", b: "#6b7a2e", light: "#cccf9a", light2: "#aeb68c", mid: "#9fa656", deep: "#3c4231", deep2: "#2a3329" },
+        mustard:   { label: "Mustard", a: "#e3b23c", b: "#b0802a", light: "#f0d594", light2: "#d4b98a", mid: "#d9ae4f", deep: "#50452d", deep2: "#403527" },
+        honey:     { label: "Honey", a: "#ffc145", b: "#ff8a3d", light: "#ffdd99", light2: "#ffbf94", mid: "#ffba59", deep: "#594a30", deep2: "#59382d" },
+        tangerine: { label: "Tangerine", a: "#ff7a00", b: "#ffb703", light: "#ffb673", light2: "#ffd774", mid: "#ff9a1f", deep: "#59331a", deep2: "#59471b" },
+        rust:      { label: "Rust", a: "#c2512a", b: "#7c2d12", light: "#dd9f8a", light2: "#b78c7d", mid: "#b75c3d", deep: "#462627", deep2: "#2f1b20" },
+        maple:     { label: "Maple", a: "#d1361f", b: "#f59e0b", light: "#e69084", light2: "#faca79", mid: "#e06a35", deep: "#4a1e24", deep2: "#563f1d" },
+        wine:      { label: "Wine", a: "#9b1c4a", b: "#5b1035", light: "#c8829b", light2: "#a57c90", mid: "#96345a", deep: "#391532", deep2: "#25112b" },
+        plum:      { label: "Plum", a: "#8e4585", b: "#5e2a84", light: "#c199bc", light2: "#a68abb", mid: "#8f5493", deep: "#352244", deep2: "#261a44" },
+        grape:     { label: "Grape", a: "#7c3aed", b: "#c026d3", light: "#b793f5", light2: "#dc88e7", mid: "#9e4ce8", deep: "#2f1f66", deep2: "#45185d" },
+        flamingo:  { label: "Flamingo", a: "#ff6f91", b: "#ff9671", light: "#ffb0c2", light2: "#ffc5b1", mid: "#ff8b96", deep: "#593048", deep2: "#593c3e" },
+        cotton:    { label: "Cotton Candy", a: "#ff9ecf", b: "#8ecbff", light: "#ffcae5", light2: "#c1e2ff", mid: "#e1b6e1", deep: "#593f5c", deep2: "#354d6b" },
+        denim:     { label: "Denim", a: "#4f7cac", b: "#2f4b6e", light: "#9eb7d1", light2: "#8d9caf", mid: "#5c7fa6", deep: "#213451", deep2: "#17243d" },
+        steel:     { label: "Steel", a: "#7d93ad", b: "#4b5d73", light: "#b8c4d2", light2: "#9ca6b2", mid: "#7f92a8", deep: "#2f3b51", deep2: "#1f2a3f" },
         // 3.2.0 holiday themes (not in the picker; they switch on by date)
         christmas: { label: "Christmas", a: "#e5484d", b: "#2f9e6a", light: "#ffb4b7", light2: "#8fe3b8", mid: "#f2c75c", deep: "#5c1418", deep2: "#0f3d26" },
         newyear:   { label: "New Year", a: "#f6c453", b: "#a78bfa", light: "#fde68a", light2: "#ddd6fe", mid: "#fbbf24", deep: "#5e4410", deep2: "#3b2a7a" }
     })
-    readonly property var accentOrder: ["vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite", "sky", "lagoon", "mint", "forest", "lime", "citrus", "sunset", "coral", "ruby", "crimson", "cherry", "magenta", "orchid", "lavender", "indigo", "cobalt", "arctic", "teal", "jade", "copper", "amber", "bronze", "sand", "peach", "bubblegum", "neon", "cyber", "volcano", "midnight", "silver"]
+    readonly property var accentOrder: ["vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite", "sky", "lagoon", "mint", "forest", "lime", "citrus", "sunset", "coral", "ruby", "crimson", "cherry", "magenta", "orchid", "lavender", "indigo", "cobalt", "arctic", "teal", "jade", "copper", "amber", "bronze", "sand", "peach", "bubblegum", "neon", "cyber", "volcano", "midnight", "silver", "candycane", "evergreen", "holly", "frost", "aqua", "seafoam", "pistachio", "olive", "mustard", "honey", "tangerine", "rust", "maple", "wine", "plum", "grape", "flamingo", "cotton", "denim", "steel"]
     // 3.2.0: holiday themes. Christmas (Dec 24-26) and New Year (Dec 30 - Jan 2)
     // switch on by themselves and step aside afterwards, putting your own accent
     // back. Settings > Look & feel > Holiday themes turns them off, or tries one
@@ -134,8 +189,13 @@ Singleton {
     }
     readonly property color accent: hexMix(pal.a, pal.b, accentWave)
     readonly property color accent2: hexMix(pal.b, pal.a, accentWave)
-    readonly property color accentLight: hexMix(pal.light, pal.light2, accentWave)
-    readonly property color accentLight2: hexMix(pal.light2, pal.light, accentWave)
+    // (on a light theme the "light" shades are the deeper ones: they're for writing and thin lines)
+    readonly property color accentLight: light ? inked(hexMix(pal.a, pal.b, accentWave)) : hexMix(pal.light, pal.light2, accentWave)
+    readonly property color accentLight2: light ? inked(hexMix(pal.b, pal.a, accentWave)) : hexMix(pal.light2, pal.light, accentWave)
+    function inked(c) {      // dark enough to read on pale glass, whatever the colour
+        var y = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b, k = y > 0.36 ? 0.36 / y : 1;
+        return Qt.rgba(c.r * k, c.g * k, c.b * k, 1);
+    }
     readonly property color accentMid: hexMix(pal.mid, pal.light, accentWave * 0.5)
     readonly property color accentDeep: hexMix(pal.deep, pal.deep2, accentWave)
     readonly property color accentDeep2: hexMix(pal.deep2, pal.deep, accentWave)
@@ -163,8 +223,35 @@ Singleton {
         { id: "floating", label: "Floating", blurb: "One bar lifted off the screen edges" },
         { id: "islands",  label: "Islands",  blurb: "Three separate floating pieces" },
         { id: "clear",    label: "Clear",    blurb: "See-through glass, no texture" },
-        { id: "solid",    label: "Solid",    blurb: "Deep and plain with an accent line" }
+        { id: "solid",    label: "Solid",    blurb: "Deep and plain with an accent line" },
+        // 4.3
+        { id: "tinted",   label: "Tinted",   blurb: "Glass washed in your accent colour" },
+        { id: "glow",     label: "Glow",     blurb: "A bright neon edge that lights the bar" },
+        { id: "dock",     label: "Dock",     blurb: "Your apps in a floating dock in the middle" }
     ]
+    // 4.3: more taskbar choices (facet-look bar KEY VALUE), one "key=value" a line in
+    // ~/.local/state/facet/taskbar-options. Anything missing or odd is the first one.
+    readonly property var barChoices: ({
+        size: ["normal", "small", "large"], apps: ["left", "center"], search: ["box", "icon", "off"],
+        date: ["on", "off"], weather: ["full", "short"], desktops: ["on", "off"], overview: ["on", "off"]
+    })
+    property var barOptions: ({})
+    function barOption(key) {
+        var v = barOptions[key];
+        return barChoices[key].indexOf(v) >= 0 ? v : barChoices[key][0];
+    }
+    property FileView barFile: FileView {
+        path: stateDir + "/taskbar-options"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            var o = {};
+            text().split("\n").forEach(function (l) { var i = l.indexOf("="); if (i > 0) o[l.substring(0, i)] = l.substring(i + 1).trim(); });
+            barOptions = o;
+        }
+        onLoadFailed: barOptions = ({})
+    }
     function validTaskbar(s) {
         for (var i = 0; i < taskbarStyles.length; i++) if (taskbarStyles[i].id === s) return true;
         return false;
@@ -210,8 +297,47 @@ Singleton {
         { id: "redrock", label: "Red Rock Sunset", dir: "VertexRedRock" },
         { id: "rockies", label: "Rocky Mountain Morning", dir: "VertexRockies" },
         { id: "coasthwy", label: "Coast Highway", dir: "VertexCoastHighway" },
-        { id: "motherroad", label: "Mother Road Night", dir: "VertexMotherRoad" }
+        { id: "motherroad", label: "Mother Road Night", dir: "VertexMotherRoad" },
+        // 4.3.0: Christmas
+        { id: "cabin",   label: "Christmas Cabin", dir: "VertexCabin" },
+        { id: "xmastree", label: "Christmas Tree", dir: "VertexTree" },
+        { id: "village", label: "Snowy Village",  dir: "VertexVillage" },
+        { id: "winterhaul", label: "Winter Haul", dir: "VertexWinterHaul" },
+        { id: "baubles", label: "Vertex Baubles", dir: "VertexBaubles" },
+        { id: "candycane", label: "Candy Stripes", dir: "VertexCandyCane" }
     ]
+    // 4.3: on Dec 24-26 a Christmas background by itself, another one each day. Your own
+    // comes back after. Off (or skipped for this year, when you pick one yourself) with
+    // facet-look holiday-background. Never over a photo of your own.
+    readonly property var christmasWalls: ["cabin", "winterhaul", "xmastree", "village", "baubles", "candycane"]
+    property string holidayBackground: "on"          // on | off | the year you skipped it
+    property FileView holidayBgFile: FileView {
+        path: stateDir + "/holiday-background"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: holidayBackground = text().trim() || "on"
+        onLoadFailed: holidayBackground = "on"
+    }
+    readonly property bool holidayWallOn: season === "christmas" && (seasonPreview !== "" ? holidayBackground !== "off"
+        : holidayBackground !== "off" && holidayBackground !== String(seasonClock.date.getFullYear()))
+    readonly property string holidayWall: {
+        if (!holidayWallOn) return "";
+        var d = seasonClock.date.getDate();
+        return christmasWalls[d >= 24 && d <= 26 ? d - 24 : 0];
+    }
+    // what the desktop really shows for the background you picked
+    function shownWall(picked) { return holidayWall !== "" && picked !== "own" && christmasWalls.indexOf(picked) < 0 ? holidayWall : picked; }
+    // 4.3: snow that settles on the taskbar and on windows at Christmas
+    property bool snowPile: true
+    property FileView snowFile: FileView {
+        path: stateDir + "/snow-pile-off"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: snowPile = false
+        onLoadFailed: snowPile = true
+    }
     readonly property var wallpaperSizes: [
         [3440, 1440], [5120, 1440], [2560, 1080], [3840, 2160], [2560, 1600],
         [2048, 1536], [1440, 2560], [2160, 3840]
@@ -247,9 +373,9 @@ Singleton {
         return "file:///usr/share/wallpapers/" + (wallpaperDir(id) || "VertexPrism") + "/contents/screenshot.jpg";
     }
 
-    readonly property color good: "#34d399"
-    readonly property color warn: "#fbbf24"
-    readonly property color bad: "#f87171"
+    readonly property color good: light ? "#0b7a55" : "#34d399"
+    readonly property color warn: light ? "#a15c07" : "#fbbf24"
+    readonly property color bad: light ? "#c81e2b" : "#f87171"
 
     readonly property string font: "Inter"
     readonly property string mono: "JetBrains Mono"
@@ -337,13 +463,13 @@ Singleton {
     readonly property color ink: "#070a16"          // deepest navy (sign-in, game mode)
     readonly property color edgeLit: lit(0.55)
     readonly property int islandGap: 16             // space between the taskbar's three islands
-    readonly property int barHeight2: 80
+    readonly property int barHeight2: 28 + barHeight
 
     readonly property int radius: 18
     readonly property int smallRadius: 12
     readonly property int gap: 10
     readonly property int railWidth: 60
-    readonly property int barHeight: 52
+    readonly property int barHeight: barOption("size") === "small" ? 42 : barOption("size") === "large" ? 64 : 52      // 4.3
     readonly property int anim: reduceMotion ? 0 : 160
 
     // Facet's motion (1.2.0): one set of timings for everything. Opening is a

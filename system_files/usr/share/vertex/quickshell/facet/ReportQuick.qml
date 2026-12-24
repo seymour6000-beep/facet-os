@@ -241,7 +241,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 implicitHeight: 88
                 radius: Theme.cornerR(12, 4)
-                color: Qt.rgba(1, 1, 1, 0.04)
+                color: Theme.over(0.04)
                 opacity: Ui.reportPicture !== "" && win.connected ? 1 : 0.6
                 RowLayout {
                     anchors.fill: parent
@@ -250,7 +250,7 @@ PanelWindow {
                     Rectangle {
                         Layout.preferredWidth: 153
                         Layout.preferredHeight: 64
-                        color: Qt.rgba(0, 0, 0, 0.3)
+                        color: Theme.shade(0.3)
                         border.width: 1
                         border.color: win.withPicture ? Theme.lit(0.8) : Theme.edge
                         clip: true

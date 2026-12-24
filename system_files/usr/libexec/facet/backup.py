@@ -40,7 +40,7 @@ SWITCHES = ("mouse", "search", "motion", "warm", "clips", "cliplen", "overlay", 
             "screenoff", "sleep", "nightmode", "nightwarm")
 # everything a damaged or made-up file can throw: one bad backup must not hide the good ones
 DAMAGED = (OSError, ValueError, OverflowError, RuntimeError, NotImplementedError, EOFError, zlib.error, zipfile.BadZipFile)
-LOOK = ("accent", "accent-animate", "corners", "taskbar", "holidays")
+LOOK = ("theme", "accent", "accent-animate", "corners", "taskbar", "holidays", "snow", "holiday-background")
 WORD = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
 
 
@@ -112,6 +112,7 @@ def collect():
         code, v = run(["facet-look", k, "status"])
         if code == 0 and WORD.match(v):
             s["look"][k] = v
+    s["bar"] = dict(l.split("=", 1) for l in run(["facet-look", "bar", "status"])[1].splitlines() if re.match(r"^[a-z]+=[a-z]+$", l))     # 4.3
     code, v = run(["facet-taskbar", "autohide", "status"])
     s["autohide"] = v if v in ("on", "off") else "off"
     code, v = run(["facet-wallpaper", "current"])
@@ -255,6 +256,9 @@ def restore(path):
         v = look.get(k)
         if isinstance(v, str) and WORD.match(v) and v != "status":
             do({"accent": "Accent colour", "corners": "Corner style", "taskbar": "Taskbar style"}.get(k, "Look & feel"), "facet-look", k, v)
+    for k, v in list(dig(s, "bar", dict).items())[:20]:
+        if isinstance(k, str) and isinstance(v, str) and re.match(r"^[a-z]+$", k) and WORD.match(v):
+            do("Taskbar choices", "facet-look", "bar", k, v)
     if s.get("autohide") in ("on", "off"):
         do("Auto-hide taskbar", "facet-taskbar", "autohide", s["autohide"])
     if text(s.get("pins"), 2400):

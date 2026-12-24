@@ -66,6 +66,14 @@ def _num(v):
         return None
 
 
+def focus_time(w):
+    """When you last used it (Niri puts that one in front), as something to sort by."""
+    t = w.get("focus_timestamp")
+    if isinstance(t, dict):
+        return (_num(t.get("secs")) or 0, _num(t.get("nanos")) or 0, w.get("id") or 0)
+    return (0, 0, w.get("id") or 0)
+
+
 class State:
     """Windows and workspaces as Niri reports them through the event stream."""
 
@@ -73,6 +81,7 @@ class State:
         self.windows = {}      # id -> window dict from Niri
         self.workspaces = {}   # id -> workspace dict from Niri
         self.focused = None
+        self.overview = False      # Niri's overview: windows aren't where they say then
         self.last_desktop = None   # the last workspace you used that isn't the hidden one
         self.desk_hidden = []      # windows "Show desktop" put away, to bring back
 
@@ -82,6 +91,15 @@ class State:
             return False
         kind, body = next(iter(ev.items()))
         body = body if isinstance(body, dict) else {}
+        if kind == "OverviewOpenedOrClosed":
+            self.overview = body.get("is_open") is True
+            return True
+        if kind == "WindowFocusTimestampChanged":
+            w = self.windows.get(body.get("id"))
+            if w is None:
+                return False
+            w["focus_timestamp"] = body.get("focus_timestamp")
+            return True
         if kind == "WindowsChanged":
             self.windows = {w["id"]: w for w in body.get("windows", []) if isinstance(w, dict) and "id" in w}
             self.focused = None
@@ -265,6 +283,7 @@ class State:
     def taskbar_list(self):
         out = []
         cur = self.desktop_id()
+        order = {wid: n for n, wid in enumerate(sorted(self.windows, key=lambda i: focus_time(self.windows[i])), 1)}
         for wid in sorted(self.windows):
             w = self.windows[wid]
             app = clean_app(w.get("app_id"))
@@ -280,8 +299,9 @@ class State:
                 "here": here,
             }
             g = self._geometry(w) if here else None
-            if g:
+            if g and not self.overview:
                 item["g"] = g
+                item["z"] = order.get(wid, 0)       # 4.3: which is in front (the snow on top of them)
             out.append(item)
         return out
 

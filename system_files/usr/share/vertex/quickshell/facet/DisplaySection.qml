@@ -86,14 +86,14 @@ ColumnLayout {
                         width: chipText.implicitWidth + 18
                         height: 28
                         radius: Theme.cornerR(9, 3)
-                        color: on ? Theme.accent : (chipMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field)
+                        color: on ? Theme.accent : (chipMouse.containsMouse ? Theme.over(0.12) : Theme.field)
                         border.width: rec && !on ? 1 : 0
                         border.color: Theme.accent
                         Text {
                             id: chipText
                             anchors.centerIn: parent
                             text: Math.round(chip.modelData * 100) + "%" + (chip.rec ? " ★" : "")
-                            color: "white"
+                            color: chip.on ? "white" : Theme.text
                             font.family: Theme.font
                             font.pixelSize: 12
                         }
@@ -123,12 +123,12 @@ ColumnLayout {
                         width: rateText.implicitWidth + 18
                         height: 28
                         radius: Theme.cornerR(9, 3)
-                        color: on ? Theme.accent2 : (rateMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.field)
+                        color: on ? Theme.accent2 : (rateMouse.containsMouse ? Theme.over(0.12) : Theme.field)
                         Text {
                             id: rateText
                             anchors.centerIn: parent
                             text: Math.round(rate.modelData) + " Hz"
-                            color: "white"
+                            color: rate.on ? "white" : Theme.text
                             font.family: Theme.font
                             font.pixelSize: 12
                         }

@@ -239,8 +239,8 @@ Scope {
                     strokeColor: Theme.edge
                     fillGradient: LinearGradient {
                         x1: 0; y1: 0; x2: 0; y2: strip.height
-                        GradientStop { position: 0; color: Qt.rgba(0.09, 0.11, 0.19, 0.97) }
-                        GradientStop { position: 1; color: Qt.rgba(0.05, 0.07, 0.12, 0.96) }
+                        GradientStop { position: 0; color: Theme.light ? Qt.rgba(1, 1, 1, 0.98) : Theme.themeName === "dark" ? Qt.rgba(0.09, 0.11, 0.19, 0.97) : Theme.win }
+                        GradientStop { position: 1; color: Theme.panelStrong }
                     }
                     startX: 0; startY: 0
                     PathLine { x: strip.width; y: 0 }
@@ -319,7 +319,7 @@ Scope {
                     Rectangle {
                         anchors.fill: parent
                         visible: !pic.picture
-                        color: Qt.rgba(1, 1, 1, 0.06)
+                        color: Theme.over(0.06)
                         border.width: 1
                         border.color: Theme.edge
                     }
@@ -414,7 +414,7 @@ Scope {
                 y: strip.height - 3
                 width: strip.width - 2 * strip.slope
                 height: 3
-                color: Qt.rgba(1, 1, 1, 0.07)
+                color: Theme.over(0.07)
                 Rectangle {
                     height: parent.height
                     width: parent.width * Math.max(0, Math.min(1, (root.tick, root.leftOf(win.front)) / root.life))
@@ -452,7 +452,7 @@ Scope {
                         ShapePath {
                             strokeWidth: 1
                             strokeColor: Theme.edge
-                            fillColor: Qt.rgba(0.05, 0.07, 0.12, 0.9)
+                            fillColor: Theme.panelStrong
                             startX: 0; startY: 0
                             PathLine { x: tab.width; y: 0 }
                             PathLine { x: tab.width - 22; y: tab.height }

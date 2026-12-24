@@ -10,6 +10,7 @@ import Quickshell
 // at build time so both apps look exactly like the rest of Facet.
 ShellRoot {
     id: root
+    Component.onCompleted: Theme.onPicture = true       // 4.3: photos and videos keep their dark room on every theme
 
     readonly property string mode: Quickshell.env("FACET_MEDIA") === "player" ? "player" : "photos"
     readonly property string openPath: Quickshell.env("FACET_OPEN") || ""

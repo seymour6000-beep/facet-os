@@ -145,7 +145,7 @@ Item {
         width: Math.min(240, pillText.implicitWidth + 28)
         height: 30
         radius: Theme.cornerR(8, 2)
-        color: "#1a2340"
+        color: Theme.light ? "#ffffff" : "#1a2340"
         border.width: 1
         border.color: Theme.accent
         Text { id: pillText; x: 14; width: Math.min(212, implicitWidth); anchors.verticalCenter: parent.verticalCenter; text: pill.label; textFormat: Text.PlainText; elide: Text.ElideMiddle; color: Theme.text; font.family: Theme.font; font.pixelSize: 12 }

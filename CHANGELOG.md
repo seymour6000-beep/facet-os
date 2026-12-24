@@ -3,6 +3,17 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 4.3.0 — December 24, 2026
+**Christmas**
+- **Snow piles up** on the taskbar and on top of your windows when they aren't maximized. It builds up over a few minutes and falls off when you move a window. It never shows over a full-screen game, and clicks go straight through it.
+- **Six Christmas backgrounds:** a cabin under the northern lights, a semi with Christmas lights on a winter highway, a big lit tree, a snowy village, Vertex ornaments and candy stripes. A different one shows by itself each day from Dec 24 to 26, and yours comes back after. Pick them any time in Settings → Appearance. Both have a switch in Settings → Look & feel.
+
+**New looks** (Settings → Look & feel)
+- **Themes.** Besides the dark navy: Black, Slate, Plum, Pine, Cocoa, and two bright ones, Light and Cream. Vertex's own apps follow along, and so do websites and other apps that have a light and a dark side.
+- **Twenty more accent colours,** from Evergreen and Maple to Denim and Cotton Candy. That makes 57.
+- **Three more taskbar styles:** Tinted, Glow and Dock (your apps in the middle).
+- **More taskbar choices:** three sizes, apps on the left or in the middle, search as a box, an icon or hidden, and switches for the date, the town name, the desktop switcher and the All windows button.
+
 ## 4.2.0 — December 24, 2026
 **New**
 - **Startup apps** (Settings → Startup apps). See what opens by itself when you sign in, switch things on or off, and add any app you have. Steam and Discord start quietly in the tray. Chrome still never opens by itself.

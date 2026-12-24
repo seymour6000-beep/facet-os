@@ -79,7 +79,7 @@ FloatingWindow {
     title: folderName + " — Vertex Files"
     implicitWidth: 1440
     implicitHeight: 900
-    color: "#0a0d17"
+    color: Theme.win2
 
     // Closing the window ends the program (each window is its own), once anything
     // still being copied or moved is done.
@@ -431,8 +431,8 @@ FloatingWindow {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#0d1222" }
-            GradientStop { position: 1.0; color: "#080a14" }
+            GradientStop { position: 0.0; color: Theme.win }
+            GradientStop { position: 1.0; color: Theme.win2 }
         }
     }
 
@@ -444,7 +444,7 @@ FloatingWindow {
         Rectangle {
             Layout.fillHeight: true
             Layout.preferredWidth: 232
-            color: Qt.rgba(1, 1, 1, 0.025)
+            color: Theme.over(0.025)
             Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.edge }
             Flickable {
                 anchors.fill: parent

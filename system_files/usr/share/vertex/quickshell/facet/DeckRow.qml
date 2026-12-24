@@ -14,7 +14,7 @@ Rectangle {
 
     implicitHeight: 48
     radius: Theme.cornerR(14, 4)
-    color: m.pressed ? Theme.pressed : (m.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : Theme.field)
+    color: m.pressed ? Theme.pressed : (m.containsMouse ? Theme.over(0.1) : Theme.field)
     Behavior on color { ColorAnimation { duration: Theme.anim } }
 
     RowLayout {

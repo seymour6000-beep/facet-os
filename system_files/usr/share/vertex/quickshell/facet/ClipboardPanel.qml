@@ -146,7 +146,7 @@ PanelWindow {
                 required property int index
                 width: list.width
                 height: modelData.kind === "image" ? 96 : Math.max(48, txt.implicitHeight + 24)
-                color: index === win.current ? Theme.lit(0.16) : (rowMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.035))
+                color: index === win.current ? Theme.lit(0.16) : (rowMouse.containsMouse ? Theme.hover : Theme.over(0.035))
                 border.width: index === win.current ? 1 : 0
                 border.color: Theme.lit(0.45)
                 radius: Theme.cornerR(8, 3)

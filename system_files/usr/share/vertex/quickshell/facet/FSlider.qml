@@ -17,7 +17,7 @@ Item {
         width: parent.width
         height: 6
         radius: 3
-        color: Qt.rgba(1, 1, 1, 0.12)
+        color: Theme.over(0.12)
 
         Rectangle {
             width: s.clamp(s.value) * parent.width

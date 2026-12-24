@@ -14,6 +14,12 @@
 # facet-look preview christmas|newyear|off — try a holiday theme now.
 # facet-look taskbar STYLE|status — 3.10.0: vertex (edge to edge, default), floating,
 #   islands, clear, solid. The taskbar follows the file straight away.
+# facet-look theme NAME|status — 4.3.0: dark (default), black, slate, plum, pine, cocoa,
+#   light or cream. Vertex follows it straight away; other apps get "prefer light" or
+#   "prefer dark", and KDE apps a matching colour set.
+# facet-look bar KEY VALUE — 4.3.0: size, apps, search, date, weather, desktops, overview.
+# facet-look snow on|off|status, holiday-background on|off|skip|status — 4.3.0: Christmas:
+#   snow settles on the taskbar and windows; a Christmas picture ("skip": not this year).
 # facet-look frames — 2.0.2: app windows (Files, Settings, Konsole...) get the
 #   Vertex Prism frame with cut corners, or KDE's Breeze frame when Rounded.
 #   Only if the Vertex Prism plugin is installed; otherwise nothing changes.
@@ -50,7 +56,12 @@ accent_rgb() {
         teal) echo 13,148,136 ;; jade) echo 16,185,129 ;; copper) echo 217,119,6 ;; amber) echo 245,158,11 ;;
         bronze) echo 194,137,90 ;; sand) echo 231,199,154 ;; peach) echo 253,186,116 ;; bubblegum) echo 249,168,212 ;;
         neon) echo 57,255,136 ;; cyber) echo 255,43,214 ;; volcano) echo 255,77,26 ;; midnight) echo 79,107,216 ;;
-        silver) echo 203,213,225 ;;
+        silver) echo 203,213,225 ;; candycane) echo 239,35,60 ;; evergreen) echo 31,138,91 ;; holly) echo 22,163,74 ;;
+        frost) echo 165,216,255 ;; aqua) echo 6,214,214 ;; seafoam) echo 141,228,193 ;; pistachio) echo 181,217,156 ;;
+        olive) echo 163,168,71 ;; mustard) echo 227,178,60 ;; honey) echo 255,193,69 ;; tangerine) echo 255,122,0 ;;
+        rust) echo 194,81,42 ;; maple) echo 209,54,31 ;; wine) echo 155,28,74 ;; plum) echo 142,69,133 ;;
+        grape) echo 124,58,237 ;; flamingo) echo 255,111,145 ;; cotton) echo 255,158,207 ;; denim) echo 79,124,172 ;;
+        steel) echo 125,147,173 ;;
         *) return 1 ;;
     esac
 }
@@ -66,7 +77,51 @@ share_accent() {
     ( umask 022; printf '%s\n' "$1" > "$dir/$me" ) 2>/dev/null || true
 }
 
+themes=" dark black slate plum pine cocoa light cream "
+theme_now() { local t; t="$(head -c 16 "$FACET_STATE/theme" 2>/dev/null | tr -cd a-z)"; [[ -n "$t" && "$themes" == *" $t "* ]] && echo "$t" || echo dark; }
+apply_theme() {      # the rest of the PC: Chrome and other apps, then KDE's
+    local want=dark; case "$1" in light|cream) want=light ;; esac
+    command -v gsettings >/dev/null && gsettings set org.gnome.desktop.interface color-scheme "prefer-$want" >/dev/null 2>&1
+    command -v plasma-apply-colorscheme >/dev/null || return 0
+    if [ "$want" = light ]; then plasma-apply-colorscheme BreezeLight
+    elif [ -f "${FACET_ROOT:-}/usr/share/color-schemes/FacetGlass.colors" ]; then plasma-apply-colorscheme FacetGlass
+    else plasma-apply-colorscheme BreezeDark; fi >/dev/null 2>&1
+    return 0
+}
+bar_ok() {
+    case "$1=$2" in
+        size=small|size=normal|size=large|apps=left|apps=center|search=box|search=icon|search=off|date=on|date=off|\
+        weather=full|weather=short|desktops=on|desktops=off|overview=on|overview=off) return 0 ;;
+    esac
+    return 1
+}
+
 case "${1:-}:${2:-}" in
+    theme:status)   theme_now ;;
+    theme:dark|theme:black|theme:slate|theme:plum|theme:pine|theme:cocoa|theme:light|theme:cream)
+        was="$(theme_now)"
+        mkdir -p "$FACET_STATE"
+        printf '%s\n' "$2" > "$FACET_STATE/theme.tmp" && mv -f "$FACET_STATE/theme.tmp" "$FACET_STATE/theme"
+        # only when it goes from dark to light or back: your own KDE colours stay otherwise
+        case "$was" in light|cream) a=light ;; *) a=dark ;; esac
+        case "$2" in light|cream) b=light ;; *) b=dark ;; esac
+        if [ "$a" != "$b" ]; then
+            apply_theme "$2"
+            "$0" accent "$("$0" accent status)"         # the colour set brings its own highlight: yours again
+        fi ;;
+    bar:status)     cat "$FACET_STATE/taskbar-options" 2>/dev/null; true ;;
+    bar:*)
+        bar_ok "$2" "${3:-}" || { echo "facet-look: unknown taskbar choice: $2 ${3:-}" >&2; exit 2; }
+        mkdir -p "$FACET_STATE"
+        { grep -E '^[a-z]+=[a-z]+$' "$FACET_STATE/taskbar-options" 2>/dev/null | grep -v "^$2="; printf '%s=%s\n' "$2" "$3"; } > "$FACET_STATE/taskbar-options.tmp"
+        mv -f "$FACET_STATE/taskbar-options.tmp" "$FACET_STATE/taskbar-options" ;;
+    snow:on)        rm -f "$FACET_STATE/snow-pile-off" ;;
+    snow:off)       mkdir -p "$FACET_STATE"; touch "$FACET_STATE/snow-pile-off" ;;
+    snow:status)    [ -f "$FACET_STATE/snow-pile-off" ] && echo off || echo on ;;
+    holiday-background:on)   rm -f "$FACET_STATE/holiday-background" ;;
+    holiday-background:off)  mkdir -p "$FACET_STATE"; echo off > "$FACET_STATE/holiday-background" ;;
+    holiday-background:skip) mkdir -p "$FACET_STATE"; [ "$(cat "$FACET_STATE/holiday-background" 2>/dev/null)" = off ] || date +%Y > "$FACET_STATE/holiday-background" ;;
+    holiday-background:status) [ "$(cat "$FACET_STATE/holiday-background" 2>/dev/null)" = off ] && echo off || echo on ;;
     holidays:on)    rm -f "$FACET_STATE/holidays-off" ;;
     holidays:off)   mkdir -p "$FACET_STATE"; touch "$FACET_STATE/holidays-off" ;;
     holidays:status) [ -f "$FACET_STATE/holidays-off" ] && echo off || echo on ;;
@@ -102,10 +157,10 @@ case "${1:-}:${2:-}" in
         true ;;
     # 3.10.0: taskbar style (Settings > Look & feel > Taskbar)
     taskbar:status) t="$(cat "$FACET_STATE/taskbar-style" 2>/dev/null | head -1)"
-                    case "$t" in vertex|floating|islands|clear|solid) echo "$t" ;; *) echo vertex ;; esac ;;
-    taskbar:vertex|taskbar:floating|taskbar:islands|taskbar:clear|taskbar:solid)
+                    case "$t" in vertex|floating|islands|clear|solid|tinted|glow|dock) echo "$t" ;; *) echo vertex ;; esac ;;
+    taskbar:vertex|taskbar:floating|taskbar:islands|taskbar:clear|taskbar:solid|taskbar:tinted|taskbar:glow|taskbar:dock)
         mkdir -p "$FACET_STATE"
         printf '%s\n' "$2" > "$FACET_STATE/taskbar-style.tmp" && mv -f "$FACET_STATE/taskbar-style.tmp" "$FACET_STATE/taskbar-style" ;;
     frames:)        frames ;;
-    *) echo "usage: facet-look corners cut|gem|sharp|round|soft|leaf|notch|mirror|bubble|status | facet-look accent NAME|status | facet-look taskbar vertex|floating|islands|clear|solid|status | facet-look frames" >&2; exit 2 ;;
+    *) echo "usage: facet-look corners cut|gem|sharp|round|soft|leaf|notch|mirror|bubble|status | facet-look accent NAME|status | facet-look taskbar vertex|floating|islands|clear|solid|tinted|glow|dock|status | facet-look theme NAME|status | facet-look bar KEY VALUE | facet-look snow on|off | facet-look holiday-background on|off|skip | facet-look frames" >&2; exit 2 ;;
 esac

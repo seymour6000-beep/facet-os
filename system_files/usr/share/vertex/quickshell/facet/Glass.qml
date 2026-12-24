@@ -65,8 +65,8 @@ Rectangle {
             strokeColor: "transparent"
             fillGradient: LinearGradient {
                 x1: 0; y1: 0; x2: 0; y2: glass.height * 0.45
-                GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.06) }
-                GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+                GradientStop { position: 0; color: Theme.over(0.06) }
+                GradientStop { position: 1; color: Theme.over(0) }
             }
             PathPolyline { path: Theme.cutOutline(Theme.cornerStyle, glass.cutSize, glass.width, glass.height * 0.45) }
         }
@@ -81,8 +81,8 @@ Rectangle {
         bottomRightRadius: Math.max(0, glass.bottomRightRadius - 1)
         bottomLeftRadius: Math.max(0, glass.bottomLeftRadius - 1)
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.07) }
-            GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.0) }
+            GradientStop { position: 0.0; color: Theme.over(0.07) }
+            GradientStop { position: 0.45; color: Theme.over(0.0) }
         }
     }
 

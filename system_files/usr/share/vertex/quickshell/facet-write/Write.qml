@@ -54,7 +54,7 @@ FloatingWindow {
     title: (modified ? "• " : "") + fileName + " — Vertex Write"
     implicitWidth: 1400
     implicitHeight: 920
-    color: "#0a0d17"
+    color: Theme.win2
 
     onVisibleChanged: if (!visible) leave()
     Timer {
@@ -613,7 +613,7 @@ FloatingWindow {
                         color: "#ffffff"
                         radius: 4
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.25)
+                        border.color: Theme.over(0.25)
 
                         MouseArea {
                             anchors.fill: parent
@@ -806,7 +806,7 @@ FloatingWindow {
                                     radius: Theme.cornerR(9, 3)
                                     color: modelData
                                     border.width: sw.containsMouse ? 2 : 1
-                                    border.color: sw.containsMouse ? Theme.accent : Qt.rgba(1, 1, 1, 0.3)
+                                    border.color: sw.containsMouse ? Theme.accent : Theme.over(0.3)
                                     MouseArea {
                                         id: sw
                                         anchors.fill: parent

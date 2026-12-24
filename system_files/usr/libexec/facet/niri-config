@@ -25,6 +25,11 @@ highlight() {
         jade) echo 7cd8ba ;; copper) echo eab476 ;; amber) echo faca79 ;; bronze) echo ddbea4 ;;
         sand) echo f2e0c7 ;; peach) echo fed9b3 ;; bubblegum) echo fccfe7 ;; neon) echo 92ffbe ;;
         cyber) echo ff8ae8 ;; volcano) echo ff9d81 ;; midnight) echo 9eaeea ;; silver) echo e2e8ee ;;
+        candycane) echo f68694 ;; evergreen) echo 84bfa5 ;; holly) echo 7fcc9b ;; frost) echo ceeaff ;;
+        aqua) echo 76e8e8 ;; seafoam) echo c0f0dd ;; pistachio) echo d6eac9 ;; olive) echo cccf9a ;;
+        mustard) echo f0d594 ;; honey) echo ffdd99 ;; tangerine) echo ffb673 ;; rust) echo dd9f8a ;;
+        maple) echo e69084 ;; wine) echo c8829b ;; plum) echo c199bc ;; grape) echo b793f5 ;;
+        flamingo) echo ffb0c2 ;; cotton) echo ffcae5 ;; denim) echo 9eb7d1 ;; steel) echo b8c4d2 ;;
         *) echo 8fb0ff ;;
     esac
 }

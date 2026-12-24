@@ -20,7 +20,7 @@ IconButton {
     readonly property bool starting: Apps.launching[pinId] !== undefined
 
     icons: entry.icons
-    iconSize: 29
+    iconSize: Theme.barHeight >= 60 ? 38 : Theme.barHeight < 50 ? 23 : 29        // 4.3: with the taskbar's size
     letter: String(entry.name || "?").charAt(0)
     dot: false
     active: inFront

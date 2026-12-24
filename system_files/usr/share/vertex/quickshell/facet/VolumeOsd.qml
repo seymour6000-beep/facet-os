@@ -57,7 +57,7 @@ PanelWindow {
                 width: 240
                 height: 6
                 radius: Theme.cornerR(3, 1)
-                color: Qt.rgba(1, 1, 1, 0.1)
+                color: Theme.over(0.1)
                 Rectangle {
                     width: parent.width * (Audio.muted ? 0 : Math.min(1, Audio.volume))
                     height: parent.height

@@ -35,7 +35,7 @@ PanelWindow {
         { id: "power",      label: "Power & sleep",  facet: "power",      headline: "Power & sleep",        blurb: "Screen off, sleep and waking from the network" },
         { id: "bluetooth",  label: "Bluetooth",      facet: "bluetooth",  headline: "Bluetooth",            blurb: "Headphones, controllers and other devices" },
         { id: "internet",   label: "Internet",       facet: "internet",   headline: "Get online",           blurb: "Cable, Wi-Fi and connection details" },
-        { id: "look",       label: "Look & feel",    facet: "palette",      headline: "Make Vertex yours",    blurb: "Accent colour, corner style, taskbar and motion" },
+        { id: "look",       label: "Look & feel",    facet: "palette",      headline: "Make Vertex yours",    blurb: "Theme, accent colour, corner style, taskbar and motion" },
         { id: "appearance", label: "Appearance",     facet: "background", headline: "Your background",     blurb: "Background pictures, your own photo and Chrome start-up" },
         { id: "weather",    label: "Weather",        facet: "weather-partly", headline: "Weather",          blurb: "Your town, °C or °F, on or off" },
         { id: "gaming",     label: "Gaming",         facet: "controller", headline: "Ready to play",        blurb: "Clips, FPS overlay, mouse and game boost" },
@@ -63,8 +63,8 @@ PanelWindow {
         power: "sleep screen off idle wake network lan suspend",
         bluetooth: "headphones controller pair device battery connect",
         internet: "wifi wi-fi ethernet cable network password ip connect",
-        look: "accent colour color corner style taskbar floating islands auto-hide hide motion animation holiday christmas new year theme",
-        appearance: "background wallpaper picture photo animated chrome faster start",
+        look: "theme light mode dark mode black accent colour color snow taskbar size icons centre center search clock date corner style taskbar floating islands auto-hide hide motion animation holiday christmas new year theme",
+        appearance: "christmas background wallpaper picture photo animated chrome faster start",
         weather: "town city temperature celsius fahrenheit forecast",
         gaming: "clips record fps overlay mouse acceleration controller dlss windows anti-cheat boost steam",
         keyboard: "layout language repeat num lock keys emoji",
@@ -162,6 +162,15 @@ PanelWindow {
         Theme.taskbarStyle = style;
         Ui.run(["facet-look", "taskbar", style]);
     }
+
+    // 4.3: more taskbar choices
+    function setBar(key, value) {
+        var o = Object.assign({}, Theme.barOptions);
+        o[key] = value;
+        Theme.barOptions = o;
+        Ui.run(["facet-look", "bar", key, value]);
+    }
+    function nextBar(key, list) { setBar(key, list[(list.indexOf(Theme.barOption(key)) + 1) % list.length]); }
 
     // 1.3.3: accounts on this PC (Settings > Account)
     property var accounts: []
@@ -327,7 +336,7 @@ PanelWindow {
             width: win.navWidth + 16
             height: card.height - 20
             radius: Theme.cornerR(22, 6)
-            color: Qt.rgba(0, 0, 0, 0.22)
+            color: Theme.shade(0.22)
             border.width: 1
             border.color: Theme.edge
         }
@@ -531,9 +540,9 @@ PanelWindow {
                             fillGradient: LinearGradient {
                                 x1: 0; y1: 0; x2: hero.w; y2: hero.h
                                 // 4.0: deep night, warmed by your accent (was always blue to violet)
-                                GradientStop { position: 0.0; color: Qt.tint("#0f1530", Theme.acc(0.08)) }
-                                GradientStop { position: 0.55; color: Qt.tint("#121536", Theme.acc(0.14)) }
-                                GradientStop { position: 1.0; color: Qt.tint("#17143c", Theme.acc2(0.24)) }
+                                GradientStop { position: 0.0; color: Qt.tint(Theme.light ? Theme.win : "#0f1530", Theme.acc(0.08)) }
+                                GradientStop { position: 0.55; color: Qt.tint(Theme.light ? Theme.win2 : "#121536", Theme.acc(0.14)) }
+                                GradientStop { position: 1.0; color: Qt.tint(Theme.light ? Theme.win2 : "#17143c", Theme.acc2(0.24)) }
                             }
                             PathPolyline { path: Theme.cutOutline(Theme.cornerStyle, hero.c, hero.w, hero.h) }
                         }
@@ -569,8 +578,8 @@ PanelWindow {
                             strokeColor: "transparent"
                             fillGradient: LinearGradient {
                                 x1: 0; y1: 0; x2: hero.w * 0.65; y2: 0
-                                GradientStop { position: 0.0; color: Qt.rgba(0.03, 0.04, 0.10, 0.55) }
-                                GradientStop { position: 1.0; color: Qt.rgba(0.03, 0.04, 0.10, 0) }
+                                GradientStop { position: 0.0; color: Theme.light ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0.03, 0.04, 0.10, 0.55) }
+                                GradientStop { position: 1.0; color: Theme.light ? Qt.rgba(1, 1, 1, 0) : Qt.rgba(0.03, 0.04, 0.10, 0) }
                             }
                             PathPolyline { path: [Qt.point(hero.c, 0), Qt.point(hero.w * 0.65, 0), Qt.point(hero.w * 0.65, hero.h), Qt.point(0, hero.h), Qt.point(0, hero.c), Qt.point(hero.c, 0)] }
                         }
@@ -602,7 +611,7 @@ PanelWindow {
                                 radius: Math.max(0, parent.radius - 1)
                                 gradient: Gradient {
                                     GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.28) }
-                                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.0) }
+                                    GradientStop { position: 0.5; color: Theme.over(0.0) }
                                 }
                             }
                             Icon { anchors.centerIn: parent; facet: win.current.facet; size: 28; tint: "#ffffff" }
@@ -658,6 +667,101 @@ PanelWindow {
                     Layout.fillWidth: true
                     visible: Ui.settingsPage === "look"
                     spacing: 10
+                    // 4.3: themes besides dark
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: thBody.implicitHeight + 32
+                        radius: Theme.cornerR(16, 4)
+                        color: Theme.field
+                        border.width: 1
+                        border.color: Theme.edge
+                        ColumnLayout {
+                            id: thBody
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 16
+                            anchors.leftMargin: 18
+                            spacing: 12
+                            Text {
+                                text: "Theme"
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: "The colour of the glass itself. Your accent colour goes on top. Other apps and websites that can be light or dark follow along the next time they open."
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 13
+                                wrapMode: Text.WordWrap
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 14
+                                Repeater {
+                                    model: Theme.themeOrder
+                                    delegate: Item {
+                                        id: th
+                                        required property string modelData
+                                        readonly property var t: Theme.themes[modelData]
+                                        readonly property bool on: Theme.themeName === modelData
+                                        width: 132
+                                        height: 112
+                                        Rectangle {
+                                            id: thCard
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: 120
+                                            height: 66
+                                            radius: Theme.cornerR(8, 2)
+                                            border.width: th.on ? 2 : 1
+                                            border.color: th.on ? Theme.accentLight : thHover.hovered ? Theme.lit(0.6) : Theme.edge
+                                            gradient: Gradient {
+                                                GradientStop { position: 0; color: th.t.win }
+                                                GradientStop { position: 1; color: th.t.win2 }
+                                            }
+                                            Rectangle { x: 12; y: 12; width: 46; height: 6; radius: 3; color: th.t.text }
+                                            Rectangle { x: 12; y: 24; width: 70; height: 4; radius: 2; color: th.t.dim }
+                                            Rectangle { x: 12; y: 33; width: 58; height: 4; radius: 2; color: th.t.faint }
+                                            Rectangle { x: 12; y: 45; width: 30; height: 11; radius: Theme.cornerR(4, 1); color: Theme.accent }
+                                            Icon {
+                                                anchors.right: parent.right
+                                                anchors.bottom: parent.bottom
+                                                anchors.margins: 9
+                                                visible: th.on
+                                                facet: "check"
+                                                size: 18
+                                                tint: th.t.text
+                                            }
+                                        }
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            anchors.top: thCard.bottom
+                                            anchors.topMargin: 7
+                                            text: th.t.label
+                                            color: th.on ? Theme.text : Theme.dim
+                                            font.family: Theme.font
+                                            font.pixelSize: 13
+                                            font.weight: th.on ? Font.DemiBold : Font.Normal
+                                        }
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            anchors.top: thCard.bottom
+                                            anchors.topMargin: 25
+                                            text: th.t.blurb
+                                            color: Theme.faint
+                                            font.family: Theme.font
+                                            font.pixelSize: 10
+                                        }
+                                        HoverHandler { id: thHover; cursorShape: Qt.PointingHandCursor }
+                                        TapHandler { onTapped: { Theme.themeName = th.modelData; Ui.run(["facet-look", "theme", th.modelData]); } }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     // 3.8.0: six corner styles, each with a small preview
                     Rectangle {
                         Layout.fillWidth: true
@@ -708,8 +812,8 @@ PanelWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 112
                                             height: 64
-                                            readonly property color fillC: cs.on ? Theme.lit(0.22) : Qt.rgba(1, 1, 1, 0.05)
-                                            readonly property color edgeC: cs.on ? "#ffffff" : (csHover.hovered ? Theme.lit(0.6) : Theme.edge)
+                                            readonly property color fillC: cs.on ? Theme.lit(0.22) : Theme.over(0.05)
+                                            readonly property color edgeC: cs.on ? Theme.text : (csHover.hovered ? Theme.lit(0.6) : Theme.edge)
                                             Shape {
                                                 anchors.fill: parent
                                                 visible: !cs.rounded
@@ -823,27 +927,35 @@ PanelWindow {
                                             height: 64
                                             radius: 6
                                             clip: true
-                                            color: Qt.rgba(1, 1, 1, 0.04)
+                                            color: Theme.over(0.04)
                                             border.width: tb.on ? 2 : 1.5
-                                            border.color: tb.on ? "#ffffff" : (tbHover.hovered ? Theme.lit(0.6) : Theme.edge)
+                                            border.color: tb.on ? Theme.text : (tbHover.hovered ? Theme.lit(0.6) : Theme.edge)
                                             // edge to edge (Vertex, Clear, Solid)
                                             Rectangle {
-                                                visible: tb.sid === "vertex" || tb.sid === "clear" || tb.sid === "solid"
+                                                visible: ["vertex", "clear", "solid", "tinted", "glow"].indexOf(tb.sid) >= 0
                                                 anchors.left: parent.left
                                                 anchors.right: parent.right
                                                 anchors.bottom: parent.bottom
                                                 anchors.margins: 2
                                                 height: 13
-                                                color: tb.sid === "clear" ? Qt.rgba(1, 1, 1, 0.06)
-                                                     : tb.sid === "solid" ? "#06080d" : Theme.panelStrong
+                                                color: tb.sid === "clear" ? Theme.over(0.06)
+                                                     : tb.sid === "tinted" ? Qt.tint(Theme.panelStrong, Theme.acc(0.35)) : tb.sid === "solid" || tb.sid === "glow" ? Theme.solid : Theme.panelStrong
+                                                Rectangle {
+                                                    anchors.fill: parent
+                                                    visible: tb.sid === "glow"
+                                                    gradient: Gradient {
+                                                        GradientStop { position: 0; color: Theme.acc(0.6) }
+                                                        GradientStop { position: 1; color: Theme.acc(0) }
+                                                    }
+                                                }
                                                 Rectangle {
                                                     anchors.left: parent.left
                                                     anchors.right: parent.right
-                                                    height: tb.sid === "solid" ? 2 : 1
+                                                    height: tb.sid === "solid" || tb.sid === "glow" ? 2 : 1
                                                     gradient: Gradient {
                                                         orientation: Gradient.Horizontal
                                                         GradientStop { position: 0; color: Theme.lit(tb.sid === "solid" ? 1 : 0.7) }
-                                                        GradientStop { position: 0.5; color: tb.sid === "solid" ? Theme.lit(0.9) : Qt.rgba(1, 1, 1, 0.12) }
+                                                        GradientStop { position: 0.5; color: tb.sid === "solid" ? Theme.lit(0.9) : Theme.over(0.12) }
                                                         GradientStop { position: 1; color: Theme.lit2(tb.sid === "solid" ? 1 : 0.7) }
                                                     }
                                                 }
@@ -865,13 +977,13 @@ PanelWindow {
                                             }
                                             // islands
                                             Row {
-                                                visible: tb.sid === "islands"
+                                                visible: tb.sid === "islands" || tb.sid === "dock"
                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                 anchors.bottom: parent.bottom
                                                 anchors.bottomMargin: 6
                                                 spacing: 6
                                                 Repeater {
-                                                    model: [20, 34, 30]
+                                                    model: tb.sid === "dock" ? [14, 46, 18] : [20, 34, 30]
                                                     delegate: Rectangle {
                                                         required property int modelData
                                                         width: modelData
@@ -922,6 +1034,51 @@ PanelWindow {
                                 }
                             }
                         }
+                    }
+                    // 4.3: more taskbar choices (facet-look bar KEY VALUE)
+                    SettingRow {
+                        title: "Taskbar size"
+                        detail: "How tall it is, and how big its icons are."
+                        action: ({ small: "Small", normal: "Normal", large: "Large" })[Theme.barOption("size")]
+                        onActivated: win.nextBar("size", ["small", "normal", "large"])
+                    }
+                    SettingRow {
+                        title: "Apps on the taskbar"
+                        detail: Theme.taskbarStyle === "dock" ? "The Dock style always has them in the middle." : "Next to the search box, or in the middle of the screen."
+                        action: Theme.taskbarStyle === "dock" ? "" : Theme.barOption("apps") === "center" ? "Middle" : "Left"
+                        onActivated: win.nextBar("apps", ["left", "center"])
+                    }
+                    SettingRow {
+                        title: "Search on the taskbar"
+                        detail: "The Vertex button opens search too, so you can hide this one."
+                        action: ({ box: "Search box", icon: "Just the icon", off: "Hidden" })[Theme.barOption("search")]
+                        onActivated: win.nextBar("search", ["box", "icon", "off"])
+                    }
+                    SettingRow {
+                        title: "Date under the clock"
+                        switchable: true
+                        checked: Theme.barOption("date") === "on"
+                        onToggled: on => win.setBar("date", on ? "on" : "off")
+                    }
+                    SettingRow {
+                        title: "Town name by the weather"
+                        switchable: true
+                        checked: Theme.barOption("weather") === "full"
+                        onToggled: on => win.setBar("weather", on ? "full" : "short")
+                    }
+                    SettingRow {
+                        title: "Desktop switcher"
+                        detail: "The + and numbers for virtual desktops. Super+Ctrl+Left and Right work either way."
+                        switchable: true
+                        checked: Theme.barOption("desktops") === "on"
+                        onToggled: on => win.setBar("desktops", on ? "on" : "off")
+                    }
+                    SettingRow {
+                        title: "All windows button"
+                        detail: "Super+W works either way."
+                        switchable: true
+                        checked: Theme.barOption("overview") === "on"
+                        onToggled: on => win.setBar("overview", on ? "on" : "off")
                     }
                     SettingRow {
                         title: "Auto-hide taskbar"
@@ -991,7 +1148,7 @@ PanelWindow {
                                                 GradientStop { position: 1; color: sw.p.b }
                                             }
                                             border.width: sw.on ? 2 : 0
-                                            border.color: "#ffffff"
+                                            border.color: Theme.text
                                             // the Vertex cut on the top-left corner
                                             Rectangle {
                                                 visible: !Theme.roundCorners
@@ -1000,7 +1157,7 @@ PanelWindow {
                                                 rotation: 45
                                                 x: -7
                                                 y: -7
-                                                color: "#141a2b"
+                                                color: Theme.light ? Theme.win2 : "#141a2b"
                                             }
                                             Icon {
                                                 anchors.centerIn: parent
@@ -1059,6 +1216,20 @@ PanelWindow {
                         switchable: true
                         checked: Theme.holidaysOn
                         onToggled: on => Ui.run(["facet-look", "holidays", on ? "on" : "off"])
+                    }
+                    SettingRow {        // 4.3
+                        title: "Snow piles up"
+                        detail: "At Christmas, snow settles on the taskbar and on top of windows that aren't maximized. It falls off when you move them."
+                        switchable: true
+                        checked: Theme.snowPile
+                        onToggled: on => Ui.run(["facet-look", "snow", on ? "on" : "off"])
+                    }
+                    SettingRow {
+                        title: "Christmas background"
+                        detail: "A Christmas picture from Dec 24 to 26, a different one each day. Yours comes back after. Never over a photo of your own."
+                        switchable: true
+                        checked: Theme.holidayBackground === "on" || Theme.season === "christmas" && Theme.holidayWallOn
+                        onToggled: on => Ui.run(["facet-look", "holiday-background", on ? "on" : "off"])
                     }
                     Item {
                         Layout.fillWidth: true
@@ -1241,7 +1412,7 @@ PanelWindow {
                                     delegate: Item {
                                         id: wp
                                         required property var modelData
-                                        readonly property bool on: (win.cfg.background || (win.cfg.wallpaper === "off" ? "prism" : "on")) === modelData.id
+                                        readonly property bool on: Theme.shownWall(win.cfg.background || (win.cfg.wallpaper === "off" ? "prism" : "on")) === modelData.id
                                         width: 172
                                         height: 112
                                         Rectangle {
@@ -1253,7 +1424,7 @@ PanelWindow {
                                             color: Theme.ink
                                             clip: true
                                             border.width: wp.on ? 2 : 1
-                                            border.color: wp.on ? "#ffffff" : Theme.edge
+                                            border.color: wp.on ? Theme.text : Theme.edge
                                             Image {
                                                 anchors.fill: parent
                                                 anchors.margins: wp.on ? 2 : 1
@@ -1296,6 +1467,8 @@ PanelWindow {
                                                 s.wallpaper = wp.modelData.id === "on" ? "on" : "off";
                                                 win.cfg = s;
                                                 Ui.run(["facet-wallpaper", wp.modelData.id]);
+                                                // 4.3: your pick beats this year's Christmas background
+                                                if (Theme.holidayWall !== "") Ui.run(["facet-look", "holiday-background", "skip"]);
                                             }
                                         }
                                     }

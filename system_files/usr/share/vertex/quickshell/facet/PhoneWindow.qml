@@ -245,7 +245,7 @@ PanelWindow {
                         implicitWidth: swText.implicitWidth + 32
                         implicitHeight: 40
                         radius: Theme.cornerR(10, 4)
-                        color: swMouse.pressed ? Theme.pressed : (swMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.06))
+                        color: swMouse.pressed ? Theme.pressed : (swMouse.containsMouse ? Theme.hover : Theme.over(0.06))
                         border.width: 1
                         border.color: Theme.edge
                         Text {
@@ -293,7 +293,7 @@ PanelWindow {
                         implicitHeight: 86
                         cut: Theme.cutSmall
                         fill: tileMouse.pressed ? Theme.pressed
-                              : (tileMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.05))
+                              : (tileMouse.containsMouse ? Theme.over(0.10) : Theme.over(0.05))
                         opacity: win.ph.reachable ? 1 : 0.4
                         RowLayout {
                             anchors.fill: parent
@@ -361,7 +361,7 @@ PanelWindow {
                             implicitWidth: 32
                             implicitHeight: 32
                             radius: Theme.cornerR(10, 4)
-                            color: Qt.rgba(1, 1, 1, 0.05)
+                            color: Theme.over(0.05)
                             border.width: 1
                             border.color: Theme.edge
                             Icon { anchors.centerIn: parent; facet: win.appFacet(modelData.app); size: 16 }

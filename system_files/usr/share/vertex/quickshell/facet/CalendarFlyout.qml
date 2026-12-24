@@ -284,7 +284,7 @@ PanelWindow {
                 required property var modelData
                 width: list.width
                 height: col.implicitHeight + 20
-                color: rowMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.035)
+                color: rowMouse.containsMouse ? Theme.hover : Theme.over(0.035)
                 radius: Theme.cornerR(8, 0)
                 Rectangle {
                     width: 2

@@ -67,10 +67,19 @@ PanelWindow {
     // 3.10.0: taskbar style (Settings > Look & feel > Taskbar)
     readonly property string look: Theme.taskbarStyle
     readonly property bool floating: look === "floating"
-    readonly property bool islands: look === "islands"
+    readonly property bool islands: look === "islands" || look === "dock"
+    readonly property bool centered: look === "dock" || Theme.barOption("apps") === "center"      // 4.3
+    readonly property bool searchBox: roomy && Theme.barOption("search") === "box"
+    readonly property bool strongLine: look === "solid" || look === "glow"
     readonly property int floatSide: 10      // floating: gap to the screen's left/right edges
     readonly property int islandInset: 5     // floating and islands: gap above and below
     readonly property int edgePad: floating ? floatSide + 6 : 6
+    // 4.3: where the snow can lie (SnowPile.qml)
+    readonly property var tops: !shown ? []
+        : islands ? [startIsland, appsIsland, statusIsland].map(i => ({ x: Math.round(i.x), y: islandInset - 1, w: Math.round(i.width) }))
+        : [{ x: floating ? floatSide : 0, y: floating ? islandInset - 1 : 0, w: width - (floating ? 2 * floatSide : 0) }]
+    property string topsKey: ""
+    onTopsChanged: { var k = JSON.stringify(tops); if (k !== topsKey && screen) { topsKey = k; Ui.setBarTops(bar.screen.name, tops); } }
     // Facet's own status icons (1.2.0)
     readonly property string netIcon: Net.wired ? "net-wired"
         : Net.activeSsid === "" ? "wifi-off"
@@ -208,12 +217,13 @@ PanelWindow {
             visible: !bar.islands && !bar.floating
             anchors.fill: parent
             color: bar.look === "clear" ? Qt.rgba(Theme.panelStrong.r, Theme.panelStrong.g, Theme.panelStrong.b, 0.12)
-                 : bar.look === "solid" ? "#06080d"
+                 : bar.look === "solid" || bar.look === "glow" ? Theme.solid
+                 : bar.look === "tinted" ? Qt.tint(Theme.panelStrong, Theme.acc(0.30))
                  : Theme.panelStrong
             // soft sheen and the faint crystal lines from the 1.4.0 texture
             Prism {
                 anchors.fill: parent
-                visible: !Theme.roundCorners && bar.look === "vertex"
+                visible: !Theme.roundCorners && (bar.look === "vertex" || bar.look === "tinted")
                 cut: 0
                 facets: true
                 fill: "transparent"
@@ -222,8 +232,8 @@ PanelWindow {
                 anchors.fill: parent
                 visible: bar.look === "vertex"
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.06) }
-                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.0) }
+                    GradientStop { position: 0.0; color: Theme.over(0.06) }
+                    GradientStop { position: 0.5; color: Theme.over(0.0) }
                 }
             }
             // 4.0: depth: the glass darkens a touch towards the screen's edge,
@@ -232,18 +242,18 @@ PanelWindow {
                 anchors.fill: parent
                 visible: bar.look !== "clear"
                 gradient: Gradient {
-                    GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.0) }
-                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, bar.look === "solid" ? 0.10 : 0.22) }
+                    GradientStop { position: 0.55; color: Theme.shade(0.0) }
+                    GradientStop { position: 1.0; color: Theme.shade(bar.look === "solid" ? 0.10 : 0.22) }
                 }
             }
             Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                height: 14
-                visible: bar.look === "vertex"
+                height: bar.look === "glow" ? parent.height : 14
+                visible: bar.look === "vertex" || bar.look === "glow"
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.lit(0.09) }
+                    GradientStop { position: 0.0; color: bar.look === "glow" ? Theme.acc(0.42) : Theme.lit(0.09) }
                     GradientStop { position: 1.0; color: Theme.lit(0.0) }
                 }
             }
@@ -253,13 +263,13 @@ PanelWindow {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                height: bar.look === "solid" ? 3 : 1.5
+                height: bar.strongLine ? 3 : 1.5
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Theme.lit(bar.look === "solid" ? 1 : 0.75) }
-                    GradientStop { position: 0.3; color: bar.look === "solid" ? Theme.lit(0.9) : Qt.rgba(1, 1, 1, bar.look === "clear" ? 0.22 : 0.10) }
-                    GradientStop { position: 0.7; color: bar.look === "solid" ? Theme.lit2(0.9) : Qt.rgba(1, 1, 1, bar.look === "clear" ? 0.22 : 0.10) }
-                    GradientStop { position: 1.0; color: Theme.lit2(bar.look === "solid" ? 1 : 0.75) }
+                    GradientStop { position: 0.0; color: Theme.lit(bar.strongLine ? 1 : 0.75) }
+                    GradientStop { position: 0.3; color: bar.strongLine ? Theme.lit(0.9) : Theme.over(bar.look === "clear" ? 0.22 : 0.10) }
+                    GradientStop { position: 0.7; color: bar.strongLine ? Theme.lit2(0.9) : Theme.over(bar.look === "clear" ? 0.22 : 0.10) }
+                    GradientStop { position: 1.0; color: Theme.lit2(bar.strongLine ? 1 : 0.75) }
                 }
             }
         }
@@ -347,7 +357,8 @@ PanelWindow {
                 // Search: opens the start menu, which has the search box.
                 Rectangle {
                     id: searchBtn
-                    implicitWidth: bar.roomy ? 168 : bar.btn
+                    visible: Theme.barOption("search") !== "off"
+                    implicitWidth: bar.searchBox ? 168 : bar.btn
                     implicitHeight: bar.btn - 6
                     radius: Theme.cornerR(12, 5)
                     color: searchMouse.pressed ? Theme.pressed : (searchMouse.containsMouse ? Theme.hover : Theme.field)
@@ -356,7 +367,7 @@ PanelWindow {
                     Behavior on color { ColorAnimation { duration: Theme.anim } }
                     Row {
                         anchors.left: parent.left
-                        anchors.leftMargin: bar.roomy ? 12 : (searchBtn.width - 16) / 2
+                        anchors.leftMargin: bar.searchBox ? 12 : (searchBtn.width - 16) / 2
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 9
                         Icon {
@@ -366,7 +377,7 @@ PanelWindow {
                             tint: Theme.dim
                         }
                         Text {
-                            visible: bar.roomy
+                            visible: bar.searchBox
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Search"
                             color: Theme.dim
@@ -392,7 +403,9 @@ PanelWindow {
         // ── Middle-left island: pinned and open apps ──────────────────────
         Item {
             id: appsIsland
-            x: startIsland.x - 6 + startIsland.width + Theme.islandGap
+            readonly property real leftmost: startIsland.x - 6 + startIsland.width + Theme.islandGap
+            // 4.3: in the middle if you like, but never over the pieces beside it
+            x: bar.centered ? Math.max(leftmost, Math.min(statusIsland.x - Theme.islandGap - width, Math.round((parent.width - width) / 2))) : leftmost
             // never runs under the right island on narrow screens
             width: Math.min(appsRow.implicitWidth + bar.islandPad * 2,
                             Math.max(bar.btn + bar.islandPad * 2, parent.width - startIsland.width - statusIsland.width - Theme.islandGap * 2))
@@ -459,6 +472,7 @@ PanelWindow {
 
                 IconButton {
                     id: overviewBtn
+                    visible: Theme.barOption("overview") === "on"
                     implicitWidth: bar.btn
                     implicitHeight: bar.btn
                     icons: ["view-grid-symbolic", "view-app-grid-symbolic", "window-duplicate"]
@@ -477,7 +491,7 @@ PanelWindow {
                 // closes by itself when you leave it). Super+Ctrl+Left/Right too.
                 Row {
                     id: desks
-                    visible: Windows.niri
+                    visible: Windows.niri && Theme.barOption("desktops") === "on"
                     spacing: 3
                     Layout.leftMargin: 2
                     Repeater {
@@ -489,7 +503,7 @@ PanelWindow {
                             height: 26
                             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                             radius: Theme.cornerR(8, 2)
-                            color: modelData.active ? Theme.lit(0.20) : deskMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.03)
+                            color: modelData.active ? Theme.lit(0.20) : deskMouse.containsMouse ? Theme.hover : Theme.over(0.03)
                             border.width: 1
                             border.color: modelData.active ? Theme.lit(0.6) : Theme.edge
                             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
@@ -532,7 +546,7 @@ PanelWindow {
                         radius: Theme.cornerR(8, 2)
                         color: addMouse.containsMouse ? Theme.hover : "transparent"
                         border.width: 1
-                        border.color: addMouse.containsMouse ? Theme.lit(0.45) : Qt.rgba(1, 1, 1, 0.06)
+                        border.color: addMouse.containsMouse ? Theme.lit(0.45) : Theme.over(0.06)
                         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                         Icon {
                             anchors.centerIn: parent
@@ -583,8 +597,8 @@ PanelWindow {
                     model: SystemTray.items
                     delegate: IconButton {
                         required property var modelData
-                        implicitWidth: 32
-                        implicitHeight: 32
+                        implicitWidth: Math.min(32, bar.btn)
+                        implicitHeight: Math.min(32, bar.btn)
                         id: trayBtn
                         // 2.0.3: tray apps' menus open in the Vertex style, like every taskbar menu
                         function openMenu() {
@@ -615,7 +629,7 @@ PanelWindow {
                             source: trayImg
                             colorization: 1.0
                             colorizationColor: Theme.text
-                            brightness: 1.0
+                            brightness: Theme.light ? 0 : 1.0
                         }
                     }
                 }
@@ -638,7 +652,7 @@ PanelWindow {
                         implicitWidth: chipRow.implicitWidth + 20
                         implicitHeight: 34
                         radius: Theme.cornerR(12, 5)
-                        color: on ? Theme.lit(0.22) : (chipMouse.containsMouse ? Theme.hover : Qt.rgba(1, 1, 1, 0.05))
+                        color: on ? Theme.lit(0.22) : (chipMouse.containsMouse ? Theme.hover : Theme.over(0.05))
                         border.width: on ? 1 : 0
                         border.color: Theme.lit(0.5)
                         Behavior on color { ColorAnimation { duration: Theme.anim } }
@@ -714,7 +728,7 @@ PanelWindow {
                             font.features: { "tnum": 1 }
                         }
                         Text {
-                            visible: bar.roomy && text !== ""
+                            visible: bar.roomy && text !== "" && Theme.barOption("weather") === "full"
                             anchors.verticalCenter: parent.verticalCenter
                             text: Weather.has && Weather.data.place ? Weather.data.place : ""
                             color: Theme.dim
@@ -973,7 +987,7 @@ PanelWindow {
                             font.features: { "tnum": 1 }
                         }
                         Text {
-                            visible: bar.width > 760
+                            visible: bar.width > 760 && Theme.barOption("date") === "on"
                             anchors.right: parent.right
                             text: Qt.formatDateTime(clock.date, "ddd MMM d")
                             color: Theme.dim
