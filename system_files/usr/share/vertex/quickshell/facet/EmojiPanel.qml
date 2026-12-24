@@ -11,6 +11,7 @@ PanelWindow {
     id: win
 
     property bool open: false
+    Binding { target: Ui; property: "emojiOpen"; value: win.open }
     property var groups: []               // [{name, icon, items: [[emoji, name, words], ...]}]
     property var recent: []
     property int group: 0                 // 0 = recent, then the groups

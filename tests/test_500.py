@@ -93,6 +93,22 @@ class Upgrade(unittest.TestCase):
         self.run_("upgrade")
         self.assertEqual(self.now()[4], "own")
 
+    def test_switching_keeps_your_photo_too(self):
+        pic = os.path.join(self.tmp.name, "me.jpg")
+        open(pic, "w").close()
+        self.have(wallpaper="own", own_picture=pic)
+        self.run_("whole", "halo")
+        self.assertEqual(self.now()[4], "own")
+
+    def test_two_at_once(self):
+        self.have(theme="plum", corner_style="gem", taskbar_style="glow", wallpaper="rockies")
+        import threading
+        ts = [threading.Thread(target=self.run_, args=("upgrade",)) for _ in range(4)]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        self.assertEqual(read(self.st, "look-4"), "theme=plum\ncorners=gem\ntaskbar=glow\nwallpaper=rockies\n")
+        self.assertEqual(self.now(), ["halo", "halo", "halo", "lines", "halo"])
+
     def test_damaged_notes_do_no_harm(self):
         self.have(theme="$(touch x)", look_4="theme=../../x\ncorners=$(rm)\ntaskbar=--help\nwallpaper=;ls")
         self.run_("whole", "classic")
@@ -142,6 +158,7 @@ class Look(unittest.TestCase):
         b = read(QS, "Taskbar.qml")
         self.assertIn("exclusiveZone: Ui.taskbarAutoHide ? 0 : barH", b)       # not the room for the peak
         self.assertIn("mask: Region { item: bar.shown ? panel : edge }", b)
+        self.assertIn("bar.implicitHeight + 2 + (bar.halo ? 16 : 0)", b)       # auto-hide: nothing left showing
 
     def test_desktop_icons_stay_white_on_a_light_theme(self):
         self.assertIn("overWall: true", read(QS, "Wallpaper.qml"))

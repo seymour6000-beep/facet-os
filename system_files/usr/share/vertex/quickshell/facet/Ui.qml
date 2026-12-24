@@ -108,6 +108,9 @@ Singleton {
     property bool gamebarOpen: false
     // 5.0: a panel is lifted out of the taskbar's line of light (LiftCard.qml)
     readonly property bool liftOpen: launcherOpen || deckOpen || powerOpen || weatherOpen || calendarOpen || (menuOpen && menuY < 0)
+        || clipboardOpen || emojiOpen || reportQuick
+    property bool clipboardOpen: false      // (these two open themselves: ClipboardPanel.qml, EmojiPanel.qml)
+    property bool emojiOpen: false
 
     // Facet OS version (written into the image at build time).
     FileView {

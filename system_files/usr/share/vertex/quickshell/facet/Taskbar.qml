@@ -43,7 +43,7 @@ PanelWindow {
     readonly property bool hovering: panelHover.hovered || edgeHover.hovered
     readonly property bool shown: !Ui.taskbarAutoHide || hovering || hideDelay.running || Ui.taskbarPeek
                                   || Ui.launcherOpen || Ui.deckOpen || Ui.powerOpen || Ui.updatesOpen || Ui.settingsOpen || Updates.popup || Ui.menuOpen
-                                  || Ui.weatherOpen || Ui.calendarOpen || peek.want
+                                  || Ui.weatherOpen || Ui.liftOpen || Ui.calendarOpen || peek.want
     onHoveringChanged: if (!hovering) hideDelay.restart()
     Timer {
         id: hideDelay
@@ -213,7 +213,7 @@ PanelWindow {
         anchors.left: parent.left
         anchors.right: parent.right
         height: bar.barH
-        y: bar.shown ? bar.headroom : bar.implicitHeight + 2
+        y: bar.shown ? bar.headroom : bar.implicitHeight + 2 + (bar.halo ? 16 : 0)      // (Halo: its peak and glow too)
         Behavior on y { NumberAnimation { duration: Theme.anim + 60; easing.type: Easing.OutCubic } }
 
         HoverHandler { id: panelHover }

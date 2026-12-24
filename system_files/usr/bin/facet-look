@@ -90,6 +90,7 @@ apply_theme() {      # the rest of the PC: Chrome and other apps, then KDE's
     local want=dark; case "$1" in light|cream) want=light ;; esac
     command -v gsettings >/dev/null && gsettings set org.gnome.desktop.interface color-scheme "prefer-$want" >/dev/null 2>&1
     command -v plasma-apply-colorscheme >/dev/null || return 0
+    [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] || local -x QT_QPA_PLATFORM=offscreen       # 5.0: before the desktop is up
     if [ "$want" = light ]; then plasma-apply-colorscheme BreezeLight
     elif [ -f "${FACET_ROOT:-}/usr/share/color-schemes/FacetGlass.colors" ]; then plasma-apply-colorscheme FacetGlass
     else plasma-apply-colorscheme BreezeDark; fi >/dev/null 2>&1
@@ -181,13 +182,15 @@ case "${1:-}:${2:-}" in
         mkdir -p "$FACET_STATE"
         printf '%s\n' "$2" > "$FACET_STATE/icon-style.tmp" && mv -f "$FACET_STATE/icon-style.tmp" "$FACET_STATE/icon-style" ;;
     icons:status)   [ "$(head -c 16 "$FACET_STATE/icon-style" 2>/dev/null | tr -cd a-z)" = crystal ] && echo crystal || echo lines ;;
-    whole:halo)     wear halo halo halo lines halo ;;
+    whole:halo)     wear halo halo halo lines "$([ "$(head -c 8 "$FACET_STATE/wallpaper" 2>/dev/null | tr -cd a-z)" = own ] && echo own || echo halo)" ;;
     whole:classic)
         t="$(old theme)"; c="$(old corners)"; b="$(old taskbar)"; w="$(old wallpaper)"
         wear "${t:-dark}" "${c:-cut}" "${b:-vertex}" crystal "${w:-on}" ;;
     upgrade:)
         [ -f "$FACET_STATE/look-5" ] && exit 0
         mkdir -p "$FACET_STATE"
+        exec 8> "$FACET_STATE/look-5.lock"; flock -w 15 8 2>/dev/null     # one at a time
+        [ -f "$FACET_STATE/look-5" ] && exit 0
         # (before 5.0 a missing file meant navy, cut corners and the Vertex taskbar)
         o_c="$(head -c 16 "$STYLE" 2>/dev/null | tr -cd a-z)"; [ -n "$o_c" ] || { [ -f "$F" ] && o_c=round || o_c=cut; }
         o_t="$(head -c 16 "$FACET_STATE/theme" 2>/dev/null | tr -cd a-z)"

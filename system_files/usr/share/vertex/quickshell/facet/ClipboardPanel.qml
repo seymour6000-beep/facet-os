@@ -12,6 +12,7 @@ PanelWindow {
     id: win
 
     property bool open: false
+    Binding { target: Ui; property: "clipboardOpen"; value: win.open }
     property var items: []
     property int current: 0
     readonly property string helper: "/usr/libexec/facet/clipboard.py"

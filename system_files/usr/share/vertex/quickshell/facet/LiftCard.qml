@@ -29,7 +29,8 @@ Item {
     readonly property real peak: Math.round((height - foot - 2) * (1 - rise))
     function lineT(px) { return Math.max(0, Math.min(1, (card.x + px) / Math.max(1, screenW))); }
 
-    onRevealedChanged: if (revealed && lifted) riseAnim.restart()
+    onRevealedChanged: if (revealed) { if (lifted) riseAnim.restart(); else fadeAnim.restart(); }
+    NumberAnimation { id: fadeAnim; target: holder; property: "opacity"; from: Theme.reduceMotion ? 1 : 0; to: 1; duration: Theme.motionFast; easing.type: Easing.OutCubic }
     ParallelAnimation {
         id: riseAnim
         NumberAnimation { target: card; property: "rise"; from: Theme.reduceMotion ? 1 : 0.15; to: 1; duration: Theme.reduceMotion ? 0 : 280; easing.type: Easing.OutQuint }
