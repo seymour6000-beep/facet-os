@@ -143,6 +143,14 @@ class Look(unittest.TestCase):
         self.assertIn("exclusiveZone: Ui.taskbarAutoHide ? 0 : barH", b)       # not the room for the peak
         self.assertIn("mask: Region { item: bar.shown ? panel : edge }", b)
 
+    def test_desktop_icons_stay_white_on_a_light_theme(self):
+        self.assertIn("overWall: true", read(QS, "Wallpaper.qml"))
+        self.assertIn("Theme.light && !overWall", read(QS, "Icon.qml"))
+
+    def test_christmas_snow_leaves_the_light_showing(self):
+        self.assertIn("halo ? -6 : 0", read(QS, "Taskbar.qml"))
+        self.assertIn("bump: peak", read(QS, "SnowPile.qml"))
+
     def test_settings_can_go_back(self):
         s = read(QS, "SettingsWindow.qml")
         self.assertIn('Ui.run(["facet-look", "whole", Theme.lifts ? "classic" : "halo"])', s)

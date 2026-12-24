@@ -234,7 +234,7 @@ facet-look accent vertex >> $L 2>&1; facet-look corners cut >> $L 2>&1; rm -f "$
 /usr/libexec/facet/backup.py restore "$(python3 -c 'import json; print(json.load(open("/tmp/nout/backup-save.json"))["path"])')" > /tmp/nout/backup-restore.json 2>> $L
 cat /tmp/nout/backup-save.json /tmp/nout/backup-restore.json >> $L
 [ "$(facet-look accent status)" = ember ] && [ "$(facet-look corners status)" = gem ] && [ -f "$HOME/.config/autostart/steam.desktop" ] && echo "BACKUP-OK" >> $L
-facet-look accent vertex >> $L 2>&1; facet-look corners cut >> $L 2>&1; sleep 1
+facet-look accent vertex >> $L 2>&1; facet-look corners halo >> $L 2>&1; sleep 1
 for pg in mouse startup backup; do $Q ipc call settings page $pg >> $L 2>&1; shot settings-$pg 3; done
 $Q ipc call settings close >> $L 2>&1
 step "emoji picker (4.2)"
@@ -339,9 +339,9 @@ $Q ipc call settings page look >> $L 2>&1; shot theme-light-settings 3; $Q ipc c
 facet-files "$HOME" > /tmp/nout/files-light.log 2>&1 & sleep 5; shot theme-light-files 1; pkill -f quickshell/facet-files; sleep 1
 facet-look theme dark; facet-look taskbar glow; facet-look bar size large; facet-look bar apps center; sleep 2; shot taskbar-glow-large 1
 facet-look taskbar tinted; facet-look bar size small; facet-look bar search icon; sleep 2; shot taskbar-tinted-small 1
-facet-look taskbar vertex; rm -f "$HOME/.local/state/facet/taskbar-options"; [ "$(facet-look theme status)" = dark ] && echo "THEMES-OK" >> $L; sleep 1
+facet-look taskbar halo; rm -f "$HOME/.local/state/facet/taskbar-options"; facet-look theme halo; [ "$(facet-look theme status)" = halo ] && echo "THEMES-OK" >> $L; sleep 1
 mv /tmp/steam-kept "$ST"
-facet-look theme light; sleep 1; $Q ipc call bigscreen open >> $L 2>&1; shot big-screen-light 5; $Q ipc call bigscreen close >> $L 2>&1; facet-look theme dark; sleep 1
+facet-look theme light; sleep 1; $Q ipc call bigscreen open >> $L 2>&1; shot big-screen-light 5; $Q ipc call bigscreen close >> $L 2>&1; facet-look theme halo; sleep 1
 $Q ipc call bigscreen open >> $L 2>&1; shot gpu-big-screen 5; $Q ipc call bigscreen close >> $L 2>&1; sleep 1
 $Q ipc call report quick "" >> $L 2>&1; shot gpu-report-quick 2; $Q ipc call report close >> $L 2>&1
 $Q ipc call lock lock >> $L 2>&1; shot gpu-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2

@@ -83,10 +83,11 @@ Item {
 
     // 5.0 Halo: the line of light along the top, dying away to the right
     HaloLine {
+        readonly property real end: Theme.cutsFor(Theme.cornerStyle, prism.cut)[0]      // (the browser cuts a little less)
         visible: Theme.halo && prism.cut > 0
-        x: prism.cut
+        x: end
         y: -height / 2
-        width: prism.width - prism.cut * 2
+        width: prism.width - end * 2
         glow: prism.width > 260
         fade: true
         opacity: prism.unfold

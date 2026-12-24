@@ -20,7 +20,8 @@ Item {
     implicitHeight: size
 
     // 4.3: Vertex's own icons are drawn white: on a light theme they turn dark by themselves
-    readonly property color paint: tint.a > 0 ? tint : (Theme.light && ((facet !== "" && facet !== failedFacet) || lined) ? Theme.text : "transparent")
+    property bool overWall: false         // 5.0: on the desktop background: white on every theme, like the names under them
+    readonly property color paint: tint.a > 0 ? tint : (Theme.light && !overWall && ((facet !== "" && facet !== failedFacet) || lined) ? Theme.text : "transparent")
     readonly property bool tinted: paint.a > 0
     // 4.0: a Vertex icon that fails to load falls back to the theme icon without
     // breaking the `facet` binding (3.x set facet to "", so an icon that changes,

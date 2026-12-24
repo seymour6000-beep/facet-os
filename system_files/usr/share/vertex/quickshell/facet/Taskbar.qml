@@ -82,7 +82,7 @@ PanelWindow {
     // 4.3: where the snow can lie (SnowPile.qml)
     readonly property var tops: !shown ? []
         : islands ? [startIsland, appsIsland, statusIsland].map(i => ({ x: Math.round(i.x), y: islandInset - 1, w: Math.round(i.width) }))
-        : [{ x: floating ? floatSide : 0, y: floating ? islandInset - 1 : 0, w: width - (floating ? 2 * floatSide : 0) }]
+        : [{ x: floating ? floatSide : 0, y: floating ? islandInset - 1 : halo ? -6 : 0, w: width - (floating ? 2 * floatSide : 0) }]
     property string topsKey: ""
     onTopsChanged: { var k = JSON.stringify(tops); if (k !== topsKey && screen) { topsKey = k; Ui.setBarTops(bar.screen.name, tops); } }
     // Facet's own status icons (1.2.0)
@@ -298,6 +298,9 @@ PanelWindow {
             Behavior on px { enabled: haloBar.rise > 0.05; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
             Behavior on rise { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
             readonly property real tip: -11 * rise
+            onTipChanged: tellSnow()
+            onPxChanged: if (peaked) tellSnow()
+            function tellSnow() { if (Theme.season === "christmas" && bar.screen) Ui.setBarPeak(bar.screen.name, px, bar.halo ? -tip : 0); }
             readonly property bool peaked: rise > 0.02
             readonly property real leftEnd: peaked ? Math.max(0, px - half) : width / 2
             readonly property real rightStart: peaked ? Math.min(width, px + half) : width / 2
