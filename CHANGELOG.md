@@ -3,6 +3,10 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 4.0.1 — December 24, 2026
+- **Clicking an app's window previews on and off very fast** is steadier: the preview card's window now stays put while you click. In 4.0.0 it was removed and made again in the middle of its own fade, which is the most likely cause of the taskbar crash you reported (#65).
+- **Reports say exactly where Vertex last crashed,** which should help find it if it happens again.
+
 ## 4.0.0 — December 23, 2026
 Vertex OS 4 looks and feels the same, with a lot of polish, new tools and well over a hundred fixes from a slow read through all of its code.
 

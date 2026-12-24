@@ -37,8 +37,24 @@ PanelWindow {
     WlrLayershell.namespace: "vertex-barpopup"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    // stays mapped for the fade-out, then goes
-    visible: want || fade.running || holder.opacity > 0.01
+    // 4.0.1 (#65): the window comes with `want` and goes a moment after the fade,
+    // from a timer of its own. 4.0 took it away from inside the fade's last step
+    // (while Qt was drawing it) and made a new one on the next click: the likely
+    // cause of a crash when clicking the previews on and off fast. Clicking fast now keeps the same window up.
+    property bool up: false
+    visible: up
+    onWantChanged: {
+        if (want) { away.stop(); up = true; }
+        else away.restart();
+    }
+    Timer {
+        id: away
+        interval: 700
+        onTriggered: if (!pop.want) pop.up = false
+    }
+    // faded out but still there: clicks go to what's underneath
+    mask: Region { item: pop.want ? holder : nothing }
+    Item { id: nothing }
 
     Item {
         id: holder
@@ -46,7 +62,7 @@ PanelWindow {
         height: holder.childrenRect.height
         opacity: pop.want ? 1 : 0
         y: pop.want || Theme.reduceMotion ? 0 : 6
-        Behavior on opacity { NumberAnimation { id: fade; duration: Theme.motionFast; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
         Behavior on y { NumberAnimation { duration: Theme.motionFast + 40; easing.type: Easing.OutCubic } }
         HoverHandler { id: popHover }
     }

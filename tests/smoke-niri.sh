@@ -34,6 +34,17 @@ EOF
 timeout 120 dnf5 -y -q install --setopt=install_weak_deps=False grim > /tmp/nout/grim-install.log 2>&1 || echo "(grim not installed)"
 niri validate -c /tmp/niri-test.kdl || { echo "SMOKE FAIL: test niri config invalid"; exit 1; }
 
+# The live pictures in the window previews need a graphics card: without one, this nested
+# Niri ends the shell's connection as soon as one is made ("zwp_linux_dmabuf_v1 … need at
+# least 4"). A stand-in for the test only, so everything else about the previews is tested.
+F=/usr/share/vertex/quickshell/facet
+cat > $F/CopyStub.qml <<'EOF'
+import QtQuick
+Item { property var captureSource: null; property bool live: false; property bool paintCursor: false; property bool hasContent: false }
+EOF
+sed -i 's/ScreencopyView {/CopyStub {/' $F/WindowPeek.qml
+grep -q "CopyStub {" $F/WindowPeek.qml || { echo "SMOKE FAIL: couldn't put the preview stand-in in place"; exit 1; }
+
 cat > /tmp/inside.sh <<'IN'
 #!/usr/bin/env bash
 # runs inside Niri (WAYLAND_DISPLAY and NIRI_SOCKET are Niri's)
@@ -58,6 +69,19 @@ shot() {
         timeout 15 grim "/tmp/nshots/shot-grim.png" >> $L 2>&1 && f=/tmp/nshots/shot-grim.png
     fi
     [ -n "$f" ] && mv "$f" "/tmp/nshots/$1.png" && echo "shot $1 ok" >> $L || echo "shot $1 MISSING" >> $L
+}
+# Greg's crash (#65): two minimised windows of one app, its button clicked very fast.
+hammer() {
+    dolphin --new-window "$HOME/Desktop" > /tmp/nout/dolphin-2.log 2>&1 &
+    sleep 6
+    ids=$(python3 -c 'import json, os; print(",".join(w["id"] for w in json.load(open(os.environ["XDG_RUNTIME_DIR"] + "/facet/windows.json")) if w["app"] == "org.kde.dolphin"))' 2>/dev/null)
+    facet-windows minimize "$ids" >> $L 2>&1; sleep 3
+    echo "$1 windows: $ids" >> $L
+    $Q ipc call peeks hammer >> $L 2>&1; sleep 43
+    kill -0 $qpid 2>/dev/null && echo "$1-ALIVE" >> $L || echo "$1-CRASHED" >> $L
+    n=$(echo "$ids" | sed 's/.*,//; s/.*-0*\([0-9]*\)}/\1/')
+    timeout 10 niri msg action close-window --id "$n" >> $L 2>&1; sleep 2
+    facet-windows activate "${ids%%,*}" 0 0 >> $L 2>&1; sleep 3
 }
 step "outputs"; timeout 10 niri msg outputs >> $L 2>&1
 step "version"; timeout 10 niri msg version >> $L 2>&1
@@ -143,6 +167,8 @@ if [ -n "$id" ]; then
     timeout 10 niri msg --json workspaces > /tmp/nout/workspaces.json 2>&1
 fi
 step "taskbar with an open app (4.0)"; shot taskbar-open-app 1
+step "window previews clicked on and off very fast (4.0.1, #65)"
+hammer PEEKS
 step "virtual desktops (4.0)"
 facet-windows desk - 2 >> $L 2>&1; sleep 2
 timeout 10 niri msg --json workspaces > /tmp/nout/workspaces-desk2.json 2>&1
@@ -209,6 +235,10 @@ sleep 0.9; shot newyear-desktop-3 0
 $Q ipc call lock lock >> $L 2>&1; shot newyear-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
 rm -f "$HOME/.local/state/facet/season-preview"; touch "$HOME/.local/state/facet/holidays-off"; sleep 2
 step "4.0 drawn with the GPU path (tinted symbols, no leftovers from the software drawing)"
+dolphin "$HOME" > /tmp/nout/dolphin-gpu.log 2>&1 &
+sleep 7
+hammer PEEKS-GPU
+pkill dolphin; sleep 1
 $Q ipc call notify close >> $L 2>&1
 $Q ipc call deck open >> $L 2>&1; shot gpu-control-deck 2; $Q ipc call deck close >> $L 2>&1
 $Q ipc call weather open >> $L 2>&1; shot gpu-weather 2; $Q ipc call weather close >> $L 2>&1
@@ -256,12 +286,12 @@ cat > /tmp/host.sh <<'EOF'
 #!/usr/bin/env bash
 unset DISPLAY
 # vblank_mode=0: nested Niri mustn't wait on KWin's frame callbacks (it hangs otherwise)
-vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 720 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
+vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 900 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
 EOF
 chmod +x /tmp/host.sh /tmp/inside.sh
 for compose in O Q; do
     rm -f /tmp/nout/steps.log
-    KWIN_COMPOSE=$compose timeout 780 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+    KWIN_COMPOSE=$compose timeout 960 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
         --exit-with-session /tmp/host.sh > /tmp/nout/kwin-$compose.log 2>&1
     grep -q DONE /tmp/nout/steps.log 2>/dev/null && break
     echo "== niri under KWin ($compose) didn't finish; niri log:"; tail -15 /tmp/nout/niri.log
@@ -322,6 +352,8 @@ PY
 echo "== niri-windows bridge log"; tail -20 /tmp/nout/niriwin.log 2>/dev/null; tail -5 /tmp/nout/winsvc.log 2>/dev/null
 echo "== workspaces"; cat /tmp/nout/workspaces.json 2>/dev/null; echo
 echo "== quickshell (niri) problems"; grep -iE "error|warn|failed" /tmp/nout/qs.log | grep -v "^$" | head -40
+echo "== how each shell ended"; for l in qs qs-holiday; do echo "-- $l"; tail -n 6 /tmp/nout/$l.log; done
+for d in "$HOME"/.cache/quickshell/crashes/*/; do [ -d "$d" ] || continue; echo "== crash report $d"; ls "$d"; head -c 12000 "$d"/report.txt 2>/dev/null; done
 echo "== fireworks"; grep -c "vertex-fireworks: burst" /tmp/nout/qs-holiday.log; grep -h "vertex-fireworks" /tmp/nout/qs-holiday.log /tmp/nout/qs.log | sort | uniq -c | sort -rn | head -8; grep -vE "Could not load icon|FileView|locale" /tmp/nout/qs-holiday.log | tail -15
 echo "== holiday shell problems"; grep -iE "error|failed" /tmp/nout/qs-holiday.log | grep -v pipewire | head -15
 echo "== sign-in screen problems"; grep -iE "error|warn|failed" /tmp/nout/greeter.log | head -20
@@ -358,6 +390,10 @@ grep -q '"app_id":"vertex-files"' /tmp/nout/windows-vfiles.json || { echo "SMOKE
 grep -q "^RELOCKED=true" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock screen didn't come back after the shell stopped while locked"; fail=1; }
 grep -q "^UNLOCKED=false note=gone" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock left its note behind"; fail=1; }
 grep -q FILES-ENDED /tmp/nout/steps.log || { echo "SMOKE FAIL: Vertex Files kept running after its window closed"; fail=1; }
+grep -q "^PEEKS-ALIVE" /tmp/nout/steps.log && grep -q "^PEEKS-GPU-ALIVE" /tmp/nout/steps.log || { echo "SMOKE FAIL: the shell crashed when the window previews were clicked on and off fast (#65)"; fail=1; }
+# (Quickshell starts itself again after a crash under the same process id: its log tells)
+grep -hE "Further crash information|[Cc]rashed" /tmp/nout/qs.log /tmp/nout/qs-holiday.log | grep -q . && { echo "SMOKE FAIL: the shell crashed: $(grep -hE "Further crash information|[Cc]rashed" /tmp/nout/qs.log /tmp/nout/qs-holiday.log | head -3)"; fail=1; }
+[ "$(cat /tmp/nout/qs.log /tmp/nout/qs-holiday.log | grep -c "PEEKS-DONE ok")" -ge 2 ] || { echo "SMOKE FAIL: the window previews weren't clicked: $(grep -h PEEKS-DONE /tmp/nout/qs*.log)"; fail=1; }
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }

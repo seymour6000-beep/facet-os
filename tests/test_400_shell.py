@@ -219,6 +219,24 @@ class Shell(unittest.TestCase):
         # auto-hide: the taskbar stays while you're on the previews above it
         self.assertIn("Ui.calendarOpen || peek.want", b)
 
+    def test_preview_window_never_goes_away_inside_its_own_fade(self):
+        # 4.0.1, #65: clicking the previews on and off fast crashed the shell. The real
+        # check is in smoke-niri.sh ("PEEKS"); this keeps the cause from coming back.
+        b = read(QS, "BarPopup.qml")
+        code = "\n".join(l.split("//")[0] for l in b.splitlines())
+        self.assertRegex(code, r"\n    visible: up\n")
+        self.assertNotIn("running", code)
+        self.assertIn("onTriggered: if (!pop.want) pop.up = false", code)
+        self.assertIn("mask: Region { item: pop.want ? holder : nothing }", code)
+        # nor any other window: none is shown or hidden by an animation
+        for f in sorted(os.listdir(QS)):
+            if not f.endswith(".qml"):
+                continue
+            t = read(QS, f)
+            if re.search(r"^PanelWindow \{", t, re.M):
+                m = re.search(r"^    visible: (.*)$", t, re.M)
+                self.assertFalse(m and re.search(r"opacity|running|scale", m.group(1)), f)
+
     def test_only_one_tray(self):
         s = read(USR, "libexec", "facet", "niri-startup")
         m = s.index("mask --runtime 'app-xapp\\x2dsn\\x2dwatcher@autostart.service'")
