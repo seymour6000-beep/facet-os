@@ -305,6 +305,8 @@ dnf5 -y install --setopt=install_weak_deps=False grim
 dnf5 -y install --skip-unavailable google-noto-color-emoji-fonts
 command -v grim >/dev/null
 python3 -c 'import evdev'
+# 5.2: Settings > Printers finds printers with ippfind; ipp-usb makes USB ones show up too
+dnf5 -y install --skip-unavailable cups-ipptool cups-client ipp-usb avahi
 systemctl enable vertex-superkey.service
 command -v niri >/dev/null && command -v xwayland-satellite >/dev/null && command -v greetd >/dev/null
 niri --version
@@ -354,7 +356,10 @@ test -f /usr/share/vertex/quickshell/facet-media/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-mail/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-write/FButton.qml
 test -f /usr/share/vertex/quickshell/facet-files/VCard.qml
-# 5.2: Task Manager
+# 5.2: Task Manager, controllers, printers, the terminal's colours
+python3 -m py_compile /usr/libexec/facet/controllers.py /usr/libexec/facet/printer-admin
+test -s /usr/share/vertex/terminal/vertex-halo.palette && test -x /usr/libexec/facet/terminal-look
+command -v ippfind >/dev/null && command -v lpadmin >/dev/null || echo "facet: ippfind or lpadmin is missing; Settings > Printers can't find printers"
 test -f /usr/share/vertex/quickshell/facet-tasks/VCard.qml && test -x /usr/bin/vertex-tasks && python3 -m py_compile /usr/libexec/facet/tasks.py
 # 5.1: the Open and Save windows, the password window and the mouse pointer
 test -f /usr/share/vertex/quickshell/facet-files/PickerShell.qml && test -x /usr/libexec/facet/pick.py && test -x /usr/libexec/facet/polkit-fallback

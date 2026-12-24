@@ -44,6 +44,7 @@ echo "== horizon start menu (3.12.0)"; python3 -W ignore tests/test_start_3120.p
 echo "== 4.0.0";          python3 -W ignore tests/test_400.py 2>&1 | tail -1
 echo "== 5.0.0 (Halo)"; python3 -W ignore tests/test_500.py 2>&1 | tail -1
 echo "== 5.1.0 (file windows, password, pointer)"; python3 -W ignore tests/test_510.py 2>&1 | tail -1
+echo "== 5.2.0 (task manager, settings pages, terminal)"; python3 -W ignore tests/test_520.py 2>&1 | tail -1
 echo "== 4.0.0 apps";     python3 -W ignore tests/test_400_apps.py 2>&1 | tail -1
 echo "== 4.0.0 (the shell review)"; python3 -W ignore tests/test_400_shell.py 2>&1 | tail -1
 echo "== 4.0.0 (scripts)"; python3 -W ignore tests/test_400_scripts.py 2>&1 | tail -1

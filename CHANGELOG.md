@@ -3,6 +3,20 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 5.2.0 — December 24, 2026
+**Vertex's own Task Manager**
+- **See how hard your PC is working:** processor, graphics card, memory, internet and drives, each with its last two minutes, and the temperatures.
+- **End task** on an app that's stuck. It's asked to close first; if it doesn't, you can stop it. Each game and app is one line, with everything it uses added up. Parts of Vertex and the system can't be ended by accident.
+- Open it with **Ctrl+Shift+Esc,** from Start, or by right-clicking the taskbar.
+
+**Settings pages that used to open KDE's**
+- **Controllers:** a drawing of your controller that lights up as you press things, and bars for a wheel and its pedals. "Shake it" tests the rumble.
+- **Printers:** finds printers on your network or USB and adds them, or type a printer's address.
+- **Phone link:** pair a phone right there, with the code to compare.
+- **Sound:** a test sound, and each device's mode (like music or calls on a headset).
+
+**The terminal** has Vertex's colours, unless you had picked others.
+
 ## 5.1.0 — December 24, 2026
 **Three more KDE windows are now Vertex's own**
 - **Open and Save windows:** when Chrome or another app asks you to pick a file or where to save, you get a window that looks and works like Vertex Files: your places and drives on the left, big pictures or a list, search, and new folders. It starts in the folder you used last if the app doesn't say. Saving over a file asks first.

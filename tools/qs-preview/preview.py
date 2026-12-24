@@ -262,6 +262,14 @@ def fixtures(tmp):
     canned["/usr/libexec/facet/backup.py restore"] = {"ok": True, "skipped": ["Spotify isn't installed, so it won't open at sign-in"], "undo": "Before restoring 2026-12-24 01-16", "now": {}}
     canned["/usr/libexec/facet/account.py password"] = {"ok": True, "keyring": True}
     canned["/usr/libexec/facet/account.py name"] = {"ok": True, "full": "Greg"}
+    canned["/usr/libexec/facet/controllers.py"] = json.dumps([
+        {"id": "/dev/input/event9", "name": "Xbox Wireless Controller", "kind": "pad", "down": ["a", "rb", "up"], "axes": {"lx": 0.6, "ly": -0.4, "rx": 0, "ry": 0, "lt": 0, "rt": 0.7, "dx": 0, "dy": 0}, "battery": 80, "rumble": True},
+        {"id": "/dev/input/event10", "name": "Logitech G29 Driving Force Racing Wheel", "kind": "wheel", "down": ["3"], "axes": {"Steering": -0.35, "Clutch": 0, "Accelerator": 0.8, "Brake": 0}, "battery": -1, "rumble": False}]) + "\n"
+    canned["facet-system printers find"] = [{"name": "Brother HL-L2350DW series", "uri": "ipp://b.local/ipp/print", "model": "Brother HL-L2350DW"}]
+    canned["facet-system printers"] = {"available": True, "printers": [{"name": "HP_ENVY_6000", "default": True, "state": "ready"}]}
+    canned["facet-system sound"] = {"cards": [{"id": "c1", "name": "Realtek ALC897", "mode": "a", "modes": [{"id": "a", "name": "Stereo with microphone"}, {"id": "b", "name": "Surround 5.1"}, {"id": "off", "name": "Off"}]}]}
+    canned["facet-phone status"] = {"home": True, "network": "Home", "phones": []}
+    canned["facet-phone nearby"] = [{"id": "x1", "name": "Greg's Galaxy", "type": "phone", "state": "asked", "code": "4F2A 91C0"}]
     canned["/usr/libexec/facet/emoji.py recent"] = ["😂", "👍", "🚚", "🎄", "❤️", "🔥", "🍁"]
     def task(k, name, icon, kind, cpu, mem, end=True):
         return {"key": k, "name": name, "icon": icon, "kind": kind, "n": 3, "cpu": cpu, "mem": mem * 1048576, "end": ["9:9"] if end else [], "all": ["9:9"] if end else []}

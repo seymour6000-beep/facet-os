@@ -54,6 +54,8 @@ case "$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null)" in
     "'Adwaita'"|"'breeze_cursors'"|"'Breeze_Light'"|"''") gsettings set org.gnome.desktop.interface cursor-theme Vertex 2>/dev/null ;;
 esac
 
+start /usr/libexec/facet/terminal-look          # 5.2: the terminal in Vertex's colours
+
 # KDE Connect (Phone link) and the KDE Wallet service, as on KDE.
 if a="$(first /usr/bin/kdeconnectd /usr/libexec/kdeconnectd)"; then
     pgrep -u "$(id -u)" -x kdeconnectd >/dev/null || start "$a"

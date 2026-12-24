@@ -59,9 +59,9 @@ Item {
             startX: 110; startY: 52
             PathCubic { x: 330; y: 52; control1X: 170; control1Y: 42; control2X: 270; control2Y: 42 }
             PathCubic { x: 428; y: 214; control1X: 392; control1Y: 58; control2X: 426; control2Y: 150 }
-            PathCubic { x: 320; y: 186; control1X: 428; control1Y: 262; control2X: 356; control2Y: 226 }
-            PathCubic { x: 120; y: 186; control1X: 290; control1Y: 172; control2X: 150; control2Y: 172 }
-            PathCubic { x: 12; y: 214; control1X: 84; control1Y: 226; control2X: 12; control2Y: 262 }
+            PathCubic { x: 320; y: 198; control1X: 428; control1Y: 262; control2X: 356; control2Y: 232 }
+            PathCubic { x: 120; y: 198; control1X: 290; control1Y: 186; control2X: 150; control2Y: 186 }
+            PathCubic { x: 12; y: 214; control1X: 84; control1Y: 232; control2X: 12; control2Y: 262 }
             PathCubic { x: 110; y: 52; control1X: 14; control1Y: 150; control2X: 48; control2Y: 58 }
         }
     }
@@ -78,7 +78,7 @@ Item {
             required property var modelData
             readonly property bool lit: pad.on(modelData[0]) || (modelData[1] !== 0 && pad.ax("dx") * modelData[1] > 0.5) || (modelData[2] !== 0 && pad.ax("dy") * modelData[2] > 0.5)
             x: 144 + modelData[1] * 23
-            y: 142 + modelData[2] * 23
+            y: 131 + modelData[2] * 23
             width: 22; height: 22; radius: 5
             color: lit ? Theme.accent : Theme.over(0.07)
             border.width: 1

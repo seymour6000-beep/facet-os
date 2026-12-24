@@ -93,7 +93,7 @@ ColumnLayout {
     function addAddress() {
         var h = addrField.text.trim();
         if (h === "" || address.running) return;
-        address.host = h.replace(/^\w+:\/\//, "").split("/")[0];
+        address.host = h.substring(h.indexOf("://") < 0 ? 0 : h.indexOf("://") + 3).split("/")[0];
         address.command = ["facet-system", "printers", "address", h];
         address.running = true;
     }

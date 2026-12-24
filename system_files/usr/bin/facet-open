@@ -89,6 +89,7 @@ case "${1:-}" in
         fi
         exec systemsettings kcm_nightlight ;;
     controllers)
+        [ "${VERTEX_COMPOSITOR:-}" = niri ] && exec qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page controllers
         exec systemsettings kcm_gamecontroller ;;
     screenshot)
         # 4.0: the Vertex screenshot tool on Niri (Spectacle only works on KDE)

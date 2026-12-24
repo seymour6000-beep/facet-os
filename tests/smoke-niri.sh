@@ -307,6 +307,24 @@ $Q ipc call password close >> $L 2>&1; sleep 1
 # (there is no sign-in session here, so it can't take the job for real: this only shows it loads)
 r="$($Q ipc call password registered 2>&1 | tail -1)"; echo "password helper registered here: $r" >> $L
 case "$r" in true|false) echo "PASSWORD-WINDOW" >> $L ;; esac
+step "Task Manager (5.2)"
+kdialog --title "Stuck app" --msgbox "Still here" > /dev/null 2>&1 &
+vertex-tasks > /tmp/nout/tasks.log 2>&1 &
+sleep 8; shot task-manager 0
+timeout 10 niri msg --json windows | grep -q '"app_id":"vertex-tasks"' && echo "TASKS-WINDOW" >> $L
+timeout 4 /usr/libexec/facet/tasks.py watch 1 > /tmp/nout/tasks.json 2>> $L
+t=$(python3 -c 'import json; d=json.loads(open("/tmp/nout/tasks.json").readlines()[-1]); print(*[e for i in d["items"] if "dialog" in i["key"].lower() for e in i["end"]])' 2>> $L)
+echo "ending: $t" >> $L; [ -n "$t" ] && /usr/libexec/facet/tasks.py end $t >> $L 2>&1; sleep 1
+pgrep -x kdialog > /dev/null || echo "TASKS-END-OK" >> $L
+python3 -c 'import json; d=json.loads(open("/tmp/nout/tasks.json").readlines()[-1]); print([(i["name"], i["kind"], i["n"]) for i in d["items"]])' >> $L 2>&1
+pkill -f quickshell/facet-tasks; pkill kdialog; sleep 1
+step "settings pages (5.2)"
+for pg in controllers printers phone; do $Q ipc call settings page $pg >> $L 2>&1; shot settings-$pg 3; done
+$Q ipc call settings close >> $L 2>&1
+timeout 5 facet-system printers find >> $L 2>&1; (sleep 2) | timeout 6 /usr/libexec/facet/controllers.py >> $L 2>&1; echo "controllers rc=$?" >> $L
+/usr/libexec/facet/terminal-look >> $L 2>&1; ls "$HOME"/.local/share/org.gnome.Ptyxis/palettes >> $L 2>&1
+ptyxis --new-window > /tmp/nout/ptyxis.log 2>&1 & sleep 7; shot terminal 0; pkill ptyxis
+echo "small apps here: $(ls /usr/share/applications | grep -iE 'calc|kate|kwrite|ark|gwenview|okular|editor|clock|notes' | tr '\n' ' ')" >> $L
 step "changing a password with the system's own passwd (4.5)"
 if [ "$(id -u)" = 0 ] && useradd -M smokeuser >> $L 2>&1; then
     echo 'smokeuser:Old-horse-77' | chpasswd >> $L 2>&1
@@ -543,13 +561,13 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
          "EMOJI-OK:the emoji wasn't typed" "CLIPBOARD-KEPT:the emoji picker lost what was copied"; do
     grep -q "^${t%%:*}" /tmp/nout/steps.log || { echo "SMOKE FAIL: ${t#*:}"; fail=1; }
 done
-for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-KDE-OK PASSWORD-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
+for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 for ok in SNOW-PLACES-OK THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }
 grep -q GREETER-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the sign-in screen stopped"; fail=1; }
-if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
+if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log /tmp/nout/tasks.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
     echo "SMOKE FAIL: QML problems on Niri:"
     grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
     fail=1
