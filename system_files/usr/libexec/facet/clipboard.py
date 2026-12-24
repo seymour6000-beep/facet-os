@@ -53,7 +53,17 @@ def path_for(item):
     return os.path.join(DIR, item["id"] + (".png" if item["kind"] == "image" else ".txt"))
 
 
+def emoji_pasting():
+    """4.2: the emoji picker borrows the clipboard for a moment; that isn't something you copied."""
+    try:
+        return -1 < time.time() - os.stat(os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "facet", "emoji-pasting")).st_mtime < 1.5
+    except OSError:
+        return False
+
+
 def store(kind, data, now=None):
+    if emoji_pasting():
+        return None
     if os.environ.get("CLIPBOARD_STATE") in ("sensitive", "clear", "nil"):
         return None
     if not data or not data.strip():

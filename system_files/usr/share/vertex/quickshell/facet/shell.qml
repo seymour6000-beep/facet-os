@@ -68,6 +68,7 @@ ShellRoot {
             Notifications {}
             VolumeOsd {}
             ClipboardPanel {}
+            EmojiPanel {}           // 4.2: Super+.
             Snip {}                 // 4.0: the screenshot tool (Print Screen, Super+Shift+S)
         }
     }

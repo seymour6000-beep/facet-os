@@ -2,7 +2,11 @@
 """Vertex Files helper (4.0). Runs as you, does one thing per call and prints
 JSON. Paths are passed as separate arguments (never through a shell).
 
-  files.py drives                 your drives: {name, path, icon, free, size, readonly}
+  files.py drives                 your drives: {name, path, icon, free, size, readonly,
+                                  eject (a USB stick), dev (plugged in, not open yet)}
+  files.py mount DEV              open a USB drive that's plugged in: {ok, path}
+  files.py eject PATH             everything written, closed and safe to unplug
+  files.py drop DEST SRC...       can these be dropped here? {ok, items} (nothing is changed)
   files.py search ROOT QUERY      files and folders under ROOT whose name has QUERY
                                   (hidden folders skipped, at most 400, 8 levels)
   files.py copy DEST SRC...       copy into folder DEST ("name (2)" if taken)
@@ -15,6 +19,7 @@ JSON. Paths are passed as separate arguments (never through a shell).
 import errno
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -64,16 +69,65 @@ def same_but_case(s, t):
     return s.lower() == t.lower() and (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino) and (a.st_nlink == 1 or os.path.isdir(s))
 
 
+def block_devices():
+    try:
+        r = subprocess.run(["lsblk", "-J", "-l", "-b", "-o", "NAME,PATH,PKNAME,TYPE,TRAN,FSTYPE,LABEL,RM,SIZE,MOUNTPOINTS"],
+                           capture_output=True, text=True, timeout=10)
+        return json.loads(r.stdout).get("blockdevices", []) if r.returncode == 0 else []
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return []
+
+
+def disk_of(d, by_name):
+    for _ in range(10):
+        parent = by_name.get(d.get("pkname") or "")
+        if not parent:
+            break
+        d = parent
+    return d
+
+
+FILESYSTEMS = {"vfat", "exfat", "ntfs", "ntfs3", "ext2", "ext3", "ext4", "btrfs", "xfs", "f2fs", "iso9660", "udf"}
+SYSTEM = {"/", "/sysroot", "/boot", "/boot/efi", "/usr", "/etc", "/var", "/var/home", "/home"}
+
+
+def usb_parts(devs):
+    """The parts of drives you can unplug: {device: (part, its disk)}. Goes by how the
+    drive is connected (USB) or whether its card comes out, never by where it's mounted:
+    your other built-in drives sit under /run/media too. A drive the system runs from
+    never counts, even on USB."""
+    by_name = {d.get("name"): d for d in devs}
+    busy = {disk_of(d, by_name).get("name") for d in devs if set(d.get("mountpoints") or []) & SYSTEM}
+    res = {}
+    for d in devs:
+        if d.get("type") not in ("part", "disk") or (d.get("fstype") or "").lower() not in FILESYSTEMS:
+            continue
+        disk = disk_of(d, by_name)
+        if disk.get("name") in busy or not (disk.get("tran") == "usb" or disk.get("rm") in (True, 1, "1")) \
+                or disk.get("tran") in ("sata", "ata", "nvme"):         # built in, whatever its flags say
+            continue
+        res[d.get("path")] = (d, disk)
+    # an installer stick can look like one big disc and like its parts: the parts count
+    split = {its.get("name") for d, its in res.values() if d.get("type") == "part"}
+    return {k: v for k, v in res.items() if v[0].get("type") == "part" or v[1].get("name") not in split}
+
+
+def unescape(p):
+    """/proc/self/mounts writes a space, tab, new line or backslash as \\040 and so on."""
+    return re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), p)
+
+
 def drives():
     home = os.path.expanduser("~")
     res = []
+    usb = usb_parts(block_devices())
 
-    def add(name, path, icon, readonly=False):
+    def add(name, path, icon, readonly=False, eject=False):
         try:
             st = os.statvfs(path)
         except OSError:
             return
-        res.append({"name": name, "path": path, "icon": icon, "readonly": readonly,
+        res.append({"name": name, "path": path, "icon": icon, "readonly": readonly, "eject": eject,
                     "size": st.f_blocks * st.f_frsize, "free": st.f_bavail * st.f_frsize})
 
     add("This PC", home, "drive-harddisk")
@@ -88,14 +142,88 @@ def drives():
     for m in mounts:
         if len(m) < 4:
             continue
-        path = m[1].replace("\\040", " ")
+        path = unescape(m[1])
         if path in seen or not any(path.startswith(r) for r in roots):
             continue
         seen.add(path)
         ro = "ro" in m[3].split(",")
-        removable = path.startswith("/run/media/")
-        add(os.path.basename(path) or path, path, "drive-removable-media" if removable else "drive-harddisk", ro)
+        stick = any(path in (d.get("mountpoints") or []) for d, _ in usb.values())
+        add(os.path.basename(path) or path, path, "drive-removable-media" if stick else "drive-harddisk", ro, stick)
+    # plugged in, but nothing has opened it yet
+    for dev, (d, _) in usb.items():
+        if not any(d.get("mountpoints") or []):
+            res.append({"name": d.get("label") or "USB drive", "path": "", "dev": dev, "icon": "drive-removable-media",
+                        "readonly": False, "eject": False, "size": int(d.get("size") or 0), "free": 0})
     return res
+
+
+def udisks(*args):
+    try:
+        return subprocess.run(["udisksctl", *args, "--no-user-interaction"], capture_output=True, text=True, timeout=90)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return subprocess.CompletedProcess(args, 1, "", str(e))
+
+
+def mount(dev):
+    part = usb_parts(block_devices()).get(dev)
+    if not part:
+        fail("That drive isn't plugged in any more.")
+    if not any(part[0].get("mountpoints") or []):
+        r = udisks("mount", "-b", dev)
+        if r.returncode != 0:
+            fail("Couldn't open that drive.")
+    for d in block_devices():
+        if d.get("path") == dev and any(d.get("mountpoints") or []):
+            return {"ok": True, "path": next(m for m in d["mountpoints"] if m)}
+    fail("Couldn't open that drive.")
+
+
+def eject(path):
+    """Close the drive this folder is on, all of it (a stick can have several parts). udisks
+    writes everything out first and refuses while a file is still open; then nothing is forced."""
+    path = real(path)
+    usb = usb_parts(block_devices())
+    here = next((p for p in usb.values() if path in (p[0].get("mountpoints") or [])), None)
+    if not here:
+        fail("That isn't a drive you can eject.")
+    disk = here[1]
+    for dev, (d, its) in usb.items():
+        if its.get("name") != disk.get("name") or not any(d.get("mountpoints") or []):
+            continue
+        r = udisks("unmount", "-b", dev)
+        if r.returncode != 0:
+            busy = "busy" in (r.stderr or "").lower()
+            fail("Something on it is still open. Close it and try again." if busy else "Couldn't eject it. Try again in a moment.")
+    # look again: a locked part opened by hand, or one open in two places, is still in use
+    now = block_devices()
+    by_name = {d.get("name"): d for d in now}
+    if any(any(d.get("mountpoints") or []) and disk_of(d, by_name).get("name") == disk.get("name") for d in now):
+        fail("Part of it is still open. Close it and try again.")
+    # a USB hard drive also stops spinning. Sticks and cards only close: turning off a
+    # built-in card reader would lose it until the next restart.
+    if disk.get("tran") == "usb" and disk.get("rm") in (False, 0, "0"):
+        udisks("power-off", "-b", disk.get("path"))
+    return {"ok": True}
+
+
+def droppable(dest, srcs):
+    """What of this would really go into DEST: not things that are there already, or a
+    folder into itself. The window asks "Move or copy?" only if something is left."""
+    dest = real(dest)
+    if not os.path.isdir(dest):
+        fail("You can't drop things there.")
+    rd = os.path.realpath(dest)
+    items = []
+    for s in srcs:
+        s = real(s)
+        rs = os.path.realpath(s)
+        if not os.path.lexists(s) or os.path.realpath(os.path.dirname(s)) == rd:
+            continue
+        if os.path.isdir(s) and not os.path.islink(s) and (rd == rs or rd.startswith(rs.rstrip("/") + "/")):
+            continue
+        if s not in items:
+            items.append(s)
+    return {"ok": True, "items": items, "writable": os.access(dest, os.W_OK)}
 
 
 def search(root, query):
@@ -259,6 +387,12 @@ def main(argv):
     cmd, args = argv[1], argv[2:]
     if cmd == "drives":
         out(drives())
+    elif cmd == "mount" and len(args) == 1:
+        out(mount(args[0]))
+    elif cmd == "eject" and len(args) == 1:
+        out(eject(args[0]))
+    elif cmd == "drop" and len(args) >= 2:
+        out(droppable(args[0], args[1:]))
     elif cmd == "search" and len(args) == 2:
         out(search(real(args[0]), args[1]))
     elif cmd in ("copy", "move") and len(args) >= 2:

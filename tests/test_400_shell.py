@@ -204,7 +204,7 @@ class Shell(unittest.TestCase):
     def test_second_read_of_files_and_snip(self):
         q = read(QS, "..", "facet-files", "Files.qml")
         self.assertIn("if (run !== win.searchRun) return;", q)      # an old search can't cover the folder you went to
-        self.assertIn("if (job.cut && win.clip === job)", q)        # a cut made while copying is kept
+        self.assertIn("if (job.cut) setClip([], false);", q)        # a cut made while copying is kept (4.2: the job's own is cleared before it starts)
         self.assertIn("ed.crop.width * ed.k, mouse.x", read(QS, "SnipEditor.qml"))      # crop stays in the picture
         self.assertIn("function isOpen(): bool", read(QS, "Snip.qml"))
         self.assertIn("isOpen", read(BIN, "facet-snip"))

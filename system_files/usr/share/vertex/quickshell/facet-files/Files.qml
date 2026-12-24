@@ -25,7 +25,32 @@ FloatingWindow {
     property string sortBy: "name"           // name / modified / size / kind
     property var selected: ({})              // path -> true
     property int anchorIndex: -1
-    property var clip: ({ paths: [], cut: false })
+    // 4.2: what you copied or cut is shared by every Files window (a small file only
+    // you can read, gone when you sign out; facet-files makes it before we start)
+    property var clip: ({ paths: [], cut: false, id: "" })
+    readonly property string clipPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/facet/files-clip.json"
+    FileView {
+        id: clipFile
+        path: win.clipPath
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            var c = null;
+            try { c = JSON.parse(text()); } catch (e) { return; }          // half written: the next change says it all
+            if (!c || !Array.isArray(c.paths)) c = {};
+            win.clip = { paths: (c.paths || []).filter(p => typeof p === "string" && p.charAt(0) === "/"), cut: c.cut === true, id: String(c.id || "") };
+        }
+    }
+    function setClip(paths, cut) {
+        clip = { paths: paths, cut: cut, id: String(Date.now()) + "-" + Math.floor(Math.random() * 1e6) };
+        clipFile.setText(JSON.stringify(clip));
+    }
+    // 4.2: dragging
+    property bool dragging: false            // something from this window is being dragged
+    property string dropOn: ""               // the folder that's lit under the pointer
+    property var dropAsk: null               // dropped: { x, y, dest, name, paths }: move or copy?
+    property string ejecting: ""
     property var drives: []
     property string query: ""
     property var results: null               // search results, or null
@@ -93,6 +118,7 @@ FloatingWindow {
         query = "";
         searchField.text = "";
         menuFor = null;
+        dropAsk = null;
     }
     function back() {
         if (backStack.length === 0) return;
@@ -182,29 +208,97 @@ FloatingWindow {
     function say(t) { toast = t; toastTimer.restart(); }
     Timer { id: toastTimer; interval: 3500; onTriggered: win.toast = "" }
 
-    function loadDrives() { call(["drives"], function (r) { if (Array.isArray(r) && JSON.stringify(r) !== JSON.stringify(win.drives)) win.drives = r; }); }
+    function loadDrives() {
+        call(["drives"], function (r) {
+            // left alone for tiny changes in free space, and while something is being dragged
+            // over the list: a rebuilt row would lose the click or the drop
+            if (!Array.isArray(r) || win.dragging || win.dropOn !== "") return;
+            var key = l => JSON.stringify(l.map(d => Object.assign({}, d, { free: Math.round(d.free / 1e8) })));
+            if (key(r) !== key(win.drives)) win.drives = r;
+        });
+    }
     function copySel(cut) {
         var ps = selPaths();
         if (ps.length === 0) return;
-        clip = { paths: ps, cut: cut };
+        setClip(ps, cut);
         say((cut ? "Cut " : "Copied ") + (ps.length === 1 ? "1 item" : ps.length + " items"));
     }
     function paste(into) {
         if (clip.paths.length === 0 || busy) return;
-        var dest = into || path;
-        var job = clip;              // you may copy or cut something else while a big one runs
+        var job = clip;
+        // cut things can only be pasted once: taken off the list first, so another
+        // window can't start moving the same files while this one is at it
+        if (job.cut) setClip([], false);
+        transfer(job.cut, job.paths, into || path);
+    }
+    // move or copy, from paste or a drop
+    function transfer(move, paths, dest) {
+        if (busy || paths.length === 0) return;
         busy = true;
-        call([job.cut ? "move" : "copy", dest].concat(job.paths), function (r) {
+        call([move ? "move" : "copy", dest].concat(paths), function (r) {
             win.busy = false;
-            if (r && r.failed && r.failed.length) win.say("Couldn't " + (job.cut ? "move " : "copy ") + r.failed.join(", "));
-            else if (r && r.done && r.done.length) win.say((job.cut ? "Moved " : "Copied ") + (r.done.length === 1 ? "1 item" : r.done.length + " items"));
+            if (r && r.failed && r.failed.length) win.say("Couldn't " + (move ? "move " : "copy ") + r.failed.join(", "));
+            else if (r && r.done && r.done.length) win.say((move ? "Moved " : "Copied ") + (r.done.length === 1 ? "1 item" : r.done.length + " items"));
             else if (r && r.done) win.say("Already in this folder");
-            else win.say(r && r.error ? r.error : "Couldn't " + (job.cut ? "move" : "copy") + " that");
-            if (job.cut && win.clip === job) win.clip = { paths: [], cut: false };
+            else win.say(r && r.error ? r.error : "Couldn't " + (move ? "move" : "copy") + " that");
+            if (move && win.results) win.runSearch();
+            win.loadDrives();
         });
     }
+
+    // ---- dropping files (from this window, another Files window or another app) ----
+    function localPaths(urls) {
+        var out = [];
+        for (var i = 0; i < urls.length; i++) {
+            var m = String(urls[i]).match(/^file:\/\/(?:localhost)?(\/.*)$/);
+            if (!m) continue;
+            var p = "";
+            try { p = decodeURIComponent(m[1]); } catch (e) { p = ""; }
+            if (p.length > 1 && p.charAt(p.length - 1) === "/") p = p.substring(0, p.length - 1);
+            if (p !== "" && out.indexOf(p) < 0) out.push(p);
+        }
+        return out;
+    }
+    function dropped(urls, dest, name, x, y) {
+        dropOn = "";
+        var ps = localPaths(urls);
+        if (ps.length === 0) { say("Only files from this PC can be dropped here"); return; }
+        if (busy) { say("Still working on the last one. Try again in a moment."); return; }
+        if (dest === trash) { trashPaths(ps); return; }
+        // ask only about things that would really go somewhere
+        call(["drop", dest].concat(ps), function (r) {
+            if (!r || !r.ok) { win.say(r && r.error ? r.error : "Couldn't drop that here"); return; }
+            if (r.items.length === 0) return;
+            if (!r.writable) { win.say("You can't put files in " + name); return; }
+            win.menuFor = null;
+            win.dropAsk = { x: x, y: y, dest: dest, name: name, paths: r.items };
+        });
+    }
+
+    // ---- USB sticks ----
+    function openDrive(d) {
+        if (d.path) { go(d.path); return; }
+        call(["mount", d.dev], function (r) {
+            if (r && r.ok) { win.loadDrives(); win.go(r.path); }
+            else win.say(r && r.error ? r.error : "Couldn't open that drive");
+        });
+    }
+    function eject(d) {
+        if (ejecting !== "") return;
+        if (busy) { say("Wait until the copying is done, then eject it."); return; }
+        ejecting = d.path;
+        if (path === d.path || path.indexOf(d.path + "/") === 0) go(home, false);
+        call(["eject", d.path], function (r) {
+            win.ejecting = "";
+            win.say(r && r.ok ? d.name + " is safe to unplug" : r && r.error ? r.error : "Couldn't eject " + d.name);
+            win.loadDrives();
+        });
+    }
+
     function trashSel() {
-        var ps = selPaths();
+        trashPaths(selPaths());
+    }
+    function trashPaths(ps) {
         if (ps.length === 0 || busy) return;
         busy = true;
         call(["trash"].concat(ps), function (r) {
@@ -306,7 +400,7 @@ FloatingWindow {
         Keys.onPressed: event => {
             var ctrl = event.modifiers & Qt.ControlModifier;
             if (win.dialog !== "") { if (event.key === Qt.Key_Escape) { win.dialog = ""; event.accepted = true; } return; }
-            if (event.key === Qt.Key_Escape) { if (win.menuFor) win.menuFor = null; else if (win.results) win.go(win.path, false); else win.selected = {}; }
+            if (event.key === Qt.Key_Escape) { if (win.dropAsk) win.dropAsk = null; else if (win.menuFor) win.menuFor = null; else if (win.results) win.go(win.path, false); else win.selected = {}; }
             else if (ctrl && event.key === Qt.Key_C) win.copySel(false);
             else if (ctrl && event.key === Qt.Key_X) win.copySel(true);
             else if (ctrl && event.key === Qt.Key_V) win.paste("");
@@ -378,6 +472,8 @@ FloatingWindow {
                             icons: modelData.icons
                             on: win.path === modelData.path && !win.results
                             onHit: win.go(modelData.path)
+                            files: win
+                            dropPath: modelData.path
                         }
                     }
                     Text { text: "Drives"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold; Layout.leftMargin: 8; Layout.topMargin: 14; Layout.bottomMargin: 4 }
@@ -387,10 +483,14 @@ FloatingWindow {
                             required property var modelData
                             label: modelData.name
                             icons: [modelData.icon, "drive-harddisk"]
-                            on: win.path === modelData.path && modelData.path !== win.home && !win.results      // (Home lights up under Places)
-                            meter: modelData.size > 0 ? 1 - modelData.free / modelData.size : -1
-                            detail: modelData.size > 0 ? win.human(modelData.free) + " free of " + win.human(modelData.size) + (modelData.readonly ? " · read-only" : "") : ""
-                            onHit: win.go(modelData.path)
+                            on: modelData.path !== "" && win.path === modelData.path && modelData.path !== win.home && !win.results      // (Home lights up under Places)
+                            meter: modelData.path !== "" && modelData.size > 0 ? 1 - modelData.free / modelData.size : -1
+                            detail: modelData.path === "" ? win.human(modelData.size) + " · click to open" : win.ejecting === modelData.path ? "Ejecting…" : modelData.size > 0 ? win.human(modelData.free) + " free of " + win.human(modelData.size) + (modelData.readonly ? " · read-only" : "") : ""
+                            onHit: win.openDrive(modelData)
+                            files: win
+                            dropPath: modelData.path
+                            canEject: modelData.eject === true && win.ejecting === ""
+                            onEjected: win.eject(modelData)
                         }
                     }
                 }
@@ -591,6 +691,31 @@ FloatingWindow {
                     }
                 }
 
+                // dropped between the files: into the folder you're looking at. (Folders and
+                // the sidebar have their own; the one on top gets it.)
+                DropArea {
+                    z: -1
+                    anchors.fill: parent
+                    enabled: !win.inTrash && !win.results
+                    keys: ["text/uri-list"]
+                    onEntered: drag => { win.dropOn = win.path; drag.accept(Qt.CopyAction); }
+                    onExited: if (win.dropOn === win.path) win.dropOn = ""
+                    onDropped: drop => {
+                        var p = mapToItem(win.contentItem, drop.x, drop.y);
+                        drop.accept(Qt.CopyAction);
+                        win.dropped(drop.urls, win.path, win.folderName, p.x, p.y);
+                    }
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 6
+                    visible: win.dropOn === win.path && !win.dragging
+                    radius: Theme.cornerR(12, 3)
+                    color: Theme.acc(0.07)
+                    border.width: 1
+                    border.color: Theme.acc(0.6)
+                }
+
                 Text {
                     anchors.centerIn: parent
                     visible: win.count() === 0
@@ -722,6 +847,74 @@ FloatingWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             onClicked: { var a = mi.modelData.act, m = win.menuFor; win.menuFor = null; keys.forceActiveFocus(); if (a) a(m); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── dropped: move or copy? ──
+    MouseArea {
+        anchors.fill: parent
+        visible: win.dropAsk !== null
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: win.dropAsk = null
+    }
+    VCard {
+        id: asker
+        visible: win.dropAsk !== null
+        strong: true
+        cut: Theme.cutFor(Theme.cornerStyle, true) > 0 ? 9 : 0
+        radius: 12
+        width: 250
+        height: askCol.implicitHeight + 12
+        x: win.dropAsk ? Math.max(8, Math.min(win.dropAsk.x, win.width - width - 8)) : 0
+        y: win.dropAsk ? Math.max(8, Math.min(win.dropAsk.y, win.height - height - 8)) : 0
+        Column {
+            id: askCol
+            x: 6
+            y: 6
+            width: parent.width - 12
+            Text {
+                leftPadding: 12
+                rightPadding: 12
+                topPadding: 8
+                bottomPadding: 6
+                width: parent.width
+                text: !win.dropAsk ? "" : (win.dropAsk.paths.length === 1 ? "“" + win.dropAsk.paths[0].substring(win.dropAsk.paths[0].lastIndexOf("/") + 1) + "”" : win.dropAsk.paths.length + " items") + " to " + win.dropAsk.name
+                textFormat: Text.PlainText
+                color: Theme.dim
+                font.family: Theme.font
+                font.pixelSize: 12
+                elide: Text.ElideMiddle
+            }
+            Repeater {
+                model: [{ label: "Move here", act: "move" }, { label: "Copy here", act: "copy" }, { label: "Cancel", act: "" }]
+                delegate: Rectangle {
+                    id: askRow
+                    required property var modelData
+                    width: askCol.width
+                    height: 34
+                    radius: Theme.cornerR(8, 2)
+                    color: askMouse.containsMouse ? Theme.acc(0.18) : "transparent"
+                    Text {
+                        x: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: askRow.modelData.label
+                        color: askRow.modelData.act === "" ? Theme.dim : Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 13
+                    }
+                    MouseArea {
+                        id: askMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: {
+                            var a = win.dropAsk;
+                            win.dropAsk = null;
+                            keys.forceActiveFocus();
+                            if (a && askRow.modelData.act !== "") win.transfer(askRow.modelData.act === "move", a.paths, a.dest);
                         }
                     }
                 }

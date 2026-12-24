@@ -19,6 +19,7 @@ Item {
     readonly property bool sel: files ? files.isSel(path) : false
     readonly property bool cutOut: files ? files.clip.cut && files.clip.paths.indexOf(path) >= 0 : false
     readonly property bool picture: files && !isDir ? files.isPicture(name) : false
+    readonly property bool lit: files !== null && isDir && path !== "" && files.dropOn === path && over.containsDrag
     readonly property bool hidden: name.charAt(0) === "."
 
     Rectangle {
@@ -26,8 +27,8 @@ Item {
         anchors.fill: parent
         anchors.margins: tile.gridMode ? 4 : 1
         radius: Theme.cornerR(tile.gridMode ? 12 : 8, 2)
-        color: tile.sel ? Theme.acc(0.22) : (m.containsMouse ? Theme.hover : "transparent")
-        border.width: tile.sel ? 1 : 0
+        color: tile.lit ? Theme.acc(0.35) : tile.sel ? Theme.acc(0.22) : (m.containsMouse ? Theme.hover : "transparent")
+        border.width: tile.sel || tile.lit ? 1 : 0
         border.color: Theme.lit(0.5)
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
     }
@@ -117,11 +118,75 @@ Item {
         Text { anchors.verticalCenter: parent.verticalCenter; width: 100; horizontalAlignment: Text.AlignRight; text: tile.isDir || !tile.files ? "" : tile.files.human(tile.size); color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
     }
 
+    // 4.2: drag the selected files to a folder, a place in the sidebar, another Files
+    // window or another app. Only their names travel; whoever gets them does the work,
+    // and Files always asks "move or copy?" first.
+    Item {
+        id: ghost
+        property var urls: []
+        Drag.active: m.drag.active
+        Drag.dragType: Drag.Automatic
+        Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
+        Drag.proposedAction: Qt.CopyAction
+        Drag.mimeData: ({ "text/uri-list": ghost.urls.join("\r\n") + "\r\n" })
+        Drag.imageSource: pill.shot
+        Drag.hotSpot.x: 14
+        Drag.hotSpot.y: 14
+        Drag.onActiveChanged: if (tile.files) tile.files.dragging = Drag.active
+        Drag.onDragFinished: if (tile.files) { tile.files.dragging = false; tile.files.dropOn = ""; }
+    }
+    // what follows the pointer: the name, or how many
+    Rectangle {
+        id: pill
+        property string shot: ""
+        property var kept: null            // the picture lives as long as this does
+        property string label: ""
+        visible: false
+        width: Math.min(240, pillText.implicitWidth + 28)
+        height: 30
+        radius: Theme.cornerR(8, 2)
+        color: "#1a2340"
+        border.width: 1
+        border.color: Theme.accent
+        Text { id: pillText; x: 14; width: Math.min(212, implicitWidth); anchors.verticalCenter: parent.verticalCenter; text: pill.label; textFormat: Text.PlainText; elide: Text.ElideMiddle; color: Theme.text; font.family: Theme.font; font.pixelSize: 12 }
+    }
+    DropArea {
+        id: over
+        anchors.fill: parent
+        enabled: tile.files !== null && tile.isDir && !tile.files.inTrash
+        keys: ["text/uri-list"]
+        onEntered: drag => {
+            // a folder that's being dragged itself isn't a place to drop
+            if (tile.files.dragging && tile.sel) { drag.accepted = false; return; }
+            tile.files.dropOn = tile.path;
+            drag.accept(Qt.CopyAction);
+        }
+        onExited: if (tile.files.dropOn === tile.path) tile.files.dropOn = ""
+        onDropped: drop => {
+            var p = mapToItem(tile.files.contentItem, drop.x, drop.y);
+            drop.accept(Qt.CopyAction);
+            tile.files.dropped(drop.urls, tile.path, tile.name, p.x, p.y);
+        }
+    }
+
     MouseArea {
         id: m
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
+        // (the list scrolls with the wheel; holding a file and moving drags the file)
+        preventStealing: true
+        drag.target: tile.files && !tile.files.inTrash && (pressedButtons & Qt.LeftButton) ? ghost : null
+        drag.threshold: 10
+        onPressed: mouse => {
+            if (!tile.files || mouse.button !== Qt.LeftButton) return;
+            // dragging something that isn't selected drags just that
+            var ps = tile.sel ? tile.files.selPaths() : [tile.path];
+            ghost.urls = ps.map(p => tile.files.fileUrl(p));
+            pill.label = ps.length === 1 ? tile.name : ps.length + " items";
+            pill.shot = "";
+            pill.grabToImage(r => { pill.kept = r; pill.shot = r.url; });
+        }
         onClicked: mouse => {
             if (!tile.files) return;
             if (mouse.button === Qt.RightButton) {

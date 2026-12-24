@@ -143,13 +143,16 @@ class Env(QObject):
     @Slot(str, result="QVariant")
     def readFile(self, p):
         try:
-            return open(p, encoding="utf-8").read()
+            return open(p.replace("/usr/share/vertex/emoji.json", os.path.join(ROOT, "system_files/usr/share/vertex/emoji.json")), encoding="utf-8").read()
         except (OSError, UnicodeDecodeError):
             return None
 
     @Slot(str, result=str)
     def run(self, cmdjson):
         cmd = json.loads(cmdjson)
+        if os.environ.get("VP_REAL_FILES") and cmd and cmd[0].endswith("/files.py"):       # the real helper, in the preview's own home
+            import subprocess
+            return subprocess.run([sys.executable, "-I", os.path.join(ROOT, "system_files/usr/libexec/facet/files.py")] + cmd[1:], capture_output=True, text=True).stdout
         canned = json.load(open(os.path.join(self.tmp, "canned.json")))
         key = " ".join(cmd[:2]) if cmd else ""
         for k, v in canned.items():
@@ -238,6 +241,17 @@ def fixtures(tmp):
         "current": {"w": 3440, "h": 1440, "hz": 164.9}, "rates": [164.9, 144.0, 120.0, 100.0, 60.0], "ratesModes": {}}]}
     canned["facet-update notes"] = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read().split("\n## ")[1]
     canned["facet-update status"] = {"staged": os.environ.get("VP_STAGED", ""), "auto": True, "busy": False, "popup": False}
+    canned["facet-system mouse"] = {"speed": 20, "scroll": 150, "left": False}
+    canned["facet-system startup"] = {
+        "apps": [{"id": "discord.desktop", "name": "Discord", "icon": "discord", "on": False}, {"id": "steam.desktop", "name": "Steam", "icon": "applications-games-app", "on": True}],
+        "more": [{"id": n.lower() + ".desktop", "name": n, "icon": ""} for n in ("BandBox", "Lutris", "Mission Center", "OBS Studio", "Spotify", "Vertex Mail")]}
+    canned["/usr/libexec/facet/backup.py places"] = [{"id": "/home/greg/Documents/Vertex backups", "name": "Documents"}, {"id": "/run/media/greg/GREG USB/Vertex backups", "name": "GREG USB"}]
+    canned["/usr/libexec/facet/backup.py list"] = [
+        {"path": "/a", "name": "Vertex settings 2026-12-24 01-10", "where": "GREG USB", "made": now, "version": "4.2.0"},
+        {"path": "/b", "name": "Vertex settings 2026-12-20 18-30", "where": "Documents", "made": now - 3 * 86400, "version": "4.2.0"}]
+    canned["/usr/libexec/facet/backup.py save"] = {"ok": True, "path": "/a", "name": "Vertex settings 2026-12-24 01-15"}
+    canned["/usr/libexec/facet/backup.py restore"] = {"ok": True, "skipped": ["Spotify isn't installed, so it won't open at sign-in"], "undo": "Before restoring 2026-12-24 01-16", "now": {}}
+    canned["/usr/libexec/facet/emoji.py recent"] = ["😂", "👍", "🚚", "🎄", "❤️", "🔥", "🍁"]
     json.dump(canned, open(os.path.join(tmp, "canned.json"), "w"))
     json.dump([
         {"description": "Speakers (Realtek ALC897)", "name": "alsa_output.analog", "isSink": True, "isStream": False, "volume": 0.62},

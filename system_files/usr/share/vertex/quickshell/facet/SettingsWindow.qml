@@ -40,8 +40,10 @@ PanelWindow {
         { id: "weather",    label: "Weather",        facet: "weather-partly", headline: "Weather",          blurb: "Your town, °C or °F, on or off" },
         { id: "gaming",     label: "Gaming",         facet: "controller", headline: "Ready to play",        blurb: "Clips, FPS overlay, mouse and game boost" },
         { id: "keyboard",   label: "Keyboard",       facet: "keyboard",        headline: "Keyboard",             blurb: "Layout, key repeat and Num Lock" },
+        { id: "mouse",      label: "Mouse",          facet: "mouse",      headline: "Mouse",                blurb: "Pointer and scroll speed, acceleration and buttons" },
         { id: "phone",      label: "Phone link",     facet: "phone",      headline: "Your phone and PC",    blurb: "Your phones on this PC" },
         { id: "apps",       label: "Default apps",   facet: "apps",       headline: "Default apps",         blurb: "Which app opens links, music, videos and more" },
+        { id: "startup",    label: "Startup apps",   facet: "startup",    headline: "When you sign in",     blurb: "Apps that open by themselves" },
         { id: "notify",     label: "Notifications",  facet: "bell",       headline: "Notifications",        blurb: "Turn notifications off for one app" },
         { id: "printers",   label: "Printers",       facet: "print",      headline: "Printers",             blurb: "Your printers and test pages" },
         { id: "storage",    label: "Storage",        facet: "drive",       headline: "Storage",              blurb: "How full your drives are, and cleaning up" },
@@ -50,6 +52,7 @@ PanelWindow {
         { id: "time",       label: "Date & time",    facet: "clock",      headline: "Date & time",          blurb: "24-hour clock and time zone" },
         { id: "access",     label: "Accessibility",  facet: "eye",        headline: "Easier to use",        blurb: "Bigger text and a bigger pointer" },
         { id: "account",    label: "Account",        facet: "user",       headline: "Your account",         blurb: "Your name and password" },
+        { id: "backup",     label: "Backup",         facet: "save",       headline: "Keep your settings",   blurb: "Your settings in one file, and back again" },
         { id: "updates",    label: "Updates",        facet: "update",     headline: "Stay up to date",      blurb: "Vertex OS version and automatic updates" },
         { id: "about",      label: "About",          facet: "display",   headline: "This PC",              blurb: "This PC, bug reports and the tour" }
     ]
@@ -64,7 +67,10 @@ PanelWindow {
         appearance: "background wallpaper picture photo animated chrome faster start",
         weather: "town city temperature celsius fahrenheit forecast",
         gaming: "clips record fps overlay mouse acceleration controller dlss windows anti-cheat boost steam",
-        keyboard: "layout language repeat num lock keys",
+        keyboard: "layout language repeat num lock keys emoji",
+        mouse: "pointer speed scroll wheel acceleration swap buttons left-handed cursor",
+        startup: "start-up autostart open sign in login steam discord boot",
+        backup: "back up save restore export import reinstall settings file usb",
         phone: "android iphone kde connect pair battery text",
         apps: "default browser links music video photos pdf email open with",
         notify: "notifications pop-up mute do not disturb alerts",
@@ -1160,6 +1166,28 @@ PanelWindow {
                 // 3.5.0 pages (each loads its state when it's opened)
                 BluetoothSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "bluetooth" }
                 KeyboardSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "keyboard" }
+                // 4.2: Mouse, Startup apps, Backup
+                MouseSection {
+                    Layout.fillWidth: true
+                    visible: shown
+                    shown: win.visible && Ui.settingsPage === "mouse"
+                    accel: win.cfg.mouse === "adaptive"
+                    onAccelAsked: on => win.set("mouse", on ? "adaptive" : "flat")
+                }
+                StartupSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "startup" }
+                BackupSection {
+                    Layout.fillWidth: true
+                    visible: shown
+                    shown: win.visible && Ui.settingsPage === "backup"
+                    // most of the shell follows the files by itself; these are only read at sign-in
+                    onRestored: now => {
+                        if (now.corners && Theme.validCorner(now.corners)) Theme.cornerStyle = now.corners;
+                        Theme.reduceMotion = now.motion === "reduced";
+                        Ui.taskbarAutoHide = now.autohide === true;
+                        getProc.running = true;
+                        Weather.refresh(true);
+                    }
+                }
                 AppsSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "apps" }
                 NotifySection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "notify" }
                 PrintersSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "printers" }

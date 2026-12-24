@@ -76,6 +76,12 @@ ColumnLayout {
         checked: sec.st.numlock
         onToggled: on => q.act(["keyboard", "numlock", on ? "on" : "off"])
     }
+    // 4.2: so you can find the picker without knowing its key
+    SettingRow {
+        visible: Quickshell.env("VERTEX_COMPOSITOR") === "niri"
+        title: "Emoji (Super+.)"
+        detail: "Hold the Windows key and press the period key, anywhere you can type."
+    }
     SectionNote {
         text: Quickshell.env("VERTEX_COMPOSITOR") === "niri"
             ? "Changes work straight away."

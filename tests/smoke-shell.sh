@@ -19,8 +19,8 @@ cat > /tmp/session.sh <<'EOF'
 qs -p /usr/share/vertex/quickshell/facet/shell.qml > /tmp/qs.log 2>&1 &
 pid=$!
 sleep 12
-# (3.0: lock, notify, osd, clipboard and snip only exist on Niri; tests/smoke-niri.sh covers them)
-for t in $(grep -rhoE 'target: "[a-z]+"' /usr/share/vertex/quickshell/facet | cut -d\" -f2 | sort -u | grep -vxE 'lock|notify|osd|clipboard|snip'); do
+# (3.0: lock, notify, osd, clipboard, snip and emoji only exist on Niri; tests/smoke-niri.sh covers them)
+for t in $(grep -rhoE 'target: "[a-z]+"' /usr/share/vertex/quickshell/facet | cut -d\" -f2 | sort -u | grep -vxE 'lock|notify|osd|clipboard|snip|emoji'); do
     echo "== open $t" >> /tmp/ipc.log
     qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call "$t" open >> /tmp/ipc.log 2>&1
     sleep 3
@@ -35,7 +35,7 @@ qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report ask /usr/shar
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report close >> /tmp/ipc.log 2>&1
 # Every Settings page, checked for a squeezed/blank page (1.2.1).
 echo "== settings pages" >> /tmp/ipc.log
-for pg in display sound power bluetooth internet look appearance weather gaming keyboard apps notify printers storage files security time access account updates about; do
+for pg in display sound power bluetooth internet look appearance weather gaming keyboard mouse apps startup notify printers storage files security time access account backup updates about; do
     qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page "$pg" >> /tmp/ipc.log 2>&1; sleep 2
 done
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings close >> /tmp/ipc.log 2>&1; sleep 1
@@ -205,7 +205,7 @@ echo "== settings layout"; grep -E "FACET-LAYOUT-(OK|FAIL)" "$LOG" | sed 's/.*FA
 if grep -q "FACET-LAYOUT-FAIL" "$LOG"; then
     echo "SMOKE FAIL: a Settings page was squeezed or blank"; fail=1
 fi
-for pg in display sound power bluetooth internet look appearance weather gaming keyboard apps notify printers storage files security time access account updates about; do
+for pg in display sound power bluetooth internet look appearance weather gaming keyboard mouse apps startup notify printers storage files security time access account backup updates about; do
     grep -q "FACET-LAYOUT-OK settings page=$pg " "$LOG" || { echo "SMOKE FAIL: Settings page '$pg' didn't pass its layout check"; fail=1; }
 done
 if grep -qE "No such target|not found|[Nn]o running|not expected|Run with --help|[Ee]rror" /tmp/ipc.log 2>/dev/null; then

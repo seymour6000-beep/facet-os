@@ -163,6 +163,7 @@ binds {
     Alt+F10          hotkey-overlay-title="Save clip"    { spawn "facet-clips" "save"; }
     Mod+L            hotkey-overlay-title="Lock"         { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "lock" "lock"; }
     Mod+V            hotkey-overlay-title="Clipboard history" { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "clipboard" "toggle"; }
+    Mod+Period       hotkey-overlay-title="Emoji" { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "emoji" "toggle"; }
     Mod+Alt+R        hotkey-overlay-title="Record the screen" { spawn "facet-record" "toggle"; }
     Mod+E            hotkey-overlay-title="Files"        { spawn "facet-open" "files"; }
     Mod+W            hotkey-overlay-title="All windows"  { toggle-overview; }
