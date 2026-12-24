@@ -39,8 +39,8 @@ PanelWindow {
 
     // 4.0.1 (#65): the window comes with `want` and goes a moment after the fade,
     // from a timer of its own. 4.0 took it away from inside the fade's last step
-    // (while Qt was drawing it), so clicking the previews on and off fast could
-    // crash the whole shell. Clicking fast now keeps the same window up.
+    // (while Qt was drawing it) and made a new one on the next click: the likely
+    // cause of a crash when clicking the previews on and off fast. Clicking fast now keeps the same window up.
     property bool up: false
     visible: up
     onWantChanged: {
