@@ -276,7 +276,7 @@ def one_line(v, limit):
 
 def clean(v):
     """Plain writing: no control characters, nothing that looks like markup."""
-    return "".join(ch for ch in str(v or "") if ch == "\n" or ch.isprintable()).replace("<", "‹").replace(">", "›")
+    return "".join(" " if ch.isspace() and ch != "\n" else ch for ch in str(v or "") if ch.isspace() or ch.isprintable()).replace("<", "‹").replace(">", "›")
 
 
 def usable(g):
@@ -352,6 +352,7 @@ def cmd_alerts(notify):
     if cache.get("place") != here:
         cache = {"place": here, "seen": cache.get("seen")}
     known = [a for a in cache.get("alerts") or [] if isinstance(a, dict) and "key" in a]
+    fresh = False        # a full answer just now
     # "asked" is the last try, "checked" the last answer we could read all of
     if not 0 <= now - (cache.get("asked") or 0) < ALERTS_FRESH:
         cache["asked"] = now
@@ -362,17 +363,24 @@ def cmd_alerts(notify):
                                    "BBOX": "%.4f,%.4f,%.4f,%.4f,EPSG:4326" % (c["lat"] - dlat, c["lon"] - dlon, c["lat"] + dlat, c["lon"] + dlon)}, 15, 12_000_000)
             got, sure = read_alerts(raw, c, now)
             if sure:
-                known, cache["checked"] = got, now
+                known, cache["checked"], cache["unsure"] = got, now, False
+                fresh = True
             else:
+                cache["unsure"] = True
                 keys = {a["key"] for a in got}
                 known = got + [a for a in known if a["key"] not in keys]
         except Exception:        # offline or an odd answer: what we knew, until it runs out
             pass
     known = [a for a in known if not a.get("gone") or a["gone"] > now]
     alerts = cache["alerts"] = sorted(known, key=lambda a: (-a["level"], -KIND[a["kind"]], -a["issued"]))[:6]
-    # a pop-up once for each warning or watch, again only if it gets worse, or if it's a new
-    # one after half a day without (storms like to come in pairs)
-    seen = {k: v for k, v in (cache.get("seen") or {}).items() if isinstance(v, list) and len(v) == 2 and now - v[1] < 12 * 3600}
+    # a pop-up once for each warning or watch, and again only if it gets worse. Forgotten half
+    # a day after a full answer first came without it (storms like to come in pairs); time
+    # with the PC off or offline doesn't count. seen: {warning: [level, gone since (0 = still on)]}
+    seen = {k: v for k, v in (cache.get("seen") or {}).items() if isinstance(v, list) and len(v) == 2 and not (fresh and v[1] and now - v[1] >= 12 * 3600)}
+    here_now = {"%s %s" % (a["key"], here) for a in alerts}
+    for k, v in seen.items():
+        if fresh and not v[1] and k.endswith(str(here)) and k not in here_now:
+            v[1] = now
     news = []
     for a in alerts:
         a["when"] = until(a["until"], now)
@@ -380,7 +388,7 @@ def cmd_alerts(notify):
         if notify and a["kind"] in ("warning", "watch") and (k not in seen or seen[k][0] < a["level"]):
             news.append(a)
         if notify or k in seen:
-            seen[k] = [max(a["level"], seen.get(k, [0])[0]), now]
+            seen[k] = [max(a["level"], seen.get(k, [0])[0]), 0]
     cache["seen"] = seen
     try:
         save_json(ALERTS_CACHE, cache)
@@ -389,7 +397,7 @@ def cmd_alerts(notify):
     for a in news:
         tell(a, c)
     checked = cache.get("checked") or 0
-    return {"ok": now - checked < 3600, "covered": True, "checked": checked, "alerts": alerts,
+    return {"ok": now - checked < 3600 and not cache.get("unsure"), "covered": True, "checked": checked, "alerts": alerts,
             "url": "https://weather.gc.ca/en/location/index.html?coords=%.3f,%.3f" % (c["lat"], c["lon"])}
 
 

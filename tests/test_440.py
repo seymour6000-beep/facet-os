@@ -154,19 +154,51 @@ class Alerts(unittest.TestCase):
         self.assertEqual(self.log(), [])
 
     def test_text_is_only_text(self):
-        self.srv.answer["features"][0]["properties"].update(alert_text_en="<a href='x'>Heavy snow is on\x00 its way</a> to you today", alert_name_en="snowfall\x1b warning")
+        self.srv.answer["features"][0]["properties"].update(alert_text_en="<a href='x'>Heavy\u00a0snow\tis on\x00 its way</a> to you today", alert_name_en="snowfall\x1b warning")
         self.ask("alerts", "--notify")
         self.assertEqual(len([l for l in self.log() if "Snowfall warning" in l]), 1)
         self.assertNotRegex(" ".join(self.log()), "[<>\x00\x1b]")
+        self.assertIn("Heavy snow is on its way", " ".join(self.log()))
 
     def test_the_next_storm_pops_up_too(self):
+        pops = lambda: sum("Snowfall warning" in l for l in self.log())
+
+        def hours(n):              # everything the PC remembers is n hours older
+            p = self.t + "/k/facet/weather-alerts.json"
+            c = json.load(open(p))
+            c["checked"] -= n * 3600
+            c["asked"] -= n * 3600
+            c["seen"] = {k: [v[0], v[1] and v[1] - n * 3600] for k, v in c["seen"].items()}
+            json.dump(c, open(p, "w"))
         self.ask("alerts", "--notify")
-        p = self.t + "/k/facet/weather-alerts.json"
-        c = json.load(open(p))
-        c["seen"] = {k: [v[0], v[1] - 13 * 3600] for k, v in c["seen"].items()}
-        json.dump(c, open(p, "w"))
+        for _ in range(3):         # the PC off overnight, the same storm still on
+            hours(13)
+            self.ask("alerts", "--notify")
+        self.assertEqual(pops(), 1)
+        storm, self.srv.answer = self.srv.answer, None
+        hours(13)
+        self.ask("alerts", "--notify")                      # offline isn't "gone"
+        self.srv.answer = {"type": "FeatureCollection", "features": []}
+        hours(1)
+        self.ask("alerts", "--notify")                      # now it is
+        self.srv.answer = storm
+        hours(2)
+        self.ask("alerts", "--notify")                      # back within hours: the same one
+        self.assertEqual(pops(), 1)
+        self.srv.answer = {"type": "FeatureCollection", "features": []}
+        hours(1)
         self.ask("alerts", "--notify")
-        self.assertEqual(sum("Snowfall warning" in l for l in self.log()), 2)
+        self.srv.answer = storm
+        hours(13)
+        self.ask("alerts", "--notify")                      # the next storm
+        self.assertEqual(pops(), 2)
+
+    def test_unsure_says_so_at_once(self):
+        self.ask("alerts")
+        self.srv.answer["features"].append({"geometry": None, "properties": {}})
+        self.assertFalse(self.ask("alerts", later=900)["ok"])
+        self.srv.answer["features"].pop()
+        self.assertTrue(self.ask("alerts", later=900)["ok"])
 
     def test_towns_elsewhere_and_weather_off(self):
         self.ask("set", "place", "Bangor", "Maine", "United States", "44.80", "-68.77")
