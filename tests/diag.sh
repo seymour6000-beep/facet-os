@@ -46,13 +46,17 @@ cat > /tmp/mouse.py <<'P'
 # a mouse: clicks the taskbar button on and off, wanders onto the previews, clicks there and beside them
 import random, subprocess, sys, time
 end = time.time() + float(sys.argv[1]); random.seed(int(sys.argv[2])); pos = [0, 0]
-def w(*a): subprocess.run(["wlrctl", "pointer"] + [str(x) for x in a], stdout=subprocess.DEVNULL)
+def w(*a): subprocess.run(["wlrctl", "pointer"] + [str(x) for x in a], stdout=subprocess.DEVNULL, stderr=sys.stdout)
 def to(x, y):
     w("move", x - pos[0], y - pos[1]); pos[:] = [x, y]
 def click(): w("click", "left")
 def home():
     w("move", -9000, -9000); pos[:] = [0, 0]
-B = (368, 470); last = 0; k = 0
+import json
+o = json.loads(subprocess.run(["niri", "msg", "--json", "focused-output"], capture_output=True, text=True).stdout)["logical"]
+W, H = o["width"], o["height"]; print("screen", W, H, flush=True)
+B = (368, H - 31); last = 0; k = 0
+def card(): return random.randint(130, 600), H - random.randint(85, 230)
 while time.time() < end:
     if time.time() - last > 8:
         last = time.time(); home(); to(*B)
@@ -60,9 +64,9 @@ while time.time() < end:
     r = random.random(); k += 1
     if r < 0.62:
         to(*B); [click() or time.sleep(random.uniform(0, 0.14)) for _ in range(random.randint(1, 7))]
-    elif r < 0.82: to(random.randint(130, 600), random.randint(270, 415)); time.sleep(random.uniform(0, 0.4))
-    elif r < 0.90: to(random.randint(130, 600), random.randint(270, 415)); click()
-    elif r < 0.95: to(random.randint(700, 1200), random.randint(50, 300)); click(); time.sleep(random.uniform(0, 1.2))
+    elif r < 0.82: to(*card()); time.sleep(random.uniform(0, 0.4))
+    elif r < 0.90: to(*card()); click()
+    elif r < 0.95: to(random.randint(700, W - 20), random.randint(50, H - 120)); click(); time.sleep(random.uniform(0, 1.2))
     else: time.sleep(random.uniform(0.2, 1.3))
 print("mouse rounds", k)
 P
@@ -71,12 +75,13 @@ for t in old:threaded:1 old:basic:2 new:threaded:1 new:basic:2; do
     QS_DISABLE_CRASH_HANDLER=1 QSG_RENDER_LOOP=$m WAYLAND_DEBUG=0 qs -p /tmp/v/$v/shell.qml > $l 2>&1 & p=$!
     sleep 8
     python3 /tmp/mouse.py 170 $seed & mp=$!
-    for i in $(seq 175); do sleep 1; kill -0 $p 2>/dev/null || break; kill -0 $mp 2>/dev/null || break; done
+    for i in $(seq 175); do sleep 1; [ $i = 25 ] && ! grep -q "CLICKS [1-9]" $l && { echo "no clicks arrive"; break; }; kill -0 $p 2>/dev/null || break; kill -0 $mp 2>/dev/null || break; done
     echo "=== $v $m after ${i}s: $(kill -0 $p 2>/dev/null && echo alive || { wait $p; echo "DIED rc=$?"; }) | $(grep -o 'CLICKS.*' $l | tail -1)"
     kill $mp 2>/dev/null; kill -9 $p 2>/dev/null; sleep 1
 done
 timeout 5 niri msg action quit --skip-confirmation
 IN
+printf '[General]\ncount=1\nrules=1\n\n[1]\nDescription=niri\ntitle=niri\ntitlematch=2\ntypes=1\nfullscreen=true\nfullscreenrule=2\nnoborder=true\nnoborderrule=2\n' > $HOME/.config/kwinrulesrc
 printf '[Plugins]\nfacetwindowsEnabled=false\n' > $HOME/.config/kwinrc
 echo 'unset DISPLAY; vblank_mode=0 timeout 1200 niri -c /tmp/n.kdl > /tmp/o/niri.log 2>&1' > /tmp/host.sh
 KWIN_COMPOSE=O timeout 1260 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 1280 --height 500 --exit-with-session "bash /tmp/host.sh" > /tmp/o/kwin.log 2>&1
