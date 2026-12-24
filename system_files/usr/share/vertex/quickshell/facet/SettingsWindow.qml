@@ -35,10 +35,11 @@ PanelWindow {
         { id: "power",      label: "Power & sleep",  facet: "power",      headline: "Power & sleep",        blurb: "Screen off, sleep and waking from the network" },
         { id: "bluetooth",  label: "Bluetooth",      facet: "bluetooth",  headline: "Bluetooth",            blurb: "Headphones, controllers and other devices" },
         { id: "internet",   label: "Internet",       facet: "internet",   headline: "Get online",           blurb: "Cable, Wi-Fi and connection details" },
-        { id: "look",       label: "Look & feel",    facet: "palette",      headline: "Make Vertex yours",    blurb: "Theme, accent colour, corner style, taskbar and motion" },
-        { id: "appearance", label: "Appearance",     facet: "background", headline: "Your background",     blurb: "Background pictures, your own photo and Chrome start-up" },
+        { id: "look",       label: "Theme & colours", facet: "palette",   headline: "Make Vertex yours",    blurb: "Theme, accent colour, corner style, motion and holidays" },
+        { id: "appearance", label: "Background",     facet: "background", headline: "Your background",      blurb: "Background pictures, and your own photo" },
+        { id: "taskbar",    label: "Taskbar",        facet: "taskbar",    headline: "Your taskbar",         blurb: "Style, size, and what's on it" },
         { id: "weather",    label: "Weather",        facet: "weather-partly", headline: "Weather",          blurb: "Your town, °C or °F, on or off" },
-        { id: "gaming",     label: "Gaming",         facet: "controller", headline: "Ready to play",        blurb: "Clips, FPS overlay, mouse and game boost" },
+        { id: "gaming",     label: "Gaming",         facet: "controller", headline: "Ready to play",        blurb: "Clips, FPS overlay, controllers and game boost" },
         { id: "keyboard",   label: "Keyboard",       facet: "keyboard",        headline: "Keyboard",             blurb: "Layout, key repeat and Num Lock" },
         { id: "mouse",      label: "Mouse",          facet: "mouse",      headline: "Mouse",                blurb: "Pointer and scroll speed, acceleration and buttons" },
         { id: "phone",      label: "Phone link",     facet: "phone",      headline: "Your phone and PC",    blurb: "Your phones on this PC" },
@@ -63,13 +64,14 @@ PanelWindow {
         power: "sleep screen off idle wake network lan suspend",
         bluetooth: "headphones controller pair device battery connect",
         internet: "wifi wi-fi ethernet cable network password ip connect",
-        look: "theme light mode dark mode black accent colour color snow taskbar size icons centre center search clock date corner style taskbar floating islands auto-hide hide motion animation holiday christmas new year theme",
-        appearance: "christmas background wallpaper picture photo animated chrome faster start",
+        look: "look & feel theme light mode dark mode black accent colour color corner style motion animation holiday christmas snow new year",
+        appearance: "appearance christmas background wallpaper picture photo animated",
+        taskbar: "taskbar bar style floating islands dock glow size icons centre center search clock date weather town desktops auto-hide hide",
         weather: "town city temperature celsius fahrenheit forecast storm warning snow alert",
-        gaming: "clips record fps overlay mouse acceleration controller dlss windows anti-cheat boost steam",
+        gaming: "clips record fps overlay controller dlss windows anti-cheat boost steam",
         keyboard: "layout language repeat num lock keys emoji",
         mouse: "pointer speed scroll wheel acceleration swap buttons left-handed cursor",
-        startup: "start-up autostart open sign in login steam discord boot",
+        startup: "start-up autostart open sign in login steam discord boot chrome faster",
         backup: "back up save restore export import reinstall settings file usb",
         phone: "android iphone kde connect pair battery text",
         apps: "default browser links music video photos pdf email open with",
@@ -80,7 +82,7 @@ PanelWindow {
         security: "firewall virus scan secure boot hosting encrypted",
         time: "clock 24-hour time zone date",
         access: "bigger text pointer cursor size reduce motion accessibility",
-        account: "name password picture user remove",
+        account: "name password user remove change sign-in",
         updates: "update version download automatic roll back what's new",
         about: "version report problem bug tour"
     })
@@ -148,7 +150,7 @@ PanelWindow {
         if (key === "motion") Theme.reduceMotion = value === "reduced";
     }
 
-    // 2.0.0: Look & feel > Corner style. Changes the shell now and, through
+    // 2.0.0: Theme & colours > Corner style. Changes the shell now and, through
     // facet-look, keeps it for the next sign-in.
     function setCorners(style) {
         if (Theme.cornerStyle === style || !Theme.validCorner(style)) return;
@@ -156,7 +158,7 @@ PanelWindow {
         Ui.run(["facet-look", "corners", style]);
     }
 
-    // 3.10.0: Look & feel > Taskbar. Changes now; facet-look keeps it.
+    // 3.10.0: Taskbar > style. Changes now; facet-look keeps it.
     function setTaskbar(style) {
         if (Theme.taskbarStyle === style || !Theme.validTaskbar(style)) return;
         Theme.taskbarStyle = style;
@@ -662,7 +664,7 @@ PanelWindow {
                     }
                 }
 
-                // Look & feel (2.0.0)
+                // Theme & colours (2.0.0 as "Look & feel"; 4.5 split it up)
                 ColumnLayout {
                     Layout.fillWidth: true
                     visible: Ui.settingsPage === "look"
@@ -760,6 +762,119 @@ PanelWindow {
                                     }
                                 }
                             }
+                        }
+                    }
+                    // 3.1.0: accent colour
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: accentCol.implicitHeight + 32
+                        radius: Theme.cornerR(16, 4)
+                        color: Theme.field
+                        border.width: 1
+                        border.color: Theme.edge
+                        ColumnLayout {
+                            id: accentCol
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 16
+                            anchors.leftMargin: 18
+                            spacing: 12
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 3
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "Accent colour"
+                                    color: Theme.text
+                                    font.family: Theme.font
+                                    font.pixelSize: 15
+                                    font.weight: Font.DemiBold
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "The colour of edges, glows, switches, buttons and the Vertex mark. Changes right away."
+                                    color: Theme.dim
+                                    font.family: Theme.font
+                                    font.pixelSize: 13
+                                    wrapMode: Text.WordWrap
+                                }
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 12
+                                Repeater {
+                                    model: Theme.accentOrder
+                                    delegate: Item {
+                                        id: sw
+                                        required property string modelData
+                                        readonly property var p: Theme.accents[modelData]
+                                        readonly property bool on: Theme.accentName === modelData
+                                        width: 84
+                                        height: 80
+                                        Rectangle {
+                                            id: chip
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: 56
+                                            height: 42
+                                            radius: Theme.cornerR(10, 0)
+                                            clip: !Theme.roundCorners
+                                            gradient: Gradient {
+                                                orientation: Gradient.Horizontal
+                                                GradientStop { position: 0; color: sw.p.a }
+                                                GradientStop { position: 1; color: sw.p.b }
+                                            }
+                                            border.width: sw.on ? 2 : 0
+                                            border.color: Theme.text
+                                            // the Vertex cut on the top-left corner
+                                            Rectangle {
+                                                visible: !Theme.roundCorners
+                                                width: 14
+                                                height: 14
+                                                rotation: 45
+                                                x: -7
+                                                y: -7
+                                                color: Theme.light ? Theme.win2 : "#141a2b"
+                                            }
+                                            Icon {
+                                                anchors.centerIn: parent
+                                                visible: sw.on
+                                                facet: "check"
+                                                size: 18
+                                            }
+                                        }
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            anchors.top: chip.bottom
+                                            anchors.topMargin: 8
+                                            text: sw.p.label
+                                            color: sw.on ? Theme.text : Theme.dim
+                                            font.family: Theme.font
+                                            font.pixelSize: 13
+                                            font.weight: sw.on ? Font.DemiBold : Font.Normal
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                Theme.accentName = sw.modelData;
+                                                Ui.run(["facet-look", "accent", sw.modelData]);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    // 3.9.0: animated versions of every accent colour
+                    SettingRow {
+                        title: "Animate accent colour"
+                        detail: "Your colour slowly shimmers between its two tones on every edge, glow and button. Holds still during games and with Reduce motion on."
+                        switchable: true
+                        checked: Theme.accentAnimate
+                        onToggled: on => {
+                            Theme.accentAnimate = on;
+                            Ui.run(["facet-look", "accent-animate", on ? "on" : "off"]);
                         }
                     }
                     // 3.8.0: six corner styles, each with a small preview
@@ -876,6 +991,68 @@ PanelWindow {
                             }
                         }
                     }
+                    SettingRow {
+                        title: "Reduce motion"
+                        detail: "Fewer animations in menus and windows."
+                        switchable: true
+                        checked: win.cfg.motion === "reduced"
+                        onToggled: on => win.set("motion", on ? "reduced" : "full")
+                    }
+                    SectionHeading { text: "Holidays" }
+                    // 3.2.0: holiday themes
+                    SettingRow {
+                        title: "Holiday themes"
+                        detail: Theme.season !== "" && Theme.seasonPreview === ""
+                            ? (Theme.season === "christmas" ? "Christmas is on now (Dec 24–26): red and green, with snow on the desktop." : "New Year is on now (Dec 30 – Jan 2): gold and violet, with fireworks on the desktop.")
+                            : "Christmas from Dec 24 to 26 (red and green, snow) and New Year from Dec 30 to Jan 2 (gold and violet, fireworks). Your own colour comes back after."
+                        switchable: true
+                        checked: Theme.holidaysOn
+                        onToggled: on => Ui.run(["facet-look", "holidays", on ? "on" : "off"])
+                    }
+                    SettingRow {        // 4.3
+                        title: "Snow piles up"
+                        detail: "At Christmas, snow settles on the taskbar and on top of windows that aren't maximized. It falls off when you move them."
+                        switchable: true
+                        checked: Theme.snowPile
+                        onToggled: on => Ui.run(["facet-look", "snow", on ? "on" : "off"])
+                    }
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: 40
+                        Row {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 8
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Try it now:"
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 13
+                            }
+                            FButton {
+                                text: Theme.seasonPreview === "christmas" ? "Christmas ✓" : "Christmas"
+                                onClicked: Ui.run(["facet-look", "preview", "christmas"])
+                            }
+                            FButton {
+                                text: Theme.seasonPreview === "newyear" ? "New Year ✓" : "New Year"
+                                onClicked: Ui.run(["facet-look", "preview", "newyear"])
+                            }
+                            FButton {
+                                visible: Theme.seasonPreview !== ""
+                                text: "Stop"
+                                primary: true
+                                onClicked: Ui.run(["facet-look", "preview", "off"])
+                            }
+                        }
+                    }
+                }
+
+                // 4.5: the taskbar's own page (it was in Look & feel)
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.settingsPage === "taskbar"
+                    spacing: 10
                     // 3.10.0: taskbar style
                     Rectangle {
                         Layout.fillWidth: true
@@ -1087,186 +1264,6 @@ PanelWindow {
                         checked: Ui.taskbarAutoHide
                         onToggled: on => Ui.setTaskbarAutoHide(on)
                     }
-                    // 3.1.0: accent colour
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: accentCol.implicitHeight + 32
-                        radius: Theme.cornerR(16, 4)
-                        color: Theme.field
-                        border.width: 1
-                        border.color: Theme.edge
-                        ColumnLayout {
-                            id: accentCol
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.margins: 16
-                            anchors.leftMargin: 18
-                            spacing: 12
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 3
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: "Accent colour"
-                                    color: Theme.text
-                                    font.family: Theme.font
-                                    font.pixelSize: 15
-                                    font.weight: Font.DemiBold
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: "The colour of edges, glows, switches, buttons and the Vertex mark. Changes right away."
-                                    color: Theme.dim
-                                    font.family: Theme.font
-                                    font.pixelSize: 13
-                                    wrapMode: Text.WordWrap
-                                }
-                            }
-                            Flow {
-                                Layout.fillWidth: true
-                                spacing: 12
-                                Repeater {
-                                    model: Theme.accentOrder
-                                    delegate: Item {
-                                        id: sw
-                                        required property string modelData
-                                        readonly property var p: Theme.accents[modelData]
-                                        readonly property bool on: Theme.accentName === modelData
-                                        width: 84
-                                        height: 80
-                                        Rectangle {
-                                            id: chip
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 56
-                                            height: 42
-                                            radius: Theme.cornerR(10, 0)
-                                            clip: !Theme.roundCorners
-                                            gradient: Gradient {
-                                                orientation: Gradient.Horizontal
-                                                GradientStop { position: 0; color: sw.p.a }
-                                                GradientStop { position: 1; color: sw.p.b }
-                                            }
-                                            border.width: sw.on ? 2 : 0
-                                            border.color: Theme.text
-                                            // the Vertex cut on the top-left corner
-                                            Rectangle {
-                                                visible: !Theme.roundCorners
-                                                width: 14
-                                                height: 14
-                                                rotation: 45
-                                                x: -7
-                                                y: -7
-                                                color: Theme.light ? Theme.win2 : "#141a2b"
-                                            }
-                                            Icon {
-                                                anchors.centerIn: parent
-                                                visible: sw.on
-                                                facet: "check"
-                                                size: 18
-                                            }
-                                        }
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            anchors.top: chip.bottom
-                                            anchors.topMargin: 8
-                                            text: sw.p.label
-                                            color: sw.on ? Theme.text : Theme.dim
-                                            font.family: Theme.font
-                                            font.pixelSize: 13
-                                            font.weight: sw.on ? Font.DemiBold : Font.Normal
-                                        }
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                Theme.accentName = sw.modelData;
-                                                Ui.run(["facet-look", "accent", sw.modelData]);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    // 3.9.0: animated versions of every accent colour
-                    SettingRow {
-                        title: "Animate accent colour"
-                        detail: "Your colour slowly shimmers between its two tones on every edge, glow and button. Holds still during games and with Reduce motion on."
-                        switchable: true
-                        checked: Theme.accentAnimate
-                        onToggled: on => {
-                            Theme.accentAnimate = on;
-                            Ui.run(["facet-look", "accent-animate", on ? "on" : "off"]);
-                        }
-                    }
-                    SettingRow {
-                        title: "Reduce motion"
-                        detail: "Fewer animations in menus and windows."
-                        switchable: true
-                        checked: win.cfg.motion === "reduced"
-                        onToggled: on => win.set("motion", on ? "reduced" : "full")
-                    }
-                    // 3.2.0: holiday themes
-                    SettingRow {
-                        title: "Holiday themes"
-                        detail: Theme.season !== "" && Theme.seasonPreview === ""
-                            ? (Theme.season === "christmas" ? "Christmas is on now (Dec 24–26): red and green, with snow on the desktop." : "New Year is on now (Dec 30 – Jan 2): gold and violet, with fireworks on the desktop.")
-                            : "Christmas from Dec 24 to 26 (red and green, snow) and New Year from Dec 30 to Jan 2 (gold and violet, fireworks). Your own colour comes back after."
-                        switchable: true
-                        checked: Theme.holidaysOn
-                        onToggled: on => Ui.run(["facet-look", "holidays", on ? "on" : "off"])
-                    }
-                    SettingRow {        // 4.3
-                        title: "Snow piles up"
-                        detail: "At Christmas, snow settles on the taskbar and on top of windows that aren't maximized. It falls off when you move them."
-                        switchable: true
-                        checked: Theme.snowPile
-                        onToggled: on => Ui.run(["facet-look", "snow", on ? "on" : "off"])
-                    }
-                    SettingRow {
-                        title: "Christmas background"
-                        detail: "A Christmas picture from Dec 24 to 26, a different one each day. Yours comes back after. Never over a photo of your own."
-                        switchable: true
-                        checked: Theme.holidayBackground !== "off" && Theme.holidayBackground !== String(Theme.seasonClock.date.getFullYear())
-                        onToggled: on => Ui.run(["facet-look", "holiday-background", on ? "on" : "off"])
-                    }
-                    Item {
-                        Layout.fillWidth: true
-                        implicitHeight: 40
-                        Row {
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 8
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "Try it now:"
-                                color: Theme.dim
-                                font.family: Theme.font
-                                font.pixelSize: 13
-                            }
-                            FButton {
-                                text: Theme.seasonPreview === "christmas" ? "Christmas ✓" : "Christmas"
-                                onClicked: Ui.run(["facet-look", "preview", "christmas"])
-                            }
-                            FButton {
-                                text: Theme.seasonPreview === "newyear" ? "New Year ✓" : "New Year"
-                                onClicked: Ui.run(["facet-look", "preview", "newyear"])
-                            }
-                            FButton {
-                                visible: Theme.seasonPreview !== ""
-                                text: "Stop"
-                                primary: true
-                                onClicked: Ui.run(["facet-look", "preview", "off"])
-                            }
-                        }
-                    }
-                    SettingRow {
-                        title: "Background"
-                        detail: "Pick a Vertex background, or use one of your own photos."
-                        action: "Open"
-                        onActivated: Ui.settingsPage = "appearance"
-                    }
                 }
 
                 DisplaySection { Layout.fillWidth: true; visible: Ui.settingsPage === "display" }
@@ -1346,6 +1343,19 @@ PanelWindow {
                     onAccelAsked: on => win.set("mouse", on ? "adaptive" : "flat")
                 }
                 StartupSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "startup" }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Ui.settingsPage === "startup"
+                    spacing: 10
+                    SectionHeading { text: "Chrome" }
+                    SettingRow {
+                        title: "Faster first start"
+                        detail: "After you sign in, Vertex quietly reads Chrome's files into memory so the first time you open it is quicker."
+                        switchable: true
+                        checked: win.cfg.warm !== "off"
+                        onToggled: on => win.set("warm", on ? "on" : "off")
+                    }
+                }
                 BackupSection {
                     Layout.fillWidth: true
                     visible: shown
@@ -1366,7 +1376,7 @@ PanelWindow {
                 StorageSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "storage" }
                 AccessSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "access" }
 
-                // Appearance
+                // Background
                 ColumnLayout {
                     Layout.fillWidth: true
                     visible: Ui.settingsPage === "appearance"
@@ -1477,18 +1487,11 @@ PanelWindow {
                         }
                     }
                     SettingRow {
-                        title: "Faster first start"
-                        detail: "After you sign in, Vertex quietly reads Chrome's files into memory so the first time you open it is quicker."
+                        title: "Christmas background"
+                        detail: "A Christmas picture from Dec 24 to 26, a different one each day. Yours comes back after. Never over a photo of your own."
                         switchable: true
-                        checked: win.cfg.warm !== "off"
-                        onToggled: on => win.set("warm", on ? "on" : "off")
-                    }
-                    SettingRow {
-                        visible: Quickshell.env("VERTEX_COMPOSITOR") !== "niri"
-                        title: "Classic Plasma desktop"
-                        detail: "Turns Vertex off for this account (run facet-session --facet to come back)."
-                        action: "Switch"
-                        onActivated: { Ui.settingsOpen = false; Ui.run(["facet-session", "--classic"]); }
+                        checked: Theme.holidayBackground !== "off" && Theme.holidayBackground !== String(Theme.seasonClock.date.getFullYear())
+                        onToggled: on => Ui.run(["facet-look", "holiday-background", on ? "on" : "off"])
                     }
                 }
 
@@ -1566,13 +1569,6 @@ PanelWindow {
                     Layout.fillWidth: true
                     visible: Ui.settingsPage === "gaming"
                     spacing: 10
-                    SettingRow {
-                        title: "Mouse acceleration"
-                        detail: "Off: the pointer moves exactly as far as your mouse (best for aiming)."
-                        switchable: true
-                        checked: win.cfg.mouse === "adaptive"
-                        onToggled: on => win.set("mouse", on ? "adaptive" : "flat")
-                    }
                     SettingRow {
                         title: "Save clips (Alt+F10)"
                         detail: "Keeps the last moments of your screen ready. Press Alt+F10 to save them to Videos > Clips. Uses the graphics card, so games don't slow down."
@@ -1665,12 +1661,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     visible: Ui.settingsPage === "account"
                     spacing: 10
-                    SettingRow {
-                        title: "Name and password"
-                        detail: "Change your name, picture or the password you sign in with."
-                        action: "Change"
-                        onActivated: { Ui.settingsOpen = false; Ui.run(["systemsettings", "kcm_users"]); }
-                    }
+                    AccountSection { Layout.fillWidth: true; shown: win.visible && Ui.settingsPage === "account" }
 
                     // 1.3.3: other accounts on this PC; an empty extra one can be removed.
                     Repeater {
@@ -1752,6 +1743,13 @@ PanelWindow {
                         title: "Welcome tour"
                         action: "Show"
                         onActivated: { Ui.settingsOpen = false; Ui.welcomeOpen = true; }
+                    }
+                    SettingRow {
+                        visible: Quickshell.env("VERTEX_COMPOSITOR") !== "niri"
+                        title: "Classic Plasma desktop"
+                        detail: "Turns Vertex off for this account (run facet-session --facet to come back)."
+                        action: "Switch"
+                        onActivated: { Ui.settingsOpen = false; Ui.run(["facet-session", "--classic"]); }
                     }
                 }
             }

@@ -112,10 +112,7 @@ PanelWindow {
     }
 
     // First letter capitalised: "greg" -> "Greg".
-    readonly property string userName: {
-        var n = Quickshell.env("USER") || "friend";
-        return n.charAt(0).toUpperCase() + n.slice(1);
-    }
+    readonly property string userName: Ui.accountName || "friend"
     readonly property var mainOutput: Display.outputs.length > 0 ? Display.outputs[0] : null
 
     Process {

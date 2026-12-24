@@ -112,7 +112,7 @@ class Build(unittest.TestCase):
             if not f.endswith(".qml"):
                 continue
             with open(os.path.join(qdir, f)) as fh:
-                for name in re.findall(r'(?<!namespace: )"(facet-[\w-]+)"', fh.read()):
+                for name in re.findall(r'(?<!namespace: )(?<!id === )(?<!id !== )"(facet-[\w-]+)"', fh.read()):     # (an app's id isn't a command)
                     self.assertIn(name, bins, f"{f} calls {name}")
 
     def test_open_targets_match(self):

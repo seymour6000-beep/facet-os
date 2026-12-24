@@ -49,8 +49,25 @@ Singleton {
     property string anticheatName: ""
     // Control deck page: "main", "internet", "display", "security" or "more".
     property string deckView: "main"
-    // 3.0.1 (Greg): the "Welcome, Greg" splash is gone; only FACET_SPLASH=1 shows it.
-    property bool splashDone: Quickshell.env("FACET_SPLASH") !== "1"
+    // 4.5: your name as the sign-in screen shows it (the account's full name), or the
+    // account name with a capital. The lock screen, Start and the control deck use it.
+    property string accountName: {
+        var n = Quickshell.env("USER") || "";
+        return n.charAt(0).toUpperCase() + n.slice(1);
+    }
+    function refreshName() { if (!nameProc.running) nameProc.running = true; }
+    Process {
+        id: nameProc
+        running: true
+        command: ["getent", "passwd", Quickshell.env("USER") || ""]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var f = this.text.trim().split(":");
+                var g = f.length >= 5 ? f[4].split(",")[0].trim() : "";
+                if (g !== "") ui.accountName = g;
+            }
+        }
+    }
     property bool welcomeOpen: Quickshell.env("FACET_WELCOME") === "1"
     property string version: ""
     // Taskbar right-click menu (1.4.0)

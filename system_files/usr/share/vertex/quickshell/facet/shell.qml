@@ -66,7 +66,6 @@ ShellRoot {
         }
     }
     Welcome {}
-    Splash {}
 
     // 3.0 (Niri): things Plasma did on KDE that the shell does on Niri.
     LazyLoader {

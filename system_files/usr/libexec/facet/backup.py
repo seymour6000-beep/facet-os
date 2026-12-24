@@ -255,7 +255,7 @@ def restore(path):
     for k in LOOK:
         v = look.get(k)
         if isinstance(v, str) and WORD.match(v) and v != "status":
-            do({"accent": "Accent colour", "corners": "Corner style", "taskbar": "Taskbar style"}.get(k, "Look & feel"), "facet-look", k, v)
+            do({"accent": "Accent colour", "corners": "Corner style", "taskbar": "Taskbar style"}.get(k, "Theme & colours"), "facet-look", k, v)
     for k, v in list(dig(s, "bar", dict).items())[:20]:
         if isinstance(k, str) and isinstance(v, str) and re.match(r"^[a-z]+$", k) and WORD.match(v):
             do("Taskbar choices", "facet-look", "bar", k, v)

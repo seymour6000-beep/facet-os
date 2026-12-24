@@ -92,7 +92,7 @@ class Env(QObject):
         self.vars = {
             "HOME": os.path.join(tmp, "home"), "XDG_RUNTIME_DIR": os.path.join(tmp, "run"),
             "XDG_STATE_HOME": os.path.join(tmp, "state"), "VERTEX_COMPOSITOR": "niri", "USER": "greg",
-            "VERTEX_CORNER_STYLE": os.environ.get("VP_CORNERS", "cut"), "FACET_SPLASH": "0", "FACET_WELCOME": "0",
+            "VERTEX_CORNER_STYLE": os.environ.get("VP_CORNERS", "cut"), "FACET_WELCOME": "0",
         }
 
     rootChanged = Signal()
@@ -257,6 +257,8 @@ def fixtures(tmp):
         {"path": "/b", "name": "Vertex settings 2026-12-20 18-30", "where": "Documents", "made": now - 3 * 86400, "version": "4.2.0"}]
     canned["/usr/libexec/facet/backup.py save"] = {"ok": True, "path": "/a", "name": "Vertex settings 2026-12-24 01-15"}
     canned["/usr/libexec/facet/backup.py restore"] = {"ok": True, "skipped": ["Spotify isn't installed, so it won't open at sign-in"], "undo": "Before restoring 2026-12-24 01-16", "now": {}}
+    canned["/usr/libexec/facet/account.py password"] = {"ok": True, "keyring": True}
+    canned["/usr/libexec/facet/account.py name"] = {"ok": True, "full": "Greg"}
     canned["/usr/libexec/facet/emoji.py recent"] = ["😂", "👍", "🚚", "🎄", "❤️", "🔥", "🍁"]
     json.dump(canned, open(os.path.join(tmp, "canned.json"), "w"))
     json.dump([

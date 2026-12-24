@@ -3,6 +3,20 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 4.5.0 — December 24, 2026
+**Settings, tidied up**
+- **Look & feel is now three shorter pages:** Theme & colours, Background and Taskbar. Everything is still there.
+- **Each setting is in one place.** Mouse acceleration is in Mouse, and Chrome's Faster first start is in Startup apps.
+- **Change your name and password in Settings → Account,** without going to KDE's settings. Your name is now the same on the sign-in screen, the lock screen, Start and the control deck.
+
+**Undo in Vertex Files**
+- **Ctrl+Z** takes back a move, a copy, a rename, a new folder or a delete. There's an Undo button at the bottom right after each one too. It never replaces a file.
+
+**Cleaned out**
+- The start-up splash you had turned off is gone for good, and so is an old unused piece of the control deck.
+- "Vertex Shell" and "Power" are out of the app list. Typing "power" in Start still finds it.
+- The welcome tour now covers the games screen, the emoji picker, reports and backups.
+
 ## 4.4.1 — December 24, 2026
 - **Storm warnings for your town,** straight from Environment Canada. A warning or a watch shows next to the weather on the taskbar in its official colour (yellow, orange or red), and pops up once when it comes in, and again if it gets worse.
 - **Click the weather** to read it and see how long it lasts, along with advisories and special statements. If Vertex can't reach Environment Canada, it says so.

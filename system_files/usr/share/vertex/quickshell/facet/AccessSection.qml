@@ -33,8 +33,8 @@ ColumnLayout {
     }
     SettingRow {
         title: "Reduce motion"
-        detail: "Less animation, in Look & feel."
-        action: "Open Look & feel"
+        detail: "Less animation, in Theme & colours."
+        action: "Open Theme & colours"
         onActivated: Ui.settingsPage = "look"
     }
 }

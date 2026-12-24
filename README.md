@@ -7,7 +7,7 @@ installed PCs keep updating from the same place.*
 **Welcome to the future of operating systems.** Vertex OS is [Bazzite](https://bazzite.gg)
 (a gaming-ready Fedora Linux with Nvidia drivers, Steam and Proton built in) wearing the
 Vertex glass desktop: a floating glass taskbar along the bottom, a search launcher, a control
-deck with Wi-Fi, sound and power, a boot-up splash and a first-login tour.
+deck with Wi-Fi, sound and power, and a first-login tour.
 
 This folder is everything needed to build it. GitHub's free build servers turn it into
 an installer **ISO** that you put on a USB stick and install onto your new drive, next to
@@ -30,7 +30,6 @@ Windows.
 | **Restart into Windows** | One click (plus your password) restarts once straight into Windows. |
 | **BandBox** (2.1.0) | Your own backing band: type chords, pick one of 17 styles and a six-piece band with a soloist plays along. Loop bars, change tempo or key, save .bbox songs, export MIDI or WAV. Search "BandBox". |
 | **Welcome tour** | Opens on your first login. Open it again any time: search "Facet Welcome". |
-| **Splash** | Facet logo animation while the desktop starts. (An optional boot-time splash is described below.) |
 | **Chrome** | Installed automatically from Flathub the first time the PC is online, and set as your default browser. |
 | **Updates** | The image rebuilds every day on GitHub with the latest Bazzite and security fixes; your PC picks them up in the background. |
 | **Safety net** | If the Facet shell ever crashes 3 times in a row, Plasma's normal taskbar comes back by itself. |
@@ -206,13 +205,13 @@ Choose **Enroll MOK → Continue → Yes**, type the password **`universalblue`*
 sudo bootc switch ghcr.io/seymour6000-beep/facet-os:stable
 ```
 
-Type your password when asked. When it finishes, restart. Facet OS starts with its splash
-and Welcome tour. If that command complains about the image signature, use this instead:
+Type your password when asked. When it finishes, restart. Vertex OS starts
+with its Welcome tour. If that command complains about the image signature, use this instead:
 `sudo rpm-ostree rebase ostree-unverified-registry:ghcr.io/seymour6000-beep/facet-os:stable`
 
 ## Step 6 — First boot
 
-1. Sign in. The Facet splash plays and the **Welcome tour** opens.
+1. Sign in. The **Welcome tour** opens.
 2. **Get online:** click the status icons at the **bottom right** → **Internet** → pick your Wi-Fi → type the
    password → **Connect**. (Ethernet connects by itself.)
 3. Within a few minutes **Google Chrome** installs in the background (you can also click Chrome

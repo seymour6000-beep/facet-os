@@ -112,16 +112,13 @@ class Logo(unittest.TestCase):
 
 
 class Splash(unittest.TestCase):
-    def test_no_splash_no_sound_301(self):
-        """3.0.1 (Greg): no "Welcome, Greg" splash and no start-up sound."""
-        q = read("system_files/usr/share/vertex/quickshell/facet/Splash.qml")
-        self.assertNotIn("pw-play", q)
-        self.assertNotIn("startup.oga", q)
-        ui = read("system_files/usr/share/vertex/quickshell/facet/Ui.qml")
-        self.assertIn('splashDone: Quickshell.env("FACET_SPLASH") !== "1"', ui)
+    def test_no_splash_no_sound(self):
+        """3.0.1 (Greg): no "Welcome, Greg" splash and no start-up sound. 4.5: the code for it is gone too."""
+        self.assertFalse(os.path.exists(os.path.join(SF, "usr/share/vertex/quickshell/facet/Splash.qml")))
+        self.assertNotIn("Splash", read("system_files/usr/share/vertex/quickshell/facet/shell.qml"))
         sess = read("system_files/usr/bin/facet-session")
-        self.assertIn("splash=0", sess)
-        self.assertNotIn("splash=1", sess)
+        self.assertNotIn("splash", sess.lower())
+        self.assertNotIn("pw-play", sess)
 
 
 class Folders(unittest.TestCase):

@@ -12,7 +12,7 @@ PanelWindow {
     property bool shown: false
     property bool armed: false        // ignore the first reading at start-up
 
-    visible: shown && Ui.splashDone
+    visible: shown
     anchors.bottom: true
     margins.bottom: Theme.barHeight2 + 40
     implicitWidth: 380

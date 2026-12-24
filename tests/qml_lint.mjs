@@ -169,7 +169,7 @@ for (const [name, fi] of Object.entries(info)) {
 if (target === "facet") {
 // shell.qml must instantiate the windows
 const shell = info.shell.s;
-for (const w of ["Taskbar", "Launcher", "ControlDeck", "PowerMenu", "UpdatesWindow", "UpdatePopup", "SettingsWindow", "Welcome", "Splash", "WeatherFlyout", "CalendarFlyout"])
+for (const w of ["Taskbar", "Launcher", "ControlDeck", "PowerMenu", "UpdatesWindow", "UpdatePopup", "SettingsWindow", "Welcome", "WeatherFlyout", "CalendarFlyout"])
     if (!new RegExp(`\\b${w}\\s*\\{`).test(shell)) err("shell.qml", `${w} not created`);
 if (!/^\/\/@ pragma UseQApplication/m.test(info.shell.src)) err("shell.qml", "missing UseQApplication pragma (tray menus)");
 

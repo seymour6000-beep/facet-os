@@ -9,7 +9,7 @@ import Quickshell.Wayland
 PanelWindow {
     id: pop
 
-    visible: Updates.popup && Ui.splashDone && !Ui.updatesOpen && !Ui.powerOpen
+    visible: Updates.popup && !Ui.updatesOpen && !Ui.powerOpen
              && (Updates.ready || Updates.canDownload)
     anchors {
         top: true

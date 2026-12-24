@@ -9,7 +9,7 @@ import Quickshell.Wayland
 PanelWindow {
     id: ask
 
-    visible: Ui.anticheatKey !== "" && Ui.splashDone
+    visible: Ui.anticheatKey !== ""
     anchors {
         top: true
         right: true

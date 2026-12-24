@@ -205,8 +205,35 @@ FloatingWindow {
         var p = callComp.createObject(win, { command: [win.helper].concat(args), done: done || null });
         p.running = true;
     }
-    function say(t) { toast = t; toastTimer.restart(); }
-    Timer { id: toastTimer; interval: 3500; onTriggered: win.toast = "" }
+    property bool toastUndo: false           // 4.5: the message has an Undo button
+    function say(t, canUndo) { toast = t; toastUndo = canUndo === true; toastTimer.interval = toastUndo ? 8000 : 3500; toastTimer.restart(); }
+    Timer { id: toastTimer; onTriggered: { win.toast = ""; win.toastUndo = false; } }
+
+    // ---- undo (4.5): what this window did, newest last ----
+    property var undos: []
+    readonly property string undoLabel: undos.length === 0 ? "" : ({ move: "Undo move", copy: "Undo copy", rename: "Undo rename", mkdir: "Undo new folder", trash: "Undo delete" })[undos[undos.length - 1].kind]
+    function noteUndo(r) {
+        if (!r || !r.undo || !r.undo.pairs || r.undo.pairs.length === 0) return false;
+        undos = undos.concat([r.undo]).slice(-20);
+        return true;
+    }
+    function undoLast() {
+        if (busy) { say("Still working on the last one. Try again in a moment."); return; }
+        if (undos.length === 0) { say("Nothing to undo"); return; }
+        var u = undos[undos.length - 1];
+        undos = undos.slice(0, -1);
+        busy = true;
+        call(["undo", u.kind].concat(u.pairs.reduce((l, p) => l.concat(p), [])), function (r) {
+            win.busy = false;
+            win.selected = {};
+            win.anchorIndex = -1;
+            if (r && r.ok) win.say(({ move: "Moved back", copy: "The copies are in the Trash", rename: "The old name is back", mkdir: "Folder removed", trash: "Back from the Trash" })[u.kind]);
+            else if (r && r.failed && r.failed.length) win.say("Couldn't undo " + r.failed.join(", ") + (u.kind === "mkdir" ? ": it isn't empty" : ": it was moved or changed since"));
+            else win.say("Couldn't undo that");
+            if (win.results) win.runSearch();
+            win.loadDrives();
+        });
+    }
 
     function loadDrives() {
         call(["drives"], function (r) {
@@ -237,8 +264,9 @@ FloatingWindow {
         busy = true;
         call([move ? "move" : "copy", dest].concat(paths), function (r) {
             win.busy = false;
+            var u = win.noteUndo(r);
             if (r && r.failed && r.failed.length) win.say("Couldn't " + (move ? "move " : "copy ") + r.failed.join(", "));
-            else if (r && r.done && r.done.length) win.say((move ? "Moved " : "Copied ") + (r.done.length === 1 ? "1 item" : r.done.length + " items"));
+            else if (r && r.done && r.done.length) win.say((move ? "Moved " : "Copied ") + (r.done.length === 1 ? "1 item" : r.done.length + " items"), u);
             else if (r && r.done) win.say("Already in this folder");
             else win.say(r && r.error ? r.error : "Couldn't " + (move ? "move" : "copy") + " that");
             if (move && win.results) win.runSearch();
@@ -305,19 +333,22 @@ FloatingWindow {
             win.busy = false;
             win.selected = {};
             win.anchorIndex = -1;
+            var u = win.noteUndo(r);
             if (r && r.failed && r.failed.length) win.say("Couldn't move " + r.failed.join(", ") + " to the Trash");
-            else win.say((ps.length === 1 ? "1 item" : ps.length + " items") + " moved to the Trash");
+            else win.say((ps.length === 1 ? "1 item" : ps.length + " items") + " moved to the Trash", u);
             if (win.results) win.runSearch();
         });
     }
     function rename(p, name) {
         call(["rename", p, name], function (r) {
+            win.noteUndo(r);
             if (r && r.ok) { var s = {}; s[r.path] = true; win.selected = s; if (win.results) win.runSearch(); }
             else win.say(r && r.error ? r.error : "Couldn't rename it");
         });
     }
     function newFolder(name) {
         call(["mkdir", path, name || "New folder"], function (r) {
+            win.noteUndo(r);
             if (r && r.ok) { var s = {}; s[r.path] = true; win.selected = s; }
             else win.say(r && r.error ? r.error : "Couldn't make a folder here");
         });
@@ -404,6 +435,7 @@ FloatingWindow {
             else if (ctrl && event.key === Qt.Key_C) win.copySel(false);
             else if (ctrl && event.key === Qt.Key_X) win.copySel(true);
             else if (ctrl && event.key === Qt.Key_V) win.paste("");
+            else if (ctrl && event.key === Qt.Key_Z && !(event.modifiers & Qt.ShiftModifier)) win.undoLast();
             else if (ctrl && event.key === Qt.Key_A) win.selectAll();
             else if (ctrl && event.key === Qt.Key_H) win.showHidden = !win.showHidden;
             else if (ctrl && event.key === Qt.Key_F) searchField.forceActiveFocus();
@@ -742,8 +774,22 @@ FloatingWindow {
                     font.pixelSize: 12
                 }
                 Text {
+                    id: undoLink
+                    visible: win.toastUndo && win.undos.length > 0
                     anchors.right: parent.right
                     anchors.rightMargin: 18
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Undo"
+                    color: undoMouse.containsMouse ? Theme.text : Theme.accentLight
+                    font.family: Theme.font
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                    font.underline: undoMouse.containsMouse
+                    MouseArea { id: undoMouse; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.undoLast(); keys.forceActiveFocus(); } }
+                }
+                Text {
+                    anchors.right: undoLink.visible ? undoLink.left : parent.right
+                    anchors.rightMargin: undoLink.visible ? 12 : 18
                     anchors.verticalCenter: parent.verticalCenter
                     textFormat: Text.PlainText
                     text: win.toast
@@ -796,6 +842,7 @@ FloatingWindow {
             { label: "Restore or empty in Dolphin…", act: () => Quickshell.execDetached(["dolphin", "--new-window", "trash:/"]), hide: !win.inTrash },
             { label: "New folder", key: "Ctrl+Shift+N", act: () => win.dialog = "newfolder", hide: win.inTrash },
             { label: "Paste", key: "Ctrl+V", act: () => win.paste(""), hide: win.clip.paths.length === 0 },
+            { label: win.undoLabel, key: "Ctrl+Z", act: () => win.undoLast(), hide: win.undoLabel === "" },
             { label: "Select all", key: "Ctrl+A", act: () => win.selectAll() },
             { sep: true },
             { label: win.showHidden ? "Hide hidden files" : "Show hidden files", key: "Ctrl+H", act: () => win.showHidden = !win.showHidden },

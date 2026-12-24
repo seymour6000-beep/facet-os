@@ -16,24 +16,7 @@ Scope {
     property bool failed: false
     property string message: ""
     property string pending: ""
-    // your name as the sign-in screen shows it (the account's full name, e.g. "Greg")
-    property string accountName: {
-        var n = Quickshell.env("USER") || "";
-        return n.charAt(0).toUpperCase() + n.slice(1);
-    }
     readonly property string versionShort: Ui.version.split(".").slice(0, 2).join(".")
-    Process {
-        running: true
-        command: ["getent", "passwd", Quickshell.env("USER") || ""]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var f = text.trim().split(":");
-                var g = f.length >= 5 ? f[4].split(",")[0].trim() : "";
-                if (g !== "") root.accountName = g;
-            }
-        }
-    }
-
     function lock() {
         if (lockObj.locked) return;
         failed = false;
@@ -105,7 +88,7 @@ Scope {
             SignInView {
                 anchors.fill: parent
                 main: surf.screen === Quickshell.screens[0]
-                userName: root.accountName
+                userName: Ui.accountName
                 clock24: Theme.clock24
                 busy: root.busy
                 busyText: "Unlocking…"
