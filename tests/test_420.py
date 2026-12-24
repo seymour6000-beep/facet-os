@@ -171,6 +171,13 @@ class Startup(Base):
             f.write("[Desktop Entry]\nType=Application\nName=K\nExec=k\nOnlyShowIn=KDE;\n")
         self.assertEqual(self.system("startup")[0]["apps"], [])
 
+    def test_chrome_under_another_name(self):
+        self.app("MyWebApp.desktop", "My web app", "/usr/bin/google-chrome --app=https://example.com")
+        self.app("facet-shell.desktop", "Vertex Shell", "facet-session")
+        self.assertEqual([a["id"] for a in self.system("startup")[0]["more"] if a["id"] in ("MyWebApp.desktop", "facet-shell.desktop")], [])
+        self.assertNotEqual(self.system("startup", "MyWebApp.desktop", "on")[1], 0)
+        self.assertFalse(os.path.exists(os.path.join(self.mine, "MyWebApp.desktop")))
+
     def test_chrome_still_held_back(self):
         s = read(LIB, "niri-startup")
         self.assertIn('/autostart/*hrome*.desktop; do', s)
@@ -236,6 +243,35 @@ class Backup(Base):
         shutil.rmtree(self.st)
         shutil.rmtree(os.path.join(self.tmp, "config"), True)
         os.makedirs(self.st)
+
+    def test_a_damaged_backup_hides_nothing_and_stops_nothing(self):
+        import zipfile
+        self.setup_mine()
+        good = self.back("save")[0]["path"]
+        raw = bytearray(open(good, "rb").read())
+        with zipfile.ZipFile(good) as z:
+            names = {i.filename: i for i in z.infolist()}
+        def broken(name, member):
+            b, i = bytearray(raw), names[member]
+            at = i.header_offset + 30 + len(i.filename) + 4
+            for k in range(at, min(at + 24, len(b))):
+                b[k] ^= 0xFF
+            p = os.path.join(os.path.dirname(good), name)
+            open(p, "wb").write(b)
+            return p
+        settings = next(n for n in names if n.endswith(".json"))
+        picture = next(n for n in names if not n.endswith(".json"))
+        bad = broken("Bad" + os.path.splitext(good)[1], settings)
+        found = self.back("list")
+        self.assertEqual(found[1], 0)
+        self.assertIn(good, [b["path"] for b in found[0]])
+        self.assertIn("damaged", json.dumps(self.back("restore", bad)[0]))
+        half = broken("Half" + os.path.splitext(good)[1], picture)
+        self.wipe()
+        r = self.back("restore", half)[0]
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["skipped"], ["Your background picture"])
+        self.assertEqual(self.system("mouse")[0]["speed"], -20)          # what comes after the picture is back too
 
     def test_round_trip_after_a_reinstall(self):
         self.setup_mine()
@@ -409,6 +445,10 @@ class Drives(unittest.TestCase):
 
         def udisks(*a):
             self.ran.append(" ".join(a))
+            if a[0] == "unmount" and self.rc == 0:
+                for d in self.devs:
+                    if d["path"] == a[2]:
+                        d["mountpoints"] = d["mountpoints"][1:] or [None]
             return subprocess.CompletedProcess(a, self.rc, "", self.err)
         self.f.udisks = udisks
 
@@ -442,6 +482,18 @@ class Drives(unittest.TestCase):
     def test_a_usb_hard_drive_also_stops(self):
         self.eject("/run/media/greg/Big")
         self.assertEqual(self.ran, ["unmount -b /dev/sdc1", "power-off -b /dev/sdc"])
+
+    def test_never_safe_while_a_part_is_open(self):
+        big = next(d for d in self.devs if d["name"] == "sdc1")
+        big["mountpoints"] = ["/run/media/greg/Big", "/run/media/greg/again"]                    # open in two places
+        self.assertIn("still open", self.refuses("/run/media/greg/Big"))
+        self.assertNotIn("power-off", " ".join(self.ran))
+        self.devs += [part("sdb3", "sdb", rm=True, fs="crypto_LUKS"), dict(part("luks-1", "sdb3", mp="/run/media/greg/secret"), type="crypt")]
+        self.assertIn("still open", self.refuses("/run/media/greg/MY STICK"))                    # a locked part you opened
+
+    def test_built_in_even_if_it_says_removable(self):
+        devs = [disk("sdg", "sata", True), part("sdg1", "sdg", rm=True, mp="/run/media/greg/Old")]
+        self.assertEqual(self.f.usb_parts(devs), {})
 
     def test_still_in_use(self):
         self.rc, self.err = 1, "Error unmounting /dev/sdc1: target is busy"

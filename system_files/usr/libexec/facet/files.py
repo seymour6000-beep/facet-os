@@ -103,7 +103,8 @@ def usb_parts(devs):
         if d.get("type") not in ("part", "disk") or (d.get("fstype") or "").lower() not in FILESYSTEMS:
             continue
         disk = disk_of(d, by_name)
-        if disk.get("name") in busy or not (disk.get("tran") == "usb" or disk.get("rm") in (True, 1, "1")):
+        if disk.get("name") in busy or not (disk.get("tran") == "usb" or disk.get("rm") in (True, 1, "1")) \
+                or disk.get("tran") in ("sata", "ata", "nvme"):         # built in, whatever its flags say
             continue
         res[d.get("path")] = (d, disk)
     # an installer stick can look like one big disc and like its parts: the parts count
@@ -193,6 +194,11 @@ def eject(path):
         if r.returncode != 0:
             busy = "busy" in (r.stderr or "").lower()
             fail("Something on it is still open. Close it and try again." if busy else "Couldn't eject it. Try again in a moment.")
+    # look again: a locked part opened by hand, or one open in two places, is still in use
+    now = block_devices()
+    by_name = {d.get("name"): d for d in now}
+    if any(any(d.get("mountpoints") or []) and disk_of(d, by_name).get("name") == disk.get("name") for d in now):
+        fail("Part of it is still open. Close it and try again.")
     # a USB hard drive also stops spinning. Sticks and cards only close: turning off a
     # built-in card reader would lose it until the next restart.
     if disk.get("tran") == "usb" and disk.get("rm") in (False, 0, "0"):

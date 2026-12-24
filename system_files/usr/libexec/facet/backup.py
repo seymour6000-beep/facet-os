@@ -24,6 +24,7 @@ import sys
 import tempfile
 import time
 import zipfile
+import zlib
 
 HOME = os.path.expanduser("~")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local/state"), "facet")
@@ -37,6 +38,8 @@ PICTURES = ("jpg", "png", "webp", "bmp")
 # from facet-settings, with the values it takes
 SWITCHES = ("mouse", "search", "motion", "warm", "clips", "cliplen", "overlay", "needswindows",
             "screenoff", "sleep", "nightmode", "nightwarm")
+# everything a damaged or made-up file can throw: one bad backup must not hide the good ones
+DAMAGED = (OSError, ValueError, OverflowError, RuntimeError, NotImplementedError, EOFError, zlib.error, zipfile.BadZipFile)
 LOOK = ("accent", "accent-animate", "corners", "taskbar", "holidays")
 WORD = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
 
@@ -209,7 +212,7 @@ def found():
             try:
                 data, _ = read_backup(p)
                 made = int(data.get("made") or 0)
-            except (OSError, ValueError, TypeError, RuntimeError, NotImplementedError, zipfile.BadZipFile):
+            except (TypeError,) + DAMAGED:
                 continue
             v = data.get("version")
             res.append({"path": p, "name": n[:-len(EXT)], "where": label, "made": made,
@@ -232,12 +235,12 @@ def dig(d, k, kind):
 def restore(path):
     try:
         data, pic = read_backup(path)
-    except (OSError, ValueError, RuntimeError, NotImplementedError, zipfile.BadZipFile):
+    except DAMAGED:
         fail("That file isn't a Vertex backup, or it's damaged. Nothing was changed.")
     s = data["settings"]
     try:
         undo = save(os.path.join(documents(), FOLDER), "Before restoring")
-    except (OSError, ValueError, zipfile.BadZipFile):
+    except DAMAGED:
         fail("Couldn't keep a copy of the settings you have now, so nothing was changed. Is the drive full?")
     skipped = []
 
@@ -273,7 +276,7 @@ def restore(path):
                             raise ValueError("too big")
                         o.write(part)
                 do("Your background picture", "facet-wallpaper", "picture", target)
-            except (OSError, ValueError, zipfile.BadZipFile):
+            except DAMAGED:
                 skipped.append("Your background picture")
     if isinstance(bg, str) and WORD.match(bg) and bg not in ("own", "status", "current", "list", "picture"):
         do("Background", "facet-wallpaper", bg)
@@ -375,7 +378,7 @@ def main(argv):
             fail("That drive isn't there any more.")
         try:
             p = save(folder)
-        except (OSError, ValueError, zipfile.BadZipFile):
+        except DAMAGED:
             fail("Couldn't save it there. Is the drive full?")
         return out({"ok": True, "path": p, "name": os.path.basename(p)[:-len(EXT)]})
     if argv[:1] == ["restore"] and len(argv) == 2:
