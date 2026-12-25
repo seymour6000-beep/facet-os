@@ -537,6 +537,8 @@ def main(argv):
             return cmd_add_gmail(a[1], sys.stdin.read(4096))
         if a == ["check"]:
             return cmd_check()
+        if a == ["watch"]:
+            return cmd_watch()
         if len(a) >= 2 and a[0] != "add-gmail":
             acct = a[1].strip().lower()
             if not any(x.get("email") == acct for x in load_state().get("accounts", [])):

@@ -105,6 +105,16 @@ jobs:
             -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}" \
             -f Containerfile .
 
+      # 6.0: Vertex Core with the real systemd: crashes, getting stuck, and falling back.
+      - name: Smoke-test Vertex Core
+        if: matrix.name == 'facet-os' && hashFiles('tests/smoke-core.sh') != ''
+        run: |
+          sudo podman run -d --name core --privileged --systemd=always -v "$PWD/tests:/t:ro,z" --entrypoint /sbin/init \
+            "${{ steps.meta.outputs.image }}:stable"
+          r=0; sudo podman exec core bash /t/smoke-core.sh || r=$?
+          sudo podman rm -f core >/dev/null 2>&1 || true
+          exit $r
+
       # Real test of the desktop: runs the Facet shell from the image just built
       # on a virtual 3440x1440 screen and opens every panel. Any QML error stops
       # the update before it can reach a PC.
@@ -130,16 +140,6 @@ jobs:
           mkdir -p shots
           sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash \
             "${{ steps.meta.outputs.image }}:stable" /t/smoke-niri.sh
-
-      # 6.0: Vertex Core with the real systemd: crashes, getting stuck, and falling back.
-      - name: Smoke-test Vertex Core
-        if: matrix.name == 'facet-os' && hashFiles('tests/smoke-core.sh') != ''
-        run: |
-          sudo podman run -d --name core --privileged --systemd=always -v "$PWD/tests:/t:ro,z" --entrypoint /sbin/init \
-            "${{ steps.meta.outputs.image }}:stable"
-          sudo podman exec core bash /t/smoke-core.sh; r=$?
-          sudo podman rm -f core >/dev/null 2>&1 || true
-          exit $r
 
       # Real screenshots from the smoke test (the desktop on a virtual 3440x1440 screen).
       - name: Keep the smoke-test screenshots

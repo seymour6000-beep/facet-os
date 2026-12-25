@@ -489,7 +489,36 @@ class Mail(unittest.TestCase):
     def test_no_accounts(self):
         m = load("mail600b", os.path.join(SF, "libexec", "facet", "mail.py"))
         with mock.patch.object(m, "load_state", lambda: {}):
-            self.assertEqual(m.cmd_watch(), 0)
+            self.assertEqual(m.main(["mail.py", "watch"]), 0)
+
+    def test_it_really_runs(self):
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        r = subprocess.run([sys.executable, "-I", os.path.join(SF, "libexec", "facet", "mail.py"), "watch"], env={"HOME": t, "PATH": os.environ["PATH"]}, timeout=20)
+        self.assertEqual(r.returncode, 0)
+
+    def test_pops_up_when_it_connects_and_starts_over_for_a_new_account(self):
+        m = load("mail600c", os.path.join(SF, "libexec", "facet", "mail.py"))
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        with open(t + "/check", "w") as f:
+            f.write("#!/bin/sh\necho x >> %s/ran\n" % t)
+        os.chmod(t + "/check", 0o755)
+        st = [{"accounts": [{"email": "greg@example.com"}]}]
+        real = threading.Event.wait
+
+        def account(a, wake, stop):
+            wake.set()
+            time.sleep(0.5)
+            st[0] = {"accounts": st[0]["accounts"] + [{"email": "two@example.com"}]}
+        with mock.patch.object(m, "load_state", lambda: st[0]), mock.patch.object(m, "watch_account", account), mock.patch.dict(os.environ, FACET_MAIL_CHECK=t + "/check"), \
+             mock.patch.object(threading.Event, "wait", lambda s, n=None: real(s, min(n or 1, 0.2))):
+            out = sys.stdout
+            try:
+                self.assertEqual(m.cmd_watch(), 3)
+            finally:
+                sys.stdout = out
+        self.assertTrue(os.path.exists(t + "/ran"))
 
 
 class Wiring(unittest.TestCase):
