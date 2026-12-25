@@ -268,6 +268,9 @@ wtype -k Escape; wtype -k Home; sleep 0.3; wtype -k Delete; sleep 2; ls "$A" >> 
 if [ "$(ls "$A" | wc -l)" = 3 ]; then shot files-undo 0; wtype -M ctrl z -m ctrl; sleep 2; [ "$(ls "$A" | wc -l)" = 4 ] && echo "UNDO-TRASH-OK" >> $L; fi
 pkill -f quickshell/facet-files; sleep 1
 step "Open and Save windows (5.1): an app asks the desktop's own service"
+# The first key of a new made-up keyboard can arrive as Escape (its number is Escape's on the
+# normal layout), so each one starts with Shift, which does nothing here.
+enter() { wtype -k Shift_L -s 400 -k Return; }; esc() { wtype -k Shift_L -s 400 -k Escape; }
 cat > /tmp/ask.py <<'PY'
 import dbus, dbus.mainloop.glib, json, os, sys
 from gi.repository import GLib
@@ -290,31 +293,31 @@ python3 /tmp/ask.py OpenFile "Attach pictures" > /tmp/nout/ask-open.log 2>&1 &
 sleep 9; shot picker-open 0
 timeout 10 niri msg --json windows > /tmp/nout/windows-picker.json 2>&1
 grep -q '"app_id":"vertex-picker"' /tmp/nout/windows-picker.json && echo "PICKER-WINDOW" >> $L
-wtype -k End; sleep 1; wtype -k Return; sleep 3; cat /tmp/nout/ask-open.log >> $L
+wtype -k Shift_L -s 400 -k End; sleep 1; enter; sleep 3; cat /tmp/nout/ask-open.log >> $L
 grep -q "ANSWER 0 .*Pictures/Cabin.jpg" /tmp/nout/ask-open.log && echo "PICKER-OPEN-OK" >> $L
 picker() { for _ in $(seq 1 30); do timeout 5 niri msg --json windows 2>/dev/null | grep -q '"app_id":"vertex-picker"' && { sleep 2; return 0; }; sleep 1; done; echo "no picker window" >> $L; return 1; }
 python3 /tmp/ask.py SaveFile "Save picture" > /tmp/nout/ask-save.log 2>&1 &
-picker; wtype -k Return; sleep 3; shot picker-replace 0             # it's there already: "Replace it?"
+picker; enter; sleep 3; shot picker-replace 0             # it's there already: "Replace it?"
 timeout 5 niri msg --json windows | grep -q '"app_id":"vertex-picker"' && [ ! -s /tmp/nout/ask-save.log ] && echo "PICKER-ASKS-FIRST" >> $L
-wtype -k Escape; sleep 1; wtype -k Escape; sleep 3; cat /tmp/nout/ask-save.log >> $L
+esc; sleep 1; esc; sleep 3; cat /tmp/nout/ask-save.log >> $L
 grep -q "ANSWER 1" /tmp/nout/ask-save.log && echo "PICKER-CANCEL-OK" >> $L
 python3 /tmp/ask.py SaveFile "Save picture" > /tmp/nout/ask-save2.log 2>&1 &
-picker; wtype -k Return; sleep 3; wtype -k Return; sleep 3; cat /tmp/nout/ask-save2.log >> $L
+picker; enter; sleep 3; enter; sleep 3; cat /tmp/nout/ask-save2.log >> $L
 grep -q "ANSWER 0 .*Pictures/Cabin.jpg" /tmp/nout/ask-save2.log && echo "PICKER-REPLACE-OK" >> $L
 cat "$HOME/.local/state/facet/picker-problem" >> $L 2>/dev/null
 # a KDE app's file window is Vertex's too
 PLASMA_INTEGRATION_USE_PORTAL=1 kdialog --getsavefilename "$HOME/Documents/plans.txt" > /tmp/nout/kde-pick.log 2>&1 &
-picker; shot picker-save 0; wtype -k Return; sleep 3; cat /tmp/nout/kde-pick.log >> $L
+picker; shot picker-save 0; enter; sleep 5; cat /tmp/nout/kde-pick.log >> $L
 grep -q "Documents/plans.txt" /tmp/nout/kde-pick.log && echo "PICKER-KDE-OK" >> $L
 pkill -f PickerShell.qml; pkill kdialog
 step "password window (5.1)"
-$Q ipc call password demo >> $L 2>&1; sleep 1; wtype "wrong-one"; shot password 1; wtype -k Return; shot password-wrong 1
+$Q ipc call password demo >> $L 2>&1; sleep 1; wtype "wrong-one"; shot password 1; enter; shot password-wrong 1
 $Q ipc call password close >> $L 2>&1; sleep 1
 # (there is no sign-in session here, so it can't take the job for real: this only shows it loads)
 r="$($Q ipc call password registered 2>&1 | tail -1)"; echo "password helper registered here: $r" >> $L
 case "$r" in true|false) echo "PASSWORD-WINDOW" >> $L ;; esac
 step "Task Manager (5.2)"
-kdialog --title "Stuck app" --msgbox "Still here" > /dev/null 2>&1 &
+setsid -f kdialog --title "Stuck app" --msgbox "Still here" > /dev/null 2>&1
 vertex-tasks > /tmp/nout/tasks.log 2>&1 &
 sleep 8; shot task-manager 0
 timeout 10 niri msg --json windows | grep -q '"app_id":"vertex-tasks"' && echo "TASKS-WINDOW" >> $L
