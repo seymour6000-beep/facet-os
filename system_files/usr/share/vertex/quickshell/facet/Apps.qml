@@ -169,7 +169,13 @@ Singleton {
     }
     onRunningChanged: settle()
     // 4.5: Power is a button on the taskbar already: found by typing, not in the full list
-    function search(query) { return Logic.rank(query.trim() === "" ? list.filter(a => a.id !== "facet-power") : list, query); }
+    // 6.0.1: KDE apps that Vertex has its own version of stay out of Start (still installed,
+    // and still there on the KDE desktop). Ones you pinned keep working: pins use `list`.
+    readonly property var replaced: Quickshell.env("VERTEX_COMPOSITOR") !== "niri" ? [] : ["systemsettings", "org.kde.systemsettings", "kdesystemsettings",
+        "org.kde.dolphin", "org.kde.discover", "org.kde.plasma-systemmonitor", "org.kde.kinfocenter", "org.kde.spectacle", "org.kde.kwalletmanager",
+        "org.kde.plasma-welcome", "org.kde.plasma.emojier", "org.kde.kdeconnect.app", "org.kde.kdeconnect-settings", "org.kde.kdeconnect.sms", "org.kde.kmenuedit"]
+    readonly property var shownList: list.filter(a => replaced.indexOf(String(a.id).replace(/\.desktop$/, "").toLowerCase()) < 0)
+    function search(query) { return Logic.rank(query.trim() === "" ? shownList.filter(a => a.id !== "facet-power") : shownList, query); }
 
     Process {
         id: poll

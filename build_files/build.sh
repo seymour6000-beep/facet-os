@@ -337,11 +337,15 @@ getent passwd "$GREETER" >/dev/null
 sed "s/@GREETER@/$GREETER/" /etc/greetd/vertex.toml > /etc/greetd/config.toml
 sed -i "s/@GREETER@/$GREETER/g" /usr/lib/tmpfiles.d/vertex-greeter.conf
 # KDE Wallet opens with your sign-in password (no extra wallet prompt), as with KDE's sign-in.
-if [ -f /etc/pam.d/greetd ] && ls /usr/lib64/security/pam_kwallet5.so >/dev/null 2>&1 && ! grep -q pam_kwallet5 /etc/pam.d/greetd; then
-    sed -i '0,/^auth/s//-auth       optional     pam_kwallet5.so\nauth/' /etc/pam.d/greetd
-    printf '%s\n' '-session    optional     pam_kwallet5.so auto_start' >> /etc/pam.d/greetd
-fi
-cat /etc/pam.d/greetd 2>/dev/null || true
+# 6.0.1: the package's file is in /usr/lib/pam.d on newer Fedora, so until now this did
+# nothing and the wallet asked. It must work, or the build stops.
+for f in /etc/pam.d/greetd /usr/lib/pam.d/greetd; do [ -f "$f" ] && break; done
+echo "== $f"; cat "$f"
+ls /usr/lib64/security/pam_kwallet5.so /usr/libexec/pam_kwallet_init
+command -v socat >/dev/null || dnf5 -y install socat
+python3 -I "$(dirname "$0")/greetd-pam.py" "$f" > /tmp/greetd.pam
+install -m 0644 /tmp/greetd.pam /etc/pam.d/greetd && rm -f /tmp/greetd.pam
+echo "== /etc/pam.d/greetd"; cat /etc/pam.d/greetd
 # KDE's sign-in program off, greetd on.
 for dm in plasmalogin sddm; do systemctl disable "$dm.service" 2>/dev/null || true; done
 systemctl enable greetd.service

@@ -40,5 +40,16 @@ as facet-core off; ping && bad "off, but it still answers"; soon 10 timers || ba
 [ "$(as facet-core status)" = off ] || bad "status says $(as facet-core status)"
 as facet-core on; [ "$(as facet-core status)" = on ] || bad "status says $(as facet-core status)"
 echo "== signing out"; sc stop vertex-core.service; soon 5 timers || bad "stopped, and no timers"
+echo "== the wallet opens with the sign-in password (6.0.1)"
+echo 'coretest:Tr0ub4dor-vertex' | chpasswd
+python3 /t/pam_signin.py greetd coretest 'wrong-one' > /tmp/bad.txt 2>&1 && bad "a wrong password was let in"
+python3 /t/pam_signin.py greetd coretest 'Tr0ub4dor-vertex' > /tmp/pam.env 2> /tmp/pam.err &
+soon 20 grep -q '^READY' /tmp/pam.env || bad "signing in didn't work: $(cat /tmp/pam.env /tmp/pam.err)"
+cat /tmp/pam.err; sock="$(sed -n 's/^PAM_KWALLET5_LOGIN=//p' /tmp/pam.env)"; echo "wallet socket: $sock"
+[ -n "$sock" ] || bad "the sign-in didn't start the wallet"
+as env QT_QPA_PLATFORM=offscreen PAM_KWALLET5_LOGIN="$sock" timeout 10 /usr/libexec/pam_kwallet_init
+isopen() { as busctl --user call org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet isOpen s kdewallet 2>&1 | tee /tmp/isopen | grep -q "b true"; }
+soon 20 isopen || { bad "the wallet is still locked: $(cat /tmp/isopen)"; journalctl --no-pager -t greetd -t python3 | tail -20; pgrep -au coretest; }
+isopen && echo "WALLET-OK"
 [ "$fail" = 0 ] && echo "SMOKE OK: Vertex Core under systemd" || { echo "== log"; journalctl --no-pager _UID="$U" | tail -80; }
 exit $fail

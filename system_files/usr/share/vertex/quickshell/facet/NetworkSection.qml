@@ -261,14 +261,18 @@ ColumnLayout {
     }
 
     Text {
-        text: "Network settings…"
+        // 6.0.1: from the control deck this is Vertex's own page; there, the full editor
+        // (fixed addresses, work networks)
+        readonly property bool own: !Ui.settingsOpen && Quickshell.env("VERTEX_COMPOSITOR") === "niri"
+        id: more
+        text: own || Quickshell.env("VERTEX_COMPOSITOR") !== "niri" ? "Network settings…" : "More network options…"
         color: Theme.accent
         font.family: Theme.font
         font.pixelSize: 12
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: { Ui.run(["facet-open", "network-settings"]); Ui.deckOpen = false; }
+            onClicked: { if (more.own) Ui.openSettings("internet"); else Ui.run(["facet-open", "network-settings"]); Ui.deckOpen = false; }
         }
     }
 }
