@@ -78,7 +78,13 @@ Item {
             y: lift.h
             width: lift.w + card.foot * 2 - 2
             height: 9
-            color: Theme.barInk
+            // (the glass under the line, as BarGlass.qml draws it there)
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Theme.glassTop(card.lineT(-card.foot)) }
+                GradientStop { position: 0.5; color: Theme.glassTop(card.lineT(card.width / 2)) }
+                GradientStop { position: 1; color: Theme.glassTop(card.lineT(card.width + card.foot)) }
+            }
         }
         HaloStroke { x1: -card.foot; y1: lift.h + 1; x2: 0; y2: lift.h - card.foot; t: card.lineT(0) }
         HaloStroke { x1: 0; y1: lift.h - card.foot; x2: 0; y2: lift.y0 + card.topCut; t: card.lineT(0) }

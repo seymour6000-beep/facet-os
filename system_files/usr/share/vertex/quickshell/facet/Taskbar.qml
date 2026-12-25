@@ -283,13 +283,13 @@ PanelWindow {
                 }
             }
         }
-        // 5.0 Halo: nearly black, with one line of light along the top that rises into a
+        // 5.0 Halo (5.4: a slab of glass, BarGlass.qml), with one line of light along the top that rises into a
         // small peak over the app in front (and glides to the next one when you switch).
         Item {
             id: haloBar
             visible: bar.halo
             anchors.fill: parent
-            Rectangle { anchors.fill: parent; color: Theme.barInk }
+            BarGlass { anchors.fill: parent; beamX: haloBar.px; beam: haloBar.rise }      // 5.4
             readonly property real half: 24
             // the peak goes away while a panel is lifted out of the line
             readonly property bool wanted: bar.front !== null && !(Theme.lifts && Ui.liftOpen)
@@ -311,7 +311,7 @@ PanelWindow {
                 ShapePath {
                     strokeWidth: 0
                     strokeColor: "transparent"
-                    fillColor: Theme.barInk
+                    fillColor: Theme.glassTop(haloBar.px / Math.max(1, haloBar.width))
                     PathPolyline { path: [Qt.point(haloBar.px - haloBar.half, 0.5), Qt.point(haloBar.px, haloBar.tip), Qt.point(haloBar.px + haloBar.half, 0.5), Qt.point(haloBar.px - haloBar.half, 0.5)] }
                 }
             }
