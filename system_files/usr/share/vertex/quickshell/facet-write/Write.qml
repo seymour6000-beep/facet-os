@@ -110,9 +110,9 @@ FloatingWindow {
             }
         }
     }
-    // KDE's own file window (the same one Files and the rest of the desktop use)
+    // Vertex's own Open and Save windows (5.1; KDE's if they can't open)
     function pickFile(args, done) {
-        var p = pickComp.createObject(win, { command: ["kdialog", "--title", "Vertex Write"].concat(args), done: done });
+        var p = pickComp.createObject(win, { command: ["/usr/libexec/facet/pick.py", "--title", "Vertex Write"].concat(args), done: done });
         p.running = true;
     }
 

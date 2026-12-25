@@ -427,7 +427,7 @@ mkdir -p "$HOME/Downloads"
 : > "$LOG"; facet-open steam "steam://rungameid/12;-evil"; check "steam: game ids are digits only" 'grep -q "^steam $" "$LOG"'
 : > "$LOG"; facet-open steam "steam://rungameid/"; check "steam: empty game id ignored" 'grep -q "^steam $" "$LOG"'
 : > "$LOG"; facet-open files "Downloads"; check "files: only full folder paths" 'grep -q "^facet-files $HOME$" "$LOG"'
-: > "$LOG"; facet-open taskmanager; check "task manager opens" 'grep -q "^plasma-systemmonitor" "$LOG"'
+mk vertex-tasks; mk qs; : > "$LOG"; facet-open taskmanager; check "task manager opens (its own, 5.2)" 'grep -q "^vertex-tasks" "$LOG"'; rm -f "$FAKE/qs"; facet-open taskmanager; check "task manager: the KDE one without Quickshell" 'grep -q "^plasma-systemmonitor" "$LOG"'
 : > "$LOG"; facet-open show-desktop; check "show desktop calls KWin" 'grep -q "invokeShortcut s Show Desktop" "$LOG"'
 : > "$LOG"; facet-open datetime-settings; check "date & time settings open" 'grep -q "^systemsettings kcm_clock" "$LOG"'
 rm -f "$FAKE/dolphin" "$FAKE/steam" "$FAKE/plasma-systemmonitor" "$FAKE/systemsettings"

@@ -29,7 +29,14 @@ JSON (or nothing) so the Settings app can show it.
   facet-system time zone ZONE | auto on|off | clock24 on|off
 
   facet-system printers                   {available, printers: [{name, default, state}]}
-  facet-system printers default|test|remove NAME | add
+  facet-system printers find              printers nearby that aren't set up: [{name, uri, model}] (5.2)
+  facet-system printers add NAME URI      set one up (asks for your password): {ok, error}
+  facet-system printers address HOST      the uri for a printer at this address: {ok, uri}
+  facet-system printers default|test|remove NAME | older
+
+  facet-system sound                      {cards: [{id, name, mode, modes: [{id, name}]}]} (5.2)
+  facet-system sound mode CARD MODE       e.g. a headset's "music" or "calls" mode
+  facet-system sound test                 a short sound, left then right
 
   facet-system access                     {text, cursor}
   facet-system access text normal|large|larger
@@ -588,10 +595,96 @@ def printers():
     return {"available": True, "printers": found}
 
 
+def queue_name(s):
+    """HP ENVY 6000 series [A1B2] -> HP_ENVY_6000_series"""
+    n = re.sub(r"[^A-Za-z0-9._-]+", "_", re.sub(r"\s*[\[(].*$", "", s)).strip("_.-")[:100]
+    return n or "Printer"
+
+
+def find_printers():
+    """Printers that announce themselves (Wi-Fi, cable, and USB ones through ipp-usb), without
+    the ones that are set up already. They all work without a driver."""
+    code, text = run(["ippfind", "-T", "4", "-x", "printf", "%s\\t%s\\t%s\\n", "{service_name}", "{service_uri}", "{txt_ty}", ";"], timeout=12)
+    have = {p["name"].lower() for p in printers()["printers"]}
+    found, seen = [], set()
+    for line in text.splitlines():
+        f = line.split("\t")
+        if len(f) < 2 or not re.match(r"^ipps?://", f[1]):
+            continue
+        name = re.sub(r"\s*@ [^@]*$", "", f[0]).strip()
+        key = queue_name(name).lower()
+        if key in seen or key in have:
+            continue
+        seen.add(key)
+        found.append({"name": name[:80], "uri": f[1], "model": f[2] if len(f) > 2 and f[2] != name else ""})
+    return found
+
+
+# ---- sound (5.2) ----
+def tidy_mode(s):
+    s = re.sub(r"\s*\((HiFi|unplugged|plugged in)[^)]*\)", "", s)
+    for a, b in (("Digital Stereo (HDMI)", "HDMI"), ("Digital Stereo (IEC958)", "Optical"), ("Analog ", ""), ("High Fidelity Playback (A2DP Sink", "Music (best sound"), ("Headset Head Unit (HSP/HFP", "Calls (microphone on"),
+                 (" Output", ""), ("Duplex", "with microphone")):
+        s = s.replace(a, b)
+    return s[:80]
+
+
+def sound_cards():
+    code, text = run(["pactl", "-f", "json", "list", "cards"], timeout=6)
+    cards = []
+    try:
+        listed = json.loads(text) if code == 0 else []
+    except ValueError:
+        listed = []
+    for c in listed if isinstance(listed, list) else []:
+        ps = c.get("profiles") or {}
+        modes = [{"id": k, "name": "Off" if k == "off" else tidy_mode(v.get("description") or k), "p": v.get("priority", 0)} for k, v in ps.items()
+                 if isinstance(v, dict) and (v.get("available") is not False and v.get("available") != "no" or k == c.get("active_profile"))]
+        modes.sort(key=lambda m: -m["p"])
+        for m in modes:
+            m.pop("p")
+        props = c.get("properties") or {}
+        cards.append({"id": c.get("name", ""), "name": props.get("device.description") or c.get("name", ""), "mode": c.get("active_profile", ""), "modes": modes})
+    return {"cards": cards}
+
+
+def cmd_sound(args):
+    if not args:
+        return out(sound_cards())
+    if len(args) == 3 and args[0] == "mode" and all(re.match(r"^[\w.:+-]{1,200}$", a) and not a.startswith("-") for a in args[1:]):
+        return run(["pactl", "set-card-profile", args[1], args[2]])[0]
+    if args == ["test"]:
+        d = "/usr/share/sounds/freedesktop/stereo/"
+        files = [d + f for f in ("audio-channel-front-left.oga", "audio-channel-front-right.oga") if os.path.exists(d + f)] or [f for f in (d + "bell.oga", d + "complete.oga") if os.path.exists(f)][:1]
+        code = 1
+        for f in files:
+            code = run(["pw-play", f], timeout=8)[0]
+        return code
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
 def cmd_printers(args):
     if not args:
         return out(printers())
-    if args == ["add"]:
+    if args == ["find"]:
+        return out(find_printers())
+    if len(args) == 3 and args[0] == "add":
+        name = queue_name(args[1])
+        r = subprocess.run(["pkexec", "/usr/libexec/facet/printer-admin.py", "add", name, args[2]], capture_output=True, text=True)
+        if r.returncode in (126, 127):              # the password window was closed
+            return out({"ok": False, "error": ""})
+        if r.returncode:
+            return out({"ok": False, "error": "That printer didn't answer in a way Vertex understands. It may need its own driver: try Older printers."})
+        if not printers()["printers"][1:]:          # the only one is the one you want to use
+            run(["lpoptions", "-d", name])
+        return out({"ok": True, "error": ""})
+    if len(args) == 2 and args[0] == "address":
+        h = re.sub(r"^\w+://", "", args[1].strip()).split("/")[0]
+        if not re.match(r"^[A-Za-z0-9][A-Za-z0-9.-]{0,250}(:\d{1,5})?$", h):
+            return out({"ok": False, "uri": ""})
+        return out({"ok": True, "uri": "ipp://" + h + "/ipp/print"})
+    if args == ["older"]:                           # one that needs a driver: KDE's printer settings
         for cmd in (["systemsettings", "kcm_printer_manager"], ["kcmshell6", "kcm_printer_manager"], ["system-config-printer"]):
             if shutil.which(cmd[0]):
                 subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -607,7 +700,9 @@ def cmd_printers(args):
                     return run(["lp", "-d", name, "-t", "Vertex test page", page])[0]
             return 1
         if args[0] == "remove":
-            return run(["lpadmin", "-x", name], timeout=60)[0]
+            if run(["lpadmin", "-x", name], timeout=60)[0] == 0:
+                return 0
+            return subprocess.run(["pkexec", "/usr/libexec/facet/printer-admin.py", "remove", name]).returncode
     print(__doc__.strip(), file=sys.stderr)
     return 2
 
@@ -842,7 +937,7 @@ def cmd_pc(args):
 
 def main(argv):
     table = {"pc": cmd_pc, "mouse": cmd_mouse, "startup": cmd_startup, "bluetooth": cmd_bluetooth, "apps": cmd_apps, "keyboard": cmd_keyboard, "time": cmd_time,
-             "printers": cmd_printers, "access": cmd_access, "notify": cmd_notify, "storage": cmd_storage}
+             "printers": cmd_printers, "sound": cmd_sound, "access": cmd_access, "notify": cmd_notify, "storage": cmd_storage}
     if not argv or argv[0] not in table:
         print(__doc__.strip(), file=sys.stderr)
         return 2

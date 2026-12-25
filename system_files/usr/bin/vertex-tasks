@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# vertex-tasks — open Task Manager (5.2), or bring it to the front if it's open.
+if pgrep -u "$(id -u)" -f "quickshell/facet-tasks/shell.qml" >/dev/null && [ -n "${NIRI_SOCKET:-}" ]; then
+    id="$(niri msg --json windows 2>/dev/null | python3 -I -c 'import json, sys; print(next(("here" if w.get("is_focused") else "{00000000-0000-4000-8000-%012d}" % w["id"] for w in json.load(sys.stdin) if w.get("app_id") == "vertex-tasks"), ""))' 2>/dev/null)"
+    [ "$id" = here ] && exit 0
+    [ -n "$id" ] && facet-windows activate "$id" 0 0 >/dev/null 2>&1 && exit 0
+fi
+state="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+style="$(head -c 16 "$state/corner-style" 2>/dev/null | tr -cd a-z)"
+[ -n "$style" ] || { [ -f "$state/round-corners" ] && style=round || style=halo; }
+export VERTEX_CORNER_STYLE="$style"
+[ -f "$state/reduce-motion" ] && export FACET_REDUCE_MOTION=1 || export FACET_REDUCE_MOTION=0
+QS_APP_ID=vertex-tasks exec qs -p /usr/share/vertex/quickshell/facet-tasks/shell.qml

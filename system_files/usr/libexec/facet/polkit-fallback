@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# 5.1: KDE's password window, for when the Vertex shell can't take the job of asking
+# for your password (PasswordPrompt.qml). Does nothing if it's running already.
+set -u
+source /usr/libexec/facet/common.sh
+for a in /usr/libexec/kf6/polkit-kde-authentication-agent-1 /usr/libexec/polkit-kde-authentication-agent-1; do
+    [ -x "$a" ] || continue
+    pgrep -u "$(id -u)" -f "^$a" >/dev/null && exit 0
+    setsid "$a" >/dev/null 2>&1 < /dev/null &
+    facet_log "password window: KDE's"
+    exit 0
+done

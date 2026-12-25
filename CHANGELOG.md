@@ -3,6 +3,46 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 5.4.0 — December 24, 2026
+**Notifications rise out of the taskbar**
+- A pop-up now lifts out of the line of light, right above the clock, with its picture, its buttons, and a line that counts down its 15 seconds.
+- If more come in, they wait in a list under it. Click one to bring it forward, or close it there.
+- Point at it to pause it and read more of a long message. Games and Do not disturb still stay quiet, and one waits its turn while a panel is open there.
+
+**The taskbar is a slab of glass**
+- The line's light now falls down into the taskbar, blue to violet, with faint reflections and a beam onto the app in front. It follows your accent colour, and light mode has its own version.
+- The other taskbar styles are unchanged (Settings > Taskbar).
+
+## 5.3.0 — December 24, 2026
+**Vertex Store**
+- **Find and install apps in Vertex's own store:** popular, on the way up and new apps, an app of the day, eleven kinds of app, and search that starts as you type.
+- **Each app has its own page:** screenshots, what it does, how big it is, what it may touch on your PC, and a tick when it's made by the people it says it is.
+- **Installing shows in the line of light,** and goes on in the background. You can queue up several, and close the window.
+- **Installed** shows what you have, with Open, Update and Remove. Removing can also delete an app's saved data.
+- The apps come from Flathub, the same place as before. Bazaar, the old store, is still in Start if you want it.
+
+## 5.2.0 — December 24, 2026
+**Vertex's own Task Manager**
+- **See how hard your PC is working:** processor, graphics card, memory, internet and drives, each with its last two minutes, and the temperatures.
+- **End task** on an app that's stuck. It's asked to close first; if it doesn't, you can stop it. Each game and app is one line, with everything it uses added up. Parts of Vertex and the system can't be ended by accident.
+- Open it with **Ctrl+Shift+Esc,** from Start, or by right-clicking the taskbar.
+
+**Settings pages that used to open KDE's**
+- **Controllers:** a drawing of your controller that lights up as you press things, and bars for a wheel and its pedals. "Shake it" tests the rumble.
+- **Printers:** finds printers on your network or USB and adds them, or type a printer's address.
+- **Phone link:** pair a phone right there, with the code to compare.
+- **Sound:** a test sound, and each device's mode (like music or calls on a headset).
+
+**The terminal** has Vertex's colours, unless you had picked others.
+
+## 5.1.0 — December 24, 2026
+**Three more KDE windows are now Vertex's own**
+- **Open and Save windows:** when Chrome or another app asks you to pick a file or where to save, you get a window that looks and works like Vertex Files: your places and drives on the left, big pictures or a list, search, and new folders. It starts in the folder you used last if the app doesn't say. Saving over a file asks first.
+- **The password window** matches the sign-in screen, and says in plain words what the password is for.
+- **The mouse pointer** is Vertex's own: clean and white, with a ring of blue and violet light when something is busy. It follows the pointer size in Settings → Accessibility.
+
+If one of the new windows ever can't open, KDE's old one appears instead. Steam and a few older apps still use their own file windows.
+
 ## 5.0.0 — December 24, 2026
 **Halo: a completely new look**
 - **One line of light runs along the taskbar,** blue on the left and violet on the right, on a nearly black desktop. It rises into a small peak over the app you're using, and glides across when you switch.

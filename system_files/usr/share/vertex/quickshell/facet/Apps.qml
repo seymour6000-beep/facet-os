@@ -83,7 +83,7 @@ Singleton {
         { id: "steam",    name: "Steam",         icons: ["steam", "com.valvesoftware.Steam", "applications-games"] },
         { id: "files",    name: "Files",         icons: ["system-file-manager", "org.kde.dolphin", "folder"] },
         { id: "terminal", name: "Terminal",      icons: ["org.gnome.Ptyxis", "utilities-terminal", "org.kde.konsole"] },
-        { id: "store",    name: "Software",      icons: ["io.github.kolunmi.Bazaar", "plasmadiscover", "system-software-install"] },
+        { id: "store",    name: "Store",         icons: ["software-store", "io.github.kolunmi.Bazaar", "plasmadiscover", "system-software-install"] },
         { id: "settings", name: "Settings",      icons: ["preferences-system", "systemsettings"] }
     ]
 

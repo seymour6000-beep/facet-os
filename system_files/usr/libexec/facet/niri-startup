@@ -43,10 +43,18 @@ fi
 # The Vertex lock screen when the PC is locked or goes to sleep.
 start /usr/libexec/facet/niri-lock-watch.py
 
-# Password prompts: the same KDE prompt as before (looks the same as on 2.x).
-if a="$(first /usr/libexec/kf6/polkit-kde-authentication-agent-1 /usr/libexec/polkit-kde-authentication-agent-1)"; then
-    start "$a"
-fi
+# Password prompts: the shell asks itself since 5.1 (PasswordPrompt.qml), and starts
+# KDE's helper (polkit-fallback) if it can't.
+
+# 5.1: the Vertex mouse pointer in KDE, GTK and Flatpak apps too (one you picked yourself stays).
+case "$(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme 2>/dev/null)" in
+    ""|breeze_cursors|Breeze_Light) kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme Vertex 2>/dev/null ;;
+esac
+case "$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null)" in
+    "'Adwaita'"|"'breeze_cursors'"|"'Breeze_Light'"|"''") gsettings set org.gnome.desktop.interface cursor-theme Vertex 2>/dev/null ;;
+esac
+
+start /usr/libexec/facet/terminal-look          # 5.2: the terminal in Vertex's colours
 
 # KDE Connect (Phone link) and the KDE Wallet service, as on KDE.
 if a="$(first /usr/bin/kdeconnectd /usr/libexec/kdeconnectd)"; then

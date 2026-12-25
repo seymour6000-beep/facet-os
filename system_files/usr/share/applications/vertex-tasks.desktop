@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Task Manager
+GenericName=System monitor
+Comment=See what's running, how hard your PC is working, and end an app that's stuck
+Exec=vertex-tasks
+Icon=utilities-system-monitor
+Categories=System;Monitor;
+Keywords=task;manager;process;cpu;memory;ram;gpu;temperature;end task;stuck;frozen;monitor;performance;
+StartupNotify=true

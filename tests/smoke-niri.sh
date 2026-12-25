@@ -50,6 +50,7 @@ cat > /tmp/inside.sh <<'IN'
 #!/usr/bin/env bash
 # runs inside Niri (WAYLAND_DISPLAY and NIRI_SOCKET are Niri's)
 export QT_QPA_PLATFORM=wayland VERTEX_COMPOSITOR=niri FACET_SMOKE=1 FACET_WELCOME=0 FACET_SETUP=0 FACET_LIVE=0
+export FACET_DEMO=1       # 5.1: the password window can be shown without a real question
 export QT_WAYLAND_DECORATION=vertex vblank_mode=0 QT_QPA_PLATFORMTHEME=kde
 # software drawing for the test PC (no GPU) and the still background, to keep it light
 export QT_QUICK_BACKEND=software
@@ -107,12 +108,12 @@ for t in floating islands clear solid vertex; do echo $t > "$HOME/.local/state/f
 echo halo > "$HOME/.local/state/facet/taskbar-style"; sleep 1
 $Q ipc call settings page taskbar >> $L 2>&1; shot settings-taskbar 3; $Q ipc call settings close >> $L 2>&1
 step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 3; $Q ipc call notify close >> $L 2>&1
-step "light beam with a thumbnail (3.11.0)"
+step "Rise with a thumbnail (5.4.0)"
 pic="$(ls /usr/share/wallpapers/*/contents/images/*.jpg 2>/dev/null | head -1)"
 notify-send -a YouTube -i "$pic" -A watch=Watch -A later=Later "Building a cabin in 30 days, start to finish" "Northwoods Builds · just uploaded" >> $L 2>&1 &
 sleep 1; notify-send -a Gmail "Home Depot: your order is ready" "Pick it up today" >> $L 2>&1
 notify-send -a YouTube -i "$pic" -A watch=Watch -A later=Later "Building a cabin in 30 days, start to finish" "Northwoods Builds · just uploaded" >> $L 2>&1 &
-shot notifications-beam 3; $Q ipc call notify close >> $L 2>&1
+shot notifications-rise 3; $Q ipc call notify close >> $L 2>&1
 step "volume"; $Q ipc call osd open >> $L 2>&1; shot volume 1; $Q ipc call osd close >> $L 2>&1
 step "storm warning (4.4.1)"
 $Q ipc call weather refresh >> $L 2>&1; sleep 4; facet-weather alerts | head -c 400 >> $L; echo >> $L
@@ -266,6 +267,96 @@ ls "$A" | grep -q "🚚" || { [ "$(ls "$A" | wc -l)" = 4 ] && echo "UNDO-RENAME-
 wtype -k Escape; wtype -k Home; sleep 0.3; wtype -k Delete; sleep 2; ls "$A" >> $L
 if [ "$(ls "$A" | wc -l)" = 3 ]; then shot files-undo 0; wtype -M ctrl z -m ctrl; sleep 2; [ "$(ls "$A" | wc -l)" = 4 ] && echo "UNDO-TRASH-OK" >> $L; fi
 pkill -f quickshell/facet-files; sleep 1
+step "Open and Save windows (5.1): an app asks the desktop's own service"
+# The first key of a new made-up keyboard can arrive as Escape (its number is Escape's on the
+# normal layout), so each one starts with Shift, which does nothing here. And when its keys are
+# the same as last time's, Niri doesn't tell a new window about them: picker() presses another one first.
+enter() { wtype -k Shift_L -s 400 -k Return; }; esc() { wtype -k Shift_L -s 400 -k Escape; }
+cat > /tmp/ask.py <<'PY'
+import dbus, dbus.mainloop.glib, json, os, sys
+from gi.repository import GLib
+dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+bus = dbus.SessionBus(); loop = GLib.MainLoop()
+path = "/org/freedesktop/portal/desktop/request/%s/t1" % bus.get_unique_name()[1:].replace(".", "_")
+def response(code, results):
+    print("ANSWER", int(code), [str(u) for u in results.get("uris", [])], flush=True); loop.quit()
+bus.add_signal_receiver(response, "Response", "org.freedesktop.portal.Request", None, path)
+o = dbus.Interface(bus.get_object("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop"), "org.freedesktop.portal.FileChooser")
+F = dbus.Array([("Pictures", [(dbus.UInt32(1), "image/*")]), ("All files", [(dbus.UInt32(0), "*")])], signature="(sa(us))")
+opts = {"handle_token": "t1", "filters": F, "current_folder": dbus.ByteArray(os.environ["HOME"].encode() + b"/Pictures\0")}
+if sys.argv[1] == "SaveFile": opts["current_name"] = "Cabin.jpg"
+getattr(o, sys.argv[1])("", sys.argv[2], dbus.Dictionary(opts, signature="sv"))
+GLib.timeout_add(90000, loop.quit); loop.run()
+PY
+pkill -f 'libexec/xdg-desktop-portal'; sleep 1
+XDG_CURRENT_DESKTOP=niri:Vertex dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY NIRI_SOCKET XDG_CURRENT_DESKTOP HOME XDG_RUNTIME_DIR PATH LIBGL_ALWAYS_SOFTWARE QT_QUICK_BACKEND >> $L 2>&1
+python3 /tmp/ask.py OpenFile "Attach pictures" > /tmp/nout/ask-open.log 2>&1 &
+sleep 9; shot picker-open 0
+timeout 10 niri msg --json windows > /tmp/nout/windows-picker.json 2>&1
+grep -q '"app_id":"vertex-picker"' /tmp/nout/windows-picker.json && echo "PICKER-WINDOW" >> $L
+wtype -k Shift_L -s 400 -k End; sleep 1; enter; sleep 3; cat /tmp/nout/ask-open.log >> $L
+grep -q "ANSWER 0 .*Pictures/Cabin.jpg" /tmp/nout/ask-open.log && echo "PICKER-OPEN-OK" >> $L
+picker() { for _ in $(seq 1 30); do timeout 5 niri msg --json windows 2>/dev/null | grep -q '"app_id":"vertex-picker"' && { sleep 1.5; wtype -k Shift_L -k F15; sleep 0.5; return 0; }; sleep 1; done; echo "no picker window" >> $L; return 1; }
+for try in 1 2 3 4 5; do
+    python3 /tmp/ask.py SaveFile "Save picture" > /tmp/nout/ask-save.log 2>&1 &
+    picker; enter; sleep 3                                # it's there already: "Replace it?"
+    timeout 5 niri msg --json windows | grep -q '"app_id":"vertex-picker"' && [ ! -s /tmp/nout/ask-save.log ] && { echo "PICKER-ASKS-FIRST" >> $L; break; }
+    echo "save, try $try: $(cat /tmp/nout/ask-save.log)" >> $L; grep -q "ANSWER 0" /tmp/nout/ask-save.log && break      # (saved without asking: a real fault)
+done
+shot picker-replace 0
+esc; sleep 1; esc; sleep 3; cat /tmp/nout/ask-save.log >> $L
+grep -q "ANSWER 1" /tmp/nout/ask-save.log && echo "PICKER-CANCEL-OK" >> $L
+for try in 1 2 3 4 5; do
+    python3 /tmp/ask.py SaveFile "Save picture" > /tmp/nout/ask-save2.log 2>&1 &
+    picker; enter; sleep 3; enter; sleep 3; cat /tmp/nout/ask-save2.log >> $L
+    grep -q "ANSWER 0" /tmp/nout/ask-save2.log && break
+    esc; sleep 1; esc; sleep 2
+done
+grep -q "ANSWER 0 .*Pictures/Cabin.jpg" /tmp/nout/ask-save2.log && echo "PICKER-REPLACE-OK" >> $L
+cat "$HOME/.local/state/facet/picker-problem" >> $L 2>/dev/null
+# a KDE app's file window is Vertex's too
+for try in 1 2 3 4 5; do
+    PLASMA_INTEGRATION_USE_PORTAL=1 kdialog --getsavefilename "$HOME/Documents/plans.txt" > /tmp/nout/kde-pick.log 2>&1 &
+    picker; [ $try = 1 ] && shot picker-save 0; enter; sleep 5; cat /tmp/nout/kde-pick.log >> $L
+    grep -q "Documents/plans.txt" /tmp/nout/kde-pick.log && break
+done
+grep -q "Documents/plans.txt" /tmp/nout/kde-pick.log && echo "PICKER-KDE-OK" >> $L
+pkill -f PickerShell.qml; pkill kdialog
+step "password window (5.1)"
+$Q ipc call password demo >> $L 2>&1; sleep 1; wtype "wrong-one"; shot password 1; enter; shot password-wrong 1
+$Q ipc call password close >> $L 2>&1; sleep 1
+# (there is no sign-in session here, so it can't take the job for real: this only shows it loads)
+r="$($Q ipc call password registered 2>&1 | tail -1)"; echo "password helper registered here: $r" >> $L
+case "$r" in true|false) echo "PASSWORD-WINDOW" >> $L ;; esac
+step "Task Manager (5.2)"
+setsid -f kdialog --title "Stuck app" --msgbox "Still here" > /dev/null 2>&1
+vertex-tasks > /tmp/nout/tasks.log 2>&1 &
+sleep 8; shot task-manager 0
+timeout 10 niri msg --json windows | grep -q '"app_id":"vertex-tasks"' && echo "TASKS-WINDOW" >> $L
+timeout 4 /usr/libexec/facet/tasks.py watch 1 > /tmp/nout/tasks.json 2>> $L
+t=$(python3 -c 'import json; d=json.loads(open("/tmp/nout/tasks.json").readlines()[-1]); print(*[e for i in d["items"] if "dialog" in i["key"].lower() for e in i["end"]])' 2>> $L)
+echo "ending: $t" >> $L; [ -n "$t" ] && /usr/libexec/facet/tasks.py end $t >> $L 2>&1; sleep 1
+pgrep -x kdialog > /dev/null || echo "TASKS-END-OK" >> $L
+python3 -c 'import json; d=json.loads(open("/tmp/nout/tasks.json").readlines()[-1]); print([(i["name"], i["kind"], i["n"]) for i in d["items"]])' >> $L 2>&1
+pkill -f quickshell/facet-tasks; pkill kdialog; sleep 1
+step "Store (5.3), with the real Flathub"
+timeout 40 /usr/libexec/facet/store.py home > /tmp/nout/store-home.json 2>> $L
+python3 -c 'import json; d=json.load(open("/tmp/nout/store-home.json")); print("store home:", {k: len(d[k] or []) for k in d} if "error" not in d else d); print("STORE-HOME-OK") if len(d.get("popular", [])) > 8 else None' >> $L 2>&1
+timeout 30 /usr/libexec/facet/store.py app org.videolan.VLC | tee /tmp/nout/store-vlc.json | head -c 700 >> $L; echo >> $L
+python3 -c 'import json; d=json.load(open("/tmp/nout/store-vlc.json")); print("STORE-APP-OK") if d["name"] and d["shots"] and d["download"] and d["text"] else None' >> $L 2>&1
+timeout 30 /usr/libexec/facet/store.py search "music player" | python3 -c 'import json, sys; d=json.load(sys.stdin); print("search:", [a["name"] for a in d["apps"][:5]]); print("STORE-SEARCH-OK") if len(d["apps"]) > 3 else None' >> $L 2>&1
+timeout 30 /usr/libexec/facet/store.py category game | python3 -c 'import json, sys; d=json.load(sys.stdin); print("games:", len(d["apps"]), d["more"]); print("STORE-GAMES-OK") if len(d["apps"]) > 20 and d["more"] else None' >> $L 2>&1
+vertex-store > /tmp/nout/store.log 2>&1 & sleep 12; shot store-home 0; pkill -f quickshell/facet-store; sleep 1
+vertex-store org.videolan.VLC > /tmp/nout/store-app.log 2>&1 & sleep 12; shot store-app 0
+timeout 10 niri msg --json windows | grep -q '"app_id":"vertex-store"' && echo "STORE-WINDOW" >> $L
+pkill -f quickshell/facet-store; sleep 1
+step "settings pages (5.2)"
+for pg in controllers printers phone; do $Q ipc call settings page $pg >> $L 2>&1; shot settings-$pg 3; done
+$Q ipc call settings close >> $L 2>&1
+timeout 5 facet-system printers find >> $L 2>&1; (sleep 2) | timeout 6 /usr/libexec/facet/controllers.py >> $L 2>&1; echo "controllers rc=$?" >> $L
+/usr/libexec/facet/terminal-look >> $L 2>&1; ls "$HOME"/.local/share/org.gnome.Ptyxis/palettes >> $L 2>&1
+ptyxis --new-window > /tmp/nout/ptyxis.log 2>&1 & sleep 7; shot terminal 0; pkill ptyxis
+echo "small apps here: $(ls /usr/share/applications | grep -iE 'calc|kate|kwrite|ark|gwenview|okular|editor|clock|notes' | tr '\n' ' ')" >> $L
 step "changing a password with the system's own passwd (4.5)"
 if [ "$(id -u)" = 0 ] && useradd -M smokeuser >> $L 2>&1; then
     echo 'smokeuser:Old-horse-77' | chpasswd >> $L 2>&1
@@ -502,12 +593,13 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
          "EMOJI-OK:the emoji wasn't typed" "CLIPBOARD-KEPT:the emoji picker lost what was copied"; do
     grep -q "^${t%%:*}" /tmp/nout/steps.log || { echo "SMOKE FAIL: ${t#*:}"; fail=1; }
 done
+for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 for ok in SNOW-PLACES-OK THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }
 grep -q GREETER-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the sign-in screen stopped"; fail=1; }
-if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
+if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log /tmp/nout/tasks.log /tmp/nout/store.log /tmp/nout/store-app.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
     echo "SMOKE FAIL: QML problems on Niri:"
     grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
     fail=1

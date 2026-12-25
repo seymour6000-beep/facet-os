@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.vertex
+Exec=/usr/libexec/facet/pick.py serve
+SystemdService=vertex-picker.service

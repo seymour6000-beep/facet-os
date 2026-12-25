@@ -82,4 +82,16 @@ ShellRoot {
             Snip {}                 // 4.0: the screenshot tool (Print Screen, Super+Shift+S)
         }
     }
+    // 5.1: asks for your password when something needs it. By its file name, so the shell still
+    // starts if this can't load; KDE's helper takes over then (and if you choose it there).
+    LazyLoader {
+        id: password
+        active: Quickshell.env("VERTEX_COMPOSITOR") === "niri" && !Ui.passwordByKde
+        source: Qt.resolvedUrl("PasswordPrompt.qml")
+    }
+    Timer {
+        running: Quickshell.env("VERTEX_COMPOSITOR") === "niri" && (password.item === null)
+        interval: Ui.passwordByKde ? 500 : 6000
+        onTriggered: Quickshell.execDetached(["/usr/libexec/facet/polkit-fallback"])
+    }
 }

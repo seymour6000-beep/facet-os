@@ -8,7 +8,7 @@ python3 -m py_compile system_files/usr/bin/vertex-niri-display; find system_file
 echo "== facet-display";  python3 -W ignore tests/test_facet_display.py 2>&1 | tail -1
 echo "== fuzz";           python3 -W ignore tests/test_fuzz.py 2>&1 | tail -1
 echo "== logic.js";       node tests/test_logic.mjs
-echo "== QML structure";  node tests/qml_lint.mjs; node tests/qml_lint.mjs facet-media; node tests/qml_lint.mjs facet-mail; node tests/qml_lint.mjs facet-write; node tests/qml_lint.mjs facet-bandbox; node tests/qml_lint.mjs facet-files
+echo "== QML structure";  node tests/qml_lint.mjs; node tests/qml_lint.mjs facet-media; node tests/qml_lint.mjs facet-mail; node tests/qml_lint.mjs facet-write; node tests/qml_lint.mjs facet-bandbox; node tests/qml_lint.mjs facet-files; node tests/qml_lint.mjs facet-tasks; node tests/qml_lint.mjs facet-store
 echo "== QML compiles (with PySide6)"; rc=0; python3 tools/qs-preview/compile_all.py 2>/dev/null || rc=$?; [ $rc = 0 ] || [ $rc = 77 ]
 echo "== build config";   python3 -W ignore tests/test_build_config.py 2>&1 | tail -1
 echo "== soak";           bash tests/test_soak.sh | tail -1
@@ -39,10 +39,13 @@ echo "== Google sign-in (3.9.2)"; python3 -W ignore tests/test_google_signin_392
 echo "== boot screen (3.9.3)"; python3 -W ignore tests/test_boot_393.py 2>&1 | tail -1
 echo "== taskbar styles (3.10.0)"; python3 -W ignore tests/test_taskbar_3100.py 2>&1 | tail -1
 echo "== notifications (3.10.1)"; python3 -W ignore tests/test_notify_3101.py 2>&1 | tail -1
-echo "== light beam (3.11.0)"; python3 -W ignore tests/test_notify_3110.py 2>&1 | tail -1
+echo "== rise notifications, glass taskbar (5.4.0)"; python3 -W ignore tests/test_540.py 2>&1 | tail -1
 echo "== horizon start menu (3.12.0)"; python3 -W ignore tests/test_start_3120.py 2>&1 | tail -1
 echo "== 4.0.0";          python3 -W ignore tests/test_400.py 2>&1 | tail -1
 echo "== 5.0.0 (Halo)"; python3 -W ignore tests/test_500.py 2>&1 | tail -1
+echo "== 5.1.0 (file windows, password, pointer)"; python3 -W ignore tests/test_510.py 2>&1 | tail -1
+echo "== 5.2.0 (task manager, settings pages, terminal)"; python3 -W ignore tests/test_520.py 2>&1 | tail -1
+echo "== 5.3.0 (store)"; python3 -W ignore tests/test_530.py 2>&1 | tail -1
 echo "== 4.0.0 apps";     python3 -W ignore tests/test_400_apps.py 2>&1 | tail -1
 echo "== 4.0.0 (the shell review)"; python3 -W ignore tests/test_400_shell.py 2>&1 | tail -1
 echo "== 4.0.0 (scripts)"; python3 -W ignore tests/test_400_scripts.py 2>&1 | tail -1

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# 5.2: the terminal (Ptyxis) in Vertex's colours, unless you picked others there.
+set -u
+command -v gsettings >/dev/null || exit 0
+gsettings list-schemas 2>/dev/null | grep -qx org.gnome.Ptyxis || exit 0
+mark="${XDG_STATE_HOME:-$HOME/.local/state}/facet/terminal-look"
+dir="${XDG_DATA_HOME:-$HOME/.local/share}/org.gnome.Ptyxis/palettes"
+mkdir -p "$dir" && cp -f /usr/share/vertex/terminal/vertex-halo.palette "$dir/vertex-halo.palette" || exit 0
+[ -e "$mark" ] && exit 0          # once: what you pick there afterwards stays
+id="$(gsettings get org.gnome.Ptyxis default-profile-uuid 2>/dev/null | tr -cd '0-9a-f-')"
+if [ -z "$id" ]; then           # never opened yet: it would make its first profile then
+    id="$(tr -d - < /proc/sys/kernel/random/uuid | tr -cd '0-9a-f')"
+    [ "$(gsettings get org.gnome.Ptyxis profile-uuids 2>/dev/null)" = "@as []" ] || exit 0
+    gsettings set org.gnome.Ptyxis profile-uuids "['$id']" && gsettings set org.gnome.Ptyxis default-profile-uuid "$id" || exit 0
+fi
+p="org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/$id/"
+case "$(gsettings get "$p" palette 2>/dev/null)" in
+    "'gnome'"|"''") gsettings set "$p" palette vertex-halo ;;
+esac
+mkdir -p "$(dirname "$mark")" && : > "$mark"
+exit 0

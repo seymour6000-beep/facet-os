@@ -18,6 +18,8 @@ const ownDir = path.join(qsRoot, target);
 const shared = target === "facet-mail" ? ["Theme", "Glass", "HaloLine", "Icon", "IconButton"]
     : target === "facet-write" ? ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton"]
     : target === "facet-bandbox" ? ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "FSlider", "FSwitch"]
+    : target === "facet-tasks" ? ["Theme", "Prism", "HaloLine", "VCard", "Icon", "FButton"]
+    : target === "facet-store" ? ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton"]
     : target === "facet-files" ? ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton"]
     : ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider"];
 const where = {};
@@ -28,11 +30,11 @@ const comps = new Set(files.map(f => f.replace(".qml", "")));
 const errors = [];
 const err = (f, m) => errors.push(`${f}: ${m}`);
 
-const known = new Set(`Scale Shape ShapePath PathPolyline PathLine PathMove LinearGradient RadialGradient IdleInhibitor Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
-Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
+const known = new Set(`Scale Shape ShapePath PathPolyline PathCubic PathLine PathMove LinearGradient RadialGradient IdleInhibitor Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
+Transition ListModel Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
 ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region QsMenuOpener
 PwObjectTracker QtObject Connections Flow SequentialAnimation FileView TextEdit HoverHandler TapHandler Binding ParallelAnimation PropertyAction PauseAnimation ScriptAction
-FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader ListView Grid Shortcut Translate DragHandler NotificationServer LazyLoader PamContext WlSessionLock WlSessionLockSurface ParticleSystem ImageParticle Emitter AngleDirection Wander Gravity ScreencopyView`.split(/\s+/));
+FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader ListView Grid Shortcut Translate DragHandler NotificationServer LazyLoader PolkitAgent PamContext WlSessionLock WlSessionLockSurface ParticleSystem ImageParticle Emitter AngleDirection Wander Gravity ScreencopyView`.split(/\s+/));
 const enums = new Set(`Qt Font Text TextInput Image GridView Flickable Easing Gradient WlrLayershell WlrLayer WlrKeyboardFocus ExclusionMode
 SystemClock UPowerDeviceState Math JSON Quickshell Pipewire UPower SystemTray DesktopEntries Logic Layout TextEdit ListView
 MediaPlayer VideoOutput FolderListModel ToplevelManager Greetd PamResult NotificationUrgency`.split(/\s+/));

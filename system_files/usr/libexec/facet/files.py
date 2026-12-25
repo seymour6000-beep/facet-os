@@ -17,6 +17,9 @@ JSON. Paths are passed as separate arguments (never through a shell).
   files.py rename SRC NEWNAME     rename in place (a plain name, no slashes)
   files.py mkdir PARENT NAME      a new folder ("New folder", "New folder (2)"…)
   files.py info PATH              size (folders: total), items, dates, kind
+  files.py what PATH              is it there? {ok, path, exists, dir, parent, writable} (quick; for
+                                  the Open and Save windows. parent: its folder is there;
+                                  writable: something can be saved there)
 """
 import errno
 import json
@@ -458,6 +461,19 @@ def info(p):
     return {"ok": True, "size": total, "items": items, "mtime": int(st.st_mtime), "dir": os.path.isdir(p)}
 
 
+def what(path):
+    folder = os.path.dirname(path)
+    exists = os.path.lexists(path)
+    parent = os.path.isdir(folder)
+    try:
+        if parent and len(os.path.basename(path).encode()) > os.pathconf(folder, "PC_NAME_MAX"):
+            fail("That name is too long.", 2)
+    except (OSError, ValueError):
+        pass
+    return {"ok": True, "path": path, "exists": exists, "dir": os.path.isdir(path), "parent": parent,
+            "writable": os.access(path, os.W_OK) if os.path.exists(path) else parent and os.access(folder, os.W_OK | os.X_OK)}
+
+
 def main(argv):
     if len(argv) < 2:
         fail("usage", 2)
@@ -497,6 +513,8 @@ def main(argv):
         except OSError:
             fail("Couldn't make a folder here.")
         out({"ok": True, "path": os.path.join(parent, n), "undo": {"kind": "mkdir", "pairs": [["", os.path.join(parent, n)]]}})
+    elif cmd == "what" and len(args) == 1:
+        out(what(real(args[0])))
     elif cmd == "info" and len(args) == 1:
         try:
             out(info(args[0]))

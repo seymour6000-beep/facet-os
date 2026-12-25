@@ -181,6 +181,14 @@ done
 for f in Theme Prism HaloLine VCard Icon IconButton FButton; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-files/$f.qml
 done
+# Vertex Store (5.3) too.
+for f in Theme Prism HaloLine VCard Icon IconButton FButton; do
+    cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-store/$f.qml
+done
+# Task Manager (5.2) too.
+for f in Theme Prism HaloLine VCard Icon FButton; do
+    cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-tasks/$f.qml
+done
 # Pictures open in Facet Photos, videos and music in Facet Player. Merged into the
 # image's own default-apps lists so nothing else the base image sets is lost.
 python3 -I - /usr/share/facet/mimeapps-facet.list /etc/xdg/mimeapps.list /etc/xdg/kde-mimeapps.list <<'PY'
@@ -200,9 +208,9 @@ for target in sys.argv[2:]:
 PY
 
 # ---------------------------------------------------------------- Vertex Write (1.6.0)
-# KDE's file window for Open / Save as / Insert picture (usually already there).
+# KDE's file window, in case Vertex's can't open (usually already there).
 dnf5 -y install --skip-unavailable kdialog || true
-command -v kdialog >/dev/null || echo "facet: kdialog not available; Vertex Write's Open window needs it"
+command -v kdialog >/dev/null || echo "facet: kdialog not available; the file window's fallback in Vertex's own apps needs it"
 
 # ---------------------------------------------------------------- BandBox (2.1.0)
 # The band's parts become sound through FluidSynth and the FluidR3 General MIDI
@@ -290,7 +298,8 @@ PY
 # safety net you can pick on the sign-in screen. greetd shows the Vertex sign-in
 # screen (Quickshell) instead of KDE's.
 dnf5 -y install niri xwayland-satellite greetd
-# Screen sharing/screenshots on Niri go through GNOME's portal; Open/Save windows stay KDE's.
+# Screen sharing/screenshots on Niri go through GNOME's portal; Open/Save windows are Vertex's
+# own since 5.1 (pick.py, with KDE's behind it).
 dnf5 -y install --setopt=install_weak_deps=False xdg-desktop-portal-gnome xdg-desktop-portal-gtk
 # 3.3.0: the Windows key on its own opens Start (reads keyboards with python-evdev)
 dnf5 -y install --setopt=install_weak_deps=False python3-evdev wl-clipboard wtype swayidle wlsunset
@@ -300,6 +309,8 @@ dnf5 -y install --setopt=install_weak_deps=False grim
 dnf5 -y install --skip-unavailable google-noto-color-emoji-fonts
 command -v grim >/dev/null
 python3 -c 'import evdev'
+# 5.2: Settings > Printers finds printers with ippfind; ipp-usb makes USB ones show up too
+dnf5 -y install --skip-unavailable cups-ipptool cups-client ipp-usb avahi
 systemctl enable vertex-superkey.service
 command -v niri >/dev/null && command -v xwayland-satellite >/dev/null && command -v greetd >/dev/null
 niri --version
@@ -349,6 +360,18 @@ test -f /usr/share/vertex/quickshell/facet-media/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-mail/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-write/FButton.qml
 test -f /usr/share/vertex/quickshell/facet-files/VCard.qml
+# 5.3: the Store
+test -f /usr/share/vertex/quickshell/facet-store/VCard.qml && test -x /usr/bin/vertex-store && python3 -m py_compile /usr/libexec/facet/store.py
+# 5.2: Task Manager, controllers, printers, the terminal's colours
+python3 -m py_compile /usr/libexec/facet/controllers.py /usr/libexec/facet/printer-admin.py
+test -s /usr/share/vertex/terminal/vertex-halo.palette && test -x /usr/libexec/facet/terminal-look
+command -v ippfind >/dev/null && command -v lpadmin >/dev/null || echo "facet: ippfind or lpadmin is missing; Settings > Printers can't find printers"
+test -f /usr/share/vertex/quickshell/facet-tasks/VCard.qml && test -x /usr/bin/vertex-tasks /usr/bin/vertex-store && python3 -m py_compile /usr/libexec/facet/tasks.py
+# 5.1: the Open and Save windows, the password window and the mouse pointer
+test -f /usr/share/vertex/quickshell/facet-files/PickerShell.qml && test -x /usr/libexec/facet/pick.py && test -x /usr/libexec/facet/polkit-fallback
+python3 -m py_compile /usr/libexec/facet/pick.py && python3 -c 'import dbus, dbus.mainloop.glib; from gi.repository import GLib'
+test -s /usr/share/icons/Vertex/cursors/left_ptr
+test -f /usr/share/xdg-desktop-portal/portals/kde.portal || echo "facet: KDE's portal file moved; the Open window has no fallback"
 test -f /usr/share/vertex/quickshell/facet-bandbox/FSwitch.qml
 test -f /usr/share/vertex/browser/Browser.qml && test -f /usr/share/vertex/browser/Prism.qml
 test -f /usr/share/vertex/greeter/Prism.qml && test -s /etc/greetd/config.toml && ! grep -q @GREETER@ /etc/greetd/config.toml
@@ -360,7 +383,7 @@ python3 -m py_compile /usr/libexec/facet/niri-windows.py /usr/bin/vertex-niri-di
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login \
-         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-bandbox /usr/bin/facet-clips /usr/bin/facet-overlay /usr/bin/facet-files /usr/bin/facet-snip /usr/bin/facet-windows /usr/bin/vertex-browser /usr/bin/vertex-niri-session /usr/libexec/facet/*; do
+         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-bandbox /usr/bin/facet-clips /usr/bin/facet-overlay /usr/bin/facet-files /usr/bin/facet-snip /usr/bin/facet-windows /usr/bin/vertex-browser /usr/bin/vertex-tasks /usr/bin/vertex-niri-session /usr/libexec/facet/*; do
     [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac
     bash -n "$s"
