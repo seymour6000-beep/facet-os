@@ -337,8 +337,8 @@ getent passwd "$GREETER" >/dev/null
 sed "s/@GREETER@/$GREETER/" /etc/greetd/vertex.toml > /etc/greetd/config.toml
 sed -i "s/@GREETER@/$GREETER/g" /usr/lib/tmpfiles.d/vertex-greeter.conf
 # KDE Wallet opens with your sign-in password (no extra wallet prompt), as with KDE's sign-in.
-# 6.0.1: the package's file is in /usr/lib/pam.d on newer Fedora, so until now this did
-# nothing and the wallet asked. It must work, or the build stops.
+# 6.0.1: Fedora's own file (in /usr/lib/pam.d now) has the wallet's lines, but skips it when
+# it doesn't know the session is a desktop, and greetd doesn't say. It must work, or the build stops.
 for f in /etc/pam.d/greetd /usr/lib/pam.d/greetd; do [ -f "$f" ] && break; done
 echo "== $f"; cat "$f"
 ls /usr/lib64/security/pam_kwallet5.so /usr/libexec/pam_kwallet_init

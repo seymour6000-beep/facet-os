@@ -47,9 +47,13 @@ python3 /t/pam_signin.py greetd coretest 'Tr0ub4dor-vertex' > /tmp/pam.env 2> /t
 soon 20 grep -q '^READY' /tmp/pam.env || bad "signing in didn't work: $(cat /tmp/pam.env /tmp/pam.err)"
 cat /tmp/pam.err; sock="$(sed -n 's/^PAM_KWALLET5_LOGIN=//p' /tmp/pam.env)"; echo "wallet socket: $sock"
 [ -n "$sock" ] || bad "the sign-in didn't start the wallet"
+sc set-environment QT_QPA_PLATFORM=offscreen             # (there's no screen here for the wallet's programs)
 as env QT_QPA_PLATFORM=offscreen PAM_KWALLET5_LOGIN="$sock" timeout 10 /usr/libexec/pam_kwallet_init
+sleep 3; as busctl --user list --no-pager 2>/dev/null | grep -iE "wallet|secret|keyring"
+for c in $(as busctl --user tree --list org.freedesktop.secrets 2>/dev/null | grep "/collection/[^/]*$"); do echo "$c locked: $(as busctl --user get-property org.freedesktop.secrets "$c" org.freedesktop.Secret.Collection Locked 2>&1)"; done
+ls -la /home/coretest/.local/share/kwalletd 2>&1
 isopen() { as busctl --user call org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet isOpen s kdewallet 2>&1 | tee /tmp/isopen | grep -q "b true"; }
-soon 20 isopen || { bad "the wallet is still locked: $(cat /tmp/isopen)"; journalctl --no-pager -t greetd -t python3 | tail -20; pgrep -au coretest; }
+soon 20 isopen || { bad "the wallet is still locked: $(cat /tmp/isopen)"; journalctl --no-pager -t python3 -t ksecretd -t kwalletd6 | tail -30; pgrep -au coretest; }
 isopen && echo "WALLET-OK"
 [ "$fail" = 0 ] && echo "SMOKE OK: Vertex Core under systemd" || { echo "== log"; journalctl --no-pager _UID="$U" | tail -80; }
 exit $fail
