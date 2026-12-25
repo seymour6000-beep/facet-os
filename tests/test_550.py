@@ -63,8 +63,8 @@ class Lift(unittest.TestCase):
 
     def test_one_panel_at_a_time(self):
         u = read("Ui.qml")
-        self.assertIn("onTakesOverChanged: if (takesOver && Theme.lifts) settingsOpen = false", u)
-        line = re.search(r"property bool takesOver: (.*)", u).group(1)
+        self.assertIn("onTakesOverChanged: if (takesOver > 0 && Theme.lifts) settingsOpen = false", u)
+        line = re.search(r"property int takesOver: (.*)", u).group(1)
         for w in ("launcherOpen", "deckOpen", "powerOpen", "weatherOpen", "calendarOpen", "menuOpen"):
             self.assertIn(w, line)
         for w in ("clipboardOpen", "emojiOpen"):                    # these type into Settings
@@ -74,7 +74,7 @@ class Lift(unittest.TestCase):
         self.assertIn("!(Theme.lifts && (Ui.liftOpen || Ui.settingsLift))", read("Taskbar.qml"))
 
     def test_notifications_beside_or_on_top(self):
-        self.assertIn("liftable: !root.full && !(Ui.settingsLift && win.width < 2600)", read("Notifications.qml"))
+        self.assertIn("liftable: !root.full && !(Ui.settingsLift && win.width < 2700)", read("Notifications.qml"))
 
 
 if __name__ == "__main__":

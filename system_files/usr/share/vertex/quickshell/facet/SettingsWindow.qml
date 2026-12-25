@@ -322,7 +322,7 @@ PanelWindow {
     LiftCard {
         id: card
         revealed: win.visible
-        width: Math.min(win.width - 80, 1340)
+        width: Math.min(win.width - (win.width < 1000 ? 48 : 80), 1340)
         height: Math.min(win.height - Theme.barHeight - Theme.gap - gap - 40, 780)
         x: Math.round((win.width - width) / 2)
         y: win.height - Theme.barHeight - Theme.gap - gap - height
@@ -366,6 +366,7 @@ PanelWindow {
             placeholder: "Find a setting"
             icon: "search"
             clearOnEsc: true
+            onEscaped: Ui.settingsOpen = false          // (only once it's empty)
             onTextChanged: win.find = text
             onAccepted: if (win.shownPages.length > 0) Ui.settingsPage = win.shownPages[0].id
         }

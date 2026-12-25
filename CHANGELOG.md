@@ -9,7 +9,8 @@ Your PC shows its version in the control deck (under your name).
 - Every page is in one of six groups: Screen & sound, Look, Devices, Games & apps, Internet & safety, and This PC. Pick a group, then a page. No more long list to scroll.
 - "Find a setting" shows what it found right beside the groups.
 - Pages have a plain title now, so there's more room for the settings themselves.
-- Opening Start, the control deck or another panel puts Settings away. It comes back on the page you were on.
+- With the Halo look, opening Start, the control deck or a taskbar menu puts Settings away. It comes back on the page you were on.
+- Esc closes Settings from the empty search box too.
 - With another taskbar or corner style, Settings is a separate panel just above the taskbar.
 
 ## 5.4.0 — December 24, 2026

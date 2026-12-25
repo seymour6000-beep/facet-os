@@ -115,8 +115,9 @@ Singleton {
     // a menu… puts it away (it keeps its page). The emoji picker and the clipboard don't:
     // they type into it.
     readonly property bool settingsLift: settingsOpen && Theme.lifts
-    readonly property bool takesOver: launcherOpen || deckOpen || powerOpen || weatherOpen || calendarOpen || (menuOpen && menuY < 0) || reportQuick
-    onTakesOverChanged: if (takesOver && Theme.lifts) settingsOpen = false
+    // (a count, so one opening while another is still up is noticed too)
+    readonly property int takesOver: [launcherOpen, deckOpen, powerOpen, weatherOpen, calendarOpen, menuOpen && menuY < 0, reportQuick].filter(x => x).length
+    onTakesOverChanged: if (takesOver > 0 && Theme.lifts) settingsOpen = false
     property bool clipboardOpen: false      // (these two open themselves: ClipboardPanel.qml, EmojiPanel.qml)
     property bool emojiOpen: false
 
