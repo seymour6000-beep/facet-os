@@ -269,8 +269,8 @@ if [ "$(ls "$A" | wc -l)" = 3 ]; then shot files-undo 0; wtype -M ctrl z -m ctrl
 pkill -f quickshell/facet-files; sleep 1
 step "Open and Save windows (5.1): an app asks the desktop's own service"
 # The first key of a new made-up keyboard can arrive as Escape (its number is Escape's on the
-# normal layout), so each one starts with Shift, which does nothing here. Now and then even that
-# Shift arrives as Escape and rightly cancels the window, so these steps get a few tries.
+# normal layout), so each one starts with Shift, which does nothing here. And when its keys are
+# the same as last time's, Niri doesn't tell a new window about them: picker() presses another one first.
 enter() { wtype -k Shift_L -s 400 -k Return; }; esc() { wtype -k Shift_L -s 400 -k Escape; }
 cat > /tmp/ask.py <<'PY'
 import dbus, dbus.mainloop.glib, json, os, sys
@@ -296,7 +296,7 @@ timeout 10 niri msg --json windows > /tmp/nout/windows-picker.json 2>&1
 grep -q '"app_id":"vertex-picker"' /tmp/nout/windows-picker.json && echo "PICKER-WINDOW" >> $L
 wtype -k Shift_L -s 400 -k End; sleep 1; enter; sleep 3; cat /tmp/nout/ask-open.log >> $L
 grep -q "ANSWER 0 .*Pictures/Cabin.jpg" /tmp/nout/ask-open.log && echo "PICKER-OPEN-OK" >> $L
-picker() { for _ in $(seq 1 30); do timeout 5 niri msg --json windows 2>/dev/null | grep -q '"app_id":"vertex-picker"' && { sleep 2; return 0; }; sleep 1; done; echo "no picker window" >> $L; return 1; }
+picker() { for _ in $(seq 1 30); do timeout 5 niri msg --json windows 2>/dev/null | grep -q '"app_id":"vertex-picker"' && { sleep 1.5; wtype -k Shift_L -k F15; sleep 0.5; return 0; }; sleep 1; done; echo "no picker window" >> $L; return 1; }
 for try in 1 2 3 4 5; do
     python3 /tmp/ask.py SaveFile "Save picture" > /tmp/nout/ask-save.log 2>&1 &
     picker; enter; sleep 3                                # it's there already: "Replace it?"
