@@ -44,6 +44,28 @@ def before_sleep(going):
         take_inhibitor()     # awake again: ready for the next sleep
 
 
+def my_session(mgr, bus):
+    """Your sign-in. 6.0: Core starts this outside the session itself, so ask three ways."""
+    def by_id():
+        return mgr.GetSession(os.environ["XDG_SESSION_ID"])
+
+    def by_program():
+        return mgr.GetSessionByPID(dbus.UInt32(os.getpid()))
+
+    def by_user():
+        user = bus.get_object("org.freedesktop.login1", mgr.GetUser(dbus.UInt32(os.getuid())))
+        path = dbus.Interface(user, "org.freedesktop.DBus.Properties").Get("org.freedesktop.login1.User", "Display")[1]
+        if str(path) in ("", "/"):
+            raise LookupError("nobody is signed in at the screen")
+        return path
+    for way in (by_id, by_program, by_user):
+        try:
+            return way()
+        except (KeyError, LookupError, dbus.DBusException):
+            continue
+    raise SystemExit("niri-lock-watch: can't find your sign-in session")
+
+
 def main():
     dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
     bus = dbus.SystemBus()
@@ -51,8 +73,7 @@ def main():
                          "org.freedesktop.login1.Manager")
     STATE["mgr"] = mgr
     take_inhibitor()
-    sid = os.environ.get("XDG_SESSION_ID", "")
-    path = mgr.GetSession(sid) if sid else mgr.GetSessionByPID(os.getpid())
+    path = my_session(mgr, bus)
     bus.add_signal_receiver(lock, signal_name="Lock", dbus_interface="org.freedesktop.login1.Session", path=path)
     bus.add_signal_receiver(before_sleep, signal_name="PrepareForSleep",
                             dbus_interface="org.freedesktop.login1.Manager", path="/org/freedesktop/login1")

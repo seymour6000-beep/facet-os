@@ -521,6 +521,26 @@ class Mail(unittest.TestCase):
         self.assertTrue(os.path.exists(t + "/ran"))
 
 
+class LockWatch(unittest.TestCase):
+    def test_finds_the_session_three_ways(self):
+        class Err(Exception):
+            pass
+        fake = mock.MagicMock(DBusException=Err, UInt32=int)
+        fake.Interface.return_value.Get.return_value = ("2", "/session/_32")
+        with mock.patch.dict(sys.modules, {"dbus": fake, "dbus.mainloop": fake, "dbus.mainloop.glib": fake, "gi": mock.MagicMock(), "gi.repository": mock.MagicMock()}):
+            m = load("lock600", os.path.join(SF, "libexec", "facet", "niri-lock-watch.py"))
+        mgr = mock.MagicMock()
+        mgr.GetSession.return_value = "/session/env"
+        with mock.patch.dict(os.environ, XDG_SESSION_ID="2"):
+            self.assertEqual(m.my_session(mgr, mock.MagicMock()), "/session/env")
+            mgr.GetSession.side_effect = mgr.GetSessionByPID.side_effect = Err
+            self.assertEqual(m.my_session(mgr, mock.MagicMock()), "/session/_32")
+        fake.Interface.return_value.Get.return_value = ("", "/")
+        with mock.patch.dict(os.environ), self.assertRaises(SystemExit):
+            os.environ.pop("XDG_SESSION_ID", None)
+            m.my_session(mgr, mock.MagicMock())
+
+
 class Wiring(unittest.TestCase):
     def test_every_helper_core_runs_is_in_the_fallback(self):
         e, f = read("build_files/vertex-core/src/engine.rs"), read("system_files/usr/libexec/facet/core-fallback")

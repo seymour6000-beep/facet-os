@@ -12,7 +12,7 @@ ColumnLayout {
     onShownChanged: if (shown) { checking = false; statusProc.running = true; }
     readonly property var trouble: Core.parts.filter(p => p.state === "trouble")
     readonly property var names: ({ sound: "Sound", internet: "Internet", taskbar: "Taskbar", graphics: "Graphics" })
-    function dot(s) { return s === "trouble" ? Theme.bad : s === "ok" ? Theme.good : s === "restarting" ? "#facc15" : Theme.faint; }
+    function dot(s) { return s === "trouble" ? Theme.bad : s === "ok" ? Theme.good : s === "restarting" ? Theme.warn : Theme.faint; }
 
     Connections {
         target: Core
