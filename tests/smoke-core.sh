@@ -52,8 +52,17 @@ as env QT_QPA_PLATFORM=offscreen PAM_KWALLET5_LOGIN="$sock" timeout 10 /usr/libe
 sleep 3; as busctl --user list --no-pager 2>/dev/null | grep -iE "wallet|secret|keyring"
 for c in $(as busctl --user tree --list org.freedesktop.secrets 2>/dev/null | grep "/collection/[^/]*$"); do echo "$c locked: $(as busctl --user get-property org.freedesktop.secrets "$c" org.freedesktop.Secret.Collection Locked 2>&1)"; done
 ls -la /home/coretest/.local/share/kwalletd 2>&1
-isopen() { as busctl --user call org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet isOpen s kdewallet 2>&1 | tee /tmp/isopen | grep -q "b true"; }
-soon 20 isopen || { bad "the wallet is still locked: $(cat /tmp/isopen)"; journalctl --no-pager -t python3 -t ksecretd -t kwalletd6 | tail -30; pgrep -au coretest; }
-isopen && echo "WALLET-OK"
+# open it as Chrome does: a number of 0 or more means it opened without asking; a wallet
+# that asks for its password waits for an answer nobody gives
+opens() { as timeout 15 busctl --user --timeout=12 call org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet open sxs kdewallet 0 "Vertex test" > /tmp/opens 2>&1; grep -qE "^i [0-9]+$" /tmp/opens; }
+locked() { as busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/kdewallet org.freedesktop.Secret.Collection Locked; }
+[ "$(locked)" = "b false" ] || bad "the wallet is still locked: $(locked 2>&1)"
+opens || { bad "the wallet asked, or didn't open: $(cat /tmp/opens)"; journalctl --no-pager -t python3 -t ksecretd -t kwalletd6 | tail -30; pgrep -au coretest; }
+echo "opened: $(cat /tmp/opens)"
+# the other way round: without the sign-in's help it does ask (so the check above means something)
+pkill -u coretest ksecretd; pkill -u coretest kwalletd6; sleep 2
+opens && bad "it opens without a password too, so this test proves nothing"
+echo "without the sign-in: $(cat /tmp/opens)"
+[ "$fail" = 0 ] && echo "WALLET-OK"
 [ "$fail" = 0 ] && echo "SMOKE OK: Vertex Core under systemd" || { echo "== log"; journalctl --no-pager _UID="$U" | tail -80; }
 exit $fail
