@@ -119,7 +119,7 @@ class Night(unittest.TestCase):
         self.assertEqual(self.args("junk", "9999"), [])
 
     def test_wired(self):
-        self.assertIn("start /usr/libexec/facet/nightlight", read(SF, "usr/libexec/facet/niri-startup"))
+        self.assertIn(" /usr/libexec/facet/nightlight\n", read(SF, "usr/libexec/facet/core-fallback"))
         self.assertIn("wlsunset", read(ROOT, "build_files/build.sh"))
         self.assertIn("nightmode:sunset", read(SF, "usr/bin/facet-settings"))
         self.assertIn('win.set("nightmode"', read(QML, "SettingsWindow.qml"))

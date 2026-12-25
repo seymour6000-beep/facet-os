@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# 6.0: Vertex Core under the real systemd, run INSIDE the built image started with its own
+# init (see build.yml). Crashes, getting stuck, falling back to the separate helpers, and
+# the switch in Settings.
+set -u
+fail=0
+bad() { echo "SMOKE FAIL: $*"; fail=1; }
+for _ in $(seq 1 60); do systemctl is-system-running 2>/dev/null | grep -qE "running|degraded" && break; sleep 1; done
+useradd -m coretest 2>/dev/null; id coretest || exit 1
+loginctl enable-linger coretest
+U="$(id -u coretest)"
+for _ in $(seq 1 30); do [ -S "/run/user/$U/bus" ] && break; sleep 1; done
+as() { runuser -u coretest -- env HOME=/home/coretest XDG_RUNTIME_DIR="/run/user/$U" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$U/bus" VERTEX_COMPOSITOR=niri "$@"; }
+sc() { as systemctl --user "$@"; }
+active() { [ "$(sc is-active "$1")" = active ]; }
+soon() { local n="$1"; shift; for _ in $(seq 1 "$n"); do "$@" && return 0; sleep 1; done; return 1; }
+ping() { as vertex-core ping; }
+pid() { sc show -p MainPID --value vertex-core.service; }
+timers() { active facet-mail-check.timer && active facet-report.timer && active facet-auto-restart.timer; }
+no_timers() { ! active facet-mail-check.timer && ! active facet-report.timer && ! active facet-auto-restart.timer; }
+sc set-environment VERTEX_COMPOSITOR=niri
+
+echo "== before: the timers run on their own"; soon 10 timers || bad "the timers aren't on at sign-in: $(sc list-timers --all --no-pager)"
+echo "== starts"; sc start vertex-core.service || bad "Core didn't start"
+ping || bad "Core doesn't answer"
+no_timers || bad "the old timers still run beside Core"
+echo "== crashes once"; a="$(pid)"; kill -9 "$a"; soon 15 ping || bad "Core didn't come back after a crash"
+[ "$(pid)" != "$a" ] || bad "same process?"; soon 5 no_timers || bad "timers left on after Core came back"
+echo "== gets stuck"; a="$(pid)"; kill -STOP "$a"; stuck() { [ "$(pid)" != "$a" ] && ping; }
+soon 60 stuck || bad "a stuck Core wasn't started again"
+echo "== keeps crashing"
+for _ in $(seq 1 12); do p="$(pid)"; [ "$p" != 0 ] && kill -9 "$p" 2>/dev/null; sleep 3; done
+soon 20 active vertex-core-fallback.service || bad "nothing took over: $(sc status vertex-core.service --no-pager | head -20)"
+soon 10 timers || bad "the timers didn't come back"
+[ "$(as facet-core status)" = stopped ] || bad "status says $(as facet-core status)"
+echo "== the switch"
+as facet-core on || bad "couldn't switch it on again"; ping || bad "Core isn't back"
+soon 5 no_timers || bad "timers still on"; active vertex-core-fallback.service && bad "the separate helpers still run"
+as facet-core off; ping && bad "off, but it still answers"; soon 10 timers || bad "off, but no timers"
+[ "$(as facet-core status)" = off ] || bad "status says $(as facet-core status)"
+as facet-core on; [ "$(as facet-core status)" = on ] || bad "status says $(as facet-core status)"
+echo "== signing out"; sc stop vertex-core.service; soon 5 timers || bad "stopped, and no timers"
+[ "$fail" = 0 ] && echo "SMOKE OK: Vertex Core under systemd" || { echo "== log"; journalctl --no-pager _UID="$U" | tail -80; }
+exit $fail

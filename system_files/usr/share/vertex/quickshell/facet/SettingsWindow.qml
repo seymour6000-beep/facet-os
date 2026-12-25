@@ -58,6 +58,8 @@ PanelWindow {
         { id: "gaming",       label: "Gaming",           facet: "controller",      group: "games",    blurb: "Clips, FPS overlay, controllers and game boost" },
         { id: "apps",         label: "Default apps",     facet: "apps",            group: "games",    blurb: "Which app opens links, music, videos and more" },
         { id: "startup",      label: "Startup apps",     facet: "startup",         group: "games",    blurb: "Apps that open by themselves" },
+        { id: "eachgame",     label: "Each game",        facet: "sound",           group: "games",    blurb: "Volume and mouse speed for one game, and save backups" },
+        { id: "rules",        label: "Rules",            facet: "startup",         group: "games",    blurb: "When this happens, do that" },
         { id: "notify",       label: "Notifications",    facet: "bell",            group: "games",    blurb: "Turn notifications off for one app" },
         { id: "internet",     label: "Internet",         facet: "internet",        group: "net",      blurb: "Cable, Wi-Fi and connection details" },
         { id: "security",     label: "Security",         facet: "shield-ok",       group: "net",      blurb: "Firewall and protection" },
@@ -68,6 +70,7 @@ PanelWindow {
         { id: "files",        label: "Files & search",   facet: "files",           group: "pc",       blurb: "Fast file search" },
         { id: "time",         label: "Date & time",      facet: "clock",           group: "pc",       blurb: "24-hour clock and time zone" },
         { id: "access",       label: "Accessibility",    facet: "eye",             group: "pc",       blurb: "Bigger text and a bigger pointer" },
+        { id: "core",         label: "Vertex Core",      facet: "chip",            group: "pc",       blurb: "The engine behind Vertex, part by part" },
         { id: "about",        label: "About",            facet: "display",         group: "pc",       blurb: "This PC, bug reports and the tour" }
     ]
     // 4.0: words the search at the top of the list finds each page by
@@ -86,11 +89,14 @@ PanelWindow {
         keyboard: "layout language repeat num lock keys emoji",
         mouse: "pointer speed scroll wheel acceleration swap buttons left-handed cursor",
         startup: "start-up autostart open sign in login steam discord boot chrome faster",
-        backup: "back up save restore export import reinstall settings file usb",
+        backup: "undo go back back up save restore export import reinstall settings file usb",
         phone: "android iphone kde connect pair battery text",
         apps: "default browser links music video photos pdf email open with",
         notify: "notifications pop-up mute do not disturb alerts",
         printers: "print printer test page",
+        eachgame: "game per-game saves save backup restore volume mouse sound device steam",
+        rules: "rule automatic when game starts do not disturb schedule time automation",
+        core: "engine background parts restart quiet gaming check helpers",
         storage: "disk drive space full clean free cache",
         files: "search find file names index",
         security: "firewall virus scan secure boot hosting encrypted",
@@ -1288,7 +1294,13 @@ PanelWindow {
                         onToggled: on => win.set("warm", on ? "on" : "off")
                     }
                 }
+                // 6.0: Vertex Core's pages, and going back to before a change
+                CoreSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "core" }
+                EachGameSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "eachgame" }
+                RulesSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "rules" }
+                UndoSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "backup"; onRestored: now => backup.restored(now) }
                 BackupSection {
+                    id: backup
                     Layout.fillWidth: true
                     visible: shown
                     shown: win.visible && Ui.settingsPage === "backup"

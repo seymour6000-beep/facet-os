@@ -261,6 +261,25 @@ def fixtures(tmp):
         {"path": "/b", "name": "Vertex settings 2026-12-20 18-30", "where": "Documents", "made": now - 3 * 86400, "version": "4.2.0"}]
     canned["/usr/libexec/facet/backup.py save"] = {"ok": True, "path": "/a", "name": "Vertex settings 2026-12-24 01-15"}
     canned["/usr/libexec/facet/backup.py restore"] = {"ok": True, "skipped": ["Spotify isn't installed, so it won't open at sign-in"], "undo": "Before restoring 2026-12-24 01-16", "now": {}}
+    # 6.0: Vertex Core
+    parts = [("windows", "Windows", "Taskbar windows, snapping, lock screen and clipboard"), ("look", "Look", "Night light, screen off and sleep, and going back"),
+             ("drives", "Drives", "USB sticks and other drives"), ("mail", "Mail", "New email"), ("weather", "Weather", "Forecast and storm warnings"),
+             ("updates", "Updates", "New versions of Vertex, and the check after one"), ("games", "Games", "Rules, settings per game and save backups"),
+             ("guard", "Guard", "Watches the other parts, and looks for problems")]
+    canned["facet-core status"] = "on"
+    canned["vertex-core watch"] = {"event": "state", "version": "6.0.0", "quiet": True, "saves": True, "gaming": False, "game": None,
+        "parts": [{"id": i, "name": n, "detail": d, "state": "ok", "restarts": i not in ("drives", "updates", "games")} for i, n, d in parts],
+        "log": [{"t": now - k * 1500, "text": t} for k, t in enumerate(("Saved a copy of your American Truck Simulator saves", "Your usual settings are back", "You closed American Truck Simulator",
+                "Changed: Accent colour. You can go back in Settings", "Drives saw “GREG USB”", "Vertex 6.0.0 is in, and everything works"))],
+        "rules": [{"id": "r1", "on": True, "when": {"type": "game", "value": "any"}, "do": {"dnd": True, "volume": 60}},
+                  {"id": "r2", "on": True, "when": {"type": "time", "value": "21:30"}, "do": {"night": "on"}}],
+        "games": {"270880": {"volume": 60, "sound": "alsa_output.headset"}},
+        "check": {"version": "6.0.0", "when": now, "items": {"sound": True, "internet": True, "taskbar": True, "graphics": True}, "broken": [], "updated": True}}
+    canned["vertex-core games"] = {"ok": True, "installed": [{"id": "270880", "name": "American Truck Simulator", "copies": 3}, {"id": "1551360", "name": "Forza Horizon 5", "copies": 0}, {"id": "892970", "name": "Valheim", "copies": 0}]}
+    canned["vertex-core sounds"] = {"ok": True, "sounds": [{"id": "alsa_output.headset", "name": "Corsair headset"}, {"id": "alsa_output.analog", "name": "Speakers"}]}
+    canned["vertex-core saves"] = {"ok": True, "copies": [{"copy": "%012d" % (now - k * 90000), "made": now - k * 90000, "files": 48, "bytes": 6400000 - k * 90000, "why": "After playing"} for k in range(3)]}
+    canned["/usr/libexec/facet/backup.py undo-list"] = [{"id": "000000000003", "made": now - 3600, "what": ["Accent colour"], "update": ""}, {"id": "000000000002", "made": now - 40000, "what": [], "update": "6.0.0"},
+        {"id": "000000000001", "made": now - 90000, "what": ["Taskbar", "Background"], "update": ""}]
     canned["/usr/libexec/facet/account.py password"] = {"ok": True, "keyring": True}
     canned["/usr/libexec/facet/account.py name"] = {"ok": True, "full": "Greg"}
     def sapp(i, n, s, icon):

@@ -1,0 +1,8 @@
+[Unit]
+Description=Vertex without Vertex Core: the separate helpers
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/facet/core-fallback

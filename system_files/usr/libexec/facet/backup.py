@@ -5,6 +5,9 @@
   backup.py save [FOLDER]       {ok, path, name}
   backup.py list                the backups found on this PC and on USB sticks
   backup.py restore FILE        {ok, skipped: [...], now: {corners, motion, autohide}, undo}
+  backup.py snapshot            6.0: a point to go back to, if anything changed {saved, changed: [...]}
+  backup.py undo-list           6.0: those points, newest first
+  backup.py undo ID             6.0: go back to one (like restore)
 
 What's in it: colours, corners, taskbar style, pinned apps, background (your own picture
 too), where your desktop icons sit, keyboard, mouse, power, night light, notifications,
@@ -16,6 +19,7 @@ The file is a zip with settings.json (and background.jpg...). Restoring treats i
 untrusted: every value is checked, then set with the same commands Settings uses, and
 nothing from the file is ever run. A copy of the settings you had goes next to it first.
 """
+import fcntl
 import json
 import os
 import re
@@ -177,6 +181,112 @@ def save(folder, title="Vertex settings"):
     return path
 
 
+# ---------------------------------------------------------------- 6.0: automatic undo
+# Vertex Core asks for a snapshot shortly after you change something. Each one is an
+# ordinary backup in Vertex's own folder; "what changed after it" is worked out from
+# the one that follows, so nothing has to be written down before a change.
+UNDO = os.path.join(os.path.dirname(STATE), "vertex-core", "undo")
+UNDO_KEEP = 20
+UNDO_BYTES = 300_000_000
+SOON = 600          # changes this close together are one step back
+UNDO_ID = re.compile(r"^\d{12}$")
+LABELS = {"look": "Theme & colours", "bar": "Taskbar", "autohide": "Taskbar", "background": "Background", "pins": "Pinned apps",
+          "spots": "Desktop icons", "keyboard": "Keyboard", "mouse": "Mouse", "access": "Accessibility", "clock24": "Clock",
+          "muted": "Notifications", "apps": "Default apps", "startup": "Startup apps", "weather": "Weather"}
+SWITCH_LABELS = {"mouse": "Mouse", "search": "File search", "motion": "Motion", "warm": "Startup apps", "screenoff": "Power & sleep",
+                 "sleep": "Power & sleep", "nightmode": "Night light", "nightwarm": "Night light"}
+LOOK_LABELS = {"accent": "Accent colour", "corners": "Corner style", "taskbar": "Taskbar", "icons": "Icons"}
+
+
+def changed(a, b):
+    """What's different between two sets of settings, in the words Settings uses."""
+    res = []
+    for k in list(b) + [k for k in a if k not in b]:
+        x, y = a.get(k), b.get(k)
+        if x == y:
+            continue
+        if k in ("switches", "look") and isinstance(x, dict) and isinstance(y, dict):
+            names = SWITCH_LABELS if k == "switches" else LOOK_LABELS
+            # one that couldn't be read this time isn't a change
+            res += [names.get(i, "Gaming" if k == "switches" else LABELS["look"]) for i in y if i in x and x[i] != y[i]]
+        elif x and y or isinstance(y, (list, bool, str)):
+            res.append(LABELS.get(k, "Settings"))
+    return list(dict.fromkeys(res))
+
+
+def undo_points():
+    """[(id, settings data)], oldest first."""
+    try:
+        names = sorted(n[:-len(EXT)] for n in os.listdir(UNDO) if n.endswith(EXT) and UNDO_ID.match(n[:-len(EXT)]))
+    except OSError:
+        return []
+    res = []
+    for n in names:
+        try:
+            res.append((n, read_backup(os.path.join(UNDO, n + EXT))[0]))
+        except (TypeError,) + DAMAGED:
+            continue
+    return res
+
+
+def snapshot(now=None):
+    now = int(now or time.time())
+    old = undo_points()
+    path = save(UNDO, "new")
+    data = read_backup(path)[0]
+    diff = []
+    if old:
+        diff = changed(old[-1][1]["settings"], data["settings"])
+        same_picture = _picture_mark(os.path.join(UNDO, old[-1][0] + EXT)) == _picture_mark(path)
+        if not same_picture and "Background" not in diff:
+            diff.append("Background")
+        if not diff and old[-1][1].get("version") == data.get("version"):
+            os.unlink(path)
+            return {"saved": False, "changed": []}
+        # a few changes in a row are one step: drop the in-between point
+        if len(old) > 1 and now - int(old[-1][0]) < SOON and old[-1][1].get("version") == data.get("version") == old[-2][1].get("version"):
+            os.unlink(os.path.join(UNDO, old[-1][0] + EXT))
+            if changed(old[-2][1]["settings"], data["settings"]) == [] and _picture_mark(os.path.join(UNDO, old[-2][0] + EXT)) == _picture_mark(path):
+                os.unlink(path)                      # back to how it was: nothing to undo
+                return {"saved": True, "changed": []}
+    n = max([now] + [int(i) + 1 for i, _ in old])          # always the newest, even if the clock went back
+    os.rename(path, os.path.join(UNDO, "%012d%s" % (n, EXT)))
+    left, size = [i for i, _ in undo_points()], 0
+    for k, i in enumerate(reversed(left)):
+        p = os.path.join(UNDO, i + EXT)
+        size += os.path.getsize(p)
+        if k >= UNDO_KEEP or (k > 1 and size > UNDO_BYTES):
+            os.unlink(p)
+    return {"saved": True, "changed": diff}
+
+
+def _picture_mark(path):
+    with zipfile.ZipFile(path) as z:
+        return sorted((i.filename, i.CRC) for i in z.infolist() if i.filename != "settings.json")
+
+
+def undo_list():
+    pts, res = undo_points(), []
+    for (i, a), (j, b) in zip(pts, pts[1:]):         # the newest one is how things are now
+        what = changed(a["settings"], b["settings"])
+        up = b.get("version") if a.get("version") != b.get("version") else ""
+        if _picture_mark(os.path.join(UNDO, i + EXT)) != _picture_mark(os.path.join(UNDO, j + EXT)) and "Background" not in what:
+            what.append("Background")
+        res.append({"id": i, "made": int(j), "what": what, "update": up if isinstance(up, str) and re.match(r"^[0-9.]{1,16}$", up) else ""})
+    return res[::-1]
+
+
+def undo(i):
+    if not UNDO_ID.match(i) or not os.path.isfile(os.path.join(UNDO, i + EXT)):
+        fail("That point isn't there any more.")
+    snapshot()                                       # so going back can be undone too
+    if not os.path.isfile(os.path.join(UNDO, i + EXT)):
+        fail("That point isn't there any more.")
+    r = restore(os.path.join(UNDO, i + EXT), keep=False)
+    snapshot()
+    return r
+
+
 # ---------------------------------------------------------------- list
 def read_backup(path):
     """(data, picture's name in the zip or "") or an error. Sizes are checked before reading."""
@@ -233,14 +343,14 @@ def dig(d, k, kind):
     return v if isinstance(v, kind) else kind()
 
 
-def restore(path):
+def restore(path, keep=True):
     try:
         data, pic = read_backup(path)
     except DAMAGED:
         fail("That file isn't a Vertex backup, or it's damaged. Nothing was changed.")
     s = data["settings"]
     try:
-        undo = save(os.path.join(documents(), FOLDER), "Before restoring")
+        undo = save(os.path.join(documents(), FOLDER), "Before restoring") if keep else ""
     except DAMAGED:
         fail("Couldn't keep a copy of the settings you have now, so nothing was changed. Is the drive full?")
     skipped = []
@@ -387,6 +497,14 @@ def main(argv):
         return out({"ok": True, "path": p, "name": os.path.basename(p)[:-len(EXT)]})
     if argv[:1] == ["restore"] and len(argv) == 2:
         return out(restore(argv[1]))
+    if argv in (["snapshot"], ["undo-list"]) or argv[:1] == ["undo"] and len(argv) == 2:
+        os.makedirs(UNDO, mode=0o700, exist_ok=True)
+        with open(os.path.join(UNDO, ".lock"), "w") as lock:       # one at a time
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                return out(snapshot() if argv == ["snapshot"] else undo_list() if argv == ["undo-list"] else undo(argv[1]))
+            except DAMAGED:
+                fail("That didn't work. Is the drive full?")
     print(__doc__.strip(), file=sys.stderr)
     return 2
 

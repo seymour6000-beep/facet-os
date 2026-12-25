@@ -14,6 +14,7 @@ the system keyring (secret-tool / Secret Service), and never printed or logged.
   mail.py attachment EMAIL FOLDER UID N     save attachment N to ~/Downloads
   mail.py send EMAIL       (stdin: JSON {to, cc, subject, body, reply_to_uid, folder})
   mail.py check                             new unread mail since last check (for pop-ups)
+  mail.py watch                             6.0: stay connected and pop up new mail as it comes (Vertex Core)
 """
 import email
 import email.errors
@@ -25,10 +26,13 @@ import imaplib
 import json
 import os
 import re
+import select
 import smtplib
 import ssl
 import subprocess
 import sys
+import threading
+import time
 from email.message import EmailMessage
 
 GMAIL = {"imap": ("imap.gmail.com", 993), "smtp": ("smtp.gmail.com", 465),
@@ -440,6 +444,90 @@ def cmd_check():
     return out({"ok": True, "new": new})
 
 
+# ---------------------------------------------------------------- 6.0: new mail as it comes
+IDLE_FOR = 9 * 60          # start over this often: mail servers and routers drop quiet connections
+CHECK = "/usr/libexec/facet/mail-check"
+
+
+def idle_once(m, seconds):
+    """Wait on the server until it says something is new, or the time is up. True if new."""
+    tag = m._new_tag()
+    m.send(tag + b" IDLE\r\n")
+    if not m.readline().startswith(b"+"):
+        raise imaplib.IMAP4.abort("the server doesn't wait for mail")
+    new, end = False, time.monotonic() + seconds
+    while not new:
+        left = end - time.monotonic()
+        if left <= 0:
+            break
+        # part of a line may have been read ahead already
+        if not (m.sock.pending() if hasattr(m.sock, "pending") else 0) and not select.select([m.sock], [], [], left)[0]:
+            break
+        line = m.readline()
+        if not line or b"BYE" in line[:6]:
+            raise imaplib.IMAP4.abort("the server closed the connection")
+        new = b"EXISTS" in line
+    m.send(b"DONE\r\n")
+    while True:
+        line = m.readline()
+        if not line:
+            raise imaplib.IMAP4.abort("the server closed the connection")
+        if line.startswith(tag):
+            return new
+        new = new or b"EXISTS" in line
+
+
+def watch_account(account, wake, stop):
+    wait = 5
+    while not stop.is_set():
+        try:
+            m = imap_connect(account)
+            try:
+                typ, _ = m.select("INBOX", readonly=True)
+                if typ != "OK":
+                    raise imaplib.IMAP4.abort("no inbox")
+                if "IDLE" not in m.capabilities:
+                    raise imaplib.IMAP4.abort("the server doesn't wait for mail")
+                wake.set()                 # anything that came while we weren't connected
+                wait = 5
+                while not stop.is_set():
+                    if idle_once(m, IDLE_FOR):
+                        wake.set()
+            finally:
+                try:
+                    m.shutdown()
+                except (OSError, imaplib.IMAP4.error):
+                    pass
+        except SystemExit:                 # fail(): signed out, or the password changed
+            wait = 300
+        except (OSError, imaplib.IMAP4.error, ssl.SSLError):
+            pass
+        stop.wait(wait)
+        wait = min(wait * 2, 300)
+
+
+def cmd_watch():
+    """Ends by itself (code 0) when there are no accounts; Core starts it again when you add one."""
+    def names():
+        return sorted(a["email"] for a in load_state().get("accounts", []) if EMAIL_RE.match(a.get("email", "")))
+    have = names()
+    if not have:
+        return 0
+    wake, stop = threading.Event(), threading.Event()
+    # fail() prints its message; nobody reads it here
+    sys.stdout = open(os.devnull, "w")
+    for a in have:
+        threading.Thread(target=watch_account, args=(a, wake, stop), daemon=True).start()
+    last = 0.0
+    while names() == have:
+        # every 15 minutes anyway, in case a connection died without a word
+        if wake.wait(30) or time.monotonic() - last > 900:
+            wake.clear()
+            last = time.monotonic()
+            subprocess.run([os.environ.get("FACET_MAIL_CHECK", CHECK)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, timeout=300, check=False)
+    return 3                               # accounts changed: start over with the new list
+
+
 def main(argv):
     a = argv[1:]
     try:
@@ -449,6 +537,8 @@ def main(argv):
             return cmd_add_gmail(a[1], sys.stdin.read(4096))
         if a == ["check"]:
             return cmd_check()
+        if a == ["watch"]:
+            return cmd_watch()
         if len(a) >= 2 and a[0] != "add-gmail":
             acct = a[1].strip().lower()
             if not any(x.get("email") == acct for x in load_state().get("accounts", [])):

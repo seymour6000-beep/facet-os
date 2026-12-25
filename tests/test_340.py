@@ -69,7 +69,7 @@ class Clipboard(unittest.TestCase):
         kdl = read(SF, "usr/share/vertex/niri/config.kdl")
         self.assertIn('"clipboard" "toggle"', kdl)
         self.assertRegex(kdl, r"Mod\+V\s")
-        self.assertIn("clipboard.py store text", read(SF, "usr/libexec/facet/niri-startup"))
+        self.assertIn("clipboard.py store text", read(SF, "usr/libexec/facet/core-fallback"))     # 6.0: moved from niri-startup
         self.assertIn("ClipboardPanel {}", read(QML, "shell.qml"))
         self.assertIn('target: "clipboard"', read(QML, "ClipboardPanel.qml"))
         self.assertIn("wl-clipboard wtype swayidle", read(ROOT, "build_files/build.sh"))
@@ -107,7 +107,7 @@ class Idle(unittest.TestCase):
         w = read(QML, "SettingsWindow.qml")
         self.assertIn('id: "power"', w)
         self.assertIn('Ui.settingsPage === "power"', w)
-        self.assertIn("start /usr/libexec/facet/idle", read(SF, "usr/libexec/facet/niri-startup"))
+        self.assertIn(" /usr/libexec/facet/idle\n", read(SF, "usr/libexec/facet/core-fallback"))
 
 
 class Desktop(unittest.TestCase):

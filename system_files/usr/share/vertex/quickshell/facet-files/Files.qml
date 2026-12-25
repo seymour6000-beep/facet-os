@@ -82,7 +82,15 @@ FloatingWindow {
         onTriggered: if (!win.visible && !win.busy) Qt.quit()
     }
     // a USB stick plugged in or pulled out
-    Timer { interval: 4000; running: win.visible; repeat: true; onTriggered: win.loadDrives() }
+    // (6.0: Vertex Core says so straight away; without it, look every 4 seconds as before)
+    Socket {
+        id: core
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/vertex/core.sock"
+        connected: true
+        parser: SplitParser { onRead: line => { if (line.indexOf('"event":"drives"') >= 0) win.loadDrives(); } }
+        onConnectionStateChanged: if (core.connected) { core.write('{"do": "watch"}\n'); core.flush(); }
+    }
+    Timer { interval: 4000; running: win.visible && !core.connected; repeat: true; onTriggered: win.loadDrives() }
 
     readonly property string trash: FileInfo.trash
     readonly property bool inTrash: path === trash || path.indexOf(trash + "/") === 0

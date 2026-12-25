@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# facet-core — Vertex Core's switch (6.0; Settings > Vertex Core).
+#   on       Core runs everything (the default)
+#   off      back to the separate helpers, now and at the next sign-in
+#   status   prints "on", "off" or "stopped" (it should be on, but isn't running)
+set -u
+source /usr/libexec/facet/common.sh
+OFF="$FACET_STATE/core-off"
+case "${1:-}" in
+    on)
+        rm -f "$OFF"
+        systemctl --user stop vertex-core-fallback.service 2>/dev/null
+        systemctl --user reset-failed vertex-core.service 2>/dev/null
+        systemctl --user start vertex-core.service || { systemctl --user start vertex-core-fallback.service; exit 1; } ;;
+    off)
+        : > "$OFF"
+        systemctl --user stop vertex-core.service 2>/dev/null
+        systemctl --user start vertex-core-fallback.service ;;
+    status)
+        if [ -e "$OFF" ]; then echo off
+        elif vertex-core ping 2>/dev/null; then echo on
+        else echo stopped; fi ;;
+    *) sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

@@ -8,7 +8,7 @@ first() { for p in "$@"; do [ -x "$p" ] && { echo "$p"; return 0; }; done; retur
 start() { setsid "$@" >/dev/null 2>&1 < /dev/null & }
 
 # Make the session's settings visible to systemd services (portals, KDE Connect).
-systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP VERTEX_COMPOSITOR NIRI_SOCKET 2>/dev/null
+systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_ID VERTEX_COMPOSITOR NIRI_SOCKET 2>/dev/null
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP VERTEX_COMPOSITOR NIRI_SOCKET 2>/dev/null
 
 # 4.0: Niri starts on its first workspace, which is "vertex-hidden" (where
@@ -18,30 +18,18 @@ niri msg action focus-workspace 2 >/dev/null 2>&1
 # First sign-in on Niri: the best mode for each screen (needs a running Niri).
 start /usr/bin/vertex-niri-display auto
 
-# Taskbar windows: the windows service plus the Niri bridge.
+# Taskbar windows: the windows service (the Niri bridge is one of Core's).
 systemctl --user start facet-windows.service 2>/dev/null
-start /usr/libexec/facet/niri-windows.py
-
-# 3.3.0: drag a window off the left/right edge to fill that half, off the top to fill the screen.
-start /usr/bin/vertex-snap watch
 
 # 3.6.0: share your accent colour with the sign-in screen
 start /usr/bin/facet-look share
 
-# 3.6.0: night light (Settings > Display)
-start /usr/libexec/facet/nightlight
-
-# 3.4.0: Settings > Power & sleep (screen off / sleep after N minutes)
-start /usr/libexec/facet/idle
-
-# 3.4.0: clipboard history (Super+V): remember text and pictures you copy.
-if command -v wl-paste >/dev/null; then
-    start wl-paste --type text --watch /usr/libexec/facet/clipboard.py store text
-    start wl-paste --type image/png --watch /usr/libexec/facet/clipboard.py store image
+# 6.0: Vertex Core keeps the rest running (taskbar windows, snapping, night light, screen
+# off and sleep, clipboard history, the lock screen, mail, weather, updates). If it can't
+# start, or you switched it off, core-fallback starts the same helpers one by one.
+if [ -e "$FACET_STATE/core-off" ] || ! timeout 20 systemctl --user start vertex-core.service 2>/dev/null || ! vertex-core ping; then
+    systemctl --user start vertex-core-fallback.service 2>/dev/null || start /usr/libexec/facet/core-fallback
 fi
-
-# The Vertex lock screen when the PC is locked or goes to sleep.
-start /usr/libexec/facet/niri-lock-watch.py
 
 # Password prompts: the shell asks itself since 5.1 (PasswordPrompt.qml), and starts
 # KDE's helper (polkit-fallback) if it can't.
