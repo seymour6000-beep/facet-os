@@ -181,6 +181,10 @@ done
 for f in Theme Prism HaloLine VCard Icon IconButton FButton; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-files/$f.qml
 done
+# Vertex Store (5.3) too.
+for f in Theme Prism HaloLine VCard Icon IconButton FButton; do
+    cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-store/$f.qml
+done
 # Task Manager (5.2) too.
 for f in Theme Prism HaloLine VCard Icon FButton; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-tasks/$f.qml
@@ -356,11 +360,13 @@ test -f /usr/share/vertex/quickshell/facet-media/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-mail/Theme.qml
 test -f /usr/share/vertex/quickshell/facet-write/FButton.qml
 test -f /usr/share/vertex/quickshell/facet-files/VCard.qml
+# 5.3: the Store
+test -f /usr/share/vertex/quickshell/facet-store/VCard.qml && test -x /usr/bin/vertex-store && python3 -m py_compile /usr/libexec/facet/store.py
 # 5.2: Task Manager, controllers, printers, the terminal's colours
 python3 -m py_compile /usr/libexec/facet/controllers.py /usr/libexec/facet/printer-admin.py
 test -s /usr/share/vertex/terminal/vertex-halo.palette && test -x /usr/libexec/facet/terminal-look
 command -v ippfind >/dev/null && command -v lpadmin >/dev/null || echo "facet: ippfind or lpadmin is missing; Settings > Printers can't find printers"
-test -f /usr/share/vertex/quickshell/facet-tasks/VCard.qml && test -x /usr/bin/vertex-tasks && python3 -m py_compile /usr/libexec/facet/tasks.py
+test -f /usr/share/vertex/quickshell/facet-tasks/VCard.qml && test -x /usr/bin/vertex-tasks /usr/bin/vertex-store && python3 -m py_compile /usr/libexec/facet/tasks.py
 # 5.1: the Open and Save windows, the password window and the mouse pointer
 test -f /usr/share/vertex/quickshell/facet-files/PickerShell.qml && test -x /usr/libexec/facet/pick.py && test -x /usr/libexec/facet/polkit-fallback
 python3 -m py_compile /usr/libexec/facet/pick.py && python3 -c 'import dbus, dbus.mainloop.glib; from gi.repository import GLib'

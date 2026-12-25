@@ -16,6 +16,7 @@ running_json() {
         name="${pair%%:*}"; pat="${pair#*:}"
         if pgrep -u "$(id -u)" -x "$pat" >/dev/null 2>&1; then v=true
         elif [ "$name" = files ] && pgrep -u "$(id -u)" -f "^[^ ]*(qs|quickshell) -p [^ ]*/facet-files/" >/dev/null 2>&1; then v=true   # Vertex Files
+        elif [ "$name" = store ] && pgrep -u "$(id -u)" -f "^[^ ]*(qs|quickshell) -p [^ ]*/facet-store/" >/dev/null 2>&1; then v=true   # Vertex Store
         else v=false; fi
         if [ $first = 1 ]; then first=0; else out+=","; fi
         out+="\"$name\":$v"
@@ -52,6 +53,7 @@ case "${1:-}" in
         have konsole && exec konsole
         exec xterm ;;
     store)
+        have vertex-store && have qs && exec vertex-store
         flat io.github.kolunmi.Bazaar && exec flatpak run io.github.kolunmi.Bazaar
         have plasma-discover && exec plasma-discover ;;
     settings)

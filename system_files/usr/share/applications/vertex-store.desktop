@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Store
+GenericName=Software
+Comment=Find, install and remove apps
+Exec=vertex-store
+Icon=software-store
+Categories=System;PackageManager;
+Keywords=store;software;apps;install;remove;uninstall;download;flathub;flatpak;bazaar;discover;
+StartupNotify=true

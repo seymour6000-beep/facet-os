@@ -318,6 +318,17 @@ echo "ending: $t" >> $L; [ -n "$t" ] && /usr/libexec/facet/tasks.py end $t >> $L
 pgrep -x kdialog > /dev/null || echo "TASKS-END-OK" >> $L
 python3 -c 'import json; d=json.loads(open("/tmp/nout/tasks.json").readlines()[-1]); print([(i["name"], i["kind"], i["n"]) for i in d["items"]])' >> $L 2>&1
 pkill -f quickshell/facet-tasks; pkill kdialog; sleep 1
+step "Store (5.3), with the real Flathub"
+timeout 40 /usr/libexec/facet/store.py home > /tmp/nout/store-home.json 2>> $L
+python3 -c 'import json; d=json.load(open("/tmp/nout/store-home.json")); print("store home:", {k: len(d[k] or []) for k in d} if "error" not in d else d); print("STORE-HOME-OK") if len(d.get("popular", [])) > 8 else None' >> $L 2>&1
+timeout 30 /usr/libexec/facet/store.py app org.videolan.VLC | tee /tmp/nout/store-vlc.json | head -c 700 >> $L; echo >> $L
+python3 -c 'import json; d=json.load(open("/tmp/nout/store-vlc.json")); print("STORE-APP-OK") if d["name"] and d["shots"] and d["download"] and d["text"] else None' >> $L 2>&1
+timeout 30 /usr/libexec/facet/store.py search "music player" | python3 -c 'import json, sys; d=json.load(sys.stdin); print("search:", [a["name"] for a in d["apps"][:5]]); print("STORE-SEARCH-OK") if len(d["apps"]) > 3 else None' >> $L 2>&1
+timeout 30 /usr/libexec/facet/store.py category game | python3 -c 'import json, sys; d=json.load(sys.stdin); print("games:", len(d["apps"]), d["more"]); print("STORE-GAMES-OK") if len(d["apps"]) > 20 and d["more"] else None' >> $L 2>&1
+vertex-store > /tmp/nout/store.log 2>&1 & sleep 12; shot store-home 0; pkill -f quickshell/facet-store; sleep 1
+vertex-store org.videolan.VLC > /tmp/nout/store-app.log 2>&1 & sleep 12; shot store-app 0
+timeout 10 niri msg --json windows | grep -q '"app_id":"vertex-store"' && echo "STORE-WINDOW" >> $L
+pkill -f quickshell/facet-store; sleep 1
 step "settings pages (5.2)"
 for pg in controllers printers phone; do $Q ipc call settings page $pg >> $L 2>&1; shot settings-$pg 3; done
 $Q ipc call settings close >> $L 2>&1
@@ -561,13 +572,13 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
          "EMOJI-OK:the emoji wasn't typed" "CLIPBOARD-KEPT:the emoji picker lost what was copied"; do
     grep -q "^${t%%:*}" /tmp/nout/steps.log || { echo "SMOKE FAIL: ${t#*:}"; fail=1; }
 done
-for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
+for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 for ok in SNOW-PLACES-OK THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }
 grep -q GREETER-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the sign-in screen stopped"; fail=1; }
-if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log /tmp/nout/tasks.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
+if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log /tmp/nout/tasks.log /tmp/nout/store.log /tmp/nout/store-app.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
     echo "SMOKE FAIL: QML problems on Niri:"
     grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
     fail=1

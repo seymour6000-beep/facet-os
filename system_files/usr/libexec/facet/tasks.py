@@ -222,7 +222,7 @@ def group(procs, wins, apps, me):
             if how == "vertex":
                 q = procs[rid]
                 # Vertex's own apps (Files, Mail…) are programs like any other
-                own = re.search(r"/quickshell/(facet-[a-z]+)/|/usr/bin/vertex-browser|/usr/libexec/facet/browser\.py", q.cmd.replace("\0", " "))
+                own = re.search(r"/quickshell/(facet-[a-z]+)/|/usr/bin/vertex-browser|/libexec/facet/browser\.py", q.cmd.replace("\0", " "))
                 a = apps.find(window[0]) if window else None
                 if own and window:
                     key, name, icon, kind = "app:" + window[0], a["name"] if a else window[0], a["icon"] if a else "", "app"
@@ -465,7 +465,7 @@ def end(args, force):
         p = procs.get(pid)
         if p is None or p.start != start:
             continue                            # it's gone already
-        own_app = re.search(r"/quickshell/facet-[a-z]+/|/usr/bin/vertex-browser|/usr/libexec/facet/browser\.py", p.cmd.replace("\0", " "))
+        own_app = re.search(r"/quickshell/facet-[a-z]+/|/usr/bin/vertex-browser|/libexec/facet/browser\.py", p.cmd.replace("\0", " "))
         if p.uid != me or pid in (1, os.getpid(), os.getppid()) or (is_vertex(p) and not own_app):
             return {"ok": False, "left": [a for a in args], "error": "That's part of the system and can't be ended here."}
         todo.append((pid, start))

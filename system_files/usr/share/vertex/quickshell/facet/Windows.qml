@@ -57,7 +57,7 @@ Singleton {
         steam: ["steam", "com.valvesoftware.steam"],
         files: ["vertex-files", "org.kde.dolphin", "dolphin", "org.gnome.nautilus"],
         terminal: ["org.gnome.ptyxis", "ptyxis", "org.kde.konsole", "konsole"],
-        store: ["io.github.kolunmi.bazaar", "bazaar", "org.kde.discover", "plasma-discover"],
+        store: ["vertex-store", "io.github.kolunmi.bazaar", "bazaar", "org.kde.discover", "plasma-discover"],
         settings: ["systemsettings", "org.kde.systemsettings"]
     })
     function strip(s) {

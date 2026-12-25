@@ -19,6 +19,7 @@ const shared = target === "facet-mail" ? ["Theme", "Glass", "HaloLine", "Icon", 
     : target === "facet-write" ? ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton"]
     : target === "facet-bandbox" ? ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "FSlider", "FSwitch"]
     : target === "facet-tasks" ? ["Theme", "Prism", "HaloLine", "VCard", "Icon", "FButton"]
+    : target === "facet-store" ? ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton"]
     : target === "facet-files" ? ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton"]
     : ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider"];
 const where = {};

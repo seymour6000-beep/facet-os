@@ -30,7 +30,7 @@ def main():
     tmp = tempfile.mkdtemp(prefix="qscomp-")
     preview.preprocess(preview.QS, os.path.join(tmp, "qs"))
     bad = n = 0
-    for d in ("facet", "facet-files", "facet-tasks", "facet-mail", "facet-media", "facet-write", "facet-bandbox"):
+    for d in ("facet", "facet-files", "facet-tasks", "facet-store", "facet-mail", "facet-media", "facet-write", "facet-bandbox"):
         eng = QQmlEngine()
         eng.addImportPath(os.path.join(preview.HERE, "stubs"))
         eng.rootContext().setContextProperty("PreviewEnv", preview.Env(tmp))

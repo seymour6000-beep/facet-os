@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# vertex-store [APP-ID] — open Vertex Store (5.3), or bring it to the front if it's open.
+if pgrep -u "$(id -u)" -f "quickshell/facet-store/shell.qml" >/dev/null && [ -n "${NIRI_SOCKET:-}" ]; then
+    id="$(niri msg --json windows 2>/dev/null | python3 -I -c 'import json, sys; print(next(("here" if w.get("is_focused") else "{00000000-0000-4000-8000-%012d}" % w["id"] for w in json.load(sys.stdin) if w.get("app_id") == "vertex-store"), ""))' 2>/dev/null)"
+    [ "$id" = here ] && exit 0
+    [ -n "$id" ] && facet-windows activate "$id" 0 0 >/dev/null 2>&1 && exit 0
+fi
+state="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+style="$(head -c 16 "$state/corner-style" 2>/dev/null | tr -cd a-z)"
+[ -n "$style" ] || { [ -f "$state/round-corners" ] && style=round || style=halo; }
+export VERTEX_CORNER_STYLE="$style"
+[ -f "$state/reduce-motion" ] && export FACET_REDUCE_MOTION=1 || export FACET_REDUCE_MOTION=0
+case "${1:-}" in *[!A-Za-z0-9._-]*) set -- "" ;; esac
+QS_APP_ID=vertex-store FACET_OPEN="${1:-}" exec qs -p /usr/share/vertex/quickshell/facet-store/shell.qml

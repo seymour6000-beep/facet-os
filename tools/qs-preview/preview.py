@@ -33,6 +33,7 @@ H = int(os.environ.get("VP_H", "1440"))
 
 
 SHARED = {"facet-files": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton"],
+          "facet-store": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton"],
           "facet-tasks": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "FButton"],
           "facet-write": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton"],
           "facet-mail": ["Theme", "Glass", "HaloLine", "Icon", "IconButton"],
@@ -262,6 +263,19 @@ def fixtures(tmp):
     canned["/usr/libexec/facet/backup.py restore"] = {"ok": True, "skipped": ["Spotify isn't installed, so it won't open at sign-in"], "undo": "Before restoring 2026-12-24 01-16", "now": {}}
     canned["/usr/libexec/facet/account.py password"] = {"ok": True, "keyring": True}
     canned["/usr/libexec/facet/account.py name"] = {"ok": True, "full": "Greg"}
+    def sapp(i, n, s, icon):
+        return {"id": i, "name": n, "summary": s, "icon": "file://" + os.path.join(ROOT, "system_files/usr/share/icons/Facet/scalable/apps", icon + ".svg"), "dev": "Its makers", "verified": True}
+    sapps = [sapp("com.spotify.Client", "Spotify", "Online music streaming service", "multimedia-player"), sapp("org.videolan.VLC", "VLC", "VLC media player, the open-source multimedia player", "multimedia-video-player"),
+             sapp("com.discordapp.Discord", "Discord", "Talk, play and hang out", "internet-mail"), sapp("org.gimp.GIMP", "GNU Image Manipulation Program", "High-end image creation and manipulation", "image-viewer"),
+             sapp("com.obsproject.Studio", "OBS Studio", "Live stream and record videos", "accessories-screenshot"), sapp("org.libreoffice.LibreOffice", "LibreOffice", "The LibreOffice productivity suite", "accessories-text-editor")]
+    canned["/usr/libexec/facet/store.py home"] = {"pick": dict(sapps[4], shot="file://" + walls + "/VertexNeon/contents/screenshot.jpg"), "popular": sapps * 2, "trending": sapps[::-1], "fresh": sapps}
+    canned["/usr/libexec/facet/store.py installed"] = [{"id": a["id"], "name": a["name"], "version": "3.0.21", "size": "143 MB", "scope": "system"} for a in sapps[1:4]]
+    canned["/usr/libexec/facet/store.py updates"] = ["org.videolan.VLC"]
+    canned["/usr/libexec/facet/store.py category"] = {"apps": sapps, "more": False}
+    canned["/usr/libexec/facet/store.py search"] = {"apps": sapps[:2], "more": False}
+    canned["/usr/libexec/facet/store.py app"] = dict(sapps[4], text="Free and open source software for video capturing, recording, and live streaming.\n\nFeatures:\n•  High performance real time video capturing and mixing\n•  Set up an unlimited number of scenes",
+        shots=[{"small": "file://" + s, "big": "file://" + s, "w": 1920, "h": 1080, "caption": ""} for s in shots[:3]], version="32.1", updated="December 10, 2026", news="Fixed a crash when a camera is unplugged.", download=210e6, size=640e6,
+        free=True, license="GPL-2.0", homepage="https://obsproject.com", can=["Can open all your files", "Uses the internet"], ended=False, addon=False)
     canned["/usr/libexec/facet/controllers.py"] = json.dumps([
         {"id": "/dev/input/event9", "name": "Xbox Wireless Controller", "kind": "pad", "down": ["a", "rb", "up"], "axes": {"lx": 0.6, "ly": -0.4, "rx": 0, "ry": 0, "lt": 0, "rt": 0.7, "dx": 0, "dy": 0}, "battery": 80, "rumble": True},
         {"id": "/dev/input/event10", "name": "Logitech G29 Driving Force Racing Wheel", "kind": "wheel", "down": ["3"], "axes": {"Steering": -0.35, "Clutch": 0, "Accelerator": 0.8, "Brake": 0}, "battery": -1, "rumble": False}]) + "\n"

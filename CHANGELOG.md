@@ -3,6 +3,14 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 5.3.0 — December 24, 2026
+**Vertex Store**
+- **Find and install apps in Vertex's own store:** popular, on the way up and new apps, an app of the day, eleven kinds of app, and search that starts as you type.
+- **Each app has its own page:** screenshots, what it does, how big it is, what it may touch on your PC, and a tick when it's made by the people it says it is.
+- **Installing shows in the line of light,** and goes on in the background. You can queue up several, and close the window.
+- **Installed** shows what you have, with Open, Update and Remove. Removing can also delete an app's saved data.
+- The apps come from Flathub, the same place as before. Bazaar, the old store, is still in Start if you want it.
+
 ## 5.2.0 — December 24, 2026
 **Vertex's own Task Manager**
 - **See how hard your PC is working:** processor, graphics card, memory, internet and drives, each with its last two minutes, and the temperatures.
