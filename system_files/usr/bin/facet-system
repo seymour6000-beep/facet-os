@@ -671,7 +671,7 @@ def cmd_printers(args):
         return out(find_printers())
     if len(args) == 3 and args[0] == "add":
         name = queue_name(args[1])
-        r = subprocess.run(["pkexec", "/usr/libexec/facet/printer-admin", "add", name, args[2]], capture_output=True, text=True)
+        r = subprocess.run(["pkexec", "/usr/libexec/facet/printer-admin.py", "add", name, args[2]], capture_output=True, text=True)
         if r.returncode in (126, 127):              # the password window was closed
             return out({"ok": False, "error": ""})
         if r.returncode:
@@ -702,7 +702,7 @@ def cmd_printers(args):
         if args[0] == "remove":
             if run(["lpadmin", "-x", name], timeout=60)[0] == 0:
                 return 0
-            return subprocess.run(["pkexec", "/usr/libexec/facet/printer-admin", "remove", name]).returncode
+            return subprocess.run(["pkexec", "/usr/libexec/facet/printer-admin.py", "remove", name]).returncode
     print(__doc__.strip(), file=sys.stderr)
     return 2
 

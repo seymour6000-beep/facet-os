@@ -29,7 +29,7 @@ def load(rel, name):
 
 tasks = load("usr/libexec/facet/tasks.py", "tasks")
 pads = load("usr/libexec/facet/controllers.py", "controllers")
-padmin = load("usr/libexec/facet/printer-admin", "padmin")
+padmin = load("usr/libexec/facet/printer-admin.py", "padmin")
 
 
 def read(*p):
@@ -192,7 +192,7 @@ class Tools(unittest.TestCase):
         self.fake("pkexec", "exit 0")
         self.assertTrue(json.loads(self.tool("facet-system", "printers", "add", "Brother HL (den)", "ipp://b/ipp/print").stdout)["ok"])
         with open(self.log) as f:
-            self.assertIn("pkexec /usr/libexec/facet/printer-admin add Brother_HL ipp://b/ipp/print", f.read())
+            self.assertIn("pkexec /usr/libexec/facet/printer-admin.py add Brother_HL ipp://b/ipp/print", f.read())
         self.fake("pkexec", "exit 126")
         self.assertEqual(json.loads(self.tool("facet-system", "printers", "add", "B", "ipp://b/ipp/print").stdout), {"ok": False, "error": ""}, "cancelled: no complaint")
         self.assertEqual(json.loads(self.tool("facet-system", "printers", "address", "192.168.1.40").stdout), {"ok": True, "uri": "ipp://192.168.1.40/ipp/print"})

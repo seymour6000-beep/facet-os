@@ -2,8 +2,8 @@
 """Adds or removes a printer (5.2). Runs as administrator through pkexec, from
 Settings > Printers (facet-system printers add|remove).
 
-  printer-admin add NAME ADDRESS      ADDRESS: ipp://… or ipps://… (works without a driver)
-  printer-admin remove NAME
+  printer-admin.py add NAME ADDRESS      ADDRESS: ipp://… or ipps://… (works without a driver)
+  printer-admin.py remove NAME
 """
 import re
 import subprocess
