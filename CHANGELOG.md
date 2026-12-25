@@ -3,6 +3,30 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 6.0.0 — December 25, 2026
+**Vertex Core: one engine behind everything**
+- Vertex's background jobs used to be separate programs, each on its own timer. Vertex Core now runs them: taskbar windows, snapping, the lock screen, clipboard history, night light, sleep, mail, weather, updates and problem checks.
+- **If one part stops, only that part starts again,** within a second or two.
+- **New mail pops up as it arrives,** and USB sticks show up in Files right away.
+- **Quiet while gaming:** mail, the forecast and problem checks wait until you stop playing. Storm warnings still come through.
+- See it all in Settings → This PC → Vertex Core. If Core ever can't run, the old helpers take over by themselves, and you can switch back to them there too.
+
+**Go back** (Settings → Backup)
+- Vertex remembers your settings each time you change them, and before each update. Pick a change and go back to just before it.
+
+**Rules** (Settings → Rules)
+- When a game starts, at a time, when a USB stick goes in or when you sign in: turn on Do not disturb, set the volume, the night light or the theme, or show a message.
+
+**Each game** (Settings → Each game)
+- A game can have its own volume, sound device and mouse speed. Everything goes back when you close it.
+- **Save backups:** Vertex copies a Steam game's saves when you close it and keeps the last 5. Going back to one keeps the saves you have now, too.
+
+**Update check**
+- After each update, Vertex checks that sound, internet, the taskbar and graphics still work. If one stopped, it offers to go back.
+
+**On your phone**
+- Three new buttons in KDE Connect: Check the PC, Update Vertex (press twice) and Put the PC to sleep.
+
 ## 5.5.0 — December 25, 2026
 **Settings, lifted**
 - Settings now rises out of the taskbar's line of light, the way Start does. The top of your desktop stays in view, and the taskbar still works while it's open.

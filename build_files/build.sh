@@ -350,6 +350,9 @@ ln -sf /usr/lib/systemd/system/greetd.service /etc/systemd/system/display-manage
 if [ -f /usr/share/wayland-sessions/plasma.desktop ]; then
     sed -i 's/^Name=.*/Name=Vertex (KDE)/' /usr/share/wayland-sessions/plasma.desktop
 fi
+# 6.0: Vertex Core. Not enabled: niri-startup starts it (KDE keeps the timers).
+chmod 0755 /usr/bin/facet-core /usr/libexec/facet/core-fallback
+command -v wpctl >/dev/null && command -v pactl >/dev/null || echo "facet: wpctl or pactl is missing; settings per game can't change the sound"
 test -x /usr/libexec/plasma-dbus-run-session-if-needed || echo "facet: KDE session starter moved; check start-session kde"
 
 # ---------------------------------------------------------------- sanity checks
@@ -383,7 +386,7 @@ python3 -m py_compile /usr/libexec/facet/niri-windows.py /usr/bin/vertex-niri-di
 python3 -m py_compile /usr/bin/facet-net /usr/bin/facet-display /usr/bin/facet-security /usr/libexec/facet/redact.py
 for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin/facet-session \
          /usr/bin/facet-plasma-panel /usr/bin/facet-reboot-windows /usr/bin/facet-game /usr/bin/facet-scan /usr/bin/facet-lock-at-login \
-         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-look /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-bandbox /usr/bin/facet-clips /usr/bin/facet-overlay /usr/bin/facet-files /usr/bin/facet-snip /usr/bin/facet-windows /usr/bin/vertex-browser /usr/bin/vertex-tasks /usr/bin/vertex-niri-session /usr/libexec/facet/*; do
+         /usr/bin/facet-update /usr/bin/facet-report /usr/bin/facet-wallpaper /usr/bin/facet-mouse /usr/bin/facet-taskbar /usr/bin/facet-settings /usr/bin/facet-photos /usr/bin/facet-player /usr/bin/facet-files-look /usr/bin/facet-look /usr/bin/facet-core /usr/bin/facet-mail /usr/bin/facet-write /usr/bin/facet-bandbox /usr/bin/facet-clips /usr/bin/facet-overlay /usr/bin/facet-files /usr/bin/facet-snip /usr/bin/facet-windows /usr/bin/vertex-browser /usr/bin/vertex-tasks /usr/bin/vertex-niri-session /usr/libexec/facet/*; do
     [ -f "$s" ] || continue
     case "$s" in *.py) continue ;; esac
     bash -n "$s"

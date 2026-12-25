@@ -15,7 +15,8 @@
   facet-phone texts ID            open the phone's text messages (Android)
   facet-phone browse ID           open the phone's storage in Files (Android)
   facet-phone commands            add Vertex's buttons to KDE Connect on every paired phone
-                                  (Save clip, Lock PC, Restart into Windows)
+                                  (Save clip, Lock PC, Restart into Windows, Check the PC, Update Vertex,
+                                  Put the PC to sleep)
 Phone link is reachable only on networks you mark as home, never on public Wi-Fi.
 """
 import json
@@ -35,6 +36,10 @@ COMMANDS = [
     ("Save clip", "facet-clips save"),
     ("Lock PC", "loginctl lock-session"),
     ("Restart into Windows", "facet-reboot-windows"),
+    # 6.0: Vertex Core answers these with a message on the phone
+    ("Check the PC", "vertex-core phone check"),
+    ("Update Vertex", "vertex-core phone update"),
+    ("Put the PC to sleep", "vertex-core phone sleep"),
 ]
 
 

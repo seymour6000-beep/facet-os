@@ -1,0 +1,22 @@
+[Unit]
+Description=Vertex Core: the engine behind Vertex OS
+PartOf=graphical-session.target
+ConditionPathExists=!%h/.local/state/facet/core-off
+# Keeps stopping: the separate helpers take over
+StartLimitIntervalSec=180
+StartLimitBurst=5
+OnFailure=vertex-core-fallback.service
+
+[Service]
+Type=notify
+# Core does what these timers did
+ExecStartPre=-/usr/bin/systemctl --user stop vertex-core-fallback.service facet-mail-check.timer facet-report.timer facet-auto-restart.timer
+ExecStart=/usr/bin/vertex-core run
+ExecStopPost=-/usr/libexec/facet/core-fallback timers
+Restart=on-failure
+RestartSec=2
+TimeoutStartSec=15
+TimeoutStopSec=8
+# It says "still here" twice a second; silent for 30 seconds means stuck
+WatchdogSec=30
+NotifyAccess=main

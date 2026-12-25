@@ -361,7 +361,7 @@ class PhoneButtons(Case):
         fp = load(os.path.join(BIN, "facet-phone"), "fphone400")
         cmds = fp.saved_commands(d + "/config")
         self.assertEqual(cmds["u1"], {"command": 'echo "hi"', "name": "Café"})
-        self.assertEqual(len(cmds), 4)
+        self.assertEqual(len(cmds), 7)          # 6.0: three more of ours
         # something that can't be read is left alone
         open(d + "/config", "w").write('[General]\ncommands="@ByteArray({oops)"\n')
         self.sh(*tool)

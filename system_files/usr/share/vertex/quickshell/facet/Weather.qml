@@ -49,7 +49,18 @@ Singleton {
             onStreamFinished: { try { var d = JSON.parse(this.text); if (d && d.alerts) w.alertInfo = d; } catch (e) { } }
         }
     }
-    Timer { interval: 10 * 60 * 1000; running: w.enabled; repeat: true; onTriggered: w.checkAlerts() }
+    // 6.0: with Vertex Core running, it fetches the weather and the warnings and sends them
+    Timer { interval: 10 * 60 * 1000; running: w.enabled && !Core.on; repeat: true; onTriggered: w.checkAlerts() }
+    Connections {
+        target: Core
+        function onWeather(now) { w.took(now); }
+        function onAlerts(now) { if (now && now.alerts) w.alertInfo = now; }
+    }
+    function took(d) {
+        if (d.enabled === false) { enabled = false; data = null; return; }
+        enabled = true;
+        if (d.ok) data = d;          // a failed first try keeps the item hidden
+    }
     property real lastTick: Date.now()
 
     function refresh(force) {
@@ -71,9 +82,7 @@ Singleton {
                 var d = null;
                 try { d = JSON.parse(this.text); } catch (e) { d = null; }
                 if (!d) return;
-                if (d.enabled === false) { w.enabled = false; w.data = null; return; }
-                w.enabled = true;
-                if (d.ok) w.data = d;          // a failed first try keeps the item hidden
+                w.took(d);
                 w.checkAlerts();               // (also after a new town, or waking up)
             }
         }
@@ -81,7 +90,7 @@ Singleton {
 
     // First reading a few seconds after sign-in, then every 15 minutes.
     Timer { id: later; interval: 4000; running: true; onTriggered: w.refresh(false) }
-    Timer { interval: 15 * 60 * 1000; running: true; repeat: true; onTriggered: w.refresh(true) }
+    Timer { interval: 15 * 60 * 1000; running: !Core.on; repeat: true; onTriggered: w.refresh(true) }
     // Woke from sleep: the minute timer jumps ahead, so fetch straight away.
     Timer {
         interval: 60 * 1000
@@ -89,7 +98,7 @@ Singleton {
         repeat: true
         onTriggered: {
             var now = Date.now();
-            if (now - w.lastTick > 5 * 60 * 1000) later.restart();
+            if (now - w.lastTick > 5 * 60 * 1000 && !Core.on) later.restart();
             w.lastTick = now;
         }
     }

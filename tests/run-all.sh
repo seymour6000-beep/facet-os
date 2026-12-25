@@ -3,7 +3,7 @@
 set -e -o pipefail   # a failing check fails the whole run, also behind "| tail"
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
-echo "== shell syntax";   for f in system_files/usr/bin/facet-{chrome,open,power,session,plasma-panel,reboot-windows,game,scan,lock-at-login,update,report,wallpaper,mouse,taskbar,settings,clips,overlay,photos,player,files-look,write,bandbox,look,dnd,snip,windows} system_files/usr/bin/vertex-niri-session system_files/usr/libexec/facet/* build_files/build.sh; do [ -f "$f" ] || continue; case "$f" in *.py) python3 -m py_compile "$f";; *) bash -n "$f";; esac; done; find system_files -name __pycache__ -exec rm -rf {} +; echo ok
+echo "== shell syntax";   for f in system_files/usr/bin/facet-{chrome,open,power,session,plasma-panel,reboot-windows,game,scan,lock-at-login,update,report,wallpaper,mouse,taskbar,settings,clips,overlay,photos,player,files-look,write,bandbox,look,dnd,snip,windows,core} system_files/usr/bin/vertex-niri-session system_files/usr/libexec/facet/* build_files/build.sh; do [ -f "$f" ] || continue; case "$f" in *.py) python3 -m py_compile "$f";; *) bash -n "$f";; esac; done; find system_files -name __pycache__ -exec rm -rf {} +; echo ok
 python3 -m py_compile system_files/usr/bin/vertex-niri-display; find system_files -name __pycache__ -exec rm -rf {} + 2>/dev/null; echo "== facet-net";      python3 -W ignore tests/test_facet_net.py 2>&1 | tail -1
 echo "== facet-display";  python3 -W ignore tests/test_facet_display.py 2>&1 | tail -1
 echo "== fuzz";           python3 -W ignore tests/test_fuzz.py 2>&1 | tail -1
@@ -41,6 +41,7 @@ echo "== taskbar styles (3.10.0)"; python3 -W ignore tests/test_taskbar_3100.py 
 echo "== notifications (3.10.1)"; python3 -W ignore tests/test_notify_3101.py 2>&1 | tail -1
 echo "== rise notifications, glass taskbar (5.4.0)"; python3 -W ignore tests/test_540.py 2>&1 | tail -1
 echo "== settings, lifted (5.5.0)"; python3 -W ignore tests/test_550.py 2>&1 | tail -1
+echo "== Vertex Core (6.0.0)"; python3 -W ignore tests/test_600.py 2>&1 | tail -1
 echo "== horizon start menu (3.12.0)"; python3 -W ignore tests/test_start_3120.py 2>&1 | tail -1
 echo "== 4.0.0";          python3 -W ignore tests/test_400.py 2>&1 | tail -1
 echo "== 5.0.0 (Halo)"; python3 -W ignore tests/test_500.py 2>&1 | tail -1

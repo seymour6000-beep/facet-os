@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# 6.0: the way Vertex ran before Vertex Core: every helper by itself, on systemd's timers.
+# Used when Core can't start, keeps stopping, or is switched off (Settings > Vertex Core).
+#   core-fallback           start the timers and any helper that isn't running
+#   core-fallback timers    just the timers (Core has stopped; it may be back in a moment)
+set -u
+source /usr/libexec/facet/common.sh
+TIMERS=(facet-mail-check.timer facet-report.timer facet-auto-restart.timer)
+systemctl --user --no-block start "${TIMERS[@]}" 2>/dev/null
+[ "${1:-}" = timers ] && exit 0
+[ "${VERTEX_COMPOSITOR:-}" = niri ] || exit 0
+
+ME="$(id -u)"
+start() {   # start PATTERN COMMAND...: unless it's running already
+    local p="$1"; shift
+    pgrep -u "$ME" -f -- "$p" >/dev/null 2>&1 && return 0
+    command -v "$1" >/dev/null || return 0
+    setsid "$@" >/dev/null 2>&1 < /dev/null &
+}
+start 'libexec/facet/niri-windows\.py' /usr/libexec/facet/niri-windows.py
+start 'vertex-snap watch' /usr/bin/vertex-snap watch
+start 'libexec/facet/niri-lock-watch\.py' /usr/libexec/facet/niri-lock-watch.py
+start 'libexec/facet/nightlight$' /usr/libexec/facet/nightlight
+start 'libexec/facet/idle$' /usr/libexec/facet/idle
+start 'wl-paste --type text --watch' wl-paste --type text --watch /usr/libexec/facet/clipboard.py store text
+start 'wl-paste --type image/png --watch' wl-paste --type image/png --watch /usr/libexec/facet/clipboard.py store image
+facet_log "running without Vertex Core"
+exit 0

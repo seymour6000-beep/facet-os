@@ -91,7 +91,9 @@ $Q > /tmp/nout/qs.log 2>&1 &
 qpid=$!
 /usr/libexec/facet/windows.py > /tmp/nout/winsvc.log 2>&1 &
 sleep 2
-/usr/libexec/facet/niri-windows.py > /tmp/nout/niriwin.log 2>&1 &
+# 6.0: Vertex Core starts the taskbar bridge and the other helpers, as on a real PC
+echo 0 > "$HOME/.local/state/facet/idle-screen"
+vertex-core run > /tmp/nout/niriwin.log 2>&1 &
 sleep 12
 step "ipc alive"; timeout 10 niri msg --json focused-output >> $L 2>&1; echo "rc=$?" >> $L
 shot desktop 1
@@ -359,6 +361,22 @@ timeout 5 facet-system printers find >> $L 2>&1; (sleep 2) | timeout 6 /usr/libe
 /usr/libexec/facet/terminal-look >> $L 2>&1; ls "$HOME"/.local/share/org.gnome.Ptyxis/palettes >> $L 2>&1
 ptyxis --new-window > /tmp/nout/ptyxis.log 2>&1 & sleep 7; shot terminal 0; pkill ptyxis
 echo "small apps here: $(ls /usr/share/applications | grep -iE 'calc|kate|kwrite|ark|gwenview|okular|editor|clock|notes' | tr '\n' ' ')" >> $L
+step "Vertex Core (6.0)"
+core() { timeout 30 vertex-core ask "$1"; }
+core '{"do": "status"}' > /tmp/nout/core.json; head -c 1500 /tmp/nout/core.json >> $L; echo >> $L
+python3 -c 'import json; d=json.load(open("/tmp/nout/core.json")); bad=[p for p in d["parts"] if p["state"] != "ok"]; print("CORE-OK" if d["ok"] and not bad else bad)' >> $L 2>&1
+one=$(pgrep -f libexec/facet/niri-windows.py | head -1); kill -9 "$one"; sleep 4
+two=$(pgrep -f libexec/facet/niri-windows.py | head -1); echo "bridge $one -> $two" >> $L; [ -n "$two" ] && [ "$one" != "$two" ] && echo "CORE-GUARD-OK" >> $L
+core '{"do": "rule", "rule": {"id": "t1", "when": {"type": "game", "value": "any"}, "do": {"dnd": true}}}' >> $L
+bash -c 'sleep 12; :' SteamLaunch AppId=892970 & sleep 5; VERTEX_COMPOSITOR=niri facet-dnd status >> $L
+[ "$(facet-dnd status)" = on ] && { for _ in $(seq 1 20); do sleep 1; [ "$(facet-dnd status)" = off ] && { echo "CORE-GAME-OK" >> $L; break; }; done; }
+/usr/libexec/facet/backup.py snapshot >> $L 2>&1; facet-look accent ember >> $L 2>&1
+for _ in $(seq 1 40); do sleep 1; /usr/libexec/facet/backup.py undo-list > /tmp/nout/undo.json 2>> $L; grep -q "Accent" /tmp/nout/undo.json && break; done
+cat /tmp/nout/undo.json >> $L
+/usr/libexec/facet/backup.py undo "$(python3 -c 'import json; print(json.load(open("/tmp/nout/undo.json"))[0]["id"])')" >> $L 2>&1
+[ "$(facet-look accent status)" = vertex ] && echo "CORE-UNDO-OK" >> $L
+for pg in core eachgame rules backup; do $Q ipc call settings page $pg >> $L 2>&1; shot settings-$pg 3; done; $Q ipc call settings close >> $L 2>&1
+$Q ipc call notify close >> $L 2>&1
 step "changing a password with the system's own passwd (4.5)"
 if [ "$(id -u)" = 0 ] && useradd -M smokeuser >> $L 2>&1; then
     echo 'smokeuser:Old-horse-77' | chpasswd >> $L 2>&1
@@ -479,12 +497,12 @@ cat > /tmp/host.sh <<'EOF'
 #!/usr/bin/env bash
 unset DISPLAY
 # vblank_mode=0: nested Niri mustn't wait on KWin's frame callbacks (it hangs otherwise)
-vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 1140 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
+vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 1500 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
 EOF
 chmod +x /tmp/host.sh /tmp/inside.sh
 for compose in O Q; do
     rm -f /tmp/nout/steps.log
-    KWIN_COMPOSE=$compose timeout 1200 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+    KWIN_COMPOSE=$compose timeout 1560 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
         --exit-with-session /tmp/host.sh > /tmp/nout/kwin-$compose.log 2>&1
     grep -q DONE /tmp/nout/steps.log 2>/dev/null && break
     echo "== niri under KWin ($compose) didn't finish; niri log:"; tail -15 /tmp/nout/niri.log
@@ -596,6 +614,7 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
     grep -q "^${t%%:*}" /tmp/nout/steps.log || { echo "SMOKE FAIL: ${t#*:}"; fail=1; }
 done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
+for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
 for ok in SNOW-PLACES-OK THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
