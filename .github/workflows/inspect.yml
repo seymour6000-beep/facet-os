@@ -11,14 +11,16 @@ jobs:
   inspect:
     runs-on: ubuntu-24.04
     steps:
-      - name: Look inside the Facet OS image
+      - uses: actions/checkout@v4
+      - name: Quick test of this branch's files on top of the published image
         run: |
           img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
           sudo podman pull -q "$img" >/dev/null
-          sudo podman run --rm --entrypoint bash "$img" -c '
-            echo "== plm files"; rpm -ql plasma-login-manager | grep -vE "locale|\.mo$|/doc/|icons/" | head -120
-            echo "== plm conf"; cat /usr/lib/plasmalogin/defaults.conf 2>/dev/null | head -80
-            echo "== lnf"; ls /usr/share/plasma/look-and-feel/; ls /usr/share/plasma/look-and-feel/*/contents/ 2>/dev/null | head -40
-            echo "== notif"; ls /usr/share/plasma/plasmoids | grep -i notif; grep -rl "org.freedesktop.Notifications" /usr/share/dbus-1/services/ 2>/dev/null; cat $(grep -rl "org.freedesktop.Notifications" /usr/share/dbus-1/services/ 2>/dev/null | head -1) 2>/dev/null
-            echo "== qs notif"; ls /usr/lib64/qt6/qml/Quickshell/Services/ 2>/dev/null
-          '
+          cat > overlay.sh <<'SH'
+          cp -a /src/system_files/. / 2>/dev/null
+          cd /usr/share/vertex/quickshell
+          for a in files tasks store; do for f in Theme Prism HaloLine VCard Icon IconButton FButton; do cp facet/$f.qml facet-$a/; done; done
+          for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView Seasonal; do cp facet/$f.qml ../greeter/; done
+          bash /src/tests/quick-niri.sh; echo "== steps"; cat /tmp/nout/steps.log
+          SH
+          sudo podman run --rm --privileged -v "$PWD:/src:ro,z" -v "$PWD/tests:/t:ro,z" --entrypoint bash "$img" /src/overlay.sh
