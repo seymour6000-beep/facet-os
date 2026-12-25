@@ -19,6 +19,9 @@ def hit(i, name="App", **kw):
                  "developer_name": "Dev", "verification_verified": True, "type": "desktop-application", "arches": ["x86_64"]}, **kw)
 
 
+sys.dont_write_bytecode = True
+
+
 class Flathub(http.server.BaseHTTPRequestHandler):
     seen = []
 
@@ -135,15 +138,26 @@ class Store(unittest.TestCase):
 
     def test_progress(self):
         self.flatpak(r'''[ -t 1 ] || { echo "no progress without a terminal"; exit 1; }
-printf 'Installing 1/2\xe2\x80\xa6 \033[1m 50%%\033[0m  1.0 MB/s\r'; sleep 0.2; printf 'Installing 2/2\xe2\x80\xa6 20%%\r'; sleep 0.2; printf 'Installing 2/2\xe2\x80\xa6 100%%\r\n'; exit 0''')
+printf 'Installing 1/2\xe2\x80\xa6 \033[1m 50%%\033[0m  1.0 MB/s\r'; sleep 0.2; printf 'Installing 1/2\xe2\x80\xa6 100%%\r\nInstalling 2/2\xe2\x80\xa6\r'; sleep 0.3; printf 'Installing 2/2\xe2\x80\xa6 20%%\r'; sleep 0.2; printf 'Installing 2/2\xe2\x80\xa6 100%%\r\n'; exit 0''')
         code, l = self.lines("install", "org.a.One")
         self.assertEqual(code, 0)
         pcts = [x["pct"] for x in l if "pct" in x]
         self.assertEqual(pcts, sorted(pcts))
-        self.assertIn(60, pcts)
+        self.assertIn(60, pcts, "a new part starting isn't that part being done")
         self.assertEqual(l[-1], {"done": True, "ok": True, "error": ""})
         with open(self.log) as f:
             self.assertEqual(f.read(), "install --system -y flathub org.a.One\n")
+
+    def test_a_failed_check_says_so(self):
+        self.flatpak(r"""case "$1" in list) printf 'org.videolan.VLC\tVLC\t3.0\t143.2 MB\tsystem\n' ;; *) exit 1 ;; esac""")
+        self.assertEqual(self.js("updates"), {"error": "offline"})
+
+    def test_what_it_can_touch(self):
+        sys.path.insert(0, os.path.dirname(TOOL))
+        import store
+        can = lambda *fs: store.can({"permissions": {"filesystems": list(fs)}})[0]
+        for fs, want in ((["/"], "all"), (["home"], "all"), (["host:ro"], "all"), (["/media", "~/Games"], "some"), (["xdg-documents/x"], "some"), (["home/foo"], "some"), (["xdg-run/pipewire-0", "xdg-config/kdeglobals:ro"], "Kept apart"), ([], "Kept apart")):
+            self.assertIn(want, can(*fs), fs)
 
     def test_errors_in_plain_words(self):
         for said, want in (("error: Flatpak system operation Deploy not allowed for user", "password"), ("error: While pulling: Could not resolve hostname", "internet"), ("error: No space left on device", "free space"), ("error: something odd", "Try again")):

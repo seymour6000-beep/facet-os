@@ -15,8 +15,11 @@ import select
 import sys
 import time
 
-PAD = {304: "a", 305: "b", 307: "y", 308: "x", 310: "lb", 311: "rb", 312: "lt", 313: "rt", 314: "back", 315: "start", 316: "guide", 317: "ls", 318: "rs",
+PAD = {304: "a", 305: "b", 307: "x", 308: "y", 310: "lb", 311: "rb", 312: "lt", 313: "rt", 314: "back", 315: "start", 316: "guide", 317: "ls", 318: "rs",
        544: "up", 545: "down", 546: "left", 547: "right"}
+# PlayStation's and Nintendo's drivers go by where the button is (307 is the top one);
+# Xbox's and most others go by the letter on it.
+BY_PLACE = {307: "y", 308: "x"}
 PAD_AXES = {0: "lx", 1: "ly", 3: "rx", 4: "ry", 2: "lt", 5: "rt", 16: "dx", 17: "dy"}
 WHEEL_AXES = {0: "Steering", 1: "Clutch", 2: "Accelerator", 5: "Brake", 16: "D-pad across", 17: "D-pad up and down"}
 NAMES = {0: "X", 1: "Y", 2: "Z", 3: "X turn", 4: "Y turn", 5: "Z turn", 6: "Throttle", 7: "Rudder", 8: "Wheel", 9: "Gas", 10: "Brake", 16: "D-pad across", 17: "D-pad up and down"}
@@ -47,6 +50,7 @@ def level(v, lo, hi, trigger):
 class Device:
     def __init__(self, d, k, caps):
         self.d, self.kind = d, k
+        self.names = dict(PAD, **BY_PLACE) if d.info.vendor in (0x054C, 0x057E) else PAD
         self.down = set(d.active_keys())
         self.info = {c[0]: c[1] for c in caps.get(3, []) if isinstance(c, tuple)}
         self.raw = {c: i.value for c, i in self.info.items()}
@@ -82,7 +86,7 @@ class Device:
                 pedal = self.kind == "wheel" and c in (1, 2, 5)
                 v = level(self.raw[c], i.min, i.max, pedal)
                 axes[n] = round(1 - v, 3) if c in self.flip else v
-        down = sorted(PAD.get(c, "") if self.kind == "pad" else str(c - 287 if c < 320 else c - 320 + 33) for c in self.down if c >= 288)
+        down = sorted(self.names.get(c, "") if self.kind == "pad" else str(c - 287 if c < 320 else c - 320 + 33) for c in self.down if c >= 288)
         return {"id": self.d.path, "name": self.d.name, "kind": self.kind, "down": [x for x in down if x], "axes": axes, "battery": self.battery(), "rumble": self.rumble}
 
     def shake(self):

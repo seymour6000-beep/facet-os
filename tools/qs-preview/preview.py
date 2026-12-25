@@ -286,7 +286,7 @@ def fixtures(tmp):
     canned["facet-phone nearby"] = [{"id": "x1", "name": "Greg's Galaxy", "type": "phone", "state": "asked", "code": "4F2A 91C0"}]
     canned["/usr/libexec/facet/emoji.py recent"] = ["😂", "👍", "🚚", "🎄", "❤️", "🔥", "🍁"]
     def task(k, name, icon, kind, cpu, mem, end=True):
-        return {"key": k, "name": name, "icon": icon, "kind": kind, "n": 3, "cpu": cpu, "mem": mem * 1048576, "end": ["9:9"] if end else [], "all": ["9:9"] if end else []}
+        return {"key": k, "name": name, "icon": icon, "kind": kind, "n": 3, "cpu": cpu, "mem": mem * 1048576, "end": ["9:9"] if end else []}
     canned["/usr/libexec/facet/tasks.py watch"] = "".join(json.dumps({
         "cpu": {"name": "AMD Ryzen 5 5600X", "load": 34 + 22 * ((i * 7) % 5) / 5, "cores": [], "temp": 62}, "mem": {"total": 32 << 30, "used": (13 << 30) + i * 30000000, "swapTotal": 8 << 30, "swapUsed": 0},
         "gpu": {"name": "GeForce RTX 3060", "load": 55 + 35 * ((i * 11) % 7) / 7, "temp": 71, "used": 7.4 * 2 ** 30, "total": 12 * 2 ** 30, "watts": 140},

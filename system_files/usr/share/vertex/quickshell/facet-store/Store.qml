@@ -16,11 +16,15 @@ FloatingWindow {
     property var backStack: []
     property var homeData: null
     property var list: ({ apps: [], more: false })
+    property string listOf: ""               // which page (and search) `list` belongs to
+    property string asked: ""                // what was searched for (the box may say something newer)
+    readonly property string pageKey: page === "search" ? "search:" + asked : page
     property int listPage: 1
     property var info: null                  // the app being shown
     property var mine: []                    // installed: [{ id, name, version, size, scope }]
     property var news: []                    // ids with an update
     property bool checkedNews: false
+    property bool newsFailed: false
     property string trouble: ""              // offline / gone
     property int loads: 0
     property int run: 0                      // which question the list on screen answers
@@ -51,6 +55,11 @@ FloatingWindow {
     readonly property bool busy: working !== null || queue.length > 0
     onVisibleChanged: if (!visible && !busy) Qt.quit()
     onBusyChanged: if (!visible && !busy) Qt.quit()
+    // opened again while it's installing out of sight (or behind other windows)
+    IpcHandler {
+        target: "store"
+        function show(app: string): void { win.visible = true; if (app !== "") win.showApp(app); }
+    }
     Component.onCompleted: { loadMine(); loadHome(); if (startApp !== "") showApp(startApp); keys.forceActiveFocus(); }
 
     // ---- the helper ----
@@ -74,12 +83,17 @@ FloatingWindow {
     // an answer, or what went wrong with it
     function good(r) { trouble = !r ? "offline" : r.error ? r.error : ""; return trouble === ""; }
 
-    function loadHome() { call(["home"], r => { if (win.good(r)) win.homeData = r; }); }
+    function loadHome() {
+        call(["home"], function (r) {
+            if (r && !r.error) win.homeData = r;
+            else if (win.page === "home" && win.appId === "" && !win.homeData) win.good(r);
+        });
+    }
     function loadMine() { call(["installed"], r => { if (Array.isArray(r)) win.mine = r; }); }
-    function loadNews() { call(["updates"], r => { win.checkedNews = true; if (Array.isArray(r)) win.news = r; }); }
+    function loadNews() { call(["updates"], r => { win.checkedNews = true; win.newsFailed = !Array.isArray(r); if (Array.isArray(r)) win.news = r; }); }
     function has(i) { return mine.some(a => a.id === i); }
 
-    function remember() { backStack = backStack.concat([{ page: page, app: appId, q: search.text }]).slice(-30); }
+    function remember() { backStack = backStack.concat([{ page: page, app: appId, q: asked }]).slice(-30); }
     function go(p) {
         if (p === page && appId === "" && p !== "search") return;
         remember();
@@ -87,20 +101,32 @@ FloatingWindow {
     }
     function show(p) {
         page = p;
+        run++;                       // an answer still on its way was for the page you left
         appId = "";
         info = null;
         trouble = "";
         scroll.contentY = 0;
         if (p === "home") { if (!homeData) loadHome(); return; }
         if (p === "installed") { loadMine(); loadNews(); return; }
+        listAgain();
+    }
+    function listAgain() {
+        if (listOf === pageKey) return;
         list = { apps: [], more: false };
+        listOf = pageKey;
         listPage = 1;
         fetch();
     }
+    // the next part of a long list, when its end is on screen
+    function maybeMore() {
+        if (visible && appId === "" && kindName(page) !== "" && list.more && loads === 0 && trouble === "" && scroll.contentY + scroll.height > scroll.contentHeight - 300) { listPage++; fetch(); }
+    }
+    onLoadsChanged: if (loads === 0) Qt.callLater(maybeMore)
     function fetch() {
         var mineRun = ++run, first = listPage === 1;
-        call(page === "search" ? ["search", search.text.trim()] : ["category", page, String(listPage)], function (r) {
-            if (mineRun !== win.run || !win.good(r)) return;
+        call(page === "search" ? ["search", asked] : ["category", page, String(listPage)], function (r) {
+            if (mineRun !== win.run || win.appId !== "" && !(r && r.apps)) return;
+            if (!win.good(r)) { win.listOf = ""; return; }
             var known = first ? [] : win.list.apps;
             var ids = {};
             for (var i = 0; i < known.length; i++) ids[known[i].id] = true;
@@ -110,6 +136,7 @@ FloatingWindow {
     function find(t) {
         if (t.trim() === "") return;
         if (page !== "search" || appId !== "") remember();
+        asked = t.trim();
         show("search");
     }
     function showApp(i) {
@@ -131,9 +158,10 @@ FloatingWindow {
         var b = backStack.slice();
         var to = b.pop();
         backStack = b;
-        if (to.page === "search") search.text = to.q;
-        if (to.app !== "") { page = to.page; appId = to.app; openApp(to.app); }
-        else if (to.page === page && appId !== "") { appId = ""; info = null; trouble = ""; }          // the list is still there, where you left it
+        var same = to.page === page && (to.page !== "search" || to.q === asked);
+        if (to.page === "search") { search.text = to.q; asked = to.q; }
+        if (to.app !== "") { page = to.page; run++; appId = to.app; openApp(to.app); }
+        else if (same && appId !== "") { appId = ""; info = null; trouble = ""; if (kindName(page) !== "" || page === "search") listAgain(); }          // the list is still there, where you left it
         else show(to.page);
     }
 
@@ -173,6 +201,9 @@ FloatingWindow {
         if (!j) return;
         var what = j.args[0];
         setJob(j.id, null);
+        // straight away; what flatpak says follows
+        if (r.ok && what === "install" && !has(j.id)) mine = mine.concat([{ id: j.id, name: j.name, version: "", size: "", scope: "system" }]);
+        if (r.ok && what === "remove") mine = mine.filter(a => a.id !== j.id);
         news = r.ok && what !== "install" ? (j.id === "all" ? [] : news.filter(i => i !== j.id)) : news;
         say(r.ok ? (what === "install" ? j.name + " is installed" : what === "remove" ? j.name + " is removed" : j.id === "all" ? "Your apps are up to date" : j.name + " is up to date") : j.name + ": " + r.error, !r.ok);
         if (!visible && r.ok && what === "install") Quickshell.execDetached(["notify-send", "-a", "Store", "-i", j.id, j.name + " is installed", "Find it in Start."]);
@@ -327,7 +358,9 @@ FloatingWindow {
                     visible: win.appId === ""
                     contentHeight: lists.implicitHeight + 40
                     boundsBehavior: Flickable.StopAtBounds
-                    onAtYEndChanged: if (atYEnd && visible && win.list.more && win.loads === 0 && win.page !== "home" && win.page !== "installed" && win.page !== "search") { win.listPage++; win.fetch(); }
+                    onContentYChanged: win.maybeMore()
+                    onHeightChanged: Qt.callLater(win.maybeMore)
+                    onContentHeightChanged: Qt.callLater(win.maybeMore)
                     ColumnLayout {
                         id: lists
                         x: 20
@@ -398,7 +431,7 @@ FloatingWindow {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Heading { text: "Installed" }
-                                Text { text: !win.checkedNews ? "Looking for updates…" : win.news.length === 0 ? "Everything is up to date" : ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
+                                Text { text: !win.checkedNews ? "Looking for updates…" : win.newsFailed ? "Couldn't check for updates" : win.news.length === 0 ? "Everything is up to date" : ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
                                 FButton { visible: win.news.length > 0 && !win.jobs.all; text: win.news.length === 1 ? "Update 1 app" : "Update " + win.news.length + " apps"; primary: true; onClicked: win.updateAll() }
                                 Text { visible: win.jobs.all !== undefined; text: win.jobs.all ? win.jobs.all.step + "… " + win.jobs.all.pct + "%" : ""; color: Theme.accentLight; font.family: Theme.font; font.pixelSize: 13 }
                             }
@@ -444,7 +477,7 @@ FloatingWindow {
                             visible: win.page !== "home" && win.page !== "installed"
                             Layout.fillWidth: true
                             spacing: 12
-                            Heading { text: win.page === "search" ? "Results for “" + search.text.trim() + "”" : win.kindName(win.page); textFormat: Text.PlainText; elide: Text.ElideRight }
+                            Heading { text: win.page === "search" ? "Results for “" + win.asked + "”" : win.kindName(win.page); textFormat: Text.PlainText; elide: Text.ElideRight }
                             CardGrid { store: win; apps: win.list.apps }
                             Text { visible: win.list.apps.length === 0 && win.loads === 0 && win.trouble === ""; text: "Nothing found. Try another word, or fewer of them."; color: Theme.faint; font.family: Theme.font; font.pixelSize: 15 }
                         }
@@ -568,7 +601,7 @@ FloatingWindow {
                         font.weight: win.trouble !== "" ? Font.DemiBold : Font.Normal
                     }
                     Text { visible: win.trouble === "offline"; anchors.horizontalCenter: parent.horizontalCenter; text: "Check that the PC is online, then try again."; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
-                    FButton { visible: win.trouble === "offline"; anchors.horizontalCenter: parent.horizontalCenter; text: "Try again"; primary: true; onClicked: if (win.appId !== "") win.openApp(win.appId); else if (win.page === "home") win.loadHome(); else win.fetch() }
+                    FButton { visible: win.trouble === "offline"; anchors.horizontalCenter: parent.horizontalCenter; text: "Try again"; primary: true; onClicked: if (win.appId !== "") win.openApp(win.appId); else if (win.page === "home") win.loadHome(); else { win.trouble = ""; win.listOf = ""; win.listAgain(); } }
                 }
             }
         }

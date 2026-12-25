@@ -3,7 +3,7 @@
 
   tasks.py watch [SECONDS]        a line of JSON every 2 seconds (or SECONDS): cpu, gpu,
                                   memory, network, drives and every app, its processes added up
-  tasks.py end PID:START...       ask these to close, and wait up to 5 seconds
+  tasks.py end PID:START...       all of an app: ask it to close, and wait up to 8 seconds
   tasks.py force PID:START...     stop them now
                                   -> {ok, left: [PID:START...] still running, error}
 
@@ -28,10 +28,13 @@ SYS = os.environ.get("VERTEX_TASKS_SYS", "/sys")
 # The desktop: ending one of these ends your session (or your sound). Shown as part of
 # Vertex, without an End button.
 VERTEX = {"niri", "niri-session", "vertex-niri-ses", "vertex-niri-session", "facet-session", "greetd", "systemd", "(sd-pam)", "dbus-broker", "dbus-broker-lau",
-          "dbus-daemon", "xwayland-satellite", "xwayland-satell", "Xwayland", "pipewire", "pipewire-pulse", "wireplumber", "kwin_wayland", "plasmashell", "startplasma-wayl",
+          "dbus-daemon", "xwayland-satellite", "xwayland-satell", "Xwayland", "pipewire", "pipewire-pulse", "wireplumber", "kwin_wayland", "plasmashell", "startplasma-way", "startplasma-wayland", "kwin_wayland_wr", "kwin_wayland_wrapper", "plasma_session", "plasma-session", "kglobalacceld", "kactivitymanage", "kactivitymanagerd",
+          "ksplashqml", "kscreen_backend", "kscreen_backend_launcher", "xdg-desktop-por",
           "ksmserver", "kded6", "swayidle", "wl-paste", "wlsunset", "kwalletd6", "ksecretd", "gnome-keyring-d", "gnome-keyring-daemon", "polkit-kde-auth", "at-spi-bus-laun", "at-spi2-registr",
           "gvfsd", "gvfsd-fuse", "dconf-service", "gcr-ssh-agent", "ssh-agent", "xdg-permission-", "xdg-document-po"}
 VERTEX_CMD = re.compile(r"/usr/libexec/facet/|/usr/bin/(facet|vertex)-|/quickshell/facet/shell\.qml|/usr/libexec/xdg-desktop-portal|/usr/libexec/xdg-document-portal|/usr/libexec/gvfs|/usr/libexec/kf6/|/usr/libexec/at-spi")
+# Programs that only hold another one: asking these to close leaves the real app running.
+WRAPPERS = {"bwrap", "sh", "bash", "dash", "steam.sh", "flatpak", "timeout", "env", "nohup", "setsid"}
 STEAM_GAME = re.compile(r"SteamLaunch\0?.*?AppId=(\d+)", re.S)
 FLATPAK = re.compile(r"app-flatpak-(.+)-\d+\.scope")
 
@@ -104,7 +107,7 @@ def read_all(known):
 
 
 def is_vertex(p):
-    return p.comm in VERTEX or bool(VERTEX_CMD.search(p.cmd.replace("\0", " ")))
+    return p.comm in VERTEX or os.path.basename(p.exe) in VERTEX or bool(VERTEX_CMD.search(p.cmd.replace("\0", " ")))
 
 
 # ---- the apps you have ----
@@ -199,14 +202,20 @@ def group(procs, wins, apps, me):
             roots[x] = got
         return got
 
-    titles, by_app = {}, {}
+    titles = {}
     for pid, app_id, title in wins:
         m = re.match(r"steam_app_(\d+)$", app_id)
         if m:
             titles[("game", m.group(1))] = (app_id, title)
         elif pid in procs and not (part[pid] and procs[pid].comm not in ("qs", "quickshell")):
             titles.setdefault(root(pid), (app_id, title))
-        by_app[app_id.lower()] = title
+        elif pid in procs and app_id and procs[pid].comm.startswith("xwayland-sat"):
+            # an older (X11) app: its window only says it came through the X helper, so go by its name
+            a, want = app_id.lower(), app_id.lower().rsplit(".", 1)[-1]
+            for p in procs.values():
+                if p.uid == me and not part[p.pid] and {p.comm.lower(), os.path.basename(p.exe).lower()} & {a, want, a[:15], want[:15]}:
+                    titles.setdefault(root(p.pid), (app_id, title))
+                    break
 
     out = {}
     for pid, p in procs.items():
@@ -416,13 +425,10 @@ class Watch:
                     ticks += max(0, p.ticks - old.ticks)
                 elif self.procs:
                     ticks += p.ticks if p.ticks < HZ * dt * cores else 0
-            pids = {p.pid for p in g["procs"]}
-            # what to ask first: the ones nothing else in the app started
-            tops = [p for p in g["procs"] if p.ppid not in pids] if not g["key"].startswith("game:") else g["procs"]
             mine = g["kind"] in ("app", "background")
             items.append({"key": g["key"], "name": g["name"], "icon": g["icon"], "kind": g["kind"], "n": len(g["procs"]),
                           "cpu": round(100 * ticks / HZ / dt / cores, 1), "mem": sum(p.mem for p in g["procs"]),
-                          "end": ["%d:%d" % (p.pid, p.start) for p in tops] if mine else [], "all": ["%d:%d" % (p.pid, p.start) for p in g["procs"]] if mine else []})
+                          "end": ["%d:%d" % (p.pid, p.start) for p in g["procs"]] if mine else []})
         r = {"cpu": {"name": self.name, "load": busy[0] if busy else 0, "cores": busy[1:], "temp": sensors()}, "mem": memory(), "gpu": gpu,
              "net": {"down": max(0, (net[0] - self.net[0]) / dt), "up": max(0, (net[1] - self.net[1]) / dt)},
              "disk": {"read": max(0, (disk[0] - self.disk[0]) / dt), "write": max(0, (disk[1] - self.disk[1]) / dt)},
@@ -451,6 +457,27 @@ def still(pid, start):
     return s is not None and s[3] == start
 
 
+def ask_first(app):
+    """Which of an app's processes to ask to close: the ones that started the rest, but not a
+    shell or sandbox around the real program. A Steam game: all of it (Proton's many parts)."""
+    if any(STEAM_GAME.search(p.cmd) for p in app.values()):
+        return [(p.pid, p.start) for p in app.values()]
+    kids = {}
+    for p in app.values():
+        kids.setdefault(p.ppid, []).append(p)
+    out, todo, seen = [], [p for p in app.values() if p.ppid not in app], set()
+    while todo:
+        p = todo.pop()
+        if p.pid in seen:
+            continue
+        seen.add(p.pid)
+        if p.comm in WRAPPERS and kids.get(p.pid):
+            todo += kids[p.pid]
+        else:
+            out.append((p.pid, p.start))
+    return out
+
+
 def end(args, force):
     want = []
     for a in args:
@@ -469,13 +496,14 @@ def end(args, force):
         if p.uid != me or pid in (1, os.getpid(), os.getppid()) or (is_vertex(p) and not own_app):
             return {"ok": False, "left": [a for a in args], "error": "That's part of the system and can't be ended here."}
         todo.append((pid, start))
-    for pid, start in todo:
+    first = todo if force else ask_first({pid: procs[pid] for pid, _ in todo})
+    for pid, start in first:
         if still(pid, start):
             try:
                 os.kill(pid, signal.SIGKILL if force else signal.SIGTERM)
             except OSError:
                 pass
-    t = time.monotonic() + (2 if force else 5)
+    t = time.monotonic() + (2 if force else 8)
     while any(still(*x) for x in todo) and time.monotonic() < t:
         time.sleep(0.1)
     left = ["%d:%d" % x for x in todo if still(*x)]

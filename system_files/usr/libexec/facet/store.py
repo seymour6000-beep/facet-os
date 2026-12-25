@@ -187,10 +187,12 @@ def can(meta):
     """What it may touch, in plain words."""
     p = (meta or {}).get("permissions") or {}
     fs = [str(x).split(":")[0] for x in p.get("filesystems") or []]
+    # (its own settings and the desktop's plumbing aren't your files)
+    fs = [f for f in fs if f and not f.startswith(("!", "xdg-run", "xdg-config", "xdg-cache", "/run", "/tmp", "/etc", "/sys", "/usr", "/dev"))]
     out = []
-    if any(f in ("host", "home", "host-os") for f in fs):
+    if any(f in ("host", "home", "~", "/", "/home", "/var/home") for f in fs):
         out.append("Can open all your files")
-    elif any(f.startswith("xdg-") and "/" not in f for f in fs):
+    elif fs:
         out.append("Can open some of your folders")
     if "network" in (p.get("shared") or []):
         out.append("Uses the internet")
@@ -232,14 +234,17 @@ def details(i):
 def flatpak(*args, timeout=60):
     try:
         r = subprocess.run(["flatpak", *args], capture_output=True, text=True, timeout=timeout, env=dict(os.environ, LC_ALL="C.UTF-8", LANGUAGE="C"))
-        return r.stdout if r.returncode == 0 else ""
+        return r.stdout if r.returncode == 0 else None
     except (OSError, subprocess.SubprocessError):
-        return ""
+        return None
 
 
 def installed():
     out = []
-    for line in flatpak("list", "--app", "--columns=application,name,version,size,installation").splitlines():
+    text = flatpak("list", "--app", "--columns=application,name,version,size,installation")
+    if text is None:
+        raise Offline("flatpak")
+    for line in text.splitlines():
         f = line.split("\t")
         if len(f) >= 5 and ID.match(f[0]):
             out.append({"id": f[0], "name": f[1] or f[0], "version": f[2], "size": f[3].replace("\u00a0", " "), "scope": "user" if f[4].strip() == "user" else "system"})
@@ -248,8 +253,10 @@ def installed():
 
 def updates():
     have = {a["id"] for a in installed()}
-    ids = {line.strip() for line in flatpak("remote-ls", "--updates", "--app", "--columns=application", timeout=90).splitlines()}
-    return sorted(ids & have)
+    text = flatpak("remote-ls", "--updates", "--app", "--columns=application", timeout=90)
+    if text is None:
+        raise Offline("updates")
+    return sorted({line.strip() for line in text.splitlines()} & have)
 
 
 def say(**kw):
@@ -307,11 +314,11 @@ def watch(cmd, step):
         if not b:
             break
         tail = (tail + ANSI.sub("", b.decode("utf-8", "replace")))[-4000:]
-        part = re.findall(r"(\d+)/(\d+)", tail)
-        pct = re.findall(r"(\d{1,3})%", tail)
-        n, of = (int(part[-1][0]), int(part[-1][1])) if part else (1, 1)
-        if pct and 0 < n <= of and int(pct[-1]) <= 100:
-            now = int(100 * ((n - 1) + int(pct[-1]) / 100) / of)
+        # "Installing 2/3… ████ 45%  3 MB/s": the part and how far it is, from one and the same line
+        seen = re.findall(r"(?:Installing|Updating|Uninstalling)(?: (\d+)/(\d+))?(?:…|\.\.\.)[^\r\n%]*?(\d{1,3})%", tail)
+        if seen:
+            n, of, pct = int(seen[-1][0] or 1), int(seen[-1][1] or 1), int(seen[-1][2])
+            now = int(100 * (n - 1 + min(100, pct) / 100) / of) if 0 < n <= of else 0
             if now > last:                          # never backwards
                 last = now
                 say(step=step, pct=min(99, now))
@@ -322,7 +329,10 @@ def watch(cmd, step):
 
 
 def scope_of(i):
-    return next(("--" + a["scope"] for a in installed() if a["id"] == i), "--system")
+    try:
+        return next(("--" + a["scope"] for a in installed() if a["id"] == i), "--system")
+    except Offline:
+        return "--system"
 
 
 def main(a):

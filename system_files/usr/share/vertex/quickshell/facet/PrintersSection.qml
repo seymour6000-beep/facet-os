@@ -50,7 +50,7 @@ ColumnLayout {
     property string adding: ""
     property string problem: ""
     function add(name, uri) {
-        if (adder.running) return;
+        if (adder.running) { problem = "Still adding the other one. Try again in a moment."; return; }
         adding = uri;
         problem = "";
         adder.command = ["facet-system", "printers", "add", name, uri];

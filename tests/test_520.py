@@ -101,6 +101,39 @@ class Ending(unittest.TestCase):
         p, t = self.start("print(1, flush=True)\nimport time; time.sleep(60)")
         self.assertEqual(self.tool("end", t), {"ok": True, "left": [], "error": ""})
 
+    def tree(self, sh):
+        """A program started by a shell that waits for it: every process in it, like the UI passes."""
+        p = subprocess.Popen(["bash", "-c", sh], stdout=subprocess.PIPE, start_new_session=True)
+        p.stdout.readline()
+        time.sleep(0.2)
+        import threading
+        threading.Thread(target=p.wait, daemon=True).start()
+        self.addCleanup(lambda: (subprocess.run(["pkill", "-KILL", "-s", str(p.pid)]), p.wait(), p.stdout.close()))
+        return ["%d:%d" % (x.pid, x.start) for x in tasks.read_all({}).values() if os.path.exists("/proc/%d" % x.pid) and os.getsid(x.pid) == p.pid]
+
+    def test_the_real_program_is_asked_not_its_wrapper(self):
+        t = self.tree("%s -c 'print(1, flush=True); import time; time.sleep(60)'; true" % sys.executable)
+        self.assertEqual(len(t), 2, "a shell and the program")
+        self.assertEqual(self.tool("end", *t), {"ok": True, "left": [], "error": ""})
+        self.assertFalse([x for x in t if tasks.still(*map(int, x.split(":")))], "nothing is left running")
+
+    def test_whats_left_is_reported(self):
+        t = self.tree("%s -c 'import signal, time; signal.signal(15, signal.SIG_IGN); print(1, flush=True); time.sleep(60)'; true" % sys.executable)
+        r = self.tool("end", *t)
+        self.assertFalse(r["ok"])
+        self.assertEqual(sorted(r["left"]), sorted(t))
+        self.assertTrue(self.tool("force", *t)["ok"])
+
+    def test_who_is_asked(self):
+        app = {x.pid: x for x in (proc(5, 1, "bwrap"), proc(6, 5, "bwrap"), proc(7, 6, "Discord"), proc(8, 7, "Discord"))}
+        self.assertEqual([p for p, _ in tasks.ask_first(app)], [7])
+        app = {x.pid: x for x in (proc(5, 1, "reaper", "reaper SteamLaunch AppId=12 -- x"), proc(6, 5, "wineserver"))}
+        self.assertEqual(sorted(p for p, _ in tasks.ask_first(app)), [5, 6])
+
+    def test_kde_session_is_not_endable(self):
+        for n in ("startplasma-way", "kwin_wayland_wr", "kglobalacceld", "kactivitymanage", "plasmashell", "ksmserver"):
+            self.assertTrue(tasks.is_vertex(proc(9, 1, n)), n)
+
     def test_stuck_then_forced(self):
         p, t = self.start("import signal, time\nsignal.signal(signal.SIGTERM, signal.SIG_IGN)\nprint(1, flush=True)\ntime.sleep(60)")
         self.assertEqual(self.tool("end", t), {"ok": False, "left": [t], "error": ""})
@@ -158,6 +191,10 @@ class Controllers(unittest.TestCase):
         self.assertEqual(pads.kind({1: [272, 273, 274], 2: [0, 1]}, "Mouse"), "")
         self.assertEqual(pads.kind({1: [330, 325, 272], 3: [0, 1]}, "Touchpad"), "")
 
+    def test_x_and_y(self):
+        self.assertEqual((pads.PAD[307], pads.PAD[308]), ("x", "y"), "Xbox: the letter on the button")
+        self.assertEqual((pads.BY_PLACE[307], pads.BY_PLACE[308]), ("y", "x"), "PlayStation: where it is")
+
     def test_level(self):
         self.assertEqual(pads.level(0, -32768, 32767, False), 0.0)
         self.assertEqual(pads.level(1023, 0, 1023, True), 1.0)
@@ -201,7 +238,7 @@ class Tools(unittest.TestCase):
     def test_printer_admin_takes_nothing_odd(self):
         ran = []
         padmin.run = lambda *c: ran.append(c) or 0
-        for bad in (["add", "x", "file:///etc/passwd"], ["add", "-x", "ipp://a/"], ["add", "a b", "ipp://a/"], ["add", "a", "ipp://a/;reboot"], ["add", "a", "ipp://a/ -o x"], ["remove", "../x"], ["remove"], []):
+        for bad in (["add", "x", "file:///etc/passwd"], ["add", "-x", "ipp://a/"], ["add", "a b", "ipp://a/"], ["add", "a", "ipp://a/;reboot"], ["add", "a", "ipp://a/ -o x"], ["add", "a", "ipp://a/x\n"], ["remove", "a\n"], ["remove", "../x"], ["remove"], []):
             with contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(padmin.main(bad), 2, bad)
         self.assertEqual(ran, [])
@@ -246,6 +283,8 @@ true""")
                 return "set org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/abc123/ palette vertex-halo" in f.read()
         self.assertTrue(go("gnome"))
         self.assertTrue(os.path.exists(self.tmp + "/data/org.gnome.Ptyxis/palettes/vertex-halo.palette"))
+        self.assertFalse(go("gnome"), "once: picking another later is your choice")
+        os.unlink(self.tmp + "/state/facet/terminal-look")
         self.assertFalse(go("dracula"), "colours you picked stay")
         p = read("usr/share/vertex/terminal/vertex-halo.palette")
         for part in ("[Dark]", "[Light]"):

@@ -26,9 +26,9 @@ def run(*cmd):
 
 
 def main(a):
-    if len(a) == 3 and a[0] == "add" and NAME.match(a[1]) and ADDRESS.match(a[2]):
+    if len(a) == 3 and a[0] == "add" and NAME.fullmatch(a[1]) and ADDRESS.fullmatch(a[2]):
         return 1 if run("lpadmin", "-p", a[1], "-E", "-v", a[2], "-m", "everywhere") else 0
-    if len(a) == 2 and a[0] == "remove" and NAME.match(a[1]):
+    if len(a) == 2 and a[0] == "remove" and NAME.fullmatch(a[1]):
         return 1 if run("lpadmin", "-x", a[1]) else 0
     print(__doc__.strip(), file=sys.stderr)
     return 2

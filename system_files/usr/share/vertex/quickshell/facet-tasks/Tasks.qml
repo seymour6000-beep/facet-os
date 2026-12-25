@@ -19,7 +19,10 @@ FloatingWindow {
     property string picked: ""
     property var asking: null                // "End it?": { key, name }
     property var ending: ({})                // key -> true while it's closing
-    property var stuck: null                 // didn't close when asked: { name, left }
+    property var stuckList: []               // didn't close when asked: [{ name, key, left }]
+    // one window at a time, so Enter always means the one you're reading
+    readonly property var stuck: asking === null && stuckList.length > 0 ? stuckList[0] : null
+    function unstick() { stuckList = stuckList.slice(1); }
     property string toast: ""
     readonly property int span: 60           // two minutes
     property var hist: ({ cpu: [], gpu: [], mem: [], down: [], up: [], read: [], write: [] })
@@ -126,16 +129,17 @@ FloatingWindow {
             delete e2[a.key];
             win.ending = e2;
             if (r && r.ok) win.say(a.name + " is closed");
-            else if (r && r.left && r.left.length > 0 && r.error === "") win.stuck = { name: a.name, key: a.key, left: r.left };
+            else if (r && r.left && r.left.length > 0 && r.error === "") win.stuckList = win.stuckList.concat([{ name: a.name, key: a.key, left: r.left }]);
             else win.say(r && r.error ? r.error : "Couldn't end " + a.name);
         });
     }
     function forceIt() {
         var s = stuck;
-        stuck = null;
+        if (!s) return;
+        unstick();
         var it = items[s.key];
         // everything that's still part of it, not just what was asked first
-        run(["force"].concat(it && it.all.length ? it.all : s.left), r => win.say(r && r.ok ? s.name + " is closed" : r && r.error ? r.error : "Couldn't end " + s.name + ". Restarting the PC will."));
+        run(["force"].concat(it && it.end.length ? it.end : s.left), r => win.say(r && r.ok ? s.name + " is closed" : r && r.error ? r.error : "Couldn't end " + s.name + ". Restarting the PC will."));
     }
     function say(t) { toast = t; toastTimer.restart(); }
     Timer { id: toastTimer; interval: 5000; onTriggered: win.toast = "" }
@@ -154,7 +158,7 @@ FloatingWindow {
         Keys.onPressed: event => {
             var enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
             if (win.asking) { if (event.key === Qt.Key_Escape) win.asking = null; else if (enter) win.endIt(); else return; }
-            else if (win.stuck) { if (event.key === Qt.Key_Escape) win.stuck = null; else if (enter) win.forceIt(); else return; }
+            else if (win.stuck) { if (event.key === Qt.Key_Escape) win.unstick(); else if (enter) win.forceIt(); else return; }
             else if (event.key === Qt.Key_Delete && win.picked !== "") win.ask(win.picked);
             else if (event.key === Qt.Key_F && event.modifiers & Qt.ControlModifier) search.forceActiveFocus();
             else if (event.key === Qt.Key_Escape) { if (win.query !== "") search.text = ""; else win.picked = ""; }
@@ -333,7 +337,7 @@ FloatingWindow {
                 delegate: Item {
                     id: row
                     required property string key
-                    readonly property var it: win.items[key] || { name: "", icon: "", kind: "", n: 0, cpu: 0, mem: 0, end: [], all: [] }
+                    readonly property var it: win.items[key] || { name: "", icon: "", kind: "", n: 0, cpu: 0, mem: 0, end: [] }
                     readonly property bool sel: win.picked === key
                     width: ListView.view.width
                     height: 44
@@ -422,7 +426,7 @@ FloatingWindow {
         anchors.fill: parent
         visible: win.asking !== null || win.stuck !== null
         color: Qt.rgba(0.02, 0.03, 0.08, 0.55)
-        MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: { win.asking = null; win.stuck = null; } }
+        MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: { if (win.asking) win.asking = null; else win.unstick(); } }
     }
     VCard {
         visible: win.asking !== null || win.stuck !== null
@@ -462,7 +466,7 @@ FloatingWindow {
                 Layout.fillWidth: true
                 spacing: 8
                 Item { Layout.fillWidth: true }
-                FButton { text: win.stuck ? "Wait" : "Cancel"; onClicked: { win.asking = null; win.stuck = null; } }
+                FButton { text: win.stuck ? "Wait" : "Cancel"; onClicked: { if (win.asking) win.asking = null; else win.unstick(); } }
                 FButton { text: win.stuck ? "Stop it now" : "End task"; primary: true; onClicked: { if (win.stuck) win.forceIt(); else win.endIt(); } }
             }
         }
