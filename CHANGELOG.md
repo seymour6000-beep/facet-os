@@ -3,6 +3,15 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 5.5.0 — December 25, 2026
+**Settings, lifted**
+- Settings now rises out of the taskbar's line of light, the way Start does. The top of your desktop stays in view, and the taskbar still works while it's open.
+- Every page is in one of six groups: Screen & sound, Look, Devices, Games & apps, Internet & safety, and This PC. Pick a group, then a page. No more long list to scroll.
+- "Find a setting" shows what it found right beside the groups.
+- Pages have a plain title now, so there's more room for the settings themselves.
+- Opening Start, the control deck or another panel puts Settings away. It comes back on the page you were on.
+- With another taskbar or corner style, Settings is a separate panel just above the taskbar.
+
 ## 5.4.0 — December 24, 2026
 **Notifications rise out of the taskbar**
 - A pop-up now lifts out of the line of light, right above the clock, with its picture, its buttons, and a line that counts down its 15 seconds.

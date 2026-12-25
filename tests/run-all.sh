@@ -40,6 +40,7 @@ echo "== boot screen (3.9.3)"; python3 -W ignore tests/test_boot_393.py 2>&1 | t
 echo "== taskbar styles (3.10.0)"; python3 -W ignore tests/test_taskbar_3100.py 2>&1 | tail -1
 echo "== notifications (3.10.1)"; python3 -W ignore tests/test_notify_3101.py 2>&1 | tail -1
 echo "== rise notifications, glass taskbar (5.4.0)"; python3 -W ignore tests/test_540.py 2>&1 | tail -1
+echo "== settings, lifted (5.5.0)"; python3 -W ignore tests/test_550.py 2>&1 | tail -1
 echo "== horizon start menu (3.12.0)"; python3 -W ignore tests/test_start_3120.py 2>&1 | tail -1
 echo "== 4.0.0";          python3 -W ignore tests/test_400.py 2>&1 | tail -1
 echo "== 5.0.0 (Halo)"; python3 -W ignore tests/test_500.py 2>&1 | tail -1

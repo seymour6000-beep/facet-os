@@ -194,7 +194,8 @@ Scope {
             strong: true
             revealed: root.shown
             revealOrigin: Item.BottomRight
-            liftable: !root.full
+            // (5.5: on a smaller screen Settings may be lifted right there: a separate card on top of it)
+            liftable: !root.full && !(Ui.settingsLift && win.width < 2600)
             width: Math.min(win.width - 2 * Theme.gap, 580)
             height: body.implicitHeight + 42
             anchors.bottom: parent.bottom
