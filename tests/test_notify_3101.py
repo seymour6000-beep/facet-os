@@ -58,7 +58,7 @@ class Timing(unittest.TestCase):
         self.assertIn("readonly property int life: 15000", s)
         self.assertNotIn("interval: 7000", s)
         t = s.split("readonly property int life: 15000")[1].split("function bringForward")[0]
-        self.assertIn("running: root.cards.length > 0 && !root.held && !root.quiet", t)
+        self.assertIn("running: root.shown && !root.held", t)
         self.assertIn("root.remove(list[j]); list[j].expire();", t)   # off screen even if the app ignores it
 
     def test_cards_and_list_use_the_picture_chain(self):

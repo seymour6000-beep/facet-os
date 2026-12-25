@@ -269,7 +269,7 @@ Singleton {
     // 3.10.0: taskbar style (Settings > Look & feel > Taskbar). Kept in
     // ~/.local/state/facet/taskbar-style (one word); "halo" if missing (5.0).
     readonly property var taskbarStyles: [
-        { id: "halo",     label: "Halo",     blurb: "One line of light that rises over the app in front" },
+        { id: "halo",     label: "Halo",     blurb: "Glass, lit by one line that rises over the app in front" },
         { id: "vertex",   label: "Vertex",   blurb: "Edge to edge with the crystal texture" },
         { id: "floating", label: "Floating", blurb: "One bar lifted off the screen edges" },
         { id: "islands",  label: "Islands",  blurb: "Three separate floating pieces" },

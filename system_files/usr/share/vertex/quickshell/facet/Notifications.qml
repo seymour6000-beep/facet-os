@@ -148,7 +148,10 @@ Scope {
     // a panel at the bottom right (or Start's report card) is open: pop-ups wait behind it
     readonly property bool waiting: Ui.deckOpen || Ui.powerOpen || Ui.weatherOpen || Ui.calendarOpen || Ui.reportQuick
     readonly property bool shown: cards.length > 0 && !quiet && !waiting
-    onShownChanged: Ui.notifyOpen = shown                // brings a hidden taskbar back, for the line it rises from
+    onShownChanged: {
+        Ui.notifyOpen = shown;           // brings a hidden taskbar back, for the line it rises from
+        if (!shown) held = false;
+    }
     // a video or game fills the screen: there's no taskbar to rise from, so it's a separate card
     readonly property bool full: { var t = ToplevelManager.toplevels.values; for (var i = 0; i < t.length; i++) if (t[i].fullscreen && t[i].activated) return true; return false; }
 
@@ -181,7 +184,7 @@ Scope {
             revealOrigin: Item.BottomRight
             liftable: !root.full
             width: Math.min(win.width - 2 * Theme.gap, 580)
-            height: body.implicitHeight + 34
+            height: body.implicitHeight + 42
             anchors.bottom: parent.bottom
             anchors.right: parent.right
             anchors.bottomMargin: (root.full ? 0 : Theme.barHeight) + gap + (lifted || root.full ? 0 : Theme.gap)

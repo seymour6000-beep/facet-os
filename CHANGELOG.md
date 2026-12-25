@@ -3,6 +3,16 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 5.4.0 — December 24, 2026
+**Notifications rise out of the taskbar**
+- A pop-up now lifts out of the line of light, right above the clock, with its picture, its buttons, and a line that counts down its 15 seconds.
+- If more come in, they wait in a list under it. Click one to bring it forward, or close it there.
+- Point at it to pause it and read more of a long message. Games and Do not disturb still stay quiet, and one waits its turn while a panel is open there.
+
+**The taskbar is a slab of glass**
+- The line's light now falls down into the taskbar, blue to violet, with faint reflections and a beam onto the app in front. It follows your accent colour, and light mode has its own version.
+- The other taskbar styles are unchanged (Settings > Taskbar).
+
 ## 5.3.0 — December 24, 2026
 **Vertex Store**
 - **Find and install apps in Vertex's own store:** popular, on the way up and new apps, an app of the day, eleven kinds of app, and search that starts as you type.
