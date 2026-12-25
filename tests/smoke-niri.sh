@@ -292,13 +292,19 @@ timeout 10 niri msg --json windows > /tmp/nout/windows-picker.json 2>&1
 grep -q '"app_id":"vertex-picker"' /tmp/nout/windows-picker.json && echo "PICKER-WINDOW" >> $L
 wtype -k End; sleep 1; wtype -k Return; sleep 3; cat /tmp/nout/ask-open.log >> $L
 grep -q "ANSWER 0 .*Pictures/Cabin.jpg" /tmp/nout/ask-open.log && echo "PICKER-OPEN-OK" >> $L
+picker() { for _ in $(seq 1 30); do timeout 5 niri msg --json windows 2>/dev/null | grep -q '"app_id":"vertex-picker"' && { sleep 2; return 0; }; sleep 1; done; echo "no picker window" >> $L; return 1; }
 python3 /tmp/ask.py SaveFile "Save picture" > /tmp/nout/ask-save.log 2>&1 &
-sleep 7; wtype -k Return; sleep 2; shot picker-replace 0             # it's there already: "Replace it?"
+picker; wtype -k Return; sleep 3; shot picker-replace 0             # it's there already: "Replace it?"
+timeout 5 niri msg --json windows | grep -q '"app_id":"vertex-picker"' && [ ! -s /tmp/nout/ask-save.log ] && echo "PICKER-ASKS-FIRST" >> $L
 wtype -k Escape; sleep 1; wtype -k Escape; sleep 3; cat /tmp/nout/ask-save.log >> $L
 grep -q "ANSWER 1" /tmp/nout/ask-save.log && echo "PICKER-CANCEL-OK" >> $L
+python3 /tmp/ask.py SaveFile "Save picture" > /tmp/nout/ask-save2.log 2>&1 &
+picker; wtype -k Return; sleep 3; wtype -k Return; sleep 3; cat /tmp/nout/ask-save2.log >> $L
+grep -q "ANSWER 0 .*Pictures/Cabin.jpg" /tmp/nout/ask-save2.log && echo "PICKER-REPLACE-OK" >> $L
+cat "$HOME/.local/state/facet/picker-problem" >> $L 2>/dev/null
 # a KDE app's file window is Vertex's too
 PLASMA_INTEGRATION_USE_PORTAL=1 kdialog --getsavefilename "$HOME/Documents/plans.txt" > /tmp/nout/kde-pick.log 2>&1 &
-sleep 8; shot picker-save 0; wtype -k Return; sleep 3; cat /tmp/nout/kde-pick.log >> $L
+picker; shot picker-save 0; wtype -k Return; sleep 3; cat /tmp/nout/kde-pick.log >> $L
 grep -q "Documents/plans.txt" /tmp/nout/kde-pick.log && echo "PICKER-KDE-OK" >> $L
 pkill -f PickerShell.qml; pkill kdialog
 step "password window (5.1)"
@@ -572,7 +578,7 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
          "EMOJI-OK:the emoji wasn't typed" "CLIPBOARD-KEPT:the emoji picker lost what was copied"; do
     grep -q "^${t%%:*}" /tmp/nout/steps.log || { echo "SMOKE FAIL: ${t#*:}"; fail=1; }
 done
-for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
+for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 for ok in SNOW-PLACES-OK THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }

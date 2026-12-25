@@ -45,6 +45,16 @@ def state(name):
         return ""
 
 
+def note(t):
+    """Why KDE's window opened instead, for a bug report (no file names in it)."""
+    try:
+        os.makedirs(state_dir(), exist_ok=True)
+        with open(os.path.join(state_dir(), "picker-problem"), "w", encoding="utf-8") as f:
+            f.write(re.sub(re.escape(os.path.expanduser("~")) + r"\S*", "~", t))
+    except OSError:
+        pass
+
+
 # ---- what kinds of file ----
 def globs_for(mime, table=[]):
     """image/png -> ["*.png"]; image/* -> every picture."""
@@ -145,10 +155,11 @@ class Ask:
                        QT_WAYLAND_DECORATION="vertex", VERTEX_COMPOSITOR="niri",
                        VERTEX_CORNER_STYLE=re.sub(r"[^a-z]", "", state("corner-style")) or ("round" if os.path.exists(os.path.join(state_dir(), "round-corners")) else "halo"),
                        FACET_REDUCE_MOTION="1" if os.path.exists(os.path.join(state_dir(), "reduce-motion")) else "0")
+            log = open(os.path.join(box, "log"), "w+", encoding="utf-8", errors="replace")
             with self.lock:
                 if self.closed:
                     return {"ok": False}
-                self.proc = subprocess.Popen(["qs", "-p", QML], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.proc = subprocess.Popen(["qs", "-p", QML], env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
             self.proc.wait()
             if self.closed:
                 return {"ok": False}
@@ -156,6 +167,8 @@ class Ask:
                 with open(answer, encoding="utf-8") as f:
                     a = json.load(f)
             except (OSError, ValueError):
+                log.seek(0)
+                note("the window stopped without an answer (code %s): %s" % (self.proc.returncode, log.read()[-1500:]))
                 return None
             return self.check(a)
         except OSError:
