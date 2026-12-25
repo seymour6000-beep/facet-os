@@ -1,19 +1,16 @@
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
 
 // Vertex 3.0 (Niri): the shell is the notification service.
-// 3.11.0 "Light beam" (Greg picked it from five mock-ups): a thin beam of light
-// across the top of the screen while anything is showing; the newest alert hangs
-// from it as one wide strip in the middle (thumbnail, title, buttons, a bar that
-// counts down its 15 seconds); the others wait as small tabs to the right and
-// fade, and a click on one brings it forward. Every one leaves 15 seconds after
-// it arrived (3.10.1); the pointer on the strip or a tab pauses them all. Never
-// during a game or Do not disturb. Only the strip and tabs take clicks; the rest
-// of the top of the screen stays yours.
+// 5.4 "Rise" (Greg picked it from four mock-ups; before it, 3.11's beam along the top):
+// the newest one lifts out of the taskbar's line of light above the clock, with its
+// picture, its buttons and a line that counts down its 15 seconds; the others wait in
+// a list under it, and a click on one brings it forward. The pointer on it pauses them
+// all, and shows more of a long message. Never during a game or Do not disturb. Only the
+// card takes clicks; the rest of the screen stays yours.
 Scope {
     id: root
 
@@ -89,7 +86,7 @@ Scope {
         n.closed.connect(function () { root.remove(n); });
     }
     // 3.11.0: each alert's time left (ms), counted down together; paused while
-    // the pointer is on the strip or a tab.
+    // the pointer is on the card, or a panel is open over it.
     readonly property int life: 15000
     property var timeLeft: ({})
     property bool held: false
@@ -98,7 +95,7 @@ Scope {
     Timer {
         interval: 200
         repeat: true
-        running: root.cards.length > 0 && !root.held && !root.quiet
+        running: root.shown && !root.held
         onTriggered: {
             var l = root.timeLeft, list = [];
             for (var i = 0; i < root.cards.length; i++) {
@@ -148,137 +145,51 @@ Scope {
         onNotification: n => root.add(n)
     }
 
+    // a panel at the bottom right (or Start's report card) is open: pop-ups wait behind it
+    readonly property bool waiting: Ui.deckOpen || Ui.powerOpen || Ui.weatherOpen || Ui.calendarOpen || Ui.reportQuick
+    readonly property bool shown: cards.length > 0 && !quiet && !waiting
+    onShownChanged: Ui.notifyOpen = shown                // brings a hidden taskbar back, for the line it rises from
+    // a video or game fills the screen: there's no taskbar to rise from, so it's a separate card
+    readonly property bool full: { var t = ToplevelManager.toplevels.values; for (var i = 0; i < t.length; i++) if (t[i].fullscreen && t[i].activated) return true; return false; }
+
     PanelWindow {
         id: win
-        visible: root.cards.length > 0 && !root.quiet
+        visible: root.shown
         anchors {
-            top: true
+            bottom: true
             left: true
             right: true
         }
-        implicitHeight: 150
+        implicitHeight: 560
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "vertex-notifications"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        // only the strip and the tabs take the pointer
-        mask: Region {
-            item: strip
-            Region { item: tabs }
-        }
+        mask: Region { item: card }             // only the card takes the pointer
 
         readonly property var front: root.cards.length > 0 ? root.cards[0] : null
-        readonly property bool urgent: front && front.urgency === NotificationUrgency.Critical
+        readonly property bool urgent: front !== null && front.urgency === NotificationUrgency.Critical
         readonly property var acts: front ? front.actions.filter(function (a) { return a.identifier !== "default"; }) : []
+        readonly property color tone: urgent ? Theme.warn : Theme.accentLight
 
-        // ── the beam: a soft glow and a thin line across the whole top ──
-        Rectangle {
-            anchors.left: parent.left
+        // ── 5.4 "Rise": it lifts out of the taskbar's line of light, above the clock ──
+        LiftCard {
+            id: card
+            strong: true
+            revealed: root.shown
+            revealOrigin: Item.BottomRight
+            liftable: !root.full
+            width: Math.min(win.width - 2 * Theme.gap, 580)
+            height: body.implicitHeight + 34
+            anchors.bottom: parent.bottom
             anchors.right: parent.right
-            height: 70
-            gradient: Gradient {
-                GradientStop { position: 0; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28) }
-                GradientStop { position: 1; color: "transparent" }
-            }
-        }
-        Rectangle {
-            id: beam
-            anchors.left: parent.left
-            anchors.right: parent.right
-            height: 3
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.2; color: win.urgent ? Theme.warn : Theme.accent }
-                GradientStop { position: 0.5; color: Qt.lighter(win.urgent ? Theme.warn : Theme.accent, 1.5) }
-                GradientStop { position: 0.8; color: win.urgent ? Theme.warn : Theme.accent2 }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
-        // a spark running along it
-        Rectangle {
-            id: comet
-            y: -5
-            width: 260
-            height: 13
-            radius: 6.5
-            opacity: 0.85
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.7; color: Qt.rgba(1, 1, 1, 0.55) }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-            NumberAnimation on x {
-                running: win.visible && !Theme.reduceMotion
-                loops: Animation.Infinite
-                from: -comet.width
-                to: win.width
-                duration: 2600
-                easing.type: Easing.InOutSine
-            }
-        }
+            anchors.bottomMargin: (root.full ? 0 : Theme.barHeight) + gap + (lifted || root.full ? 0 : Theme.gap)
+            anchors.rightMargin: lifted ? 34 : Theme.gap
+            radius: 20
+            Behavior on height { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
 
-        // ── the newest alert, hanging from the beam ──
-        Item {
-            id: strip
-            readonly property int slope: 40
-            width: Math.min(1500, win.width - 2 * tabs.width - 120)
-            height: 104
-            x: Math.round((win.width - width) / 2)
-            y: win.visible ? 3 : -height
-            Behavior on y { NumberAnimation { duration: Theme.reduceMotion ? 0 : 260; easing.type: Easing.OutCubic } }
-            HoverHandler { id: stripHover; onHoveredChanged: root.held = hovered || tabsHover.hovered }
-
-            Shape {
-                anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
-                ShapePath {
-                    strokeWidth: 1
-                    strokeColor: Theme.edge
-                    fillGradient: LinearGradient {
-                        x1: 0; y1: 0; x2: 0; y2: strip.height
-                        GradientStop { position: 0; color: Theme.light ? Qt.rgba(1, 1, 1, 0.98) : Theme.themeName === "dark" ? Qt.rgba(0.09, 0.11, 0.19, 0.97) : Theme.win }
-                        GradientStop { position: 1; color: Theme.themeName === "dark" ? Qt.rgba(0.05, 0.07, 0.12, 0.96) : Theme.panelStrong }
-                    }
-                    startX: 0; startY: 0
-                    PathLine { x: strip.width; y: 0 }
-                    PathLine { x: strip.width - strip.slope; y: strip.height }
-                    PathLine { x: strip.slope; y: strip.height }
-                    PathLine { x: 0; y: 0 }
-                }
-                // 4.0: the beam runs down both slanted edges and fades
-                ShapePath {
-                    strokeWidth: 1.5
-                    fillColor: "transparent"
-                    strokeColor: win.urgent ? Qt.rgba(Theme.warn.r, Theme.warn.g, Theme.warn.b, 0.7) : Theme.lit(0.65)
-                    startX: 0; startY: 0
-                    PathLine { x: strip.slope; y: strip.height }
-                }
-                ShapePath {
-                    strokeWidth: 1.5
-                    fillColor: "transparent"
-                    strokeColor: win.urgent ? Qt.rgba(Theme.warn.r, Theme.warn.g, Theme.warn.b, 0.7) : Theme.lit2(0.65)
-                    startX: strip.width; startY: 0
-                    PathLine { x: strip.width - strip.slope; y: strip.height }
-                }
-                // light from the beam above, across the top half
-                ShapePath {
-                    strokeWidth: 0
-                    strokeColor: "transparent"
-                    fillGradient: LinearGradient {
-                        x1: 0; y1: 0; x2: 0; y2: strip.height * 0.6
-                        GradientStop { position: 0; color: win.urgent ? Qt.rgba(Theme.warn.r, Theme.warn.g, Theme.warn.b, 0.12) : Theme.acc(0.16) }
-                        GradientStop { position: 1; color: Theme.acc(0) }
-                    }
-                    startX: 0; startY: 0
-                    PathLine { x: strip.width; y: 0 }
-                    PathLine { x: strip.width - strip.slope * 0.6; y: strip.height * 0.6 }
-                    PathLine { x: strip.slope * 0.6; y: strip.height * 0.6 }
-                    PathLine { x: 0; y: 0 }
-                }
-            }
+            HoverHandler { id: over; onHoveredChanged: root.held = hovered }
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -292,103 +203,112 @@ Scope {
                     n.dismiss();
                 }
             }
-
-            // 4.0: a new alert drops in from the beam
+            // another one takes the front: it comes in from the line
             Connections {
                 target: win
                 function onFrontChanged() { if (win.front && !Theme.reduceMotion) arrive.restart(); }
             }
             ParallelAnimation {
                 id: arrive
-                NumberAnimation { target: content; property: "opacity"; from: 0; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
-                NumberAnimation { target: content; property: "y"; from: -14; to: 0; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
+                NumberAnimation { target: head; property: "opacity"; from: 0; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
+                NumberAnimation { target: nudge; property: "y"; from: 14; to: 0; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
             }
-            Row {
-                id: content
-                x: strip.slope + 28
-                width: strip.width - 2 * (strip.slope + 28)
-                height: parent.height - 3
-                spacing: 20
 
-                // thumbnail (wide) or the app's icon
+            Column {
+                id: body
+                x: 22
+                y: 18
+                width: parent.width - 44
+                spacing: 12
+
+                // the newest one
                 Item {
-                    id: picBox
-                    width: pic.picture ? 150 : 52
-                    height: pic.picture ? 84 : 52
-                    anchors.verticalCenter: parent.verticalCenter
-                    Rectangle {
-                        anchors.fill: parent
-                        visible: !pic.picture
-                        color: Theme.over(0.06)
-                        border.width: 1
-                        border.color: Theme.edge
+                    id: head
+                    width: parent.width
+                    height: Math.max(picBox.height, words.implicitHeight, 40)
+                    transform: Translate { id: nudge }
+                    // its picture (wide) or the app's icon
+                    Item {
+                        id: picBox
+                        width: pic.picture ? 142 : 46
+                        height: pic.picture ? 80 : 46
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: !pic.picture
+                            radius: Theme.cornerR(12, 2)
+                            color: Theme.over(0.06)
+                            border.width: 1
+                            border.color: Theme.edge
+                        }
+                        NotifyPic {
+                            id: pic
+                            anchors.centerIn: parent
+                            width: picture ? parent.width : 26
+                            height: picture ? parent.height : 26
+                            fillMode: picture ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+                            sourceSize: picture ? Qt.size(284, 160) : Qt.size(52, 52)
+                            sources: NotifyPics.candidates(win.front)
+                        }
+                        Rectangle {      // a thin lit frame around the picture
+                            anchors.fill: parent
+                            visible: pic.picture && pic.ok
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Theme.lit(0.3)
+                        }
+                        Icon { anchors.centerIn: parent; visible: !pic.ok; facet: "bell"; size: 22; tint: win.tone }
                     }
-                    Rectangle {      // a thin lit frame around the thumbnail
-                        anchors.fill: parent
-                        anchors.margins: -1
-                        z: 2
-                        visible: pic.picture && pic.ok
-                        color: "transparent"
-                        border.width: 1
-                        border.color: Theme.lit(0.35)
+                    Column {
+                        id: words
+                        x: picBox.width + 16
+                        width: parent.width - x - closeBtn.width - 6
+                        spacing: 4
+                        Text {
+                            width: parent.width
+                            text: win.front ? ((win.front.appName || "Vertex") + " · now") : ""
+                            color: win.urgent ? Theme.warn : Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                        }
+                        Text {
+                            width: parent.width
+                            text: win.front ? (win.front.summary || win.front.appName) : ""
+                            textFormat: Text.PlainText
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 17
+                            font.weight: Font.DemiBold
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            width: parent.width
+                            visible: text !== ""
+                            text: win.front ? win.front.body : ""
+                            textFormat: Text.PlainText
+                            color: Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 13
+                            wrapMode: Text.Wrap
+                            maximumLineCount: over.hovered ? 5 : 2        // point at it to read more
+                            elide: Text.ElideRight
+                        }
                     }
-                    NotifyPic {
-                        id: pic
-                        anchors.centerIn: parent
-                        width: picture ? parent.width : 26
-                        height: picture ? parent.height : 26
-                        fillMode: picture ? Image.PreserveAspectCrop : Image.PreserveAspectFit
-                        sourceSize: picture ? Qt.size(300, 168) : Qt.size(52, 52)
-                        sources: NotifyPics.candidates(win.front)
-                    }
-                    Icon {
-                        anchors.centerIn: parent
-                        visible: !pic.ok
-                        facet: "bell"
-                        size: 22
+                    IconButton {
+                        id: closeBtn
+                        anchors.right: parent.right
+                        anchors.rightMargin: -8
+                        y: -8
+                        facet: "close"
+                        onClicked: if (win.front) win.front.dismiss()
                     }
                 }
-
-                Column {
-                    width: content.width - picBox.width - actRow.width - closeBtn.width - 3 * content.spacing
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 5
-                    Text {
-                        width: parent.width
-                        text: win.front ? ((win.front.appName || "Vertex") + " · now") : ""
-                        color: win.urgent ? Theme.warn : Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 13
-                        elide: Text.ElideRight
-                        textFormat: Text.PlainText
-                    }
-                    Text {
-                        width: parent.width
-                        text: win.front ? (win.front.summary || win.front.appName) : ""
-                        textFormat: Text.PlainText
-                        color: Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: 21
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                    }
-                    Text {
-                        width: parent.width
-                        visible: text !== ""
-                        text: win.front ? win.front.body : ""
-                        color: Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 14
-                        elide: Text.ElideRight
-                        maximumLineCount: 1
-                        textFormat: Text.PlainText
-                    }
-                }
-
                 Row {
-                    id: actRow
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 10
+                    visible: win.acts.length > 0
+                    spacing: 8
                     Repeater {
                         model: win.acts.slice(0, 3)
                         delegate: FButton {
@@ -400,98 +320,84 @@ Scope {
                         }
                     }
                 }
-                IconButton {
-                    id: closeBtn
-                    anchors.verticalCenter: parent.verticalCenter
-                    facet: "close"
-                    onClicked: if (win.front) win.front.dismiss()
-                }
-            }
 
-            // its 15 seconds, running out left to right
-            Rectangle {
-                x: strip.slope
-                y: strip.height - 3
-                width: strip.width - 2 * strip.slope
-                height: 3
-                color: Theme.over(0.07)
+                // its 15 seconds, running out; also what parts it from the ones waiting
                 Rectangle {
-                    height: parent.height
-                    width: parent.width * Math.max(0, Math.min(1, (root.tick, root.leftOf(win.front)) / root.life))
-                    Behavior on width { NumberAnimation { duration: 200 } }
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: win.urgent ? Theme.warn : Theme.accent }
-                        GradientStop { position: 1; color: win.urgent ? Theme.warn : Theme.accent2 }
-                    }
-                }
-            }
-        }
-
-        // ── the others, waiting to the right as tabs that fade ──
-        Row {
-            id: tabs
-            x: strip.x + strip.width + 24
-            y: 3
-            spacing: 14
-            height: 64
-            width: Math.max(1, implicitWidth)
-            HoverHandler { id: tabsHover; onHoveredChanged: root.held = hovered || stripHover.hovered }
-            Repeater {
-                model: root.cards.slice(1, 4)
-                delegate: Item {
-                    id: tab
-                    required property var modelData
-                    required property int index
-                    width: Math.min(380, tabText.implicitWidth + 104)
-                    height: 64
-                    opacity: [0.92, 0.6, 0.32][index]
-                    Shape {
-                        anchors.fill: parent
-                        preferredRendererType: Shape.CurveRenderer
-                        ShapePath {
-                            strokeWidth: 1
-                            strokeColor: Theme.edge
-                            fillColor: Theme.themeName === "dark" ? Qt.rgba(0.05, 0.07, 0.12, 0.9) : Theme.panelStrong
-                            startX: 0; startY: 0
-                            PathLine { x: tab.width; y: 0 }
-                            PathLine { x: tab.width - 22; y: tab.height }
-                            PathLine { x: 22; y: tab.height }
-                            PathLine { x: 0; y: 0 }
+                    width: parent.width
+                    height: 2
+                    color: Theme.over(0.08)
+                    Rectangle {
+                        height: parent.height
+                        width: parent.width * Math.max(0, Math.min(1, (root.tick, root.leftOf(win.front)) / root.life))
+                        Behavior on width { NumberAnimation { duration: 200 } }
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: win.urgent ? Theme.warn : Theme.accent }
+                            GradientStop { position: 1; color: win.urgent ? Theme.warn : Theme.accent2 }
                         }
                     }
-                    NotifyPic {
-                        id: tabPic
-                        x: 34
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 22
-                        height: 22
-                        sourceSize: Qt.size(44, 44)
-                        fillMode: Image.PreserveAspectCrop
-                        sources: NotifyPics.candidates(tab.modelData)
-                    }
-                    Icon {
-                        x: 34
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: !tabPic.ok
-                        facet: "bell"
-                        size: 18
-                    }
-                    Text {
-                        id: tabText
-                        x: 66
-                        width: parent.width - 100
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: tab.modelData ? (tab.modelData.summary || tab.modelData.appName) : ""
-                        textFormat: Text.PlainText
-                        color: Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 14
-                        elide: Text.ElideRight
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: root.bringForward(tab.modelData)
+                }
+
+                // the others: click one to bring it forward
+                Column {
+                    visible: root.cards.length > 1
+                    width: parent.width
+                    spacing: 2
+                    Repeater {
+                        model: root.cards.slice(1, 4)
+                        delegate: Rectangle {
+                            id: row
+                            required property var modelData
+                            width: parent.width
+                            height: 40
+                            radius: Theme.cornerR(9, 2)
+                            color: rowMouse.containsMouse || rowClose.hovered ? Theme.hover : "transparent"
+                            NotifyPic {
+                                id: rowPic
+                                x: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 20
+                                height: 20
+                                sourceSize: Qt.size(40, 40)
+                                fillMode: Image.PreserveAspectCrop
+                                sources: NotifyPics.candidates(row.modelData)
+                            }
+                            Icon { x: 11; anchors.verticalCenter: parent.verticalCenter; visible: !rowPic.ok; facet: "bell"; size: 17; tint: Theme.dim }
+                            Text {
+                                x: 42
+                                width: parent.width - x - who.width - 58
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: row.modelData ? (row.modelData.summary || row.modelData.appName) : ""
+                                textFormat: Text.PlainText
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: 14
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                id: who
+                                anchors.right: parent.right
+                                anchors.rightMargin: 44
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(120, implicitWidth)
+                                text: row.modelData ? row.modelData.appName : ""
+                                textFormat: Text.PlainText
+                                color: Theme.faint
+                                font.family: Theme.font
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                            }
+                            MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.bringForward(row.modelData) }
+                            Item {
+                                id: rowClose
+                                readonly property bool hovered: rowCloseMouse.containsMouse
+                                anchors.right: parent.right
+                                width: 40
+                                height: parent.height
+                                Icon { anchors.centerIn: parent; facet: "close"; size: 13; tint: rowClose.hovered ? Theme.text : Theme.faint }
+                                MouseArea { id: rowCloseMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (row.modelData) row.modelData.dismiss() }
+                            }
+                        }
                     }
                 }
             }
