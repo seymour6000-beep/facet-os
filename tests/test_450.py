@@ -248,7 +248,7 @@ class Tidy(unittest.TestCase):
     def test_app_list(self):
         a = read(QS, "facet/Apps.qml")
         self.assertIn('if (e.id === "facet-shell") continue;', a)
-        self.assertIn('list.filter(a => a.id !== "facet-power")', a)
+        self.assertIn('shownList.filter(a => a.id !== "facet-power")', a)
         self.assertIn("OnlyShowIn=KDE;", read(SF, "usr/share/applications/facet-shell.desktop"))
 
 

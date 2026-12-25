@@ -853,7 +853,7 @@ FloatingWindow {
                             visible: win.printers.length === 0
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
-                            text: "No printer is set up yet. Add one in Settings > Advanced > Printers, then come back here."
+                            text: "No printer is set up yet. Add one in Settings > Devices > Printers, then come back here."
                             color: Theme.dim; font.family: Theme.font; font.pixelSize: 13
                         }
                         Repeater {

@@ -8,8 +8,8 @@ import Quickshell.Wayland
 // Vertex Settings: one calm place for the things you change. 5.5 "Lift" (Greg picked it
 // from four mock-ups): it rises out of the taskbar's line of light, as Start does. Six
 // groups on the left, the group's pages beside them, the page on the right. The taskbar
-// stays usable, and the desktop above it stays in view. KDE's full System Settings is one
-// click away under "Advanced".
+// stays usable, and the desktop above it stays in view. (Until 6.0.1 a row here opened
+// KDE's System Settings; every page people need is Vertex's own now.)
 PanelWindow {
     id: win
 
@@ -157,7 +157,6 @@ PanelWindow {
         }
     }
 
-    function openAdvanced() { Ui.settingsOpen = false; Ui.run(["facet-open", "advanced-settings"]); }
 
     // Self-check: logs FACET-LAYOUT-FAIL if the page area ever gets squeezed
     // (the automatic desktop test fails the update on that line).
@@ -428,21 +427,6 @@ PanelWindow {
                 }
             }
             Item { Layout.fillHeight: true }
-            DeckRow {
-                visible: !win.slim
-                Layout.fillWidth: true
-                facet: "more"
-                label: "Advanced"
-                value: "KDE"
-                onClicked: win.openAdvanced()
-            }
-            IconButton {
-                visible: win.slim
-                implicitWidth: 48
-                implicitHeight: 48
-                facet: "more"
-                onClicked: win.openAdvanced()
-            }
         }
 
         // ── the group's pages (or what the search found) ──

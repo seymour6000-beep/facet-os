@@ -46,9 +46,9 @@ class Pages(unittest.TestCase):
                 for m in re.findall(r'openSettings\("(\w+)"\)', t) + re.findall(r'Ui\.settingsPage = "(\w+)"', t):
                     self.assertIn(m, ids, f)
 
-    def test_advanced_is_still_there(self):
-        self.assertEqual(S.count("win.openAdvanced()"), 2)          # wide and narrow
-        self.assertIn('Ui.run(["facet-open", "advanced-settings"])', S)
+    def test_kdes_settings_are_gone(self):                          # 6.0.1 (was a row called Advanced)
+        self.assertNotIn("openAdvanced", S)
+        self.assertNotIn("advanced-settings", S)
 
 
 class Lift(unittest.TestCase):

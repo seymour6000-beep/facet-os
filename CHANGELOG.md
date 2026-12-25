@@ -3,6 +3,15 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 6.0.1 — December 25, 2026
+**No more KDE Wallet pop-up**
+- The wallet keeps your saved passwords (Chrome's, for example). It now opens by itself with your sign-in password, so it doesn't ask.
+
+**Less KDE**
+- Settings: the "Advanced · KDE" row is gone.
+- Start no longer lists KDE apps that Vertex has its own version of, such as System Settings, Dolphin and Discover. Anything you pinned stays.
+- "Network settings" in the control deck opens Vertex's own page.
+
 ## 6.0.0 — December 25, 2026
 **Vertex Core: one engine behind everything**
 - Vertex's background jobs used to be separate programs, each on its own timer. Vertex Core now runs them: taskbar windows, snapping, the lock screen, clipboard history, night light, sleep, mail, weather, updates and problem checks.

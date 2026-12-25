@@ -268,7 +268,7 @@ Scope {
                     Layout.fillWidth: true
                     spacing: 10
                     Text {
-                        text: root.more ? "Use KDE's window instead" : "Details"
+                        text: root.more ? "Use the backup window" : "Details"
                         color: detMouse.containsMouse ? Theme.text : Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 13

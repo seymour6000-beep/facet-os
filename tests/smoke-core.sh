@@ -40,5 +40,29 @@ as facet-core off; ping && bad "off, but it still answers"; soon 10 timers || ba
 [ "$(as facet-core status)" = off ] || bad "status says $(as facet-core status)"
 as facet-core on; [ "$(as facet-core status)" = on ] || bad "status says $(as facet-core status)"
 echo "== signing out"; sc stop vertex-core.service; soon 5 timers || bad "stopped, and no timers"
+echo "== the wallet opens with the sign-in password (6.0.1)"
+echo 'coretest:Tr0ub4dor-vertex' | chpasswd
+python3 /t/pam_signin.py greetd coretest 'wrong-one' > /tmp/bad.txt 2>&1 && bad "a wrong password was let in"
+python3 /t/pam_signin.py greetd coretest 'Tr0ub4dor-vertex' > /tmp/pam.env 2> /tmp/pam.err &
+soon 20 grep -q '^READY' /tmp/pam.env || bad "signing in didn't work: $(cat /tmp/pam.env /tmp/pam.err)"
+cat /tmp/pam.err; sock="$(sed -n 's/^PAM_KWALLET5_LOGIN=//p' /tmp/pam.env)"; echo "wallet socket: $sock"
+[ -n "$sock" ] || bad "the sign-in didn't start the wallet"
+sc set-environment QT_QPA_PLATFORM=offscreen             # (there's no screen here for the wallet's programs)
+as env QT_QPA_PLATFORM=offscreen PAM_KWALLET5_LOGIN="$sock" timeout 10 /usr/libexec/pam_kwallet_init
+sleep 3; as busctl --user list --no-pager 2>/dev/null | grep -iE "wallet|secret|keyring"
+for c in $(as busctl --user tree --list org.freedesktop.secrets 2>/dev/null | grep "/collection/[^/]*$"); do echo "$c locked: $(as busctl --user get-property org.freedesktop.secrets "$c" org.freedesktop.Secret.Collection Locked 2>&1)"; done
+ls -la /home/coretest/.local/share/kwalletd 2>&1
+# open it as Chrome does: a number of 0 or more means it opened without asking; a wallet
+# that asks for its password waits for an answer nobody gives
+opens() { as timeout 15 busctl --user --timeout=12 call org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet open sxs kdewallet 0 "Vertex test" > /tmp/opens 2>&1; grep -qE "^i [0-9]+$" /tmp/opens; }
+locked() { as busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/kdewallet org.freedesktop.Secret.Collection Locked; }
+[ "$(locked)" = "b false" ] || bad "the wallet is still locked: $(locked 2>&1)"
+opens || { bad "the wallet asked, or didn't open: $(cat /tmp/opens)"; journalctl --no-pager -t python3 -t ksecretd -t kwalletd6 | tail -30; pgrep -au coretest; }
+echo "opened: $(cat /tmp/opens)"
+# the other way round: without the sign-in's help it does ask (so the check above means something)
+pkill -u coretest ksecretd; pkill -u coretest kwalletd6; sleep 2
+opens && bad "it opens without a password too, so this test proves nothing"
+echo "without the sign-in: $(cat /tmp/opens)"
+[ "$fail" = 0 ] && echo "WALLET-OK"
 [ "$fail" = 0 ] && echo "SMOKE OK: Vertex Core under systemd" || { echo "== log"; journalctl --no-pager _UID="$U" | tail -80; }
 exit $fail

@@ -11,6 +11,11 @@ start() { setsid "$@" >/dev/null 2>&1 < /dev/null & }
 systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_ID VERTEX_COMPOSITOR NIRI_SOCKET 2>/dev/null
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP VERTEX_COMPOSITOR NIRI_SOCKET 2>/dev/null
 
+# 6.0.1: open the wallet (saved passwords) with your sign-in password. The sign-in screen
+# started it (pam_kwallet5) and it waits for the desktop's settings, which only a program
+# inside the session can hand over. First, before any app asks for a password.
+[ -n "${PAM_KWALLET5_LOGIN:-}" ] && [ -x /usr/libexec/pam_kwallet_init ] && timeout 10 /usr/libexec/pam_kwallet_init >/dev/null 2>&1
+
 # 4.0: Niri starts on its first workspace, which is "vertex-hidden" (where
 # minimised windows go); move to your first desktop before anything opens.
 niri msg action focus-workspace 2 >/dev/null 2>&1
