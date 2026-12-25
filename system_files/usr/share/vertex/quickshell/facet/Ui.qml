@@ -111,6 +111,13 @@ Singleton {
     // 5.0: a panel is lifted out of the taskbar's line of light (LiftCard.qml)
     readonly property bool liftOpen: launcherOpen || deckOpen || powerOpen || weatherOpen || calendarOpen || (menuOpen && menuY < 0)
         || clipboardOpen || emojiOpen || reportQuick
+    // 5.5: Settings rises out of the line too. One panel at a time: opening Start, the deck,
+    // a menu… puts it away (it keeps its page). The emoji picker and the clipboard don't:
+    // they type into it.
+    readonly property bool settingsLift: settingsOpen && Theme.lifts
+    // (a count, so one opening while another is still up is noticed too)
+    readonly property int takesOver: [launcherOpen, deckOpen, powerOpen, weatherOpen, calendarOpen, menuOpen && menuY < 0, reportQuick].filter(x => x).length
+    onTakesOverChanged: if (takesOver > 0 && Theme.lifts) settingsOpen = false
     property bool clipboardOpen: false      // (these two open themselves: ClipboardPanel.qml, EmojiPanel.qml)
     property bool emojiOpen: false
 

@@ -400,7 +400,7 @@ class FacetIcons(unittest.TestCase):
             qdir = os.path.join(SF, "usr/share/vertex/quickshell", app)
             for f in os.listdir(qdir):
                 if f.endswith(".qml"):
-                    used |= set(re.findall(r'"([a-z]+(?:-[a-z0-9]+)*)"', " ".join(re.findall(r"facet:[^\n]*", open(os.path.join(qdir, f)).read()))))
+                    used |= set(re.findall(r'"([a-z]+(?:-[a-z0-9]+)*)"', " ".join(re.findall(r"facet:(?:(?!group:)[^\n])*", open(os.path.join(qdir, f)).read()))))
         used |= {"wifi-0", "wifi-1", "wifi-2", "wifi-3", "wifi-off", "vol-0", "vol-1", "vol-2", "vol-muted"}
         for name in used:
             self.assertTrue(os.path.exists(os.path.join(icons, name + ".svg")), name)

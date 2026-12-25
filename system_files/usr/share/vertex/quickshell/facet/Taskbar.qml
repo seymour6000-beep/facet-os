@@ -292,7 +292,7 @@ PanelWindow {
             BarGlass { anchors.fill: parent; beamX: haloBar.px; beam: haloBar.rise }      // 5.4
             readonly property real half: 24
             // the peak goes away while a panel is lifted out of the line
-            readonly property bool wanted: bar.front !== null && !(Theme.lifts && Ui.liftOpen)
+            readonly property bool wanted: bar.front !== null && !(Theme.lifts && (Ui.liftOpen || Ui.settingsLift))
             property real px: bar.frontX
             property real rise: wanted ? 1 : 0
             Behavior on px { enabled: haloBar.rise > 0.05; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }

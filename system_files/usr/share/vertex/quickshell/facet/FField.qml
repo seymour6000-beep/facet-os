@@ -47,7 +47,7 @@ Rectangle {
         passwordCharacter: "•"
         clip: true
         onAccepted: f.accepted()
-        Keys.onEscapePressed: event => { if (f.clearOnEsc) { if (text !== "") text = ""; else event.accepted = false; } else { f.escaped(); if (f.closesPanels) Ui.closeAll(); } }
+        Keys.onEscapePressed: event => { if (f.clearOnEsc) { if (text !== "") text = ""; else { f.escaped(); event.accepted = false; } } else { f.escaped(); if (f.closesPanels) Ui.closeAll(); } }
 
         Text {
             anchors.verticalCenter: parent.verticalCenter

@@ -5,9 +5,11 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Facet Settings (1.2.0, redesigned 1.2.1): one calm window for the things you change. A column
-// of pages on the left, the page on the right. KDE's full System Settings is
-// one click away under "Advanced".
+// Vertex Settings: one calm place for the things you change. 5.5 "Lift" (Greg picked it
+// from four mock-ups): it rises out of the taskbar's line of light, as Start does. Six
+// groups on the left, the group's pages beside them, the page on the right. The taskbar
+// stays usable, and the desktop above it stays in view. KDE's full System Settings is one
+// click away under "Advanced".
 PanelWindow {
     id: win
 
@@ -19,7 +21,9 @@ PanelWindow {
         right: true
     }
     color: "transparent"
-    exclusionMode: ExclusionMode.Normal
+    exclusionMode: ExclusionMode.Ignore        // as big as the screen: the line's colours match up
+    // the taskbar under it still takes clicks
+    mask: Region { item: catcher }
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "facet-settings"
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -28,35 +32,43 @@ PanelWindow {
                          clips: "off", cliplen: "30", overlay: "off", needswindows: "on",
                          screenoff: "15", sleep: "0", wol: "none", nightmode: "off", nightwarm: "3500" })
 
-    // 2.0.0: every page opens with a picture header ("hero"): `headline` is its big line.
+    // 5.5: six groups; every page is in one of them (in this order)
+    readonly property var groups: [
+        { key: "screen",   title: "Screen & sound",     facet: "display" },
+        { key: "look",     title: "Look",               facet: "palette" },
+        { key: "devices",  title: "Devices",            facet: "mouse" },
+        { key: "games",    title: "Games & apps",       facet: "controller" },
+        { key: "net",      title: "Internet & safety",  facet: "shield-ok" },
+        { key: "pc",       title: "This PC",            facet: "drive" }
+    ]
     readonly property var pages: [
-        { id: "display",    label: "Display",        facet: "display",    headline: "Your screen",          blurb: "Screen, resolution and night light" },
-        { id: "sound",      label: "Sound",          facet: "sound",      headline: "Sound",                blurb: "Speakers, microphone and each app's volume" },
-        { id: "power",      label: "Power & sleep",  facet: "power",      headline: "Power & sleep",        blurb: "Screen off, sleep and waking from the network" },
-        { id: "bluetooth",  label: "Bluetooth",      facet: "bluetooth",  headline: "Bluetooth",            blurb: "Headphones, controllers and other devices" },
-        { id: "internet",   label: "Internet",       facet: "internet",   headline: "Get online",           blurb: "Cable, Wi-Fi and connection details" },
-        { id: "look",       label: "Theme & colours", facet: "palette",   headline: "Make Vertex yours",    blurb: "Theme, accent colour, corner style, motion and holidays" },
-        { id: "appearance", label: "Background",     facet: "background", headline: "Your background",      blurb: "Background pictures, and your own photo" },
-        { id: "taskbar",    label: "Taskbar",        facet: "taskbar",    headline: "Your taskbar",         blurb: "Style, size, and what's on it" },
-        { id: "weather",    label: "Weather",        facet: "weather-partly", headline: "Weather",          blurb: "Your town, °C or °F, on or off" },
-        { id: "gaming",     label: "Gaming",         facet: "controller", headline: "Ready to play",        blurb: "Clips, FPS overlay, controllers and game boost" },
-        { id: "controllers", label: "Controllers",   facet: "controller", headline: "Your controllers",     blurb: "Controllers and wheels, and whether they work" },
-        { id: "keyboard",   label: "Keyboard",       facet: "keyboard",        headline: "Keyboard",             blurb: "Layout, key repeat and Num Lock" },
-        { id: "mouse",      label: "Mouse",          facet: "mouse",      headline: "Mouse",                blurb: "Pointer and scroll speed, acceleration and buttons" },
-        { id: "phone",      label: "Phone link",     facet: "phone",      headline: "Your phone and PC",    blurb: "Your phones on this PC" },
-        { id: "apps",       label: "Default apps",   facet: "apps",       headline: "Default apps",         blurb: "Which app opens links, music, videos and more" },
-        { id: "startup",    label: "Startup apps",   facet: "startup",    headline: "When you sign in",     blurb: "Apps that open by themselves" },
-        { id: "notify",     label: "Notifications",  facet: "bell",       headline: "Notifications",        blurb: "Turn notifications off for one app" },
-        { id: "printers",   label: "Printers",       facet: "print",      headline: "Printers",             blurb: "Your printers and test pages" },
-        { id: "storage",    label: "Storage",        facet: "drive",       headline: "Storage",              blurb: "How full your drives are, and cleaning up" },
-        { id: "files",      label: "Files & search", facet: "files",      headline: "Find anything",        blurb: "Fast file search" },
-        { id: "security",   label: "Security",       facet: "shield-ok",  headline: "Stay protected",       blurb: "Firewall and protection" },
-        { id: "time",       label: "Date & time",    facet: "clock",      headline: "Date & time",          blurb: "24-hour clock and time zone" },
-        { id: "access",     label: "Accessibility",  facet: "eye",        headline: "Easier to use",        blurb: "Bigger text and a bigger pointer" },
-        { id: "account",    label: "Account",        facet: "user",       headline: "Your account",         blurb: "Your name and password" },
-        { id: "backup",     label: "Backup",         facet: "save",       headline: "Keep your settings",   blurb: "Your settings in one file, and back again" },
-        { id: "updates",    label: "Updates",        facet: "update",     headline: "Stay up to date",      blurb: "Vertex OS version and automatic updates" },
-        { id: "about",      label: "About",          facet: "display",   headline: "This PC",              blurb: "This PC, bug reports and the tour" }
+        { id: "display",      label: "Display",          facet: "display",         group: "screen",   blurb: "Screen, resolution and night light" },
+        { id: "sound",        label: "Sound",            facet: "sound",           group: "screen",   blurb: "Speakers, microphone and each app's volume" },
+        { id: "power",        label: "Power & sleep",    facet: "power",           group: "screen",   blurb: "Screen off, sleep and waking from the network" },
+        { id: "look",         label: "Theme & colours",  facet: "palette",         group: "look",     blurb: "Theme, accent colour, corner style, motion and holidays" },
+        { id: "appearance",   label: "Background",       facet: "background",      group: "look",     blurb: "Background pictures, and your own photo" },
+        { id: "taskbar",      label: "Taskbar",          facet: "taskbar",         group: "look",     blurb: "Style, size, and what's on it" },
+        { id: "weather",      label: "Weather",          facet: "weather-partly",  group: "look",     blurb: "Your town, °C or °F, on or off" },
+        { id: "bluetooth",    label: "Bluetooth",        facet: "bluetooth",       group: "devices",  blurb: "Headphones, controllers and other devices" },
+        { id: "controllers",  label: "Controllers",      facet: "controller",      group: "devices",  blurb: "Controllers and wheels, and whether they work" },
+        { id: "keyboard",     label: "Keyboard",         facet: "keyboard",        group: "devices",  blurb: "Layout, key repeat and Num Lock" },
+        { id: "mouse",        label: "Mouse",            facet: "mouse",           group: "devices",  blurb: "Pointer and scroll speed, acceleration and buttons" },
+        { id: "printers",     label: "Printers",         facet: "print",           group: "devices",  blurb: "Your printers and test pages" },
+        { id: "phone",        label: "Phone link",       facet: "phone",           group: "devices",  blurb: "Your phones on this PC" },
+        { id: "gaming",       label: "Gaming",           facet: "controller",      group: "games",    blurb: "Clips, FPS overlay, controllers and game boost" },
+        { id: "apps",         label: "Default apps",     facet: "apps",            group: "games",    blurb: "Which app opens links, music, videos and more" },
+        { id: "startup",      label: "Startup apps",     facet: "startup",         group: "games",    blurb: "Apps that open by themselves" },
+        { id: "notify",       label: "Notifications",    facet: "bell",            group: "games",    blurb: "Turn notifications off for one app" },
+        { id: "internet",     label: "Internet",         facet: "internet",        group: "net",      blurb: "Cable, Wi-Fi and connection details" },
+        { id: "security",     label: "Security",         facet: "shield-ok",       group: "net",      blurb: "Firewall and protection" },
+        { id: "account",      label: "Account",          facet: "user",            group: "net",      blurb: "Your name and password" },
+        { id: "backup",       label: "Backup",           facet: "save",            group: "net",      blurb: "Your settings in one file, and back again" },
+        { id: "updates",      label: "Updates",          facet: "update",          group: "pc",       blurb: "Vertex OS version and automatic updates" },
+        { id: "storage",      label: "Storage",          facet: "drive",           group: "pc",       blurb: "How full your drives are, and cleaning up" },
+        { id: "files",        label: "Files & search",   facet: "files",           group: "pc",       blurb: "Fast file search" },
+        { id: "time",         label: "Date & time",      facet: "clock",           group: "pc",       blurb: "24-hour clock and time zone" },
+        { id: "access",       label: "Accessibility",    facet: "eye",             group: "pc",       blurb: "Bigger text and a bigger pointer" },
+        { id: "about",        label: "About",            facet: "display",         group: "pc",       blurb: "This PC, bug reports and the tour" }
     ]
     // 4.0: words the search at the top of the list finds each page by
     readonly property var words: ({
@@ -102,9 +114,19 @@ PanelWindow {
             if (pages[i].id === Ui.settingsPage) return pages[i];
         return pages[0];
     }
-    // Width of the page list. Fixed so the page always gets the rest (1.2.1 fix:
-    // in 1.2.0 the list stretched over the whole window and the page was blank).
-    readonly property int navWidth: 236
+    // what the second column shows: the group's pages, or what the search found
+    readonly property bool searching: find.trim() !== ""
+    readonly property var listed: searching ? shownPages : pages.filter(p => p.group === current.group)
+    function openGroup(key) {
+        finder.text = "";
+        if (current.group === key) return;
+        Ui.settingsPage = pages.filter(p => p.group === key)[0].id;
+    }
+    // Widths of the two lists. Fixed so the page always gets the rest. On a narrow
+    // screen the groups are just their icons, and the group's name is above its pages.
+    readonly property bool slim: card.width < 1060
+    readonly property int groupsWidth: slim ? 48 : 224
+    readonly property int listWidth: 184
 
     onVisibleChanged: {
         if (visible) {
@@ -129,6 +151,8 @@ PanelWindow {
         }
     }
 
+    function openAdvanced() { Ui.settingsOpen = false; Ui.run(["facet-open", "advanced-settings"]); }
+
     // Self-check: logs FACET-LAYOUT-FAIL if the page area ever gets squeezed
     // (the automatic desktop test fails the update on that line).
     Timer {
@@ -136,8 +160,8 @@ PanelWindow {
         interval: 600
         onTriggered: {
             if (!win.visible) return;
-            var ok = nav.width <= win.navWidth + 1 && flick.width >= 400 && page.implicitHeight > 80;
-            var msg = " settings page=" + Ui.settingsPage + " nav=" + Math.round(nav.width)
+            var ok = groupsCol.width <= win.groupsWidth + 1 && list.width <= win.listWidth + 1 && flick.width >= 400 && page.width >= 380;
+            var msg = " settings page=" + Ui.settingsPage + " nav=" + Math.round(groupsCol.width + list.width)
                       + " body=" + Math.round(flick.width) + " content=" + Math.round(page.implicitHeight);
             if (ok) console.info("FACET-LAYOUT-OK" + msg);
             else console.warn("FACET-LAYOUT-FAIL" + msg);
@@ -283,7 +307,9 @@ PanelWindow {
 
     // Invisible catcher (no darkening).
     MouseArea {
-        anchors.fill: parent
+        id: catcher
+        width: parent.width
+        height: parent.height - Theme.barHeight - Theme.gap
         onClicked: Ui.settingsOpen = false
     }
     Item {
@@ -293,218 +319,252 @@ PanelWindow {
         Keys.onEscapePressed: Ui.settingsOpen = false
     }
 
-    Glass {
+    LiftCard {
         id: card
-        strong: true
         revealed: win.visible
-        width: Math.min(win.width - 40, 1180)
-        height: Math.min(win.height - Theme.barHeight - 60, 800)
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: -Math.round(Theme.barHeight / 2)
+        width: Math.min(win.width - (win.width < 1000 ? 48 : 80), 1340)
+        height: Math.min(win.height - Theme.barHeight - Theme.gap - gap - 40, 780)
+        x: Math.round((win.width - width) / 2)
+        y: win.height - Theme.barHeight - Theme.gap - gap - height
         radius: 28
 
         MouseArea { anchors.fill: parent }
 
-        // Soft glow behind the page, in your accent (4.0: it really fades out now;
-        // it used to be a flat ellipse with a visible edge across the page).
-        Item {
-            id: glow
-            anchors.fill: parent
-            anchors.margins: 2
-            clip: true
-            Shape {
-                width: glow.width
-                height: glow.height
-                preferredRendererType: Shape.CurveRenderer
-                ShapePath {
-                    strokeWidth: 0
-                    strokeColor: "transparent"
-                    fillGradient: RadialGradient {
-                        centerX: glow.width * 0.62; centerY: -glow.height * 0.05
-                        focalX: centerX; focalY: centerY
-                        centerRadius: glow.width * 0.52
-                        GradientStop { position: 0.0; color: Theme.acc(0.22) }
-                        GradientStop { position: 0.5; color: Theme.acc2(0.09) }
-                        GradientStop { position: 1.0; color: Theme.acc2(0.0) }
-                    }
-                    PathPolyline { path: Theme.cutOutline(Theme.cornerStyle, Theme.cut, glow.width, glow.height) }
-                }
+        // the page's own, slightly lighter side of the glass
+        Shape {
+            id: side
+            visible: card.lifted
+            x: list.x + list.width + 16
+            width: card.width - x - 1
+            height: card.height
+            antialiasing: true
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: 0
+                strokeColor: "transparent"
+                fillColor: Theme.over(0.045)
+                PathPolyline { path: [Qt.point(0, 1), Qt.point(side.width - card.topCut, 1), Qt.point(side.width, card.topCut + 1), Qt.point(side.width, side.height), Qt.point(0, side.height), Qt.point(0, 1)] }
             }
         }
-
-        // Page list: its own darker glass strip down the left.
         Rectangle {
-            id: navStrip
-            x: 10; y: 10
-            width: win.navWidth + 16
+            visible: !card.lifted
+            x: side.x
+            y: 10
+            width: card.width - x - 10
             height: card.height - 20
             radius: Theme.cornerR(22, 6)
-            color: Theme.shade(0.22)
-            border.width: 1
-            border.color: Theme.edge
+            color: Theme.over(0.045)
         }
 
+        // 4.0: find a setting by what it does ("volume", "corners", "sleep")
+        FField {
+            id: finder
+            x: win.slim ? list.x + 10 : 20
+            y: 24
+            width: win.slim ? list.width - 10 : win.groupsWidth
+            implicitHeight: 42
+            placeholder: "Find a setting"
+            icon: "search"
+            clearOnEsc: true
+            onEscaped: Ui.settingsOpen = false          // (only once it's empty)
+            onTextChanged: win.find = text
+            onAccepted: if (win.shownPages.length > 0) Ui.settingsPage = win.shownPages[0].id
+        }
+
+        // ── the six groups ──
         ColumnLayout {
-            id: nav
-            x: navStrip.x + 8
-            y: navStrip.y + 14
-            width: win.navWidth
-            height: navStrip.height - 22
-            spacing: 3
-
-            RowLayout {
-                Layout.bottomMargin: 14
-                Layout.leftMargin: 10
-                spacing: 10
-                FacetLogo { implicitWidth: 30; implicitHeight: 30 }
-                ColumnLayout {
-                    spacing: 0
-                    Text {
-                        text: "Settings"
-                        color: Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: 21
-                        font.weight: Font.DemiBold
+            id: groupsCol
+            x: 20
+            y: win.slim ? 24 : 82
+            width: win.groupsWidth
+            height: card.height - y - 20
+            spacing: 4
+            Repeater {
+                model: win.groups
+                delegate: Rectangle {
+                    id: grp
+                    required property var modelData
+                    readonly property bool cur: win.current.group === modelData.key
+                    Layout.fillWidth: true
+                    implicitHeight: 48
+                    radius: Theme.cornerR(13, 4)
+                    color: grp.cur ? Theme.acc(0.20) : (gm.containsMouse ? Theme.hover : "transparent")
+                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                    Icon {
+                        id: gi
+                        x: 13
+                        anchors.verticalCenter: parent.verticalCenter
+                        facet: grp.modelData.facet
+                        size: 22
+                        tint: grp.cur ? Theme.text : Theme.dim
                     }
                     Text {
-                        text: "Vertex OS " + Ui.version
-                        color: Theme.faint
+                        visible: !win.slim
+                        anchors.left: gi.right
+                        anchors.leftMargin: 14
+                        anchors.right: parent.right
+                        anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: grp.modelData.title
+                        color: grp.cur ? Theme.text : Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 12
+                        font.pixelSize: 15
+                        font.weight: grp.cur ? Font.DemiBold : Font.Medium
+                        elide: Text.ElideRight
+                    }
+                    MouseArea {
+                        id: gm
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: win.openGroup(grp.modelData.key)
                     }
                 }
             }
-
-            // 4.0: find a setting by what it does ("volume", "corners", "sleep")
-            FField {
-                id: finder
-                Layout.fillWidth: true
-                Layout.bottomMargin: 6
-                placeholder: "Find a setting"
-                icon: "search"
-                clearOnEsc: true
-                onTextChanged: win.find = text
-                onAccepted: if (win.shownPages.length > 0) Ui.settingsPage = win.shownPages[0].id
-            }
-            Text {
-                visible: win.shownPages.length === 0
-                Layout.fillWidth: true
-                Layout.leftMargin: 10
-                text: "Nothing found. Try another word."
-                color: Theme.dim
-                font.family: Theme.font
-                font.pixelSize: 13
-                wrapMode: Text.WordWrap
-            }
-
-            // 3.5.0: 21 pages: the list scrolls when it doesn't fit
-            Flickable {
-                id: navFlick
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                contentHeight: navCol.implicitHeight
-                // 4.0: a page opened from somewhere else is scrolled to in the list
-                function reveal(item) {
-                    var top = item.y - 8, bottom = item.y + item.height + 8;
-                    if (top < contentY) contentY = Math.max(0, top);
-                    else if (bottom > contentY + height) contentY = Math.min(Math.max(0, contentHeight - height), bottom - height);
-                }
-                Behavior on contentY { enabled: !navFlick.moving; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                ColumnLayout {
-                    id: navCol
-                    width: parent.width
-                    spacing: 3
-                    Repeater {
-                        model: win.shownPages
-                        delegate: Item {
-                            id: pg
-                            required property var modelData
-                            readonly property bool cur: Ui.settingsPage === modelData.id
-                            onCurChanged: if (cur) Qt.callLater(() => navFlick.reveal(pg))
-                            Layout.fillWidth: true
-                            implicitHeight: 38
-
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: Theme.cornerR(13, 4)
-                                color: pg.cur ? Theme.acc(0.16) : (pm.containsMouse ? Theme.hover : "transparent")
-                                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                            }
-                            // Lit edge on the current page.
-                            Rectangle {
-                                x: 0
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 3
-                                height: pg.cur ? 22 : 0
-                                radius: 2
-                                color: Theme.accent
-                                Behavior on height { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutBack } }
-                            }
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
-                                spacing: 12
-                                // Crystal tile behind the icon.
-                                Rectangle {
-                                    implicitWidth: 30
-                                    implicitHeight: 30
-                                    radius: Theme.cornerR(9, 3)
-                                    color: pg.cur ? "transparent" : Theme.field
-                                    gradient: pg.cur ? curGrad : null
-                                    Gradient {
-                                        id: curGrad
-                                        GradientStop { position: 0.0; color: Theme.accent }
-                                        GradientStop { position: 1.0; color: Theme.accent2 }
-                                    }
-                                    Icon {
-                                        anchors.centerIn: parent
-                                        facet: pg.modelData.facet
-                                        size: 17
-                                        tint: pg.cur ? "#ffffff" : Theme.dim
-                                    }
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: pg.modelData.label
-                                    color: pg.cur ? Theme.text : Theme.dim
-                                    font.family: Theme.font
-                                    font.pixelSize: 15
-                                    font.weight: pg.cur ? Font.DemiBold : Font.Normal
-                                    elide: Text.ElideRight
-                                }
-                            }
-                            MouseArea {
-                                id: pm
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Ui.settingsPage = pg.modelData.id
-                            }
-                        }
-                    }
-                }
-            }
-
+            Item { Layout.fillHeight: true }
             DeckRow {
+                visible: !win.slim
                 Layout.fillWidth: true
                 facet: "more"
                 label: "Advanced"
                 value: "KDE"
-                onClicked: { Ui.settingsOpen = false; Ui.run(["facet-open", "advanced-settings"]); }
+                onClicked: win.openAdvanced()
+            }
+            IconButton {
+                visible: win.slim
+                implicitWidth: 48
+                implicitHeight: 48
+                facet: "more"
+                onClicked: win.openAdvanced()
             }
         }
 
-        // Page
+        // ── the group's pages (or what the search found) ──
+        Rectangle {
+            x: list.x
+            y: list.y
+            width: 1
+            height: list.height
+            color: Theme.edge
+        }
+        Flickable {
+            id: list
+            x: groupsCol.x + groupsCol.width + 16
+            y: 82
+            width: win.listWidth
+            height: card.height - y - 24
+            contentHeight: listCol.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            onContentHeightChanged: returnToBounds()
+            ColumnLayout {
+                id: listCol
+                width: parent.width
+                spacing: 4
+                Text {
+                    visible: win.slim || win.searching
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 20
+                    Layout.topMargin: 4
+                    Layout.bottomMargin: 6
+                    text: !win.searching ? win.groups.filter(g => g.key === win.current.group)[0].title
+                        : win.shownPages.length === 0 ? "Nothing found. Try another word." : "Found"
+                    color: Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                    wrapMode: Text.WordWrap
+                }
+                Repeater {
+                    model: win.listed
+                    delegate: Item {
+                        id: pg
+                        required property var modelData
+                        readonly property bool cur: Ui.settingsPage === modelData.id
+                        Layout.fillWidth: true
+                        implicitHeight: 48
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            radius: Theme.cornerR(13, 4)
+                            color: pm.containsMouse && !pg.cur ? Theme.hover : "transparent"
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                        }
+                        // the line lights up beside the page you're on
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 2
+                            height: pg.cur ? 26 : 0
+                            color: Theme.accentLight
+                            Behavior on height { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
+                        }
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 20
+                            anchors.right: parent.right
+                            anchors.rightMargin: 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: pg.modelData.label
+                            color: pg.cur ? Theme.text : Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 15
+                            font.weight: pg.cur ? Font.DemiBold : Font.Normal
+                            elide: Text.ElideRight
+                        }
+                        MouseArea {
+                            id: pm
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Ui.settingsPage = pg.modelData.id
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── the page ──
+        ColumnLayout {
+            id: head
+            x: flick.x
+            y: 22
+            width: flick.width - 60
+            spacing: 2
+            Text {
+                Layout.fillWidth: true
+                text: win.current.label
+                color: Theme.text
+                font.family: Theme.font
+                font.pixelSize: 26
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+            Text {
+                Layout.fillWidth: true
+                text: win.current.blurb
+                color: Theme.dim
+                font.family: Theme.font
+                font.pixelSize: 14
+                elide: Text.ElideRight
+            }
+        }
+        IconButton {
+            x: card.width - width - 20
+            y: 22
+            implicitWidth: 40
+            implicitHeight: 40
+            facet: "close"
+            iconSize: 18
+            tint: Theme.text
+            onClicked: Ui.settingsOpen = false
+        }
         Flickable {
             id: flick
-            x: navStrip.x + navStrip.width + 28
-            y: 26
-            width: card.width - x - 22
-            height: card.height - y - 18
+            x: side.x + 28
+            y: 92
+            width: card.width - x - 20
+            height: card.height - y - (card.lifted ? 6 : 18)
             contentHeight: page.implicitHeight + 24
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -519,151 +579,6 @@ PanelWindow {
                     id: pageIn
                     NumberAnimation { target: page; property: "opacity"; from: 0; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
                     NumberAnimation { target: page; property: "y"; from: 14; to: 0; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
-                }
-
-                // Hero (2.0.0): a short picture band at the top of every page — the
-                // page's icon, name and summary over a soft blue-violet faceted
-                // gradient. Drawn here, so no image files are needed.
-                Item {
-                    id: hero
-                    Layout.fillWidth: true
-                    Layout.bottomMargin: 4
-                    implicitHeight: 150
-                    readonly property real w: width
-                    readonly property real h: height
-                    readonly property real c: Theme.roundCorners ? 0 : Theme.cut
-
-                    Shape {
-                        anchors.fill: parent
-                        antialiasing: true
-                        preferredRendererType: Shape.CurveRenderer
-                        // the band: deep navy into violet, cut at top-left and bottom-right
-                        ShapePath {
-                            strokeWidth: 1
-                            strokeColor: Theme.edge
-                            fillGradient: LinearGradient {
-                                x1: 0; y1: 0; x2: hero.w; y2: hero.h
-                                // 4.0: deep night, warmed by your accent (was always blue to violet)
-                                GradientStop { position: 0.0; color: Qt.tint(Theme.light ? Theme.win : "#0f1530", Theme.acc(0.08)) }
-                                GradientStop { position: 0.55; color: Qt.tint(Theme.light ? Theme.win2 : "#121536", Theme.acc(0.14)) }
-                                GradientStop { position: 1.0; color: Qt.tint(Theme.light ? Theme.win2 : "#17143c", Theme.acc2(0.24)) }
-                            }
-                            PathPolyline { path: Theme.cutOutline(Theme.cornerStyle, hero.c, hero.w, hero.h) }
-                        }
-                        // far ridges (violet)
-                        ShapePath {
-                            strokeWidth: 0
-                            strokeColor: "transparent"
-                            fillColor: Theme.acc2(0.16)
-                            PathPolyline { path: [Qt.point(hero.w * 0.34, hero.h), Qt.point(hero.w * 0.50, hero.h * 0.22), Qt.point(hero.w * 0.58, hero.h * 0.40), Qt.point(hero.w * 0.72, hero.h * 0.08), Qt.point(hero.w * 0.86, hero.h * 0.34), Qt.point(hero.w, hero.h * 0.26), Qt.point(hero.w, hero.h - hero.c), Qt.point(hero.w - hero.c, hero.h), Qt.point(hero.w * 0.34, hero.h)] }
-                        }
-                        // near ridges (blue)
-                        ShapePath {
-                            strokeWidth: 0
-                            strokeColor: "transparent"
-                            fillColor: Theme.acc(0.13)
-                            PathPolyline { path: [Qt.point(hero.w * 0.46, hero.h), Qt.point(hero.w * 0.60, hero.h * 0.54), Qt.point(hero.w * 0.67, hero.h * 0.68), Qt.point(hero.w * 0.80, hero.h * 0.42), Qt.point(hero.w * 0.92, hero.h * 0.64), Qt.point(hero.w, hero.h * 0.58), Qt.point(hero.w, hero.h - hero.c), Qt.point(hero.w - hero.c, hero.h), Qt.point(hero.w * 0.46, hero.h)] }
-                        }
-                        // facet lines down from the peaks
-                        ShapePath {
-                            strokeWidth: 1
-                            strokeColor: Qt.rgba(0.70, 0.76, 1, 0.12)
-                            fillColor: "transparent"
-                            startX: hero.w * 0.72; startY: hero.h * 0.08
-                            PathLine { x: hero.w * 0.67; y: hero.h * 0.68 }
-                            PathMove { x: hero.w * 0.50; y: hero.h * 0.22 }
-                            PathLine { x: hero.w * 0.54; y: hero.h }
-                            PathMove { x: hero.w * 0.80; y: hero.h * 0.42 }
-                            PathLine { x: hero.w * 0.84; y: hero.h }
-                        }
-                        // darker on the left so the words read clearly
-                        ShapePath {
-                            strokeWidth: 0
-                            strokeColor: "transparent"
-                            fillGradient: LinearGradient {
-                                x1: 0; y1: 0; x2: hero.w * 0.65; y2: 0
-                                GradientStop { position: 0.0; color: Theme.light ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0.03, 0.04, 0.10, 0.55) }
-                                GradientStop { position: 1.0; color: Theme.light ? Qt.rgba(1, 1, 1, 0) : Qt.rgba(0.03, 0.04, 0.10, 0) }
-                            }
-                            PathPolyline { path: [Qt.point(hero.c, 0), Qt.point(hero.w * 0.65, 0), Qt.point(hero.w * 0.65, hero.h), Qt.point(0, hero.h), Qt.point(0, hero.c), Qt.point(hero.c, 0)] }
-                        }
-                        // lit edge at the top-left cut
-                        ShapePath {
-                            strokeWidth: 1.5
-                            strokeColor: Theme.edgeLit
-                            fillColor: "transparent"
-                            PathPolyline { path: [Qt.point(0, hero.c + hero.h * 0.3), Qt.point(0, hero.c), Qt.point(hero.c, 0), Qt.point(hero.c + hero.w * 0.15, 0)] }
-                        }
-                    }
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 28
-                        anchors.rightMargin: 64
-                        spacing: 18
-                        Rectangle {
-                            implicitWidth: 58
-                            implicitHeight: 58
-                            radius: Theme.cornerR(16, 6)
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: Theme.accent }
-                                GradientStop { position: 1.0; color: Theme.accent2 }
-                            }
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.margins: 1
-                                radius: Math.max(0, parent.radius - 1)
-                                gradient: Gradient {
-                                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.28) }
-                                    GradientStop { position: 0.5; color: Theme.over(0.0) }
-                                }
-                            }
-                            Icon { anchors.centerIn: parent; facet: win.current.facet; size: 28; tint: "#ffffff" }
-                        }
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 3
-                            Text {
-                                Layout.fillWidth: true
-                                text: win.current.label.toUpperCase()
-                                color: Theme.dim
-                                font.family: Theme.font
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-                                font.letterSpacing: 1.6
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                text: win.current.headline
-                                color: Theme.text
-                                font.family: Theme.font
-                                font.pixelSize: 30
-                                font.weight: Font.Bold
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                text: win.current.blurb
-                                color: Theme.dim
-                                font.family: Theme.font
-                                font.pixelSize: 14
-                                elide: Text.ElideRight
-                            }
-                        }
-                    }
-                    IconButton {
-                        anchors.top: parent.top
-                        anchors.right: parent.right
-                        anchors.topMargin: 12
-                        anchors.rightMargin: 12
-                        implicitWidth: 38
-                        implicitHeight: 38
-                        facet: "close"
-                        iconSize: 18
-                        tint: Theme.text
-                        onClicked: Ui.settingsOpen = false
-                    }
                 }
 
                 // Theme & colours (2.0.0 as "Look & feel"; 4.5 split it up)

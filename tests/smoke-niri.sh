@@ -99,6 +99,8 @@ step "desktop menu"; $Q ipc call taskbarmenu desktop >> $L 2>&1; shot desktop-me
 step "start menu"; $Q ipc call launcher open >> $L 2>&1; shot start-menu; $Q ipc call launcher close >> $L 2>&1
 step "control deck"; $Q ipc call deck open >> $L 2>&1; shot control-deck; $Q ipc call deck close >> $L 2>&1
 step "settings display"; $Q ipc call settings page display >> $L 2>&1; shot settings-display 3; $Q ipc call settings close >> $L 2>&1
+step "Settings lifted, then Start takes over (5.5.0)"; $Q ipc call settings page about >> $L 2>&1; shot settings-about 3
+$Q ipc call launcher open >> $L 2>&1; shot settings-then-start 2; $Q ipc call launcher close >> $L 2>&1; $Q ipc call settings close >> $L 2>&1
 step "accent colour (3.1.0)"; echo ember > "$HOME/.local/state/facet/accent"; sleep 2
 $Q ipc call settings page look >> $L 2>&1; shot settings-accent-ember 3; $Q ipc call settings close >> $L 2>&1
 $Q ipc call launcher open >> $L 2>&1; shot start-menu-ember 2; $Q ipc call launcher close >> $L 2>&1
