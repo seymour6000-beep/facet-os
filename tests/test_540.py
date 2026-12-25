@@ -23,21 +23,28 @@ class Rise(unittest.TestCase):
         self.assertNotIn("            top: true", win)
 
     def test_front_one_and_the_ones_waiting(self):
-        for must in ("model: root.cards.slice(1, 4)", "root.bringForward(row.modelData)", "row.modelData.dismiss()",
+        for must in ("model: root.cards.slice(1, 6)", "root.bringForward(row.modelData)", "row.modelData.dismiss()",
                      "model: win.acts.slice(0, 3)"):
             self.assertIn(must, QML)
 
     def test_countdown_and_pause(self):
         self.assertIn("root.leftOf(win.front)) / root.life", QML)
-        self.assertIn("onHoveredChanged: root.held = hovered", QML)
+        self.assertIn("root.held = hovered;", QML)
         # hidden while the pointer was on it: it must not stay paused for ever
         self.assertIn("if (!shown) held = false;", QML)
 
     def test_quiet_in_games_and_behind_panels(self):
         self.assertIn("readonly property bool shown: cards.length > 0 && !quiet && !waiting", QML)
         self.assertIn("visible: root.shown", QML)
-        for p in ("deckOpen", "powerOpen", "weatherOpen", "calendarOpen"):
-            self.assertIn("Ui." + p, QML.split("readonly property bool waiting:")[1].split("\n")[0])
+        self.assertIn("readonly property bool waiting: Ui.liftOpen", QML)
+        self.assertNotIn("notifyOpen", read("Ui.qml").split("bool liftOpen:")[1].split("property bool")[0])
+        self.assertIn("onQuietChanged", QML)         # the ones showing don't come back, old, afterwards
+
+    def test_button_never_closes_the_next_one(self):
+        self.assertIn("if (n && cards.indexOf(n) >= 0) n.dismiss();", QML)
+
+    def test_sits_on_the_line(self):
+        self.assertIn("(root.full ? 0 : Theme.barHeight + Theme.gap) + gap", QML)
 
     def test_all_text_is_plain(self):
         for part in QML.split("PanelWindow {")[1].split(" Text {")[1:]:

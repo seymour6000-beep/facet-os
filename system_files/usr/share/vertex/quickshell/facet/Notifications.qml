@@ -14,7 +14,7 @@ import Quickshell.Services.Notifications
 Scope {
     id: root
 
-    property var cards: []          // newest first, at most 4 shown
+    property var cards: []          // newest first, at most 6
 
     // 3.5.0: Settings > Notifications. Apps you turned off ("muted") don't pop up
     // or go into the list; every app that sends one is remembered so it can be
@@ -115,6 +115,11 @@ Scope {
         cards = list;
     }
 
+    // press one of its buttons, then it's done. (It may close itself on the press: then it's
+    // already gone, and the next one must not be closed in its place.)
+    function act(n, action) { action.invoke(); finish(n); }
+    function finish(n) { if (n && cards.indexOf(n) >= 0) n.dismiss(); }
+
     function remove(n) {
         var list = cards.filter(function (c) { return c !== n; });
         if (list.length !== cards.length) cards = list;
@@ -126,6 +131,13 @@ Scope {
 
     // Do not disturb (Settings / control deck) and game mode keep pop-ups away.
     property bool quiet: false
+    // the ones showing go too (they're in the calendar's list), or they'd come back, old, afterwards
+    onQuietChanged: {
+        if (!quiet) return;
+        var list = cards;
+        cards = [];
+        for (var i = 0; i < list.length; i++) list[i].expire();
+    }
     FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/dnd"
         watchChanges: true
@@ -145,8 +157,8 @@ Scope {
         onNotification: n => root.add(n)
     }
 
-    // a panel at the bottom right (or Start's report card) is open: pop-ups wait behind it
-    readonly property bool waiting: Ui.deckOpen || Ui.powerOpen || Ui.weatherOpen || Ui.calendarOpen || Ui.reportQuick
+    // a panel or menu is lifted out of the taskbar: pop-ups wait until it closes
+    readonly property bool waiting: Ui.liftOpen
     readonly property bool shown: cards.length > 0 && !quiet && !waiting
     onShownChanged: {
         Ui.notifyOpen = shown;           // brings a hidden taskbar back, for the line it rises from
@@ -163,7 +175,7 @@ Scope {
             left: true
             right: true
         }
-        implicitHeight: 560
+        implicitHeight: 640
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
@@ -187,12 +199,16 @@ Scope {
             height: body.implicitHeight + 42
             anchors.bottom: parent.bottom
             anchors.right: parent.right
-            anchors.bottomMargin: (root.full ? 0 : Theme.barHeight) + gap + (lifted || root.full ? 0 : Theme.gap)
+            anchors.bottomMargin: (root.full ? 0 : Theme.barHeight + Theme.gap) + gap
             anchors.rightMargin: lifted ? 34 : Theme.gap
             radius: 20
             Behavior on height { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
 
-            HoverHandler { id: over; onHoveredChanged: root.held = hovered }
+            // more of a long message after a moment's pointing. Not while it's on the × (the card
+            // grows upwards, so the × would move out from under it).
+            property bool more: false
+            HoverHandler { id: over; onHoveredChanged: { root.held = hovered; if (!hovered) card.more = false; } }
+            Timer { interval: 450; running: over.hovered && !card.more && !closeBtn.hovered; onTriggered: card.more = true }
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -203,7 +219,7 @@ Scope {
                         var d = n.actions.filter(function (a) { return a.identifier === "default"; });
                         if (d.length > 0) d[0].invoke();
                     }
-                    n.dismiss();
+                    root.finish(n);
                 }
             }
             // another one takes the front: it comes in from the line
@@ -296,7 +312,7 @@ Scope {
                             font.family: Theme.font
                             font.pixelSize: 13
                             wrapMode: Text.Wrap
-                            maximumLineCount: over.hovered ? 5 : 2        // point at it to read more
+                            maximumLineCount: card.more ? 5 : 2        // point at it to read more
                             elide: Text.ElideRight
                         }
                     }
@@ -319,7 +335,7 @@ Scope {
                             required property int index
                             text: modelData.text
                             primary: index === 0
-                            onClicked: { modelData.invoke(); if (win.front) win.front.dismiss(); }
+                            onClicked: root.act(win.front, modelData)
                         }
                     }
                 }
@@ -341,13 +357,13 @@ Scope {
                     }
                 }
 
-                // the others: click one to bring it forward
+                // the others (up to five): click one to bring it forward
                 Column {
                     visible: root.cards.length > 1
                     width: parent.width
                     spacing: 2
                     Repeater {
-                        model: root.cards.slice(1, 4)
+                        model: root.cards.slice(1, 6)
                         delegate: Rectangle {
                             id: row
                             required property var modelData

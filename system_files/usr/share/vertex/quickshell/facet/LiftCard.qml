@@ -77,7 +77,7 @@ Item {
             x: -card.foot + 1
             y: lift.h
             width: lift.w + card.foot * 2 - 2
-            height: 9
+            height: 5
             // (the glass under the line, as BarGlass.qml draws it there)
             gradient: Gradient {
                 orientation: Gradient.Horizontal
