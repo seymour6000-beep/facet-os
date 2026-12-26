@@ -172,15 +172,16 @@ printf '{"steam.desktop": [3, 2]}' > "$HOME/.local/state/facet/desktop-spots.jso
 /usr/libexec/facet/desktop-items.py newfolder >> $L 2>&1
 sleep 5; shot desktop-moved 0
 step "touch and tablet (6.3.0)"
+says() { $Q ipc call "$@" 2>/dev/null | tail -1; }      # (qs prints a note about the language first)
 export VT="$XDG_RUNTIME_DIR/vertex-tablet.json"
 echo '{"touch": true, "keyboard": false, "tablet": true, "keys": true, "swipe": true}' > "$VT"; sleep 3
 $Q ipc call settings page tablet >> $L 2>&1; shot settings-tablet 3; $Q ipc call settings close >> $L 2>&1
 $Q ipc call launcher open >> $L 2>&1; sleep 4
-[ "$($Q ipc call keyboard open 2>/dev/null)" = true ] && echo "OSK-OPENS-OK" >> $L || echo "OSK-OPENS-WRONG field=$($Q ipc call keyboard field 2>&1)" >> $L
+[ "$(says keyboard open)" = true ] && echo "OSK-OPENS-OK" >> $L || echo "OSK-OPENS-WRONG field=$(says keyboard field)" >> $L
 $Q ipc call keyboard type "Héllo" >> $L 2>&1; sleep 2; shot tablet-start-typing 1
-[ "$($Q ipc call launcher typed 2>/dev/null)" = "Héllo" ] && echo "OSK-TYPES-OK" >> $L || echo "OSK-TYPES-WRONG got=$($Q ipc call launcher typed 2>&1)" >> $L
+[ "$(says launcher typed)" = "Héllo" ] && echo "OSK-TYPES-OK" >> $L || echo "OSK-TYPES-WRONG got=$(says launcher typed)" >> $L
 $Q ipc call launcher close >> $L 2>&1; sleep 2
-[ "$($Q ipc call keyboard open 2>/dev/null)" = false ] && echo "OSK-CLOSES-OK" >> $L || echo "OSK-CLOSES-WRONG" >> $L
+[ "$(says keyboard open)" = false ] && echo "OSK-CLOSES-OK" >> $L || echo "OSK-CLOSES-WRONG" >> $L
 $Q ipc call deck open >> $L 2>&1; shot tablet-deck 2; $Q ipc call deck close >> $L 2>&1
 rm -f "$VT"; sleep 2; shot desktop-after-tablet 1
 step "power"; $Q ipc call power open >> $L 2>&1; shot power-menu; $Q ipc call power close >> $L 2>&1
