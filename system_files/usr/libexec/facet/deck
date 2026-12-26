@@ -47,7 +47,7 @@ bright_get() {
         fi
     fi
     if has brightnessctl; then
-        cur="$(t brightnessctl -m | head -1 | cut -d, -f4 | tr -d '%')"
+        cur="$(t brightnessctl -c backlight -m | head -1 | cut -d, -f4 | tr -d '%')"
         [[ "$cur" =~ ^[0-9]+$ ]] && { echo "$cur"; return; }
     fi
     echo none
@@ -61,7 +61,7 @@ bright_set() {
             t busctl --user call "${BC[@]}" setBrightness i $(( pct * max / 100 )) && return 0
         fi
     fi
-    has brightnessctl && t brightnessctl -q set "${pct}%"
+    has brightnessctl && t brightnessctl -q -c backlight set "${pct}%"
     return 0
 }
 

@@ -360,6 +360,8 @@ chmod 0755 /usr/bin/facet-core /usr/libexec/facet/core-fallback /usr/libexec/fac
 grep -rqE 'KERNEL=="uinput".*uaccess' /usr/lib/udev/rules.d || echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' >> /usr/lib/udev/rules.d/70-vertex-corsair.rules
 # 6.3: turning the screen with the tablet needs its motion sensor
 command -v monitor-sensor >/dev/null || dnf5 -y install --setopt=install_weak_deps=False iio-sensor-proxy
+# 6.3: and its screen's brightness (the control deck's slider and the keys)
+command -v brightnessctl >/dev/null || dnf5 -y install --setopt=install_weak_deps=False brightnessctl
 command -v wpctl >/dev/null && command -v pactl >/dev/null || echo "facet: wpctl or pactl is missing; settings per game can't change the sound"
 test -x /usr/libexec/plasma-dbus-run-session-if-needed || echo "facet: KDE session starter moved; check start-session kde"
 
