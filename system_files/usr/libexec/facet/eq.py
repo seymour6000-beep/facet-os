@@ -22,6 +22,7 @@ import signal
 import socket
 import subprocess
 import sys
+import time
 
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "facet", "equalizer.json")
 RUNTIME = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "vertex")
@@ -249,9 +250,13 @@ def run():
             f.stop()
         while True:
             ready = select.select([s, sub.stdout], [], [], 30)[0]
-            if sub.poll() is not None:                  # the sound system stopped: Core starts us again
+            if sub.poll() is not None:                  # no sound system (yet): wait for it
                 f.stop()
-                return 1
+                time.sleep(3)
+                sub = subprocess.Popen(["pactl", "subscribe"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                time.sleep(0.5)
+                dev = device()
+                break
             if f.p is not None and not f.running():
                 return 1
             if s in ready:
