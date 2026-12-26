@@ -111,7 +111,7 @@ jobs:
           mv "${{ steps.iso.outputs.iso-dest }}" upload/Vertex-Surface-Go-TRY.iso; ls -lh upload
           sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 qemu-system-gui ovmf imagemagick >/dev/null
           sudo mount -o loop,ro upload/Vertex-Surface-Go-TRY.iso /tmp/isom
-          cp /tmp/isom/images/pxeboot/vmlinuz /tmp/isom/images/pxeboot/initrd.img /tmp/; sudo umount /tmp/isom
+          sudo cp /tmp/isom/images/pxeboot/vmlinuz /tmp/isom/images/pxeboot/initrd.img /tmp/; sudo chown "$USER" /tmp/vmlinuz /tmp/initrd.img; sudo chmod 644 upload/*.iso /tmp/vmlinuz /tmp/initrd.img; sudo umount /tmp/isom
           ls -l /dev/kvm; sudo chmod 666 /dev/kvm
           python3 surface/boot_test.py upload/Vertex-Surface-Go-TRY.iso /tmp/vmlinuz /tmp/initrd.img Vertex-Try || echo "direct start: $?"
           python3 surface/boot_test.py upload/Vertex-Surface-Go-TRY.iso || echo "UEFI start: $?"
