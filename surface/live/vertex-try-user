@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# The account on the try-out stick: "surface", password "vertex" (so the lock screen and
+# the on-screen keyboard can be tried too). It only exists in memory.
+set -eu
+id surface >/dev/null 2>&1 && exit 0
+mkdir -p /var/home
+useradd -m -G wheel -c "Surface" surface
+echo "surface:vertex" | chpasswd

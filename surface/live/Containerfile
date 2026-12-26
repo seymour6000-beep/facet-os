@@ -1,0 +1,5 @@
+# The try-out USB stick for the Surface Go. It has no installer on purpose: it can't erase
+# or replace anything. Run with --cap-add sys_admin --security-opt label=disable
+ARG SLIM=localhost/vertex-go:latest
+FROM ${SLIM}
+RUN --mount=type=bind,source=.,target=/src bash /src/live.sh

@@ -45,6 +45,12 @@ unset VERTEX_LOGGED
 # Live USB (installer): no tour or first-login tweaks there.
 LIVE=0
 [ -f "${FACET_ROOT:-}/etc/facet-live" ] && LIVE=1
+# The slim Vertex for the Surface Go, and its try-out stick (no installer on it).
+[ -f "${FACET_ROOT:-}/usr/share/vertex/slim" ] && export VERTEX_SLIM=1
+if [ -f "${FACET_ROOT:-}/etc/vertex-try" ]; then
+    export VERTEX_TRY=1
+    ( sleep 12; facet_notify "You're trying Vertex OS" "It runs from the USB stick, so nothing on this Surface is changed. If you lock the screen, the password is: vertex" ) &
+fi
 
 # Only one copy per login.
 exec 9>"$FACET_STATE/session.lock"

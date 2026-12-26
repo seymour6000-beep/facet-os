@@ -11,10 +11,13 @@ Singleton {
 
     // On the live USB, "Install Facet OS" comes first.
     readonly property bool live: Quickshell.env("FACET_LIVE") === "1"
+    // The slim Vertex for the Surface Go has no Steam and no gaming pages; its try-out stick has no installer.
+    readonly property bool slim: Quickshell.env("VERTEX_SLIM") === "1"
+    readonly property bool tryOut: Quickshell.env("VERTEX_TRY") === "1"
     readonly property var installPin: [
         { id: "install", name: "Install Vertex OS", icons: ["facet", "anaconda", "org.fedoraproject.AnacondaInstaller", "system-software-install"] }
     ]
-    readonly property var pins: (live ? installPin : []).concat(orderedPins)
+    readonly property var pins: (live && !tryOut ? installPin : []).concat(orderedPins)
 
     // 1.7.0: your own order for the pinned apps (drag them on the taskbar).
     // Saved by facet-settings in ~/.local/state/facet/pins; unknown names are ignored
@@ -85,7 +88,7 @@ Singleton {
         { id: "terminal", name: "Terminal",      icons: ["org.gnome.Ptyxis", "utilities-terminal", "org.kde.konsole"] },
         { id: "store",    name: "Store",         icons: ["software-store", "io.github.kolunmi.Bazaar", "plasmadiscover", "system-software-install"] },
         { id: "settings", name: "Settings",      icons: ["preferences-system", "systemsettings"] }
-    ]
+    ].filter(p => !(slim && p.id === "steam"))
 
     property var running: ({})
     // Quick feedback (1.2.3): pins you just clicked → when. A pin glows until its

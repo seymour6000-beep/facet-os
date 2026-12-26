@@ -1,0 +1,114 @@
+name: Surface Go (slim) try-out
+
+# The slim Vertex for the first Surface Go, on its own so it can't hold up or change the
+# desktop version. It builds, tries it in a pretend tablet, and keeps the USB stick's file
+# under this run's Artifacts. Nothing is published.
+on:
+  push:
+    branches: [surface-go]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: surface-go-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: true
+          swap-storage: false
+
+      - name: Big container storage
+        run: |
+          df -h / /mnt
+          sudo truncate -s 100G /mnt/podman-storage.img
+          sudo mkfs.btrfs -q -f -m single -d single /mnt/podman-storage.img
+          sudo podman system reset --force
+          LOOP=$(sudo losetup --find --show --direct-io=on /mnt/podman-storage.img)
+          sudo mkdir -p /mnt/podman-storage
+          sudo mount -o compress-force=zstd:2,discard=async,noatime "$LOOP" /mnt/podman-storage
+          sudo mkdir -p /mnt/podman-storage/storage /mnt/podman-storage/tmp
+          sudo mount --bind /mnt/podman-storage/storage /var/lib/containers/storage
+
+      - uses: actions/checkout@v4
+
+      - name: Build Vertex on standard Bazzite
+        run: |
+          curl -fsSL --max-time 60 -o build_files/adblock-hosts.txt https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts || true
+          sudo env TMPDIR=/mnt/podman-storage/tmp podman build --pull=newer \
+            --build-arg BASE_IMAGE=ghcr.io/ublue-os/bazzite:stable \
+            --build-arg IMAGE_REF="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os-go:stable" \
+            --build-arg SOURCE_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --build-arg FACET_VERSION="$(tr -d '[:space:]' < VERSION)" \
+            -t localhost/vertex-full:latest -f Containerfile .
+
+      - name: Slim it down
+        run: sudo env TMPDIR=/mnt/podman-storage/tmp podman build -t localhost/vertex-go:latest surface/
+
+      - name: Smoke-test it on Niri
+        run: |
+          mkdir -p shots
+          sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash localhost/vertex-go:latest /t/smoke-niri.sh
+
+      - name: Make the try-out stick's system
+        run: |
+          sudo env TMPDIR=/mnt/podman-storage/tmp podman build --cap-add sys_admin --security-opt label=disable -t localhost/payload:latest surface/live/
+
+      - name: Make the ISO (Titanoboa)
+        uses: ublue-os/titanoboa@cb43b4bd9a015fa70dd12a92668fb8d928128416
+        id: iso
+        with:
+          image-ref: localhost/payload:latest
+          iso-dest: Vertex-Surface-Go-TRY.iso
+
+      - name: Start it in a pretend tablet
+        run: |
+          mkdir -p shots upload /tmp/isom; sudo chown -R "$USER" shots
+          mv "${{ steps.iso.outputs.iso-dest }}" upload/Vertex-Surface-Go-TRY.iso; ls -lh upload
+          sudo apt-get install -y -qq qemu-system-x86 qemu-system-gui ovmf >/dev/null
+          sudo mount -o loop,ro upload/Vertex-Surface-Go-TRY.iso /tmp/isom
+          cp /tmp/isom/images/pxeboot/vmlinuz /tmp/isom/images/pxeboot/initrd.img /tmp/; sudo umount /tmp/isom
+          ls -l /dev/kvm; sudo chmod 666 /dev/kvm
+          python3 surface/boot_test.py upload/Vertex-Surface-Go-TRY.iso /tmp/vmlinuz /tmp/initrd.img Vertex-Try || echo "direct start: $?"
+          python3 surface/boot_test.py upload/Vertex-Surface-Go-TRY.iso || echo "UEFI start: $?"
+          grep -iE "niri|greetd|qs\b|facet|vertex|failed|error" shots/serial-direct.txt | tail -150 || true
+          (cd upload && sha256sum *.iso | tee Vertex-Surface-Go-TRY.iso-CHECKSUM)
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surface-shots
+          path: shots/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Keep the ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vertex-Surface-Go-TRY
+          path: upload/
+          compression-level: 0
+          retention-days: 30
+
+      # How big the installed version's download would be once what was removed is really gone.
+      - name: Pack it again and measure
+        continue-on-error: true
+        run: |
+          sudo podman rmi -f localhost/payload:latest || true
+          sudo podman run --rm --privileged -v /var/lib/containers/storage:/var/lib/containers/storage --entrypoint rpm-ostree localhost/vertex-go:latest \
+            compose build-chunked-oci --bootc --format-version=1 --max-layers 64 --from localhost/vertex-go:latest --output containers-storage:localhost/vertex-go-packed:latest
+          sudo podman images; sudo podman inspect localhost/vertex-go-packed:latest --format '{{json .Labels}}'

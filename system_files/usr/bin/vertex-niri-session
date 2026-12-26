@@ -23,6 +23,14 @@ fi
 
 VERTEX_COMPOSITOR=niri timeout 20 /usr/bin/facet-look upgrade 2>/dev/null       # 5.0: the Halo look, once
 
+# The slim Vertex (Surface Go) starts with a tablet's choices, once: the screen goes off after
+# 5 minutes and it sleeps after 15, and nothing is read into memory ahead of time.
+if [ -f /usr/share/vertex/slim ] && [ ! -f "$STATE/slim-v1" ]; then
+    [ -f "$STATE/idle-screen" ] || echo 5 > "$STATE/idle-screen"
+    [ -f "$STATE/idle-sleep" ] || echo 15 > "$STATE/idle-sleep"
+    touch "$STATE/no-warm" "$STATE/slim-v1"
+fi
+
 rm -f "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet/locked"     # you just signed in: not locked
 export VERTEX_COMPOSITOR=niri
 [ -f "$STATE/round-corners" ] && export VERTEX_ROUND_CORNERS=1

@@ -43,6 +43,8 @@ fi
 #     doesn't carry them on the USB stick, so they come from Flathub here.
 #     Installed one by one so one unavailable app can't block the rest.
 EXTRAS="com.heroicgameslauncher.hgl net.lutris.Lutris net.davidotek.pupgui2 com.usebottles.bottles com.discordapp.Discord org.videolan.VLC org.libreoffice.LibreOffice com.obsproject.Studio org.kde.gwenview org.kde.okular org.kde.kcalc org.kde.haruna com.github.tchx84.Flatseal com.github.Matoking.protontricks io.github.flattool.Warehouse com.vysp3r.ProtonPlus org.gnome.Firmware"
+# The slim Vertex (Surface Go, 64 GB) only gets the everyday ones; the Store has the rest.
+[ -f /usr/share/vertex/slim ] && EXTRAS="org.videolan.VLC org.kde.gwenview org.kde.okular org.kde.kcalc"
 tries="$(cat "$STATE/extras-tries" 2>/dev/null || echo 0)"
 if [ ! -f "$STATE/extras-done" ]; then
     missing=""

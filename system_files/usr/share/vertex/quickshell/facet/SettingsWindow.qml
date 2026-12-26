@@ -41,6 +41,7 @@ PanelWindow {
         { key: "net",      title: "Internet & safety",  facet: "shield-ok" },
         { key: "pc",       title: "This PC",            facet: "drive" }
     ]
+    readonly property var slimAway: Apps.slim ? ["corsair", "gaming", "eachgame"] : []       // (nothing to set without games)
     readonly property var pages: [
         { id: "display",      label: "Display",          facet: "display",         group: "screen",   blurb: "Screen, resolution and night light" },
         { id: "sound",        label: "Sound",            facet: "sound",           group: "screen",   blurb: "Speakers, microphone and each app's volume" },
@@ -74,7 +75,7 @@ PanelWindow {
         { id: "access",       label: "Accessibility",    facet: "eye",             group: "pc",       blurb: "Bigger text and a bigger pointer" },
         { id: "core",         label: "Vertex Core",      facet: "chip",            group: "pc",       blurb: "The engine behind Vertex, part by part" },
         { id: "about",        label: "About",            facet: "display",         group: "pc",       blurb: "This PC, bug reports and the tour" }
-    ]
+    ].filter(p => slimAway.indexOf(p.id) < 0)
     // 4.0: words the search at the top of the list finds each page by
     readonly property var words: ({
         display: "resolution refresh rate hertz hz scale size bigger monitor screen night light warm warmth orange sunset",

@@ -1,0 +1,8 @@
+# The slim Vertex for the first Surface Go (model 1824): a finished Vertex, minus the parts
+# a small tablet can't use. The workflow then packs it again, so what was removed is
+# really gone from the download too.
+ARG VERTEX=localhost/vertex-full:latest
+FROM ${VERTEX}
+LABEL org.opencontainers.image.title="Vertex OS for Surface Go"
+RUN --mount=type=bind,source=slim.sh,target=/slim.sh bash /slim.sh
+RUN niri validate -c /usr/share/vertex/niri/config.kdl && bootc container lint

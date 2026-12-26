@@ -1,0 +1,10 @@
+label: "Vertex-Try"
+grub2:
+  timeout: 3
+  entries:
+    - name: "Try Vertex OS on this Surface (changes nothing)"
+      linux: "/images/pxeboot/vmlinuz quiet rhgb root=live:CDLABEL=Vertex-Try enforcing=0 rd.live.image"
+      initrd: "/images/pxeboot/initrd.img"
+    - name: "Try Vertex OS (basic graphics, if the screen stays black)"
+      linux: "/images/pxeboot/vmlinuz quiet rhgb root=live:CDLABEL=Vertex-Try enforcing=0 rd.live.image nomodeset"
+      initrd: "/images/pxeboot/initrd.img"
