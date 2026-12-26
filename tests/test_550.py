@@ -19,7 +19,7 @@ GROUPS = re.findall(r'\{ key: "(\w+)", +title: "([^"]+)", +facet: "([^"]+)" \}',
 
 class Pages(unittest.TestCase):
     ALL = ("display sound power bluetooth internet look appearance taskbar weather gaming controllers keyboard mouse phone apps "
-           "startup eachgame rules core notify printers storage files security time access account backup updates about").split()
+           "startup eachgame rules core notify printers storage files security time access account backup updates about corsair tablet").split()
 
     def test_nothing_was_lost(self):
         self.assertEqual(sorted(p[0] for p in PAGES), sorted(self.ALL))
@@ -55,7 +55,7 @@ class Lift(unittest.TestCase):
     def test_rises_from_the_line(self):
         self.assertIn("    LiftCard {\n        id: card", S)
         self.assertIn("exclusionMode: ExclusionMode.Ignore", S)
-        self.assertIn("y: win.height - Theme.barHeight - Theme.gap - gap - height", S)
+        self.assertIn("y: win.height - Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap) - gap - height", S)
 
     def test_the_taskbar_still_takes_clicks(self):
         self.assertIn("mask: Region { item: catcher }", S)

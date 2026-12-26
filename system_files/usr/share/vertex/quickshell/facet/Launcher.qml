@@ -72,7 +72,8 @@ PanelWindow {
     // From the helpers (facet-steam-recent, facet-recent-files); empty hides the section.
     property var games: []
     property var files: []
-    readonly property bool showGames: games.length > 0 && home
+    readonly property bool showGames: games.length > 0 && home && !typing
+    readonly property bool typing: Ui.oskHeight > 0      // 6.3: the on-screen keyboard is up: only the search and what it finds
 
     readonly property int tileRadius: Theme.cornerR(12, 4)
     readonly property string userName: Ui.accountName
@@ -225,8 +226,9 @@ PanelWindow {
         revealed: win.visible
         x: Theme.lifts ? 34 : 16
         width: Math.min(parent.width - x * 2, 1240)
-        height: Math.min(parent.height - Theme.barHeight - Theme.gap - gap - 30, body.wants + 52)
-        y: parent.height - Theme.barHeight - Theme.gap - gap - height
+        readonly property int foot: Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap)
+        height: Math.min(parent.height - foot - gap - 30, body.wants + 52)
+        y: parent.height - foot - gap - height
 
         // Swallow clicks so they don't reach the backdrop.
         MouseArea { anchors.fill: parent }
@@ -238,8 +240,8 @@ PanelWindow {
             anchors.topMargin: 28
             spacing: 18
             // (fixed, so the panel doesn't jump about while you type)
-            readonly property int gridH: 2 * 122 + 24
-            readonly property real wants: 50 + 18 + gridH + 18 + (win.games.length > 0 ? 26 + (width - 48) / 4 * 0.467 + 46 + 18 : 0) + 42
+            readonly property int gridH: win.typing ? Math.max(130, win.height - Ui.oskHeight - 200) : 2 * 122 + 24
+            readonly property real wants: 50 + 18 + gridH + 18 + (win.games.length > 0 && !win.typing ? 26 + (width - 48) / 4 * 0.467 + 46 + 18 : 0) + 42
 
             // ------------------------------------------------ search
             Rectangle {
@@ -276,6 +278,8 @@ PanelWindow {
 
                 TextInput {
                     id: input
+                    readonly property string said: text
+                    onSaidChanged: Ui.launcherTyped = said
                     anchors.left: searchIcon.right
                     anchors.leftMargin: 12
                     anchors.right: parent.right
@@ -544,7 +548,7 @@ PanelWindow {
                                 }
                                 // pinned mark + hint (app list and search only)
                                 Rectangle {
-                                    visible: !cell.isPin && (cell.pinnedApp || cellMouse.containsMouse)
+                                    visible: !cell.isPin && (cell.pinnedApp || (cellMouse.containsMouse && !Theme.touch))
                                     anchors.top: parent.top
                                     anchors.right: parent.right
                                     anchors.margins: 4
@@ -555,7 +559,7 @@ PanelWindow {
                                     Text {
                                         id: pinHint
                                         anchors.centerIn: parent
-                                        text: cell.pinnedApp ? "Pinned" : "Right-click to pin"
+                                        text: cell.pinnedApp ? "Pinned" : Theme.touch ? "Hold to pin" : "Right-click to pin"
                                         color: cell.pinnedApp ? Theme.text : Theme.faint
                                         font.family: Theme.font
                                         font.pixelSize: 10
@@ -815,6 +819,7 @@ PanelWindow {
 
             // ------------------------------------------------ you, and power
             RowLayout {
+                visible: !win.typing
                 Layout.fillWidth: true
                 Layout.preferredHeight: 42
                 Row {

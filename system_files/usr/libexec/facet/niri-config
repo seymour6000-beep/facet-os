@@ -78,8 +78,18 @@ mouse_extra() {
     [ "$(cat "$STATE/mouse-buttons" 2>/dev/null)" = left ] && printf '        left-handed\n'
     return 0
 }
+# 6.3: tablet.py's word on this PC: is it in tablet mode, and which screen do fingers and pens
+# belong to? Nothing on a PC without a touch screen.
+TABLET="${XDG_RUNTIME_DIR:-/tmp}/vertex-tablet.json"
+tablet_mode() { grep -q '"tablet": true' "$TABLET" 2>/dev/null; }
+touch_screen() {
+    local n; n="$(sed -nE 's/.*"screen": "([A-Za-z]{2,5}-[A-Za-z0-9-]{1,20})".*/\1/p' "$TABLET" 2>/dev/null | head -1)"
+    [ -n "$n" ] && printf '    touch { map-to-output "%s"; }\n    tablet { map-to-output "%s"; }\n' "$n" "$n"
+    return 0
+}
 base() {
-    local accel=flat numlock="numlock" rep mouse
+    local accel=flat numlock="numlock" rep mouse touch
+    touch="$(touch_screen)"
     [ "$(cat "$STATE/mouse-accel" 2>/dev/null)" = adaptive ] && accel=adaptive
     [ "$(cat "$STATE/kb-numlock" 2>/dev/null)" = off ] && numlock="// numlock off (Settings > Keyboard)"
     rep="$(kb_repeat)"
@@ -89,8 +99,14 @@ base() {
         -e "s/^        xkb { }\$/        xkb { $(kb_layout) }/" \
         -e "s|^        numlock\$|        $numlock|" \
         -e "s/xcursor-size 24/xcursor-size $(cursor_size)/" "$SYS" |
-    if [ -n "$rep$mouse" ]; then
-        awk -v rep="$rep" -v mouse="$mouse" '{ print }
+    if tablet_mode; then      # apps fill the screen; small windows (questions, tools) still float
+        sed -e 's/^    open-floating true$/    \/\/ tablet mode: not floating/'
+    else
+        cat
+    fi |
+    if [ -n "$rep$mouse$touch" ]; then
+        awk -v rep="$rep" -v mouse="$mouse" -v touch="$touch" '{ print }
+            touch != "" && /^input \{$/ { printf "%s\n", touch }
             rep != "" && /^    keyboard \{$/ { printf "%s\n", rep }
             mouse != "" && /^    mouse \{$/ { printf "%s\n", mouse }'
     else

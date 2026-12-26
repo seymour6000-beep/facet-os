@@ -53,6 +53,7 @@ PanelWindow {
         { id: "controllers",  label: "Controllers",      facet: "controller",      group: "devices",  blurb: "Controllers and wheels, and whether they work" },
         { id: "keyboard",     label: "Keyboard",         facet: "keyboard",        group: "devices",  blurb: "Layout, key repeat and Num Lock" },
         { id: "mouse",        label: "Mouse",            facet: "mouse",           group: "devices",  blurb: "Pointer and scroll speed, acceleration and buttons" },
+        { id: "tablet",       label: "Touch & tablet",   facet: "display",         group: "devices",  blurb: "Tablet mode, on-screen keyboard, turning the screen" },
         { id: "corsair",      label: "Corsair",          facet: "keyboard",        group: "devices",  blurb: "Lights, DPI, buttons, keys and macros" },
         { id: "printers",     label: "Printers",         facet: "print",           group: "devices",  blurb: "Your printers and test pages" },
         { id: "phone",        label: "Phone link",       facet: "phone",           group: "devices",  blurb: "Your phones on this PC" },
@@ -89,6 +90,7 @@ PanelWindow {
         controllers: "controller gamepad joystick wheel xbox playstation test buttons rumble logitech pedals",
         keyboard: "layout language repeat num lock keys emoji",
         mouse: "pointer speed scroll wheel acceleration swap buttons left-handed cursor",
+        tablet: "touch screen touchscreen tablet mode on-screen keyboard osk rotate rotation turn portrait landscape swipe pen stylus surface finger",
         corsair: "corsair harpoon k70 mouse keyboard lights rgb colour color dpi macro remap buttons battery icue sniper",
         startup: "start-up autostart open sign in login steam discord boot chrome faster",
         backup: "undo go back back up save restore export import reinstall settings file usb",
@@ -330,9 +332,9 @@ PanelWindow {
         id: card
         revealed: win.visible
         width: Math.min(win.width - (win.width < 1000 ? 48 : 80), 1340)
-        height: Math.min(win.height - Theme.barHeight - Theme.gap - gap - 40, 780)
+        height: Math.min(win.height - Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap) - gap - 40, 780)
         x: Math.round((win.width - width) / 2)
-        y: win.height - Theme.barHeight - Theme.gap - gap - height
+        y: win.height - Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap) - gap - height
         radius: 28
 
         MouseArea { anchors.fill: parent }
@@ -1267,6 +1269,7 @@ PanelWindow {
                     onAccelAsked: on => win.set("mouse", on ? "adaptive" : "flat")
                 }
                 // 6.2: the Corsair mouse and keyboard
+                TabletSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "tablet" }
                 GearSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "corsair" }
                 StartupSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "startup" }
                 ColumnLayout {

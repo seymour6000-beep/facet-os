@@ -171,6 +171,18 @@ step "desktop spots (3.4.0)"
 printf '{"steam.desktop": [3, 2]}' > "$HOME/.local/state/facet/desktop-spots.json"
 /usr/libexec/facet/desktop-items.py newfolder >> $L 2>&1
 sleep 5; shot desktop-moved 0
+step "touch and tablet (6.3.0)"
+export VT="$XDG_RUNTIME_DIR/vertex-tablet.json"
+echo '{"touch": true, "keyboard": false, "tablet": true, "keys": true, "swipe": true}' > "$VT"; sleep 3
+$Q ipc call settings page tablet >> $L 2>&1; shot settings-tablet 3; $Q ipc call settings close >> $L 2>&1
+$Q ipc call launcher open >> $L 2>&1; sleep 4
+[ "$($Q ipc call keyboard open 2>/dev/null)" = true ] && echo "OSK-OPENS-OK" >> $L || echo "OSK-OPENS-WRONG field=$($Q ipc call keyboard field 2>&1)" >> $L
+$Q ipc call keyboard type "Héllo" >> $L 2>&1; sleep 2; shot tablet-start-typing 1
+[ "$($Q ipc call launcher typed 2>/dev/null)" = "Héllo" ] && echo "OSK-TYPES-OK" >> $L || echo "OSK-TYPES-WRONG got=$($Q ipc call launcher typed 2>&1)" >> $L
+$Q ipc call launcher close >> $L 2>&1; sleep 2
+[ "$($Q ipc call keyboard open 2>/dev/null)" = false ] && echo "OSK-CLOSES-OK" >> $L || echo "OSK-CLOSES-WRONG" >> $L
+$Q ipc call deck open >> $L 2>&1; shot tablet-deck 2; $Q ipc call deck close >> $L 2>&1
+rm -f "$VT"; sleep 2; shot desktop-after-tablet 1
 step "power"; $Q ipc call power open >> $L 2>&1; shot power-menu; $Q ipc call power close >> $L 2>&1
 
 step "files with the Vertex frame"
@@ -615,6 +627,7 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
 done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
+for ok in OSK-OPENS-OK OSK-TYPES-OK OSK-CLOSES-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.3: $(grep "^${ok%OK}" /tmp/nout/steps.log || echo "$ok is missing")"; fail=1; }; done
 for ok in SNOW-PLACES-OK THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }

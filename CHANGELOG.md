@@ -3,6 +3,15 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 6.3.0 — December 26, 2026
+**Touch screens and tablets** (Settings → Devices → Touch & tablet)
+On a PC without a touch screen nothing changes.
+- Touch works everywhere in Vertex: tap, slide to scroll, and hold a finger still for a right-click.
+- An on-screen keyboard that comes up by itself when you tap where you can type, also when you sign in and on the lock screen. Hold a letter for its accents (é, ç…) or the top row for digits. It has Ctrl, Tab, Esc and arrows too.
+- Tablet mode: bigger buttons, and apps fill the screen. It switches on by itself when the keyboard comes off or is folded behind.
+- The screen turns with the tablet. You can lock it, or turn it by hand from the control deck.
+- Swipe in from the left for all your windows, from the right for the control deck, and up on the taskbar for Start.
+
 ## 6.2.0 — December 25, 2026
 **Your Corsair mouse and keyboard, set up from Vertex** (Settings → Devices → Corsair)
 For the Harpoon v2 Wireless and the K70 Core. It starts switched off: turn on "Set them up here".

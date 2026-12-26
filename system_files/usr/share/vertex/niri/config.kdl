@@ -110,6 +110,12 @@ animations {
     }
 }
 
+// 6.3: a tablet's keyboard cover was folded behind, or opened again
+switch-events {
+    tablet-mode-on { spawn "/usr/libexec/facet/tablet.py" "switch" "on"; }
+    tablet-mode-off { spawn "/usr/libexec/facet/tablet.py" "switch" "off"; }
+}
+
 // No hot corner (3.0.1, Greg): pushing the pointer into a corner does nothing.
 gestures {
     hot-corners {
@@ -144,6 +150,7 @@ environment {
     QT_WAYLAND_DECORATION "vertex"        // the Vertex Prism frame on Qt/KDE apps (Files, Konsole…)
     ELECTRON_OZONE_PLATFORM_HINT "auto"
     PLASMA_INTEGRATION_USE_PORTAL "1"     // 5.1: KDE apps open Vertex's Open and Save windows too
+    QT_QPA_GENERIC_PLUGINS "vertextouch"   // 6.3: hold a finger still for a right-click (Vertex's own programs)
     XDG_CURRENT_DESKTOP "niri:Vertex"
     VERTEX_COMPOSITOR "niri"
 }
