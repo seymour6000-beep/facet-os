@@ -9,15 +9,15 @@ Scope {
     required property var screen
     component Edge: PanelWindow {
         id: edge
-        property bool right: false
+        property bool fromRight: false
         signal swiped()
         screen: root.screen
         visible: Theme.touchSwipe
         anchors {
             top: true
             bottom: true
-            left: !edge.right
-            right: edge.right
+            left: !edge.fromRight
+            right: edge.fromRight
         }
         implicitWidth: 14
         color: "transparent"
@@ -32,11 +32,11 @@ Scope {
             property bool done: false
             onPressed: done = false
             onUpdated: points => {
-                var p = points[0], dx = edge.right ? p.startX - p.x : p.x - p.startX;
+                var p = points[0], dx = edge.fromRight ? p.startX - p.x : p.x - p.startX;
                 if (!done && dx > 50 && Math.abs(p.y - p.startY) < dx) { done = true; edge.swiped(); }
             }
         }
     }
     Edge { onSwiped: Quickshell.execDetached(["niri", "msg", "action", "toggle-overview"]) }
-    Edge { right: true; onSwiped: if (!Ui.deckOpen) Ui.toggleDeck() }
+    Edge { fromRight: true; onSwiped: if (!Ui.deckOpen) Ui.toggleDeck() }
 }
