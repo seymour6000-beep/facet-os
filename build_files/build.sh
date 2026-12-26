@@ -362,6 +362,9 @@ grep -rqE 'KERNEL=="uinput".*uaccess' /usr/lib/udev/rules.d || echo 'KERNEL=="ui
 command -v monitor-sensor >/dev/null || dnf5 -y install --setopt=install_weak_deps=False iio-sensor-proxy
 # 6.3: and its screen's brightness (the control deck's slider and the keys)
 command -v brightnessctl >/dev/null || dnf5 -y install --setopt=install_weak_deps=False brightnessctl
+# 6.3: the play, pause and next keys, and "what's playing" in the control deck, need playerctl (Bazzite has none)
+command -v playerctl >/dev/null || dnf5 -y install --setopt=install_weak_deps=False playerctl
+command -v brightnessctl >/dev/null && command -v playerctl >/dev/null
 command -v wpctl >/dev/null && command -v pactl >/dev/null || echo "facet: wpctl or pactl is missing; settings per game can't change the sound"
 test -x /usr/libexec/plasma-dbus-run-session-if-needed || echo "facet: KDE session starter moved; check start-session kde"
 
