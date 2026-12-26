@@ -134,6 +134,7 @@ def collect():
     s["startup"] = [{"id": a["id"], "name": a["name"]} for a in (ask("facet-system", "startup") or {}).get("apps", []) if a.get("on")]
     w = ask("facet-weather", "config") or {}
     s["weather"] = {k: w[k] for k in ("enabled", "unit", "place", "region", "country", "lat", "lon") if k in w}
+    s["equalizer"] = ask(os.path.join(LIB, "eq.py"), "export") or {}          # 6.1
     return s
 
 
@@ -192,7 +193,7 @@ SOON = 600          # changes this close together are one step back
 UNDO_ID = re.compile(r"^\d{12}$")
 LABELS = {"look": "Theme & colours", "bar": "Taskbar", "autohide": "Taskbar", "background": "Background", "pins": "Pinned apps",
           "spots": "Desktop icons", "keyboard": "Keyboard", "mouse": "Mouse", "access": "Accessibility", "clock24": "Clock",
-          "muted": "Notifications", "apps": "Default apps", "startup": "Startup apps", "weather": "Weather"}
+          "muted": "Notifications", "apps": "Default apps", "startup": "Startup apps", "weather": "Weather", "equalizer": "Equalizer"}
 SWITCH_LABELS = {"mouse": "Mouse", "search": "File search", "motion": "Motion", "warm": "Startup apps", "screenoff": "Power & sleep",
                  "sleep": "Power & sleep", "nightmode": "Night light", "nightwarm": "Night light"}
 LOOK_LABELS = {"accent": "Accent colour", "corners": "Corner style", "taskbar": "Taskbar", "icons": "Icons"}
@@ -401,6 +402,14 @@ def restore(path, keep=True):
         with open(p + ".tmp", "w", encoding="utf-8") as f:
             json.dump(spots, f)
         os.replace(p + ".tmp", p)
+
+    # equalizer (6.1): eq.py keeps only what it knows
+    if isinstance(s.get("equalizer"), dict) and s["equalizer"]:
+        try:
+            if subprocess.run([os.path.join(LIB, "eq.py"), "import"], input=json.dumps(s["equalizer"]), text=True, capture_output=True, timeout=20).returncode:
+                skipped.append("Equalizer")
+        except (OSError, subprocess.TimeoutExpired):
+            skipped.append("Equalizer")
 
     # switches
     sw = dig(s, "switches", dict)

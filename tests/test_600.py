@@ -62,6 +62,7 @@ class Engine(unittest.TestCase):
         for n in ("niri-windows.py", "niri-lock-watch.py", "nightlight", "idle"):
             self.tool("lib/" + n, "echo start-%s >> $T/did; exec sleep 600" % n)
         self.tool("lib/mail.py", "echo mail >> $T/did; exec sleep 600")
+        self.tool("lib/eq.py", 'case "$1" in run) exec sleep 600;; current) cat $T/eq 2>/dev/null || echo off;; use) echo "$2" > $T/eq; echo "eq $2" >> $T/did;; esac')
         for n in ("auto-restart", "reports.py", "clipboard.py"):
             self.tool("lib/" + n, "exit 0")
         self.tool("lib/backup.py", 'echo "backup $*" >> $T/did; echo "{\\"saved\\": true, \\"changed\\": [\\"Accent colour\\"]}"')
@@ -228,16 +229,18 @@ class Engine(unittest.TestCase):
     def test_a_games_settings_go_on_and_come_off(self):
         self.steam()
         self.start()
-        self.assertTrue(self.ask("game", game="270880", settings={"volume": 60, "sound": "usb.headset"})["ok"])
+        self.assertTrue(self.ask("game", game="270880", settings={"volume": 60, "sound": "usb.headset", "eq": "engines"})["ok"])
         self.assertTrue(self.ask("rule", rule={"id": "r1", "when": {"type": "game", "value": "any"}, "do": {"dnd": True, "volume": 20}})["ok"])
         self.play()
         self.until(lambda: "volume 60%" in self.did() and "dnd on" in self.did())
         self.assertNotIn("volume 20%", self.did(), "the game's own volume wins")
         self.assertLess(self.did().index("sink usb.headset"), self.did().index("volume 60%"))
+        self.until(lambda: "eq engines" in self.did())
         self.assertEqual(self.ask("status")["game"]["name"], "American Truck Simulator")
         self.until(lambda: self.part("mail") == "waiting")
         self.quit()
         self.until(lambda: "volume 85%" in self.did() and "dnd off" in self.did() and "sink speakers" in self.did())
+        self.assertIn("eq off", self.did())
         self.until(lambda: self.part("mail") == "ok")
         self.assertFalse(os.path.exists(self.t + "/home/.local/state/vertex-core/put-back.json"))
 
@@ -569,7 +572,7 @@ class Wiring(unittest.TestCase):
 
     def test_what_a_rule_can_do_is_the_same_in_settings_and_core(self):
         r, a = read("system_files/usr/share/vertex/quickshell/facet/RulesSection.qml"), read("build_files/vertex-core/src/actions.rs")
-        for k in ("dnd", "volume", "night", "theme"):
+        for k in ("dnd", "volume", "night", "theme", "eq"):
             self.assertIn('sec.next("%s"' % k, r)
             self.assertIn('"%s"' % k, a)
 

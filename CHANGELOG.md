@@ -3,6 +3,15 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 6.1.0 — December 25, 2026
+**An equalizer for everything you hear** (Settings → Sound)
+- Presets: Flat, More bass, Clear voices, Music, Movies, Engines, Footsteps and Night.
+- Or drag the ten bands yourself, from deep bass to high treble, and save your own presets.
+- Each sound device remembers its own, so your headset and speakers can sound different.
+- When you boost something, Vertex turns the rest down a little so it doesn't crackle.
+- Quick button beside the volume in the control deck.
+- Each game can have its own preset, and rules can switch it. It's in backups and Go back too.
+
 ## 6.0.1 — December 25, 2026
 **No more KDE Wallet pop-up**
 - The wallet keeps your saved passwords (Chrome's, for example). It now opens by itself with your sign-in password, so it doesn't ask.

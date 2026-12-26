@@ -49,6 +49,7 @@ PanelWindow {
     readonly property string helper: "/usr/libexec/facet/deck"
 
     onVisibleChanged: {
+        if (visible) Eq.look();
         confirm = "";
         showWifi = false;
         if (visible) {
@@ -388,6 +389,18 @@ PanelWindow {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: Ui.openSettings("sound")
                             }
+                        }
+                        // 6.1: the equalizer's preset; each click is the next one
+                        Rectangle {
+                            visible: Eq.ready
+                            implicitWidth: eqText.implicitWidth + 18
+                            implicitHeight: 24
+                            radius: Theme.cornerR(8, 2)
+                            color: Eq.on ? Theme.acc(0.22) : eqMouse.containsMouse ? Theme.hover : Theme.field
+                            border.width: 1
+                            border.color: Eq.on ? Theme.lit(0.45) : Theme.edge
+                            Text { id: eqText; anchors.centerIn: parent; text: Eq.on ? Eq.label : "Equalizer"; textFormat: Text.PlainText; color: Eq.on || eqMouse.containsMouse ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 11 }
+                            MouseArea { id: eqMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Eq.step() }
                         }
                         Text {
                             text: Math.round(Audio.volume * 100) + "%"
