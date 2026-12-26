@@ -7,7 +7,7 @@ mount -o remount,rw /proc/sys || true
 dnf -qy versionlock clear || true
 
 # Fedora's own kernel: it's signed, so the Surface starts it with Secure Boot on.
-mapfile -t k < <(rpm -qa --qf '%{NAME}\n' | grep -E '^(kernel|kernel-core|kernel-modules.*|kernel-devel.*|kmod-.*)$' | sort -u)
+mapfile -t k < <(rpm -qa --qf '%{NAME}\n' | grep -E '^(kernel|kernel-core|kernel-modules.*|kernel-devel.*|kmod-.*)$' | grep -vx kmod-libs | sort -u)
 dnf --setopt=protect_running_kernel=False -y remove "${k[@]}"
 (cd /usr/lib/modules && rm -rf -- ./*)
 dnf -y --repo fedora,updates --setopt=tsflags=noscripts install kernel kernel-core kernel-modules-extra
