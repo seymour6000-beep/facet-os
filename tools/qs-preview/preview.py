@@ -266,6 +266,12 @@ def fixtures(tmp):
     import eq as _eq
     _c = _eq.clean({"presets": [{"id": "own-1", "name": "Truck cab", "bands": [5, 6, 4, 2, 0, 0, 1, 2, 1, 0]}], "devices": {"headset": {"on": True, "use": "music"}}})
     canned["/usr/libexec/facet/eq.py status"] = canned["/usr/libexec/facet/eq.py edit"] = _eq.status(_c, "headset")
+    # 6.2: the Corsair mouse and keyboard
+    import gear as _g
+    _s = _g.status(_g.clean({"use": True, "buttons": {"8": {"do": "keys", "keys": [29, 46]}, "4": {"do": "aim"}}, "keys": {"58": {"do": "keys", "keys": [1]}, "88": {"do": "macro", "macro": "m-1"}},
+        "macros": [{"id": "m-1", "name": "Hello", "steps": [{"text": "Hi there!"}, {"wait": 250}, {"keys": [28]}]}]}))
+    _s.update(plugged=["keyboard", "mouse"], keyboard={"brightness": 80}, mouse={"awake": True, "wired": False, "battery": 87, "step": 1, "dpi": 800, "last": 0, "presses": 0})
+    canned["/usr/libexec/facet/gear.py status"] = canned["/usr/libexec/facet/gear.py edit"] = _s
     # 6.0: Vertex Core
     parts = [("windows", "Windows", "Taskbar windows, snapping, lock screen and clipboard"), ("look", "Look", "Night light, screen off and sleep, and going back"),
              ("drives", "Drives", "USB sticks and other drives"), ("mail", "Mail", "New email"), ("weather", "Weather", "Forecast and storm warnings"),

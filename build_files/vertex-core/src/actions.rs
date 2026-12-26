@@ -14,6 +14,9 @@ pub fn valid(kind: &str, v: &Value) -> bool {
         "theme" | "accent" => v.as_str().is_some_and(|s| is_word(s) && s != "status"),
         // 6.1: an equalizer preset, or "off"
         "eq" => v.as_str().is_some_and(is_word),
+        // 6.2: Corsair lights: "off", "accent", "mine", an effect or a colour. DPI: a number, or "mine" (going back)
+        "lights" => v.as_str().is_some_and(|s| is_word(s) || (s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|c| c.is_ascii_hexdigit()))),
+        "dpi" => v.as_i64().is_some_and(|n| (100..=26000).contains(&n)) || v == &json!("mine"),
         // PipeWire's own name for a sound device
         "sound" => v.as_str().is_some_and(|s| s.len() <= 200 && s.starts_with(|c: char| c.is_ascii_alphanumeric()) && s.bytes().all(|c| c.is_ascii_alphanumeric() || b"._:-+@".contains(&c))),
         "message" => v.as_str().is_some_and(|s| !s.trim().is_empty() && s.chars().count() <= 200 && !s.contains('\n')),
@@ -35,6 +38,11 @@ fn get(kind: &str) -> Option<Value> {
         "dnd" => { let (c, o) = run(&["facet-dnd", "status"], 5); (c == 0).then(|| json!(o == "on")) }
         "night" => Some(json!(match std::fs::read_to_string(facet_state().join("night-mode")).unwrap_or_default().trim() { "on" => "on", "sunset" => "sunset", _ => "off" })),
         "eq" => { let (c, o) = run(&[&lib("eq.py"), "current"], 10); (c == 0 && is_word(&o)).then(|| json!(o)) }
+        "lights" | "dpi" => {
+            let (c, o) = run(&[&lib("gear.py"), "get", kind], 10);
+            let v = o.parse::<i64>().map(|n| json!(n)).unwrap_or(json!(o));
+            (c == 0 && valid(kind, &v)).then_some(v)
+        }
         "theme" | "accent" => { let (c, o) = run(&["facet-look", kind, "status"], 10); (c == 0 && is_word(&o)).then(|| json!(o)) }
         _ => None,
     }
@@ -50,6 +58,8 @@ fn set(kind: &str, v: &Value) -> bool {
         "dnd" => run(&["facet-dnd", if v == &json!(true) { "on" } else { "off" }], 5).0,
         "night" => run(&["facet-settings", "set", "nightmode", s], 15).0,
         "eq" => run(&[&lib("eq.py"), "use", s], 10).0,
+        "lights" => run(&[&lib("gear.py"), "use", kind, s], 10).0,
+        "dpi" => { let d = if s.is_empty() { n.to_string() } else { s.into() }; run(&[&lib("gear.py"), "use", kind, &d], 10).0 }
         "theme" | "accent" => run(&["facet-look", kind, s], 30).0,
         "message" => { notify("Vertex", s); 0 }
         _ => 1,
@@ -110,6 +120,8 @@ mod tests {
         assert!(valid("volume", &json!(60)) && !valid("volume", &json!(101)) && !valid("volume", &json!("60")));
         assert!(!valid("run", &json!("rm -rf ~")) && !valid("theme", &json!("--help")) && !valid("theme", &json!("a b")));
         assert!(valid("sound", &json!("alsa_output.usb-Corsair_HS80-00.analog-stereo")) && !valid("sound", &json!("-x")) && !valid("sound", &json!("a;b")));
+        assert!(valid("lights", &json!("#ff0000")) && valid("lights", &json!("rainbow")) && !valid("lights", &json!("#ff000g")) && !valid("lights", &json!("--x")));
+        assert!(valid("dpi", &json!(800)) && valid("dpi", &json!("mine")) && !valid("dpi", &json!(50)) && !valid("dpi", &json!("800")));
         assert!(!valid("message", &json!("")) && !valid("theme", &json!("status")));
     }
 }

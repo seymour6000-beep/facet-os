@@ -17,7 +17,7 @@ ColumnLayout {
     property bool bad: false
     property bool busy: false
     property bool picking: false             // choosing a sound device
-    onShownChanged: if (shown) { game = null; field.text = ""; load(); Eq.look(); }
+    onShownChanged: if (shown) { game = null; field.text = ""; load(); Eq.look(); Gear.look(); }
     readonly property var mine: game && Core.games[game.id] ? Core.games[game.id] : ({})
     readonly property var matches: { var f = find.trim().toLowerCase(); return installed.filter(g => f === "" || g.name.toLowerCase().indexOf(f) >= 0); }
 
@@ -112,6 +112,18 @@ ColumnLayout {
             detail: "0 is the mouse's own speed."
             action: sec.mine.mouse === undefined ? "As it is" : (sec.mine.mouse > 0 ? "+" : "") + sec.mine.mouse
             onActivated: sec.next("mouse", [null, -60, -40, -20, 0, 20, 40, 60])
+        }
+        SettingRow {
+            visible: Gear.on || sec.mine.lights !== undefined
+            title: "Mouse and keyboard lights"
+            action: sec.mine.lights === undefined ? "As they are" : Gear.pickName(sec.mine.lights)
+            onActivated: sec.next("lights", [null].concat(Gear.picks.map(p => p.id)))
+        }
+        SettingRow {
+            visible: Gear.on || sec.mine.dpi !== undefined
+            title: "Mouse DPI"
+            action: sec.mine.dpi === undefined ? "As it is" : String(sec.mine.dpi)
+            onActivated: sec.next("dpi", [null].concat(Gear.dpis))
         }
 
         SectionHeading { text: "Saves" }

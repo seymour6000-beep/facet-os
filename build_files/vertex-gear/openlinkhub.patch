@@ -1,0 +1,359 @@
+diff --git a/src/devices/devices.go b/src/devices/devices.go
+index 3dbef1c..d9e2ab0 100644
+--- a/src/devices/devices.go
++++ b/src/devices/devices.go
+@@ -502,6 +502,9 @@ func InitManual(productId uint16, key string) {
+ 	}
+ 
+ 	enum := hid.EnumFunc(func(info *hid.DeviceInfo) error {
++		if !vertexDevices[info.ProductID] {
++			return nil // Vertex: leave everything else alone
++		}
+ 		logger.Log(
+ 			logger.Fields{
+ 				"productId": info.ProductID,
+@@ -605,6 +608,9 @@ func Init() {
+ 	}
+ 
+ 	enum := hid.EnumFunc(func(info *hid.DeviceInfo) error {
++		if !vertexDevices[info.ProductID] {
++			return nil // Vertex: leave everything else alone
++		}
+ 		logger.Log(
+ 			logger.Fields{
+ 				"productId": info.ProductID,
+@@ -722,7 +728,7 @@ func Init() {
+ 	}
+ 
+ 	// Legacy devices
+-	res := usb.Init(legacyDevices)
++	res := usb.Init(nil)
+ 	if res != 0 {
+ 		for _, device := range usb.GetDevices() {
+ 			deviceList[device.SerialNbr] = Device{
+@@ -753,6 +759,13 @@ func Init() {
+ 	appmonitor.SetDispatcher(Dispatch)
+ }
+ 
++// vertexDevices: the Harpoon v2 Wireless and its receivers, and the K70 Core
++var vertexDevices = map[uint16]bool{
++	0x2b2e: true,
++	0x1bdc: true, 0x1ba6: true, 0x2b00: true, 0x1b7f: true,
++	0x1bfd: true, 0x1bff: true, 0x2b0a: true,
++}
++
+ // deviceRegisterMap hold map of supported devices and their initialization call
+ var deviceRegisterMap = map[uint16]Product{
+ 	0:     {0, 0, "Memory", memory.Init, nil},                              // Memory
+diff --git a/src/devices/harpoonV2W/harpoonV2W.go b/src/devices/harpoonV2W/harpoonV2W.go
+index 2f40c08..64992b1 100644
+--- a/src/devices/harpoonV2W/harpoonV2W.go
++++ b/src/devices/harpoonV2W/harpoonV2W.go
+@@ -123,6 +123,8 @@ type Device struct {
+ 	checkOnlineMu         sync.Mutex
+ 	stopRepeat            chan struct{}
+ 	stopRepeatMutex       sync.Mutex
++	LastButton            int
++	Presses               int
+ }
+ 
+ var (
+@@ -2099,6 +2101,10 @@ func (d *Device) TriggerKeyAssignment(value uint32) {
+ 	var pressedKeys = bitDiff & value
+ 	var releasedKeys = bitDiff & ^value
+ 	d.ModifierIndex = value
++	if pressedKeys != 0 {
++		d.LastButton = int(pressedKeys)
++		d.Presses++
++	}
+ 
+ 	for keys := pressedKeys | releasedKeys; keys != 0; {
+ 		bitIdx := bits.TrailingZeros32(keys)
+@@ -2168,6 +2174,9 @@ func (d *Device) TriggerKeyAssignment(value uint32) {
+ 				}
+ 				break
+ 			case 10:
++				if inputmanager.VertexMacro(int(val.ActionCommand)) {
++					continue
++				}
+ 				macroProfile := macro.GetProfile(int(val.ActionCommand))
+ 				if macroProfile == nil {
+ 					logger.Log(logger.Fields{"serial": d.Serial}).Error("Invalid macro profile")
+diff --git a/src/devices/harpoonV2WU/harpoonV2WU.go b/src/devices/harpoonV2WU/harpoonV2WU.go
+index e86929c..fa4c8fb 100644
+--- a/src/devices/harpoonV2WU/harpoonV2WU.go
++++ b/src/devices/harpoonV2WU/harpoonV2WU.go
+@@ -127,6 +127,8 @@ type Device struct {
+ 	DPIAmount             int
+ 	stopRepeat            chan struct{}
+ 	stopRepeatMutex       sync.Mutex
++	LastButton            int
++	Presses               int
+ }
+ 
+ var (
+@@ -2089,6 +2091,10 @@ func (d *Device) triggerKeyAssignment(value byte) {
+ 	var pressedKeys = bitDiff & value
+ 	var releasedKeys = bitDiff & ^value
+ 	d.ModifierIndex = value
++	if pressedKeys != 0 {
++		d.LastButton = int(pressedKeys)
++		d.Presses++
++	}
+ 
+ 	for keys := pressedKeys | releasedKeys; keys != 0; {
+ 		bitIdx := bits.TrailingZeros8(keys)
+@@ -2158,6 +2164,9 @@ func (d *Device) triggerKeyAssignment(value byte) {
+ 				}
+ 				break
+ 			case 10:
++				if inputmanager.VertexMacro(int(val.ActionCommand)) {
++					continue
++				}
+ 				macroProfile := macro.GetProfile(int(val.ActionCommand))
+ 				if macroProfile == nil {
+ 					logger.Log(logger.Fields{"serial": d.Serial}).Error("Invalid macro profile")
+diff --git a/src/devices/k70core/k70core.go b/src/devices/k70core/k70core.go
+index b1de2f6..ed7d0f3 100644
+--- a/src/devices/k70core/k70core.go
++++ b/src/devices/k70core/k70core.go
+@@ -120,6 +120,7 @@ type Device struct {
+ 	queueStop              chan struct{}
+ 	queueDone              chan struct{}
+ 	queueStopOnce          sync.Once
++	vertex                 vertexState
+ }
+ 
+ var (
+@@ -398,6 +399,7 @@ func (d *Device) setupKeyAssignment() {
+ 		}
+ 	}
+ 	d.writeKeyAssignment(buf)
++	d.vertexRemember(keyboard)
+ }
+ 
+ // getKeyData will return key data for given key hash
+@@ -2457,7 +2459,10 @@ func (d *Device) backendListener() {
+ 				}
+ 
+ 				if data[1] == 0x02 {
+-					d.triggerKeyAssignment(data, functionKey, modifierKey)
++					d.vertexKeys(data, functionKey)
++					if functionKey {
++						d.triggerKeyAssignment(data, functionKey, modifierKey)
++					}
+ 				} else if data[1] == 0x05 {
+ 					value := data[4]
+ 
+diff --git a/src/devices/k70core/vertex.go b/src/devices/k70core/vertex.go
+new file mode 100644
+index 0000000..7b790c7
+--- /dev/null
++++ b/src/devices/k70core/vertex.go
+@@ -0,0 +1,94 @@
++package k70core
++
++// Vertex OS: remapped keys. Upstream compares everything that's held down with one key,
++// so a remapped key does nothing while another is held (walking in a game, or Ctrl).
++// Here each key is looked at by itself, and a held key stays held.
++
++import (
++	"OpenLinkHub/src/inputmanager"
++	"OpenLinkHub/src/keyboards"
++	"OpenLinkHub/src/logger"
++	"encoding/binary"
++	"sync"
++)
++
++type vertexState struct {
++	mutex sync.Mutex
++	keys  map[int]keyboards.Key // by the key's place in what the keyboard reports
++	held  map[int]func()
++}
++
++// vertexRemember keeps the keys that do something else now
++func (d *Device) vertexRemember(keyboard *keyboards.Keyboard) {
++	keys := make(map[int]keyboards.Key)
++	for _, row := range keyboard.Row {
++		for _, key := range row.Keys {
++			if !key.Default && !key.OnlyColor && len(key.KeyData) > 0 && key.ActionType != 0 {
++				keys[int(key.KeyData[0])] = key
++			}
++		}
++	}
++	d.vertex.mutex.Lock()
++	defer d.vertex.mutex.Unlock()
++	d.vertex.keys = keys
++	d.vertexRelease()
++}
++
++// vertexRelease lets go of everything that's held (with the mutex taken)
++func (d *Device) vertexRelease() {
++	for _, release := range d.vertex.held {
++		release()
++	}
++	d.vertex.held = make(map[int]func())
++}
++
++func (d *Device) vertexKeys(data []byte, functionKey bool) {
++	d.vertex.mutex.Lock()
++	defer d.vertex.mutex.Unlock()
++	bits := data[2:22]
++	for place, release := range d.vertex.held {
++		if bits[place/8]>>(place%8)&1 == 0 {
++			delete(d.vertex.held, place)
++			release()
++		}
++	}
++	if functionKey {
++		return
++	}
++	for place, key := range d.vertex.keys {
++		if place/8 >= len(bits) || bits[place/8]>>(place%8)&1 == 0 || d.vertex.held[place] != nil {
++			continue
++		}
++		command := key.ActionCommand
++		d.vertex.held[place] = func() {}
++		switch key.ActionType {
++		case 1, 3:
++			inputmanager.InputControlKeyboardHold(command, true)
++			d.vertex.held[place] = func() { inputmanager.InputControlKeyboardHold(command, false) }
++		case 9:
++			inputmanager.InputControlMouseHold(command, true)
++			d.vertex.held[place] = func() { inputmanager.InputControlMouseHold(command, false) }
++		case 10:
++			inputmanager.VertexMacro(int(command))
++		}
++	}
++}
++
++// ChangeDeviceBrightnessValue sets the brightness, 0 to 100 (the Fn keys still change it too)
++func (d *Device) ChangeDeviceBrightnessValue(value uint8) uint8 {
++	if value > 100 || d.DeviceProfile == nil {
++		return 0
++	}
++	d.DeviceProfile.BrightnessLevel = uint16(value) * 10
++	d.saveDeviceProfile()
++	d.setBrightnessLevel()
++	if value == 0 {
++		// off means off, also for an effect that was just stopped
++		buf := make([]byte, 2)
++		binary.LittleEndian.PutUint16(buf, 0)
++		if _, err := d.transfer(cmdBrightness, buf); err != nil {
++			logger.Log(logger.Fields{"error": err}).Warn("Unable to change brightness")
++		}
++	}
++	return 1
++}
+diff --git a/src/inputmanager/inputmanager.go b/src/inputmanager/inputmanager.go
+index 7a59b5c..4a93b1c 100644
+--- a/src/inputmanager/inputmanager.go
++++ b/src/inputmanager/inputmanager.go
+@@ -746,7 +746,7 @@ func CreateVirtualMouse() {
+ 		logger.Log(logger.Fields{}).Info("Virtual mouse successfully created")
+ 	}
+ 
+-	if virtualMouseAbsFile == nil {
++	if false && virtualMouseAbsFile == nil { // Vertex: nothing uses it
+ 		err := createVirtualMouseAbs(vendorId, productId)
+ 		if err != nil {
+ 			logger.Log(logger.Fields{"error": err}).Error("Failed to create virtual absolute mouse")
+diff --git a/src/inputmanager/vertex.go b/src/inputmanager/vertex.go
+new file mode 100644
+index 0000000..1025124
+--- /dev/null
++++ b/src/inputmanager/vertex.go
+@@ -0,0 +1,58 @@
++package inputmanager
++
++// Vertex OS: one way to run a macro, for the mouse and the keyboard. It runs beside the
++// part that listens to the device, and one that's still going isn't started twice.
++
++import (
++	"OpenLinkHub/src/macro"
++	"sync"
++	"time"
++)
++
++var vertexRunning sync.Map
++
++func VertexMacro(id int) bool {
++	profile := macro.GetProfile(id)
++	if profile == nil {
++		return false
++	}
++	if _, busy := vertexRunning.LoadOrStore(id, true); busy {
++		return true
++	}
++	go func() {
++		defer vertexRunning.Delete(id)
++		var held []uint16
++		release := func() {
++			for i := len(held) - 1; i >= 0; i-- {
++				InputControlKeyboardHold(held[i], false)
++			}
++			held = nil
++		}
++		defer release()
++		for i := 0; i < len(profile.Actions); i++ {
++			a, ok := profile.Actions[i]
++			if !ok {
++				continue
++			}
++			switch a.ActionType {
++			case 1, 3:
++				InputControlKeyboardHold(a.ActionCommand, true)
++				time.Sleep(12 * time.Millisecond)
++				if a.ActionHold {
++					held = append(held, a.ActionCommand) // with the next key: Ctrl, then C
++				} else {
++					InputControlKeyboardHold(a.ActionCommand, false)
++					release()
++					time.Sleep(12 * time.Millisecond)
++				}
++			case 5:
++				time.Sleep(time.Duration(a.ActionDelay) * time.Millisecond)
++			case 6:
++				InputControlKeyboardText(a)
++			case 9:
++				InputControlMouse(a.ActionCommand)
++			}
++		}
++	}()
++	return true
++}
+diff --git a/src/server/server.go b/src/server/server.go
+index 11d1a06..94004ed 100644
+--- a/src/server/server.go
++++ b/src/server/server.go
+@@ -5,6 +5,8 @@ package server
+ // License: GPL-3.0 or later
+ 
+ import (
++	"net"
++	"os"
+ 	"OpenLinkHub/src/applications"
+ 	"OpenLinkHub/src/appmonitor"
+ 	"OpenLinkHub/src/audio"
+@@ -3148,7 +3150,20 @@ func Init() {
+ 		},
+ 	}
+ 
+-	if config.GetConfig().ListenPort > 0 {
++	// Vertex: only ever on a private socket, never on the network
++	if socket := os.Getenv("VERTEX_GEAR_SOCKET"); len(socket) > 0 {
++		_ = os.Remove(socket)
++		listener, err := net.Listen("unix", socket)
++		if err != nil {
++			logger.Log(logger.Fields{"error": err}).Fatal("Unable to open the socket")
++			return
++		}
++		server = &http.Server{Handler: setRoutes()}
++		logger.Log(logger.Fields{"error": server.Serve(listener)}).Fatal("The socket closed")
++		return
++	}
++
++	if false && config.GetConfig().ListenPort > 0 {
+ 		templates.Init()
+ 		server = &http.Server{
+ 			Addr: fmt.Sprintf(
