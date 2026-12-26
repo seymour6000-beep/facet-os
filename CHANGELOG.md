@@ -3,6 +3,17 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 6.2.0 — December 25, 2026
+**Your Corsair mouse and keyboard, set up from Vertex** (Settings → Devices → Corsair)
+For the Harpoon v2 Wireless and the K70 Core. It starts switched off: turn on "Set them up here".
+- Lights: ten effects, any colour, brightness and speed, the same on both or each its own. "Match my accent" follows your accent colour, red at Christmas too.
+- Mouse: five DPI steps, a "slow down while held" button for aiming, and a new job for the wheel click, Forward, Back and DPI buttons.
+- Keyboard: make any key do something else, like Caps Lock as Escape.
+- Macros: press keys, type text and wait, in order, on a button or a key.
+- The mouse's battery, with a warning at 20% and at 10%.
+- Each game can have its own lights and DPI, and rules can change the lights. It's in backups and Go back too.
+- The mouse needs its USB receiver or its cable for this, not Bluetooth.
+
 ## 6.1.0 — December 25, 2026
 **An equalizer for everything you hear** (Settings → Sound)
 - Presets: Flat, More bass, Clear voices, Music, Movies, Engines, Footsteps and Night.

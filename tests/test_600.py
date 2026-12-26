@@ -62,6 +62,7 @@ class Engine(unittest.TestCase):
         for n in ("niri-windows.py", "niri-lock-watch.py", "nightlight", "idle"):
             self.tool("lib/" + n, "echo start-%s >> $T/did; exec sleep 600" % n)
         self.tool("lib/mail.py", "echo mail >> $T/did; exec sleep 600")
+        self.tool("lib/gear.py", 'case "$1" in run) exec sleep 600;; get) cat $T/gear-$2 2>/dev/null || echo mine;; use) echo "$3" > $T/gear-$2; echo "gear $2 $3" >> $T/did;; esac')
         self.tool("lib/eq.py", 'case "$1" in run) exec sleep 600;; current) cat $T/eq 2>/dev/null || echo off;; use) echo "$2" > $T/eq; echo "eq $2" >> $T/did;; esac')
         for n in ("auto-restart", "reports.py", "clipboard.py"):
             self.tool("lib/" + n, "exit 0")
@@ -229,7 +230,7 @@ class Engine(unittest.TestCase):
     def test_a_games_settings_go_on_and_come_off(self):
         self.steam()
         self.start()
-        self.assertTrue(self.ask("game", game="270880", settings={"volume": 60, "sound": "usb.headset", "eq": "engines"})["ok"])
+        self.assertTrue(self.ask("game", game="270880", settings={"volume": 60, "sound": "usb.headset", "eq": "engines", "lights": "#ff0000", "dpi": 800})["ok"])
         self.assertTrue(self.ask("rule", rule={"id": "r1", "when": {"type": "game", "value": "any"}, "do": {"dnd": True, "volume": 20}})["ok"])
         self.play()
         self.until(lambda: "volume 60%" in self.did() and "dnd on" in self.did())
@@ -241,6 +242,8 @@ class Engine(unittest.TestCase):
         self.quit()
         self.until(lambda: "volume 85%" in self.did() and "dnd off" in self.did() and "sink speakers" in self.did())
         self.assertIn("eq off", self.did())
+        for w in ("gear lights #ff0000", "gear dpi 800", "gear lights mine", "gear dpi mine"):
+            self.assertIn(w, self.did())
         self.until(lambda: self.part("mail") == "ok")
         self.assertFalse(os.path.exists(self.t + "/home/.local/state/vertex-core/put-back.json"))
 

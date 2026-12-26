@@ -12,6 +12,7 @@ FROM scratch AS ctx
 COPY build_files /build_files
 COPY system_files /system_files
 COPY keys /keys
+COPY tests/gear /tests/gear
 COPY VERSION /VERSION
 COPY CHANGELOG.md /CHANGELOG.md
 COPY Containerfile /Containerfile
@@ -84,6 +85,30 @@ RUN --mount=type=cache,dst=/var/cache \
     CARGO_HOME=/var/cache/cargo cargo build --release --locked && \
     install -D -m 0755 target/release/vertex-core /out/vertex-core
 
+# 6.2: OpenLinkHub, which talks to the Corsair mouse and keyboard (Settings > Corsair).
+# Built from its source at one exact commit with build_files/vertex-gear/openlinkhub.patch:
+# no web page, a private socket instead of the network, and only the devices Vertex has
+# settings for. A second copy with pretend devices runs the whole thing before it's used.
+FROM ${BASE_IMAGE} AS gear
+COPY build_files/vertex-gear /src
+COPY tests/gear /t
+COPY system_files/usr/libexec/facet/gear.py /src/gear.py
+RUN --mount=type=cache,dst=/var/cache \
+    sed -i -E '/^[[:space:]]*(exclude|excludepkgs)[[:space:]]*=/d' /etc/yum.repos.d/*.repo /etc/dnf/dnf.conf 2>/dev/null; \
+    (dnf5 versionlock clear || rm -f /etc/dnf/versionlock.toml) >/dev/null 2>&1; \
+    dnf5 -y install --allowerasing --setopt=disable_excludes='*' --setopt=install_weak_deps=False \
+        git golang gcc pkgconf-pkg-config pipewire-devel systemd-devel procps-ng curl python3 && \
+    git clone -q https://github.com/jurkovic-nikola/OpenLinkHub /tmp/olh && cd /tmp/olh && \
+    git checkout -q 4bf0a064de6a4540d3480e85c2b7d1e39951d601 && git apply /src/openlinkhub.patch && \
+    export GOTOOLCHAIN=auto CGO_CFLAGS_ALLOW=-fno-strict-overflow GOFLAGS=-buildvcs=false GOMODCACHE=/var/cache/gomod GOCACHE=/var/cache/gobuild && \
+    mkdir -p /out/vertex-gear && go build -trimpath -ldflags "-s -w" -o /out/vertex-gear/OpenLinkHub . && \
+    find database/keyboard -type f ! -name 'k70core.json' ! -name 'k70core-fr.json' -delete && \
+    cp -r database LICENSE /out/vertex-gear/ && \
+    printf '%s\n' "OpenLinkHub by Nikola Jurkovic (GPL-3.0), https://github.com/jurkovic-nikola/OpenLinkHub" "commit 4bf0a064de6a4540d3480e85c2b7d1e39951d601, changed for Vertex OS by build_files/vertex-gear/openlinkhub.patch" > /out/vertex-gear/SOURCE && \
+    cp -r /tmp/olh /tmp/test && bash /t/prepare.sh /tmp/test /tmp/test/go.mod && cd /tmp/test && \
+    mkdir -p /tmp/home && cp -r /out/vertex-gear/database /tmp/home/ && go build -mod=mod -o /tmp/home/OpenLinkHub . && \
+    python3 -B /t/hub_test.py /src/gear.py /tmp/home
+
 FROM ${BASE_IMAGE}
 
 ARG IMAGE_REF=ghcr.io/example/facet-os:stable
@@ -126,6 +151,11 @@ COPY --from=core /out/vertex-core /usr/bin/vertex-core
 RUN vertex-core 2>/dev/null; test $? = 2
 RUN mkdir -p /tmp/xr && XDG_RUNTIME_DIR=/tmp/xr systemd-analyze verify --user --man=no /usr/lib/systemd/user/vertex-core.service /usr/lib/systemd/user/vertex-core-fallback.service > /tmp/verify.txt 2>&1; \
     cat /tmp/verify.txt; ! grep -E "vertex-core.*(Unknown|Failed|Invalid|not executable|[Bb]ad)" /tmp/verify.txt; r=$?; rm -rf /tmp/xr /tmp/verify.txt; exit $r
+
+# 6.2: what talks to the Corsair mouse and keyboard (built and tried in the "gear" stage above)
+COPY --from=gear /out/vertex-gear /usr/lib/vertex-gear
+RUN ! ldd /usr/lib/vertex-gear/OpenLinkHub | grep "not found" && udevadm verify /usr/lib/udev/rules.d/70-vertex-corsair.rules && \
+    grep -rlE 'KERNEL=="uinput".*uaccess' /usr/lib/udev/rules.d
 
 # 1.7.1: this update asks to be installed with a restart (true/false)
 RUN printf '%s\n' "${FACET_RESTART}" > /usr/share/facet/restart-after

@@ -148,7 +148,7 @@ class Wiring(unittest.TestCase):
             self.assertIn('sec.next("eq", [null, "off"].concat(Eq.choices', read(QS + f))
         b = read("system_files/usr/libexec/facet/backup.py")
         self.assertIn('s["equalizer"]', b)
-        self.assertTrue(re.search(r'"eq\.py"\), "import"', b))
+        self.assertTrue(re.search(r'"equalizer", "eq\.py"', b))
 
 
 if __name__ == "__main__":

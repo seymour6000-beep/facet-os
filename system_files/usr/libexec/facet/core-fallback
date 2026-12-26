@@ -23,6 +23,7 @@ start 'libexec/facet/niri-lock-watch\.py' /usr/libexec/facet/niri-lock-watch.py
 start 'libexec/facet/nightlight$' /usr/libexec/facet/nightlight
 start 'libexec/facet/idle$' /usr/libexec/facet/idle
 start 'libexec/facet/eq\.py run' /usr/libexec/facet/eq.py run
+start 'libexec/facet/gear\.py run' /usr/libexec/facet/gear.py run
 start 'wl-paste --type text --watch' wl-paste --type text --watch /usr/libexec/facet/clipboard.py store text
 start 'wl-paste --type image/png --watch' wl-paste --type image/png --watch /usr/libexec/facet/clipboard.py store image
 facet_log "running without Vertex Core"

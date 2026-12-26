@@ -53,6 +53,7 @@ PanelWindow {
         { id: "controllers",  label: "Controllers",      facet: "controller",      group: "devices",  blurb: "Controllers and wheels, and whether they work" },
         { id: "keyboard",     label: "Keyboard",         facet: "keyboard",        group: "devices",  blurb: "Layout, key repeat and Num Lock" },
         { id: "mouse",        label: "Mouse",            facet: "mouse",           group: "devices",  blurb: "Pointer and scroll speed, acceleration and buttons" },
+        { id: "corsair",      label: "Corsair",          facet: "keyboard",        group: "devices",  blurb: "Lights, DPI, buttons, keys and macros" },
         { id: "printers",     label: "Printers",         facet: "print",           group: "devices",  blurb: "Your printers and test pages" },
         { id: "phone",        label: "Phone link",       facet: "phone",           group: "devices",  blurb: "Your phones on this PC" },
         { id: "gaming",       label: "Gaming",           facet: "controller",      group: "games",    blurb: "Clips, FPS overlay, controllers and game boost" },
@@ -88,13 +89,14 @@ PanelWindow {
         controllers: "controller gamepad joystick wheel xbox playstation test buttons rumble logitech pedals",
         keyboard: "layout language repeat num lock keys emoji",
         mouse: "pointer speed scroll wheel acceleration swap buttons left-handed cursor",
+        corsair: "corsair harpoon k70 mouse keyboard lights rgb colour color dpi macro remap buttons battery icue sniper",
         startup: "start-up autostart open sign in login steam discord boot chrome faster",
         backup: "undo go back back up save restore export import reinstall settings file usb",
         phone: "android iphone kde connect pair battery text",
         apps: "default browser links music video photos pdf email open with",
         notify: "notifications pop-up mute do not disturb alerts",
         printers: "print printer test page",
-        eachgame: "game per-game saves save backup restore volume mouse sound device steam",
+        eachgame: "game per-game saves save backup restore volume mouse sound device steam equalizer lights dpi",
         rules: "rule automatic when game starts do not disturb schedule time automation",
         core: "engine background parts restart quiet gaming check helpers",
         storage: "disk drive space full clean free cache",
@@ -1264,6 +1266,8 @@ PanelWindow {
                     accel: win.cfg.mouse === "adaptive"
                     onAccelAsked: on => win.set("mouse", on ? "adaptive" : "flat")
                 }
+                // 6.2: the Corsair mouse and keyboard
+                GearSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "corsair" }
                 StartupSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "startup" }
                 ColumnLayout {
                     Layout.fillWidth: true
