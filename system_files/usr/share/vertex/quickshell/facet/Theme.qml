@@ -158,6 +158,28 @@ Singleton {
         onLoaded: clock24 = true
         onLoadFailed: clock24 = false
     }
+    // 6.3: a touch screen, and tablet mode (tablet.py; Settings > Touch & tablet). `touch`
+    // shows what otherwise waits for the pointer; `tablet` also makes things bigger.
+    property bool touch: false
+    property bool tablet: false
+    property bool touchKeys: false                  // the on-screen keyboard comes up by itself
+    property bool touchSwipe: false                 // swiping in from the screen's edges
+    function readTablet(t) {
+        var v = {};
+        try { v = JSON.parse(t) || {}; } catch (e) {}
+        touch = v.touch === true || v.tablet === true;
+        tablet = v.tablet === true;
+        touchKeys = v.keys === true;
+        touchSwipe = v.swipe === true;
+    }
+    property FileView tabletFile: FileView {
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/vertex-tablet.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: readTablet(text())
+        onLoadFailed: readTablet("")
+    }
     property FileView previewFile: FileView {
         path: stateDir + "/season-preview"
         watchChanges: true
@@ -537,7 +559,7 @@ Singleton {
     readonly property int smallRadius: 12
     readonly property int gap: 10
     readonly property int railWidth: 60
-    readonly property int barHeight: barOption("size") === "small" ? 42 : barOption("size") === "large" ? 64 : 52      // 4.3
+    readonly property int barHeight: tablet ? 64 : barOption("size") === "small" ? 42 : barOption("size") === "large" ? 64 : 52      // 4.3
     readonly property int anim: reduceMotion ? 0 : 160
 
     // Facet's motion (1.2.0): one set of timings for everything. Opening is a

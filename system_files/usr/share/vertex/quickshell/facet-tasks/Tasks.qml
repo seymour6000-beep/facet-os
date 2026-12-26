@@ -386,7 +386,7 @@ FloatingWindow {
                             Layout.preferredWidth: 108
                             Layout.preferredHeight: 30
                             Rectangle {
-                                visible: win.canEnd(row.it) && (row.sel || rowMouse.containsMouse || endBtn.containsMouse) && !win.ending[row.key]
+                                visible: win.canEnd(row.it) && (row.sel || rowMouse.containsMouse || endBtn.containsMouse || Theme.touch) && !win.ending[row.key]
                                 anchors.right: parent.right
                                 width: 92
                                 height: 30

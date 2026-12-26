@@ -114,6 +114,7 @@ Scope {
         VCard {
             id: card
             anchors.centerIn: parent
+            anchors.verticalCenterOffset: -Math.round(Ui.oskHeight / 2)
             width: 500
             height: col.implicitHeight + 52
             strong: true

@@ -171,6 +171,19 @@ step "desktop spots (3.4.0)"
 printf '{"steam.desktop": [3, 2]}' > "$HOME/.local/state/facet/desktop-spots.json"
 /usr/libexec/facet/desktop-items.py newfolder >> $L 2>&1
 sleep 5; shot desktop-moved 0
+step "touch and tablet (6.3.0)"
+says() { $Q ipc call "$@" 2>/dev/null | tail -1; }      # (qs prints a note about the language first)
+export VT="$XDG_RUNTIME_DIR/vertex-tablet.json"
+echo '{"touch": true, "keyboard": false, "tablet": true, "keys": true, "swipe": true}' > "$VT"; sleep 3
+$Q ipc call settings page tablet >> $L 2>&1; shot settings-tablet 3; $Q ipc call settings close >> $L 2>&1
+$Q ipc call launcher open >> $L 2>&1; sleep 4
+[ "$(says keyboard open)" = true ] && echo "OSK-OPENS-OK" >> $L || echo "OSK-OPENS-WRONG field=$(says keyboard field)" >> $L
+$Q ipc call keyboard type "Héllo" >> $L 2>&1; sleep 2; shot tablet-start-typing 1
+[ "$(says launcher typed)" = "Héllo" ] && echo "OSK-TYPES-OK" >> $L || echo "OSK-TYPES-WRONG got=$(says launcher typed)" >> $L
+$Q ipc call launcher close >> $L 2>&1; sleep 2
+[ "$(says keyboard open)" = false ] && echo "OSK-CLOSES-OK" >> $L || echo "OSK-CLOSES-WRONG" >> $L
+$Q ipc call deck open >> $L 2>&1; shot tablet-deck 2; $Q ipc call deck close >> $L 2>&1
+rm -f "$VT"; sleep 2; shot desktop-after-tablet 1
 step "power"; $Q ipc call power open >> $L 2>&1; shot power-menu; $Q ipc call power close >> $L 2>&1
 
 step "files with the Vertex frame"
@@ -396,6 +409,9 @@ notify-send -a Steam "Download complete" "Forza Horizon 5 is ready to play" >> $
 notify-send -a Vertex "Update ready" "Vertex OS 3.3.0 is ready. Restart when you like." >> $L 2>&1
 sleep 8
 $Q ipc call calendar open >> $L 2>&1; shot notification-history 2; $Q ipc call calendar close >> $L 2>&1
+# 6.3: the lock screen's check must let the right password in, and only that one
+useradd -M locktest 2>/dev/null; echo "locktest:Prism-Halo-42" | chpasswd 2>/dev/null
+python3 /t/pam_lock.py locktest "Prism-Halo-42" >> $L 2>&1 && echo "LOCK-PASSWORD-OK" >> $L || echo "LOCK-PASSWORD-WRONG" >> $L
 step "lock"; $Q ipc call lock lock >> $L 2>&1; shot lock-screen 3
 # 4.0: the shell stops while the screen is locked: the next one must bring the lock screen back
 kill -9 $qpid 2>/dev/null; sleep 2
@@ -598,6 +614,7 @@ grep -qx ok /tmp/nout/min.txt || { echo "SMOKE FAIL: minimise/restore through th
 grep -q DESKTOPS-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: virtual desktops didn't switch"; fail=1; }
 grep -q SHOWDESK-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: Show desktop didn't hide and bring back the windows"; fail=1; }
 grep -q '"app_id":"vertex-files"' /tmp/nout/windows-vfiles.json || { echo "SMOKE FAIL: Vertex Files doesn't have its own taskbar name: $(head -c 400 /tmp/nout/windows-vfiles.json)"; fail=1; }
+grep -q "^LOCK-PASSWORD-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock screen's check refuses the right password (or lets a wrong one in)"; fail=1; }
 grep -q "^RELOCKED=true" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock screen didn't come back after the shell stopped while locked"; fail=1; }
 grep -q "^UNLOCKED=false note=gone" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock left its note behind"; fail=1; }
 grep -q FILES-ENDED /tmp/nout/steps.log || { echo "SMOKE FAIL: Vertex Files kept running after its window closed"; fail=1; }
@@ -615,6 +632,7 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
 done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
+for ok in OSK-OPENS-OK OSK-TYPES-OK OSK-CLOSES-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.3: $(grep "^${ok%OK}" /tmp/nout/steps.log || echo "$ok is missing")"; fail=1; }; done
 for ok in SNOW-PLACES-OK THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }

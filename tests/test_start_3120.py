@@ -14,7 +14,7 @@ class Layout(unittest.TestCase):
     # 5.0: Halo's Start replaced the wide strip; what it offers is the same
     def test_lifted_out_of_the_taskbar(self):
         card = QML.split("LiftCard {\n        id: card")[1]
-        self.assertIn("y: parent.height - Theme.barHeight - Theme.gap - gap - height", card)
+        self.assertIn("y: parent.height - foot - gap - height", card)
 
     def test_sections_in_order(self):
         order = ["---- search", "---- apps, and files beside them", "---- games, as wide pictures", "---- you, and power"]

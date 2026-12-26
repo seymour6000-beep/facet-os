@@ -347,7 +347,7 @@ PanelWindow {
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.margins: 10
-                    visible: rowMouse.containsMouse
+                    visible: rowMouse.containsMouse || Theme.touch
                     text: "✕"
                     color: Theme.dim
                     font.pixelSize: 12

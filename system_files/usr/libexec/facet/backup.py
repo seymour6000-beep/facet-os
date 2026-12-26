@@ -136,6 +136,7 @@ def collect():
     s["weather"] = {k: w[k] for k in ("enabled", "unit", "place", "region", "country", "lat", "lon") if k in w}
     s["equalizer"] = ask(os.path.join(LIB, "eq.py"), "export") or {}          # 6.1
     s["corsair"] = ask(os.path.join(LIB, "gear.py"), "export") or {}           # 6.2
+    s["tablet"] = ask(os.path.join(LIB, "tablet.py"), "export") or {}          # 6.3
     return s
 
 
@@ -194,7 +195,7 @@ SOON = 600          # changes this close together are one step back
 UNDO_ID = re.compile(r"^\d{12}$")
 LABELS = {"look": "Theme & colours", "bar": "Taskbar", "autohide": "Taskbar", "background": "Background", "pins": "Pinned apps",
           "spots": "Desktop icons", "keyboard": "Keyboard", "mouse": "Mouse", "access": "Accessibility", "clock24": "Clock",
-          "muted": "Notifications", "apps": "Default apps", "startup": "Startup apps", "weather": "Weather", "equalizer": "Equalizer", "corsair": "Corsair"}
+          "muted": "Notifications", "apps": "Default apps", "startup": "Startup apps", "weather": "Weather", "equalizer": "Equalizer", "corsair": "Corsair", "tablet": "Touch and tablet"}
 SWITCH_LABELS = {"mouse": "Mouse", "search": "File search", "motion": "Motion", "warm": "Startup apps", "screenoff": "Power & sleep",
                  "sleep": "Power & sleep", "nightmode": "Night light", "nightwarm": "Night light"}
 LOOK_LABELS = {"accent": "Accent colour", "corners": "Corner style", "taskbar": "Taskbar", "icons": "Icons"}
@@ -405,7 +406,7 @@ def restore(path, keep=True):
         os.replace(p + ".tmp", p)
 
     # equalizer (6.1) and Corsair (6.2): eq.py and gear.py keep only what they know
-    for key, tool, name in (("equalizer", "eq.py", "Equalizer"), ("corsair", "gear.py", "Corsair")):
+    for key, tool, name in (("equalizer", "eq.py", "Equalizer"), ("corsair", "gear.py", "Corsair"), ("tablet", "tablet.py", "Touch and tablet")):
         if isinstance(s.get(key), dict) and s[key]:
             try:
                 if subprocess.run([os.path.join(LIB, tool), "import"], input=json.dumps(s[key]), text=True, capture_output=True, timeout=20).returncode:

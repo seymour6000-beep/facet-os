@@ -34,6 +34,14 @@ class T(unittest.TestCase):
         self.assertNotIn("bad", k)
         self.assertNotIn("HDMI", k)
 
+    def test_a_built_in_screen_keeps_its_own_size(self):
+        modes = [{"width": 1800, "height": 1200, "refresh_rate": 60000, "is_preferred": True},
+                 {"width": 1800, "height": 1200, "refresh_rate": 120000},
+                 {"width": 5120, "height": 2160, "refresh_rate": 60000}]
+        self.assertEqual(nd.mode_text(nd.best_mode(modes, "eDP-1")), "1800x1200@120.000")
+        self.assertIn("5120x2160", nd.kdl_for({"DP-1": {"modes": modes}}))
+        self.assertIn("1800x1200", nd.kdl_for({"eDP-1": {"modes": modes}}))
+
     def test_nothing(self):
         self.assertIsNone(nd.best_mode([]))
         self.assertIsNone(nd.best_mode([{"width": 0}]))

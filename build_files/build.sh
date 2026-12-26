@@ -328,7 +328,7 @@ chmod 0755 /usr/bin/vertex-niri-session /usr/bin/vertex-niri-display /usr/libexe
 niri validate -c /usr/share/vertex/niri/config.kdl
 niri validate -c /usr/share/vertex/greeter/niri.kdl
 # The sign-in screen shares the shell's look.
-for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView Seasonal; do
+for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView Seasonal Osk; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/greeter/$f.qml
 done
 # greetd's account for the sign-in screen (the package makes "greetd" or "greeter").
@@ -346,6 +346,11 @@ command -v socat >/dev/null || dnf5 -y install socat
 python3 -I "$(dirname "$0")/greetd-pam.py" "$f" > /tmp/greetd.pam
 install -m 0644 /tmp/greetd.pam /etc/pam.d/greetd && rm -f /tmp/greetd.pam
 echo "== /etc/pam.d/greetd"; cat /etc/pam.d/greetd
+# 6.3: the lock screen's check needs the system's own rules by their whole path.
+for a in /etc/pam.d/system-auth /usr/lib/pam.d/system-auth; do [ -e "$a" ] && break; done
+[ -e "$a" ]
+sed -i "s#/etc/pam.d/system-auth#$a#" /usr/share/vertex/pam/vertex-lock
+echo "== the lock screen's check"; cat /usr/share/vertex/pam/vertex-lock "$a"
 # KDE's sign-in program off, greetd on.
 for dm in plasmalogin sddm; do systemctl disable "$dm.service" 2>/dev/null || true; done
 systemctl enable greetd.service
@@ -355,9 +360,16 @@ if [ -f /usr/share/wayland-sessions/plasma.desktop ]; then
     sed -i 's/^Name=.*/Name=Vertex (KDE)/' /usr/share/wayland-sessions/plasma.desktop
 fi
 # 6.0: Vertex Core. Not enabled: niri-startup starts it (KDE keeps the timers).
-chmod 0755 /usr/bin/facet-core /usr/libexec/facet/core-fallback /usr/libexec/facet/eq.py /usr/libexec/facet/gear.py
+chmod 0755 /usr/bin/facet-core /usr/libexec/facet/core-fallback /usr/libexec/facet/eq.py /usr/libexec/facet/gear.py /usr/libexec/facet/tablet.py
 # 6.2: what remapped buttons press goes through /dev/uinput (Steam's rules usually allow it already)
 grep -rqE 'KERNEL=="uinput".*uaccess' /usr/lib/udev/rules.d || echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' >> /usr/lib/udev/rules.d/70-vertex-corsair.rules
+# 6.3: turning the screen with the tablet needs its motion sensor
+command -v monitor-sensor >/dev/null || dnf5 -y install --setopt=install_weak_deps=False iio-sensor-proxy
+# 6.3: and its screen's brightness (the control deck's slider and the keys)
+command -v brightnessctl >/dev/null || dnf5 -y install --setopt=install_weak_deps=False brightnessctl
+# 6.3: the play, pause and next keys, and "what's playing" in the control deck, need playerctl (Bazzite has none)
+command -v playerctl >/dev/null || dnf5 -y install --setopt=install_weak_deps=False playerctl
+command -v brightnessctl >/dev/null && command -v playerctl >/dev/null
 command -v wpctl >/dev/null && command -v pactl >/dev/null || echo "facet: wpctl or pactl is missing; settings per game can't change the sound"
 test -x /usr/libexec/plasma-dbus-run-session-if-needed || echo "facet: KDE session starter moved; check start-session kde"
 
