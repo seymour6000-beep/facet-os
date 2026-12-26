@@ -11,11 +11,16 @@ import sys
 import time
 
 iso, rest = sys.argv[1], sys.argv[2:]
+# Niri needs a graphics chip: QEMU's virgl, drawn by the test machine itself when it can.
+node = next((d for d in ("/dev/dri/renderD128", "/dev/dri/renderD129") if os.path.exists(d)), None)
+GPU = ["-device", "virtio-vga-gl,xres=1800,yres=1200", "-display", "egl-headless,rendernode=" + node] if node \
+    else ["-device", "virtio-vga,xres=1800,yres=1200", "-display", "none"]
+print("graphics:", GPU, flush=True)
 name = "direct" if rest else "uefi"
 os.makedirs("shots", exist_ok=True)
 sock = "/tmp/qmp-%s.sock" % name
 cmd = ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "2", "-m", "4096", "-machine", "q35",
-       "-device", "virtio-vga,xres=1800,yres=1200", "-display", "none", "-device", "virtio-multitouch-pci",
+       *GPU, "-device", "virtio-multitouch-pci",
        "-device", "qemu-xhci", "-drive", "if=none,id=stick,format=raw,readonly=on,file=" + iso, "-device", "usb-storage,drive=stick,removable=on",
        "-nic", "user,model=virtio-net-pci", "-audiodev", "none,id=a", "-device", "intel-hda", "-device", "hda-duplex,audiodev=a",
        "-qmp", "unix:%s,server,nowait" % sock, "-serial", "file:shots/serial-%s.txt" % name]
