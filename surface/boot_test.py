@@ -6,6 +6,7 @@ without, it starts the way the real tablet does (UEFI, from the stick)."""
 import json
 import os
 import socket
+import struct
 import subprocess
 import sys
 import time
@@ -13,7 +14,7 @@ import time
 iso, rest = sys.argv[1], sys.argv[2:]
 # Niri needs a graphics chip: QEMU's virgl, drawn by the test machine itself when it can.
 node = next((d for d in ("/dev/dri/renderD128", "/dev/dri/renderD129") if os.path.exists(d)), None)
-GPU = ["-device", "virtio-vga-gl,xres=1800,yres=1200", "-display", "egl-headless,rendernode=" + node] if node \
+GPU = ["-device", "virtio-vga-gl,xres=1800,yres=1200", "-display", "egl-headless,rendernode=" + node, "-vnc", "127.0.0.1:7"] if node \
     else ["-device", "virtio-vga,xres=1800,yres=1200", "-display", "none"]
 print("graphics:", GPU, flush=True)
 name = "direct" if rest else "uefi"
@@ -53,11 +54,47 @@ def q(what, **a):
             return None
 
 
+def vnc(path):
+    """One picture over VNC (raw pixels): QEMU can't save a picture drawn by the graphics chip itself."""
+    c = socket.create_connection(("127.0.0.1", 5907), timeout=20)
+
+    def get(n):
+        out = bytearray()
+        while len(out) < n:
+            d = c.recv(min(1 << 20, n - len(out)))
+            if not d:
+                raise OSError("VNC closed")
+            out += d
+        return bytes(out)
+    get(12); c.sendall(b"RFB 003.008\n")
+    get(get(1)[0]); c.sendall(b"\x01")
+    get(4); c.sendall(b"\x01")
+    w, h = struct.unpack(">HH", get(4)); get(16); get(struct.unpack(">I", get(4))[0])
+    c.sendall(struct.pack(">BxxxBBBBHHHBBBxxx", 0, 32, 24, 0, 1, 255, 255, 255, 0, 8, 16))     # R, G, B, unused
+    c.sendall(struct.pack(">BxHi", 2, 1, 0))
+    c.sendall(struct.pack(">BBHHHH", 3, 0, 0, 0, w, h))
+    img, left = bytearray(w * h * 4), w * h
+    while left > 0:
+        if get(1) != b"\x00":
+            continue
+        for _ in range(struct.unpack(">xH", get(3))[0]):
+            x, y, rw, rh, _enc = struct.unpack(">HHHHi", get(12))
+            px = get(rw * rh * 4)
+            for i in range(rh):
+                o = ((y + i) * w + x) * 4
+                img[o:o + rw * 4] = px[i * rw * 4:(i + 1) * rw * 4]
+            left -= rw * rh
+    c.close()
+    subprocess.run(["convert", "-size", "%dx%d" % (w, h), "-depth", "8", "rgba:-", "-alpha", "off", path], input=bytes(img), check=True)
+
+
 def shot(n):
     p = os.path.abspath("shots/%s-%s.png" % (name, n))
-    q("screendump", filename=p, format="png")
+    try:
+        vnc(p) if node else q("screendump", filename=p, format="png")
+    except (OSError, subprocess.CalledProcessError) as e:
+        print("no picture:", e)
     print("shot", n, os.path.getsize(p) if os.path.exists(p) else "none", flush=True)
-    return os.path.getsize(p) if os.path.exists(p) else 0
 
 
 def ev(*e):
