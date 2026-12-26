@@ -150,7 +150,7 @@ if rest:
     tap(0.3, 0.3, hold=1.0); time.sleep(3); shot("g-held-finger")
     tap(0.336, 0.679); time.sleep(6); shot("h-locked")
     tap(0.5, 0.35); time.sleep(4); shot("i-lock-tapped")
-    for x, y in ((0.333, 0.878), (0.236, 0.729), (0.317, 0.729), (0.397, 0.729), (0.236, 0.729), (0.252, 0.878)):      # vertex
+    for x, y in ((0.416, 0.878), (0.22, 0.729), (0.317, 0.729), (0.39, 0.729), (0.22, 0.729), (0.252, 0.878)):      # vertex
         tap(x, y); time.sleep(0.4)
     time.sleep(1); shot("j-password-typed")
     tap(0.851, 0.955); time.sleep(6); shot("k-unlocked")
