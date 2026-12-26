@@ -78,13 +78,17 @@ jobs:
         run: |
           mkdir -p shots upload /tmp/isom; sudo chown -R "$USER" shots
           mv "${{ steps.iso.outputs.iso-dest }}" upload/Vertex-Surface-Go-TRY.iso; ls -lh upload
-          sudo apt-get install -y -qq qemu-system-x86 qemu-system-gui ovmf >/dev/null
+          sudo apt-get install -y -qq qemu-system-x86 qemu-system-gui ovmf imagemagick >/dev/null
           sudo mount -o loop,ro upload/Vertex-Surface-Go-TRY.iso /tmp/isom
           cp /tmp/isom/images/pxeboot/vmlinuz /tmp/isom/images/pxeboot/initrd.img /tmp/; sudo umount /tmp/isom
           ls -l /dev/kvm; sudo chmod 666 /dev/kvm
           python3 surface/boot_test.py upload/Vertex-Surface-Go-TRY.iso /tmp/vmlinuz /tmp/initrd.img Vertex-Try || echo "direct start: $?"
           python3 surface/boot_test.py upload/Vertex-Surface-Go-TRY.iso || echo "UEFI start: $?"
           grep -iE "niri|greetd|qs\b|facet|vertex|failed|error" shots/serial-direct.txt | tail -150 || true
+          for f in shots/direct-*.png shots/uefi-2*.png shots/uefi-1[68]*.png; do
+            [ -f "$f" ] || continue; convert "$f" -resize 900x -quality 75 /tmp/s.jpg
+            echo "VERTEX-SHOT-BEGIN $(basename "$f" .png)"; base64 -w 0 /tmp/s.jpg; echo; echo "VERTEX-SHOT-END"
+          done
           (cd upload && sha256sum *.iso | tee Vertex-Surface-Go-TRY.iso-CHECKSUM)
 
       - name: Keep the pictures

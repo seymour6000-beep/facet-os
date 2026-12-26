@@ -6,7 +6,7 @@ set -euo pipefail
 echo "== before"; du -xsm /usr
 mkdir -p /usr/share/vertex && touch /usr/share/vertex/slim
 
-GONE="steam lutris umu-launcher umu-wrapper waydroid waydroid-selinux steamdeck-kde-presets-desktop vkBasalt
+GONE="steam lutris ScopeBuddy kasumi-unicode gdb default-fonts-cjk-serif default-fonts-cjk-mono python3-boto3 python3-s3transfer umu-launcher umu-wrapper waydroid waydroid-selinux steamdeck-kde-presets-desktop vkBasalt
 mangohud terra-mangohud gamescope terra-gamescope terra-gamescope-libs gamescope-libs scx-scheds scx-tools
 rocm-opencl rocm-clinfo rocm-smi rocm-runtime rocm-comgr rocm-filesystem
 openrazer kmod-openrazer openrazer-daemon input-remapper cosign tailscale stress-ng edk2-ovmf qemu-user-static-aarch64
@@ -22,19 +22,38 @@ python3-botocore awscli2 bpftune cardwire cardwire-gui"
 # What was only there for Steam's 32-bit games goes with it.
 GONE="$GONE $(rpm -qa --qf '%{NAME}.%{ARCH}\n' | grep '\.i686$' | tr '\n' ' ')"
 
-todo=""; for p in $GONE; do rpm -q "$p" >/dev/null 2>&1 && todo="$todo $p"; done
-# Several rounds: some can only go once what used them is gone.
-for round in 1 2 3 4 5 6; do
-    left=""; removed=0
-    # shellcheck disable=SC2086
-    if [ -n "$todo" ] && rpm -e --test $todo >/dev/null 2>&1; then rpm -e $todo 2>&1 | grep -v "^warning" || true; todo=""; break; fi
-    for p in $todo; do
-        if rpm -e "$p" >/dev/null 2>&1; then removed=$((removed + 1)); else left="$left $p"; fi
-    done
-    echo "round $round: removed $removed"; todo="$left"
-    [ "$removed" -gt 0 ] || break
-done
-echo "kept, because something needs them:"; for p in $todo; do echo "  $p <- $(rpm -e --test "$p" 2>&1 | sed -n 's/.*needed by (installed) //p' | sort -u | head -4 | tr '\n' ' ')"; done
+# Take away as much of that as can go together: whatever something else still needs stays.
+cat > /tmp/plan.py <<'PY'
+import re, subprocess, sys
+def rpm(*a): return subprocess.run(["rpm", *a], capture_output=True, text=True)
+names = [l.split() for l in rpm("-qa", "--qf", "%{NAME}.%{ARCH} %{NAME} %{NEVRA}\\n").stdout.splitlines()]
+want = {na for na, n, _ in names if n in sys.argv[1:] or na in sys.argv[1:]}
+kept = {}
+for _ in range(300):
+    r = rpm("-e", "--test", *sorted(want))
+    if r.returncode == 0:
+        break
+    hit = False
+    for cap, who in sorted(set(re.findall(r"^\s*(.+?) is needed by \(installed\) (\S+)$", r.stderr, re.M))):
+        for c in (cap, cap.split(" ")[0]):
+            prov = set(rpm("-q", "--qf", "%{NAME}.%{ARCH}\\n", "--whatprovides", c).stdout.split()) & want
+            if prov:
+                break
+        for p in prov:
+            want.discard(p); kept.setdefault(p, who); hit = True
+    if not hit:
+        sys.exit("can't work out what to keep:\n" + r.stderr[:3000])
+else:
+    sys.exit("gave up")
+print("\n".join(sorted(want)))
+for p, w in sorted(kept.items()):
+    print("  stays: %s (for %s)" % (p, w), file=sys.stderr)
+PY
+# shellcheck disable=SC2086
+python3 -I /tmp/plan.py $GONE > /tmp/gone.txt
+echo "removing $(wc -l < /tmp/gone.txt) packages"
+xargs rpm -e < /tmp/gone.txt 2>&1 | grep -v "^warning" || true
+for p in steam lutris waydroid; do ! rpm -q "$p" >/dev/null 2>&1 || { echo "still here: $p"; exit 1; }; done
 
 # Languages: English and French stay.
 [ -e /usr/share/locale ] && find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name 'en*' ! -name 'fr*' ! -name 'C*' -exec rm -rf {} +
