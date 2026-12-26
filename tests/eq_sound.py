@@ -34,7 +34,14 @@ def loud(f):
     if LINK:
         for c in ("FL", "FR"):
             subprocess.run(["pw-link", "vertex.equalizer.out:output_" + c, SINK + ":playback_" + c], stderr=subprocess.DEVNULL)
-    r = subprocess.Popen(["pw-record", "-P", "{ stream.capture.sink = true }", "--target", SINK, "--rate", "48000", "--channels", "2", "--format", "s16", rec], stderr=subprocess.DEVNULL)
+    # joined to the speakers' own monitor by hand: asked for by name, newer WirePlumbers hand
+    # over the sound from before the equalizer
+    r = subprocess.Popen(["pw-record", "-P", '{ node.autoconnect = false node.name = "eqtest" }', "--rate", "48000", "--channels", "2", "--format", "s16", rec], stderr=subprocess.DEVNULL)
+    for c in ("FL", "FR"):
+        for _ in range(40):
+            if subprocess.run(["pw-link", SINK + ":monitor_" + c, "eqtest:input_" + c], stderr=subprocess.DEVNULL).returncode == 0:
+                break
+            time.sleep(0.05)
     time.sleep(1.3)
     r.send_signal(2)
     r.wait(5)
