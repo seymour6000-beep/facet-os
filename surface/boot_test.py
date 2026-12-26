@@ -101,8 +101,13 @@ def ev(*e):
     q("input-send-event", events=list(e))
 
 
-def mtt(kind, x, y, tid=1):
-    # x, y: 0..1 of the screen
+TID = [0]
+
+
+def mtt(kind, x, y):
+    # x, y: 0..1 of the screen. Lifting the finger is tracking id -1.
+    TID[0] += kind == "begin"
+    tid = -1 if kind == "end" else TID[0]
     out = [{"type": "mtt", "data": {"type": kind, "slot": 0, "tracking-id": tid, "axis": "x", "value": 0}}]
     if kind != "end":
         for ax, v in (("x", x), ("y", y)):
