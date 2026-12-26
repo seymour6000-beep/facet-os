@@ -17,7 +17,7 @@ ColumnLayout {
     property bool bad: false
     property bool busy: false
     property bool picking: false             // choosing a sound device
-    onShownChanged: if (shown) { game = null; field.text = ""; load(); }
+    onShownChanged: if (shown) { game = null; field.text = ""; load(); Eq.look(); }
     readonly property var mine: game && Core.games[game.id] ? Core.games[game.id] : ({})
     readonly property var matches: { var f = find.trim().toLowerCase(); return installed.filter(g => f === "" || g.name.toLowerCase().indexOf(f) >= 0); }
 
@@ -101,6 +101,11 @@ ColumnLayout {
             model: [{ id: "", name: "As it is" }].concat(sec.sounds)
             current: sec.mine.sound || ""
             onPicked: id => { sec.picking = false; sec.put("sound", id === "" ? null : id); }
+        }
+        SettingRow {
+            title: "Equalizer"
+            action: sec.mine.eq === undefined ? "As it is" : Eq.nameOf(sec.mine.eq)
+            onActivated: sec.next("eq", [null, "off"].concat(Eq.choices.map(p => p.id)))
         }
         SettingRow {
             title: "Mouse speed"

@@ -12,6 +12,8 @@ pub fn valid(kind: &str, v: &Value) -> bool {
         "dnd" => v.is_boolean(),
         "night" => matches!(v.as_str(), Some("off" | "sunset" | "on")),
         "theme" | "accent" => v.as_str().is_some_and(|s| is_word(s) && s != "status"),
+        // 6.1: an equalizer preset, or "off"
+        "eq" => v.as_str().is_some_and(is_word),
         // PipeWire's own name for a sound device
         "sound" => v.as_str().is_some_and(|s| s.len() <= 200 && s.starts_with(|c: char| c.is_ascii_alphanumeric()) && s.bytes().all(|c| c.is_ascii_alphanumeric() || b"._:-+@".contains(&c))),
         "message" => v.as_str().is_some_and(|s| !s.trim().is_empty() && s.chars().count() <= 200 && !s.contains('\n')),
@@ -32,6 +34,7 @@ fn get(kind: &str) -> Option<Value> {
         "mouse" => ask(&["facet-system", "mouse"], 15).get("speed").and_then(|v| v.as_i64()).map(|n| json!(n)),
         "dnd" => { let (c, o) = run(&["facet-dnd", "status"], 5); (c == 0).then(|| json!(o == "on")) }
         "night" => Some(json!(match std::fs::read_to_string(facet_state().join("night-mode")).unwrap_or_default().trim() { "on" => "on", "sunset" => "sunset", _ => "off" })),
+        "eq" => { let (c, o) = run(&[&lib("eq.py"), "current"], 10); (c == 0 && is_word(&o)).then(|| json!(o)) }
         "theme" | "accent" => { let (c, o) = run(&["facet-look", kind, "status"], 10); (c == 0 && is_word(&o)).then(|| json!(o)) }
         _ => None,
     }
@@ -46,6 +49,7 @@ fn set(kind: &str, v: &Value) -> bool {
         "mouse" => run(&["facet-system", "mouse", "speed", &n.to_string()], 15).0,
         "dnd" => run(&["facet-dnd", if v == &json!(true) { "on" } else { "off" }], 5).0,
         "night" => run(&["facet-settings", "set", "nightmode", s], 15).0,
+        "eq" => run(&[&lib("eq.py"), "use", s], 10).0,
         "theme" | "accent" => run(&["facet-look", kind, s], 30).0,
         "message" => { notify("Vertex", s); 0 }
         _ => 1,
@@ -89,7 +93,7 @@ pub fn put_back() -> bool {
 pub fn sounds() -> Value {
     let a = ask(&["pactl", "--format=json", "list", "sinks"], 5);
     json!(a.as_array().cloned().unwrap_or_default().iter()
-        .filter_map(|s| Some(json!({"id": s["name"].as_str().filter(|n| valid("sound", &json!(n)))?, "name": s["description"].as_str().unwrap_or("Speakers")})))
+        .filter_map(|s| Some(json!({"id": s["name"].as_str().filter(|n| valid("sound", &json!(n)) && !n.starts_with("vertex.equalizer"))?, "name": s["description"].as_str().unwrap_or("Speakers")})))
         .collect::<Vec<_>>())
 }
 

@@ -39,6 +39,7 @@ struct Job { part: &'static str, name: &'static str, cmd: Vec<String>, every: u6
 const PARTS: &[(&str, &str, &str)] = &[
     ("windows", "Windows", "Taskbar windows, snapping, lock screen and clipboard"),
     ("look", "Look", "Night light, screen off and sleep, and going back"),
+    ("sound", "Sound", "The equalizer"),
     ("drives", "Drives", "USB sticks and other drives"),
     ("mail", "Mail", "New email"),
     ("weather", "Weather", "Forecast and storm warnings"),
@@ -108,6 +109,7 @@ impl Engine {
                 child("windows", "clipboard pictures", s(&["wl-paste", "--type", "image/png", "--watch", &clip, "store", "image"]), false),
                 child("look", "night light", vec![lib("nightlight")], false),
                 child("look", "screen off and sleep", vec![lib("idle")], false),
+                child("sound", "the equalizer", s(&[&lib("eq.py"), "run"]), false),
                 child("mail", "new email", s(&[&lib("mail.py"), "watch"]), true),
             ],
             jobs: vec![
@@ -475,7 +477,7 @@ impl Engine {
             // files the shell writes by itself all the time
             Some(("state", n)) => !["notify-pictures", "update-popup", "reports", "session", "live-reloaded", "restart-snooze", "shell-reload", "welcome", "dnd"].iter().any(|x| n.starts_with(x)) && !n.ends_with(".tmp"),
             Some(("config", n)) => matches!(n, "kdeglobals" | "kcminputrc" | "kxkbrc" | "mimeapps.list"),
-            Some(("facet", n)) => n == "weather.json",
+            Some(("facet", n)) => n == "weather.json" || n == "equalizer.json",
             Some(("autostart", n)) => n.ends_with(".desktop"),
             _ => false,
         };
@@ -552,7 +554,7 @@ impl Engine {
             // settings for one game; an empty list forgets it
             "game" => match (game, v["settings"].as_object()) {
                 (Some(g), Some(m)) => {
-                    if m.iter().any(|(k, x)| !matches!(k.as_str(), "volume" | "sound" | "mouse") || !actions::valid(k, x)) { no("That value can't be used.") }
+                    if m.iter().any(|(k, x)| !matches!(k.as_str(), "volume" | "sound" | "mouse" | "eq") || !actions::valid(k, x)) { no("That value can't be used.") }
                     else {
                         if m.is_empty() { self.cfg["games"].as_object_mut().unwrap().remove(&g); } else { self.cfg["games"][&g] = json!(m); }
                         self.keep(ok(json!({})), no("Couldn't save that. Is the drive full?"))

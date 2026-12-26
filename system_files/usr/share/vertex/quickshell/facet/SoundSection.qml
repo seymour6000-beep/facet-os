@@ -14,7 +14,7 @@ ColumnLayout {
     property bool shown: false
 
     // ── what PipeWire has ──
-    readonly property var nodes: Pipewire.nodes ? Pipewire.nodes.values : []
+    readonly property var nodes: (Pipewire.nodes ? Pipewire.nodes.values : []).filter(n => n && String(n.name).indexOf("vertex.equalizer") !== 0)      // (6.1: not a device or an app)
     function audioOf(n) { return n && n.audio ? n.audio : null; }
     readonly property var outputs: nodes.filter(n => n && audioOf(n) && n.isSink && !n.isStream)
     readonly property var inputs: nodes.filter(n => n && audioOf(n) && !n.isSink && !n.isStream)
@@ -80,6 +80,8 @@ ColumnLayout {
             onPicked: Pipewire.preferredDefaultAudioSink = modelData
         }
     }
+
+    EqualizerSection { Layout.fillWidth: true; shown: sec.shown }          // 6.1
 
     // ── Input ──
     SectionHeading { text: "Input" }

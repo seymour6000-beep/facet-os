@@ -11,7 +11,7 @@ pub fn save(v: &Value) -> bool { write_whole(&file(), &serde_json::to_string_pre
 
 pub fn clean(v: &Value) -> Value {
     let games: Map<String, Value> = v["games"].as_object().into_iter().flatten().filter(|(k, _)| is_id(k)).take(500)
-        .filter_map(|(k, m)| { let m: Map<String, Value> = actions::from_map(m.as_object()?).into_iter().filter(|a| matches!(a.0.as_str(), "volume" | "sound" | "mouse")).collect(); (!m.is_empty()).then(|| (k.clone(), json!(m))) }).collect();
+        .filter_map(|(k, m)| { let m: Map<String, Value> = actions::from_map(m.as_object()?).into_iter().filter(|a| matches!(a.0.as_str(), "volume" | "sound" | "mouse" | "eq")).collect(); (!m.is_empty()).then(|| (k.clone(), json!(m))) }).collect();
     json!({
         "quiet": v["quiet"].as_bool().unwrap_or(true),
         "saves": v["saves"].as_bool().unwrap_or(true),

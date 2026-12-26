@@ -14,7 +14,7 @@ ColumnLayout {
     property bool pickGame: false
     property var todo: ({})
     property string said: ""
-    onShownChanged: if (shown) { reset(); load(); }
+    onShownChanged: if (shown) { reset(); load(); Eq.look(); }
     readonly property var whens: [{ id: "game", name: "A game starts" }, { id: "time", name: "At a time" }, { id: "drive", name: "A USB stick goes in" }, { id: "signin", name: "You sign in" }]
     readonly property var nights: ({ off: "Off", sunset: "Sunset to sunrise", on: "On" })
 
@@ -30,6 +30,7 @@ ColumnLayout {
         var t = [];
         if (d.dnd !== undefined) t.push("Do not disturb " + (d.dnd ? "on" : "off"));
         if (d.volume !== undefined) t.push("volume " + d.volume + "%");
+        if (d.eq !== undefined) t.push("equalizer: " + (d.eq === "off" ? "off" : Eq.nameOf(d.eq)));
         if (d.night !== undefined) t.push("night light: " + nights[d.night].toLowerCase());
         if (d.theme !== undefined) t.push((Theme.themes[d.theme] ? Theme.themes[d.theme].label : d.theme) + " theme");
         if (d.message !== undefined) t.push("show “" + d.message + "”");
@@ -106,6 +107,7 @@ ColumnLayout {
         SectionHeading { text: "Do" }
         SettingRow { title: "Do not disturb"; action: sec.todo.dnd === undefined ? "Leave it" : sec.todo.dnd ? "On" : "Off"; onActivated: sec.next("dnd", [null, true, false]) }
         SettingRow { title: "Volume"; action: sec.todo.volume === undefined ? "Leave it" : sec.todo.volume + "%"; onActivated: sec.next("volume", [null, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]) }
+        SettingRow { title: "Equalizer"; action: sec.todo.eq === undefined ? "Leave it" : Eq.nameOf(sec.todo.eq); onActivated: sec.next("eq", [null, "off"].concat(Eq.choices.map(p => p.id))) }
         SettingRow { title: "Night light"; action: sec.todo.night === undefined ? "Leave it" : sec.nights[sec.todo.night]; onActivated: sec.next("night", [null, "on", "sunset", "off"]) }
         SettingRow { title: "Theme"; action: sec.todo.theme === undefined ? "Leave it" : Theme.themes[sec.todo.theme].label; onActivated: sec.next("theme", [null].concat(Theme.themeOrder)) }
         FField { id: note; Layout.fillWidth: true; placeholder: "Show a message (optional)"; icon: "bell"; onAccepted: sec.save() }

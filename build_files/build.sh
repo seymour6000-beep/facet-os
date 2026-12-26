@@ -355,7 +355,7 @@ if [ -f /usr/share/wayland-sessions/plasma.desktop ]; then
     sed -i 's/^Name=.*/Name=Vertex (KDE)/' /usr/share/wayland-sessions/plasma.desktop
 fi
 # 6.0: Vertex Core. Not enabled: niri-startup starts it (KDE keeps the timers).
-chmod 0755 /usr/bin/facet-core /usr/libexec/facet/core-fallback
+chmod 0755 /usr/bin/facet-core /usr/libexec/facet/core-fallback /usr/libexec/facet/eq.py
 command -v wpctl >/dev/null && command -v pactl >/dev/null || echo "facet: wpctl or pactl is missing; settings per game can't change the sound"
 test -x /usr/libexec/plasma-dbus-run-session-if-needed || echo "facet: KDE session starter moved; check start-session kde"
 

@@ -76,7 +76,7 @@ PanelWindow {
     // 4.0: words the search at the top of the list finds each page by
     readonly property var words: ({
         display: "resolution refresh rate hertz hz scale size bigger monitor screen night light warm warmth orange sunset",
-        sound: "volume speakers headset headphones microphone mic mute audio output input app",
+        sound: "equalizer eq bass treble preset volume speakers headset headphones microphone mic mute audio output input app",
         power: "sleep screen off idle wake network lan suspend",
         bluetooth: "headphones controller pair device battery connect",
         internet: "wifi wi-fi ethernet cable network password ip connect",

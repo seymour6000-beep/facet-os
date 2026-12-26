@@ -261,6 +261,11 @@ def fixtures(tmp):
         {"path": "/b", "name": "Vertex settings 2026-12-20 18-30", "where": "Documents", "made": now - 3 * 86400, "version": "4.2.0"}]
     canned["/usr/libexec/facet/backup.py save"] = {"ok": True, "path": "/a", "name": "Vertex settings 2026-12-24 01-15"}
     canned["/usr/libexec/facet/backup.py restore"] = {"ok": True, "skipped": ["Spotify isn't installed, so it won't open at sign-in"], "undo": "Before restoring 2026-12-24 01-16", "now": {}}
+    # 6.1: the equalizer
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../system_files/usr/libexec/facet"))
+    import eq as _eq
+    _c = _eq.clean({"presets": [{"id": "own-1", "name": "Truck cab", "bands": [5, 6, 4, 2, 0, 0, 1, 2, 1, 0]}], "devices": {"headset": {"on": True, "use": "music"}}})
+    canned["/usr/libexec/facet/eq.py status"] = canned["/usr/libexec/facet/eq.py edit"] = _eq.status(_c, "headset")
     # 6.0: Vertex Core
     parts = [("windows", "Windows", "Taskbar windows, snapping, lock screen and clipboard"), ("look", "Look", "Night light, screen off and sleep, and going back"),
              ("drives", "Drives", "USB sticks and other drives"), ("mail", "Mail", "New email"), ("weather", "Weather", "Forecast and storm warnings"),

@@ -64,5 +64,10 @@ pkill -u coretest ksecretd; pkill -u coretest kwalletd6; sleep 2
 opens && bad "it opens without a password too, so this test proves nothing"
 echo "without the sign-in: $(cat /tmp/opens)"
 [ "$fail" = 0 ] && echo "WALLET-OK"
+echo "== the equalizer changes the sound (6.1)"
+sc start pipewire.socket pipewire-pulse.socket pipewire.service wireplumber.service pipewire-pulse.service 2>&1; sleep 4
+as pactl load-module module-null-sink sink_name=test_speakers; sleep 1; as pactl set-default-sink test_speakers; sleep 1
+as sh -c '/usr/libexec/facet/eq.py run > /tmp/eqrun.log 2>&1' & sleep 2
+as env PYTHONDONTWRITEBYTECODE=1 timeout 150 python3 /t/eq_sound.py || { bad "the equalizer doesn't sound right"; cat /tmp/eqrun.log; as wpctl status; }
 [ "$fail" = 0 ] && echo "SMOKE OK: Vertex Core under systemd" || { echo "== log"; journalctl --no-pager _UID="$U" | tail -80; }
 exit $fail
