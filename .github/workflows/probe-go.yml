@@ -1,0 +1,20 @@
+name: Surface Go probe
+on:
+  push:
+    branches: [surface-go-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sizes
+        run: |
+          sudo podman pull -q ghcr.io/ublue-os/bazzite:stable
+          sudo podman run --rm --entrypoint bash ghcr.io/ublue-os/bazzite:stable -c '
+            du -xsh /usr 2>/dev/null; du -xm --max-depth=2 /usr 2>/dev/null | sort -rn | head -45
+            echo "== lib64/lib/share"; du -xm --max-depth=1 /usr/lib/firmware /usr/lib64 /usr/share /usr/lib 2>/dev/null | sort -rn | head -50
+            echo "== packages"; rpm -qa --qf "%{SIZE} %{NAME}\n" | sort -rn | head -170 | awk "{printf \"%d %s\n\", \$1/1048576, \$2}"
+            echo "== sessions"; ls /usr/share/wayland-sessions; rpm -qa --qf "%{NAME}\n" | grep -iE "steam|lutris|waydroid|sunshine|rocm|gamescope|mangohud|openrazer|libvirt|qemu|webkit|firmware|kernel|livesys|iio|wine|vk|umu|decky|hhd|surface" | sort | tr "\n" " "
+            echo; ls /usr/lib/modules; cat /usr/lib/os-release'
