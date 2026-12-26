@@ -39,6 +39,10 @@ command = "/usr/bin/vertex-niri-session"
 user = "surface"
 U
 
+# Chrome isn't on the stick (it would download into memory): the browser button opens Vertex Browser.
+printf '#!/usr/bin/env bash\nfor a in "$@"; do case "$a" in http*|/*) exec vertex-browser "$a" ;; esac; done\nexec vertex-browser\n' > /usr/bin/facet-chrome
+chmod 0755 /usr/bin/facet-chrome; command -v vertex-browser
+
 # Nothing that belongs to an installed PC runs from the stick.
 for s in rpm-ostree-countme.service bazzite-hardware-setup.service ublue-hardware-setup.service bootloader-update.service \
          brew-upgrade.timer brew-update.timer brew-setup.service rpm-ostreed-automatic.timer uupd.timer ublue-guest-user.service \
