@@ -112,7 +112,7 @@ jobs:
           sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 qemu-system-gui ovmf imagemagick >/dev/null
           sudo mount -o loop,ro upload/Vertex-Surface-Go-TRY.iso /tmp/isom
           sudo cp /tmp/isom/images/pxeboot/vmlinuz /tmp/isom/images/pxeboot/initrd.img /tmp/; sudo chown "$USER" /tmp/vmlinuz /tmp/initrd.img; sudo chmod 644 upload/*.iso /tmp/vmlinuz /tmp/initrd.img; sudo umount /tmp/isom
-          sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" libgl1-mesa-dri libegl1 >/dev/null || true
+          sudo apt-get install -y -qq libgl1-mesa-dri libegl1 libegl-mesa0 libgl1 libgles2 libgbm1 >/dev/null
           sudo modprobe vgem || sudo modprobe vkms || true; ls -l /dev/dri || true; sudo chmod 666 /dev/dri/* || true
           ls -l /dev/kvm; sudo chmod 666 /dev/kvm
           python3 surface/boot_test.py upload/Vertex-Surface-Go-TRY.iso /tmp/vmlinuz /tmp/initrd.img Vertex-Try || echo "direct start: $?"
