@@ -30,7 +30,7 @@ PanelWindow {
 
     property var cfg: ({ wallpaper: "on", background: "on", mouse: "flat", search: "on", motion: "full", warm: "on",
                          clips: "off", cliplen: "30", overlay: "off", needswindows: "on",
-                         screenoff: "15", sleep: "0", wol: "none", nightmode: "off", nightwarm: "3500" })
+                         screenoff: "15", sleep: "0", drive: "5", wol: "none", nightmode: "off", nightwarm: "3500" })
 
     // 5.5: six groups; every page is in one of them (in this order)
     readonly property var groups: [
@@ -78,7 +78,7 @@ PanelWindow {
     readonly property var words: ({
         display: "resolution refresh rate hertz hz scale size bigger monitor screen night light warm warmth orange sunset",
         sound: "equalizer eq bass treble preset volume speakers headset headphones microphone mic mute audio output input app",
-        power: "sleep screen off idle wake network lan suspend",
+        power: "sleep screen off idle wake network lan suspend night drive screensaver",
         bluetooth: "headphones controller pair device battery connect",
         internet: "wifi wi-fi ethernet cable network password ip connect",
         look: "look & feel theme light mode dark mode black accent colour color corner style motion animation holiday christmas snow new year",
@@ -1227,6 +1227,14 @@ PanelWindow {
                         detail: "When you haven't touched the mouse or keyboard. Games and videos keep it on."
                         action: win.minutesText(win.cfg.screenoff)
                         onActivated: win.nextIdle("screenoff", ["5", "10", "15", "30", "60", "0"])
+                    }
+                    SettingRow {
+                        title: "Night Drive after"
+                        detail: Number(win.cfg.drive) > 0 && Number(win.cfg.screenoff) > 0 && Number(win.cfg.drive) >= Number(win.cfg.screenoff)
+                            ? "The screen goes off before it can start: pick a shorter time here, or a longer one above."
+                            : "A quiet road at night with your weather and your town, when you leave the PC alone. Any key brings you back. Games and videos keep it away."
+                        action: win.minutesText(win.cfg.drive)
+                        onActivated: win.nextIdle("drive", ["3", "5", "10", "20", "0"])
                     }
                     SettingRow {
                         title: "Put the PC to sleep after"

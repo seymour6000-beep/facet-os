@@ -40,6 +40,7 @@ echo "== boot screen (3.9.3)"; python3 -W ignore tests/test_boot_393.py 2>&1 | t
 echo "== taskbar styles (3.10.0)"; python3 -W ignore tests/test_taskbar_3100.py 2>&1 | tail -1
 echo "== notifications (3.10.1)"; python3 -W ignore tests/test_notify_3101.py 2>&1 | tail -1
 echo "== rise notifications, glass taskbar (5.4.0)"; python3 -W ignore tests/test_540.py 2>&1 | tail -1
+echo "== night drive (6.2.1)"; python3 -W ignore tests/test_drive.py 2>&1 | tail -1
 echo "== settings, lifted (5.5.0)"; python3 -W ignore tests/test_550.py 2>&1 | tail -1
 echo "== Corsair (6.2.0)"; python3 -W ignore tests/test_620.py 2>&1 | tail -1
 echo "== the equalizer (6.1.0)"; python3 -W ignore tests/test_610.py 2>&1 | tail -1

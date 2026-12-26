@@ -50,11 +50,11 @@ night_get() { local v; v="$(head -c 16 "$FACET_STATE/$1" 2>/dev/null | tr -cd 'a
 
 case "${1:-}" in
     get)
-        printf '{"wallpaper": "%s", "background": "%s", "mouse": "%s", "search": "%s", "motion": "%s", "warm": "%s", "clips": "%s", "cliplen": "%s", "overlay": "%s", "needswindows": "%s", "screenoff": "%s", "sleep": "%s", "wol": "%s", "nightmode": "%s", "nightwarm": "%s"}\n' \
+        printf '{"wallpaper": "%s", "background": "%s", "mouse": "%s", "search": "%s", "motion": "%s", "warm": "%s", "clips": "%s", "cliplen": "%s", "overlay": "%s", "needswindows": "%s", "screenoff": "%s", "sleep": "%s", "drive": "%s", "wol": "%s", "nightmode": "%s", "nightwarm": "%s"}\n' \
             "$(facet-wallpaper status 2>/dev/null || echo on)" "$(facet-wallpaper current 2>/dev/null || echo on)" "$(facet-mouse status 2>/dev/null || echo flat)" \
             "$(search_state)" "$(motion_state)" "$(warm_state)" "$(unit_state facet-clips.service)" "$(clip_len)" \
             "$(facet-overlay status 2>/dev/null || echo off)" "$(unit_state facet-anticheat.service)" \
-            "$(idle_min idle-screen 15)" "$(idle_min idle-sleep 0)" "$(wol_state)" \
+            "$(idle_min idle-screen 15)" "$(idle_min idle-sleep 0)" "$(idle_min idle-drive 5)" "$(wol_state)" \
             "$(night_get night-mode off)" "$(night_get night-warmth 3500)" ;;
     set)
         key="${2:-}"; val="${3:-}"
@@ -91,6 +91,8 @@ case "${1:-}" in
                 mkdir -p "$FACET_STATE" && echo "$val" > "$FACET_STATE/idle-screen" ;;
             sleep:0|sleep:15|sleep:30|sleep:60|sleep:120)
                 mkdir -p "$FACET_STATE" && echo "$val" > "$FACET_STATE/idle-sleep" ;;
+            drive:0|drive:3|drive:5|drive:10|drive:20)
+                mkdir -p "$FACET_STATE" && echo "$val" > "$FACET_STATE/idle-drive" ;;
             nightmode:off|nightmode:sunset|nightmode:on)
                 mkdir -p "$FACET_STATE" && echo "$val" > "$FACET_STATE/night-mode" ;;
             nightwarm:4500|nightwarm:3500|nightwarm:2700)

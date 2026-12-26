@@ -3,6 +3,14 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 6.2.1 — December 26, 2026
+**Night Drive**
+- Leave the PC alone for 5 minutes and a quiet road at night takes over the screen, until it goes off as usual. Any key or the mouse brings you back.
+- It's your own weather out there: when it snows in your town it snows on the road, and the northern lights are in your accent colours when it's clear.
+- The signs show how far it is to your town, the time and the temperature. At Christmas some of the trees are lit.
+- Want to drive it yourself? Open Night Drive from Start: arrow keys, H for high beams, Esc to stop.
+- It stays away while a game or a video is on. The time, or never, is in Settings → Screen & sound → Power & sleep.
+
 ## 6.2.0 — December 25, 2026
 **Your Corsair mouse and keyboard, set up from Vertex** (Settings → Devices → Corsair)
 For the Harpoon v2 Wireless and the K70 Core. It starts switched off: turn on "Set them up here".
