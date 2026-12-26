@@ -20,7 +20,7 @@ print("graphics:", GPU, flush=True)
 name = "direct" if rest else "uefi"
 os.makedirs("shots", exist_ok=True)
 sock = "/tmp/qmp-%s.sock" % name
-cmd = ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "2", "-m", "4096", "-machine", "q35",
+cmd = ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "2", "-m", "4096", "-machine", "q35,i8042=off",
        *GPU, "-device", "virtio-multitouch-pci",
        "-device", "qemu-xhci", "-drive", "if=none,id=stick,format=raw,readonly=on,file=" + iso, "-device", "usb-storage,drive=stick,removable=on",
        "-nic", "user,model=virtio-net-pci", "-audiodev", "none,id=a", "-device", "intel-hda", "-device", "hda-duplex,audiodev=a",
@@ -132,14 +132,16 @@ for t in range(20, 241 if rest else 201, 20):
     if vm.poll() is not None:
         sys.exit("the pretend tablet stopped")
 if rest:
-    W, H = 1200.0, 800.0          # what the shell sees at the size it picks for this screen
     swipe(0.5, 0.985, 0.5, 0.6); time.sleep(4); shot("a-start-swipe-up")
-    tap(0.5, 0.2); time.sleep(3); shot("b-tapped-search")
-    tap(0.97, 0.05); time.sleep(3)
-    swipe(0.999, 0.5, 0.7, 0.5); time.sleep(4); shot("c-deck-swipe-right-edge")
-    tap(0.2, 0.2); time.sleep(2)
-    swipe(0.001, 0.5, 0.3, 0.5); time.sleep(3); shot("d-overview-swipe-left-edge")
-    tap(0.5, 0.5); time.sleep(2); shot("e-after")
-    time.sleep(30); shot("f-rest")
+    tap(0.25, 0.5); time.sleep(3); shot("b-tapped-start")
+    for x, y in ((0.35, 0.75), (0.45, 0.75), (0.5, 0.83)):
+        tap(x, y); time.sleep(0.4)
+    time.sleep(2); shot("c-typed")
+    swipe(0.999, 0.4, 0.7, 0.4); time.sleep(4); shot("d-swipe-from-right")
+    tap(0.3, 0.1); time.sleep(3); shot("e-tapped-outside")
+    swipe(0.001, 0.4, 0.3, 0.4); time.sleep(3); shot("f-swipe-from-left")
+    tap(0.5, 0.5); time.sleep(2)
+    tap(0.3, 0.3, hold=1.0); time.sleep(3); shot("g-held-finger")
+    time.sleep(20); shot("h-rest")
 q("quit")
 vm.wait(30)

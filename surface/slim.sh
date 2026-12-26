@@ -15,7 +15,7 @@ nvidia-gpu-firmware amd-gpu-firmware amd-ucode-firmware ath11k-firmware ath12k-f
 libertas-firmware nxpwireless-firmware tiwilink-firmware qcom-wwan-firmware iwlegacy-firmware iwlwifi-dvm-firmware
 iwlwifi-mvm-firmware iwlwifi-mld-firmware brcmfmac-firmware
 akonadi-server akonadi-server-mysql mariadb-server mariadb-backup mariadb mariadb-server-utils mariadb-gssapi-server mariadb-cracklib-password-check mariadb-errmsg mariadb-common
-kernel-devel-matched kernel-devel gcc gcc-c++ cpp gdb-headless gdb-minimal glow gum fish git-core-doc docbook-style-xsl kf6-kio-doc tesseract-devel
+kernel-devel-matched kernel-devel gcc gcc-c++ cpp gdb-headless gdb-minimal gum fish git-core-doc docbook-style-xsl kf6-kio-doc tesseract-devel
 speech-dispatcher-utils flite anthy-unicode ibus-anthy ibus-anthy-python ibus-libpinyin libpinyin libpinyin-data ibus-hangul ibus-chewing
 google-noto-serif-cjk-vf-fonts google-noto-sans-mono-cjk-vf-fonts google-noto-serif-fonts lato-fonts lpcnetfreedv onnxruntime
 python3-botocore awscli2 bpftune cardwire cardwire-gui"
@@ -54,6 +54,13 @@ python3 -I /tmp/plan.py $GONE > /tmp/gone.txt
 echo "removing $(wc -l < /tmp/gone.txt) packages"
 xargs rpm -e < /tmp/gone.txt 2>&1 | grep -v "^warning" || true
 for p in steam lutris waydroid; do ! rpm -q "$p" >/dev/null 2>&1 || { echo "still here: $p"; exit 1; }; done
+
+# Bazzite opens Steam at the first sign-in, with a "please wait" window; there's no Steam here.
+grep -rIlE "Steam is opening|bazzite-steam" /usr/bin /usr/libexec /etc /usr/share/applications /usr/lib/systemd 2>/dev/null | sort > /tmp/steamy.txt || true
+echo "about starting Steam:"; cat /tmp/steamy.txt
+find /etc/skel/.config/autostart /etc/xdg/autostart -name '*team*.desktop' -print -delete 2>/dev/null || true
+grep -E '^(/usr/bin/bazzite-steam|/etc/(skel/.config|xdg)/autostart/|/usr/share/applications/)' /tmp/steamy.txt | xargs -r rm -vf
+echo "what starts by itself:"; ls /etc/skel/.config/autostart /etc/xdg/autostart 2>/dev/null || true
 
 # Languages: English and French stay.
 [ -e /usr/share/locale ] && find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name 'en*' ! -name 'fr*' ! -name 'C*' -exec rm -rf {} +
