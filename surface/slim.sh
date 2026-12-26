@@ -82,5 +82,5 @@ done
 python3 -c 'import evdev, dbus, gi'
 ldd /usr/libexec/vertex-browser-host /usr/bin/niri /usr/bin/qs | grep "not found" && exit 1
 ls /usr/lib/firmware/ath10k/QCA6174 && ls /usr/lib/firmware/i915 | grep -c kbl
-rpm -qa --qf '%{NAME}\n' | grep -qx kernel-core || rpm -qa --qf '%{NAME}\n' | grep kernel
-echo "== after"; du -xsm /usr; rpm -qa --qf "%{SIZE} %{NAME}\n" | sort -rn | head -60 | awk '{printf "%d %s  ", $1/1048576, $2}'; echo
+rpm -q kernel-core
+echo "== after"; du -xsm /usr; rpm -qa --qf "%{SIZE} %{NAME}\n" | sort -rn | awk 'NR <= 60 {printf "%d %s  ", $1/1048576, $2}'; echo
