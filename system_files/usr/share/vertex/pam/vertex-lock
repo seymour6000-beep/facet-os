@@ -1,4 +1,6 @@
 # Vertex OS 3.0: checks your password on the lock screen (Niri). Same checks as
 # signing in, nothing else.
-auth     include  system-auth
-account  include  system-auth
+# 6.3: with the whole path. PAM looks for a short name only in this folder, where
+# system-auth isn't, and then refuses every password (the build puts in where it really is).
+auth     include  /etc/pam.d/system-auth
+account  include  /etc/pam.d/system-auth

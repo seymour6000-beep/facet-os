@@ -346,6 +346,11 @@ command -v socat >/dev/null || dnf5 -y install socat
 python3 -I "$(dirname "$0")/greetd-pam.py" "$f" > /tmp/greetd.pam
 install -m 0644 /tmp/greetd.pam /etc/pam.d/greetd && rm -f /tmp/greetd.pam
 echo "== /etc/pam.d/greetd"; cat /etc/pam.d/greetd
+# 6.3: the lock screen's check needs the system's own rules by their whole path.
+for a in /etc/pam.d/system-auth /usr/lib/pam.d/system-auth; do [ -e "$a" ] && break; done
+[ -e "$a" ]
+sed -i "s#/etc/pam.d/system-auth#$a#" /usr/share/vertex/pam/vertex-lock
+echo "== the lock screen's check"; cat /usr/share/vertex/pam/vertex-lock "$a"
 # KDE's sign-in program off, greetd on.
 for dm in plasmalogin sddm; do systemctl disable "$dm.service" 2>/dev/null || true; done
 systemctl enable greetd.service
