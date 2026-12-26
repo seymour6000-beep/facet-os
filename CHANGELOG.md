@@ -11,6 +11,7 @@ On a PC without a touch screen none of this changes anything.
 - Tablet mode: bigger buttons, and apps fill the screen. It switches on by itself when the keyboard comes off or is folded behind.
 - The screen turns with the tablet. You can lock it, or turn it by hand from the control deck.
 - Swipe in from the left for all your windows, from the right for the control deck, and up on the taskbar for Start.
+- Fixed: the lock screen refused your password even when it was right.
 - Fixed: the play, pause and next keys, and "what's playing" in the control deck, now work. A small part they need was missing.
 - Brightness keys on laptops and tablets.
 
