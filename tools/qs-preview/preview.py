@@ -266,6 +266,13 @@ def fixtures(tmp):
     import eq as _eq
     _c = _eq.clean({"presets": [{"id": "own-1", "name": "Truck cab", "bands": [5, 6, 4, 2, 0, 0, 1, 2, 1, 0]}], "devices": {"headset": {"on": True, "use": "music"}}})
     canned["/usr/libexec/facet/eq.py status"] = canned["/usr/libexec/facet/eq.py edit"] = _eq.status(_c, "headset")
+    # 6.3: VP_TABLET=1: a tablet
+    _t = {"touch": True, "keyboard": False, "pen": True, "fold": True, "folded": False, "tablet": True, "keys": True, "swipe": True, "sensor": True, "turned": "normal", "screen": "eDP-1"}
+    if os.environ.get("VP_TABLET"):
+        os.makedirs(os.path.join(tmp, "run"), exist_ok=True)
+        open(os.path.join(tmp, "run", "vertex-tablet.json"), "w").write(json.dumps(_t))
+        canned["/usr/libexec/facet/tablet.py status"] = dict(_t, ok=True, set={"mode": "auto", "rotate": "on", "keys": "auto", "swipe": "on"})
+        canned["/usr/libexec/facet/tablet.py look"] = _t
     # 6.2: the Corsair mouse and keyboard
     import gear as _g
     _s = _g.status(_g.clean({"use": True, "buttons": {"8": {"do": "keys", "keys": [29, 46]}, "4": {"do": "aim"}}, "keys": {"58": {"do": "keys", "keys": [1]}, "88": {"do": "macro", "macro": "m-1"}},

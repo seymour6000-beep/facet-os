@@ -59,6 +59,7 @@ Rectangle {
     MouseArea {
         id: mouse
         anchors.fill: parent
+        anchors.margins: Theme.tablet ? -Math.max(0, Math.min(6, (44 - Math.min(btn.width, btn.height)) / 2)) : 0     // 6.3: easier to hit with a finger
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor

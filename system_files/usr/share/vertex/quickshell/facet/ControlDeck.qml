@@ -351,6 +351,16 @@ PanelWindow {
                     }
                 }
 
+                // 6.3: on a PC with a touch screen
+                RowLayout {
+                    visible: Theme.touch
+                    Layout.fillWidth: true
+                    spacing: 8
+                    FButton { Layout.fillWidth: true; text: "Keyboard"; onClicked: { Ui.deckOpen = false; Ui.oskWanted = true; } }
+                    FButton { Layout.fillWidth: true; text: "Turn the screen"; onClicked: Quickshell.execDetached(["/usr/libexec/facet/tablet.py", "turn"]) }
+                    FButton { Layout.fillWidth: true; text: "Tablet"; onClicked: Ui.openSettings("tablet") }
+                }
+
                 // Sound
                 ColumnLayout {
                     Layout.fillWidth: true

@@ -83,7 +83,7 @@ PanelWindow {
         width: 520
         height: Math.min(660, head.height + 46 + (win.items.length > 0 ? list.contentHeight : 60))
         anchors.horizontalCenter: parent.horizontalCenter
-        y: win.height - Theme.barHeight - Theme.gap - height - gap
+        y: win.height - Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap) - height - gap
 
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton }
 
@@ -191,7 +191,7 @@ PanelWindow {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.rightMargin: 14
-                    visible: rowMouse.containsMouse || delMouse.containsMouse
+                    visible: rowMouse.containsMouse || delMouse.containsMouse || Theme.touch
                     text: "✕"
                     color: delMouse.containsMouse ? Theme.text : Theme.dim
                     font.pixelSize: 13

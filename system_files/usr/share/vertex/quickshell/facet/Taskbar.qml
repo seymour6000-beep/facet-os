@@ -17,6 +17,7 @@ import QtQuick.Effects
 // the islands are drawn rounded like 1.x instead of with cut corners.
 PanelWindow {
     id: bar
+    visible: Ui.oskHeight === 0          // 6.3: the on-screen keyboard takes its place
 
     anchors {
         bottom: true
@@ -102,6 +103,16 @@ PanelWindow {
             try { bar.recSince = JSON.parse(text()).since || 0; } catch (e) { bar.recSince = 0; }
         }
         onLoadFailed: bar.recSince = 0
+    }
+
+    // 6.3: swipe up on the taskbar with a finger for Start
+    DragHandler {
+        target: null
+        acceptedDevices: PointerDevice.TouchScreen
+        dragThreshold: 24
+        property bool done: false
+        onActiveChanged: if (active) done = false
+        onTranslationChanged: if (active && !done && translation.y < -30) { done = true; if (!Ui.launcherOpen) Ui.toggleLauncher(); }
     }
 
     SystemClock {
@@ -868,6 +879,19 @@ PanelWindow {
                                 : "Update available" + (Updates.availableVersion !== "" ? " · Vertex OS " + Updates.availableVersion : ""))
                             : bar.untip(updateBtn)
                     }
+                }
+
+                // 6.3: the on-screen keyboard, on a PC with a touch screen
+                IconButton {
+                    id: oskBtn
+                    visible: Theme.tablet || (Theme.touch && Theme.touchKeys)
+                    implicitWidth: bar.btn
+                    implicitHeight: bar.btn
+                    facet: "keyboard"
+                    iconSize: 20
+                    tint: Theme.text
+                    onClicked: Ui.oskWanted = true
+                    onRightClicked: Ui.openSettings("tablet")
                 }
 
                 // Status: one button opens the control deck. Scroll to change volume.

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import Quickshell
+import Quickshell.Io
 
 // Vertex 5.0 "Halo": the sign-in screen's layout, shared by the sign-in screen
 // (/usr/share/vertex/greeter) and the lock screen (LockScreen.qml).
@@ -29,6 +30,19 @@ Item {
     signal restart()
     signal restartWindows()
 
+    // 6.3: the on-screen keyboard. It opens by itself on a tablet without its keyboard, and with
+    // the button at the bottom on any touch screen. It types straight into the box below.
+    property bool hasTouch: false
+    property bool needsKeys: false
+    property bool keysOpen: false
+    onNeedsKeysChanged: keysOpen = needsKeys
+    readonly property real keysH: keysOpen && main ? Math.max(220, Math.min(380, height * (height > width ? 0.3 : 0.42))) : 0
+    readonly property real lift: Math.max(0, halo.restY + 70 * s - (height - keysH))
+    Process {
+        running: true
+        command: ["/usr/libexec/facet/tablet.py", "look"]
+        stdout: StdioCollector { onStreamFinished: { try { var r = JSON.parse(this.text); view.hasTouch = r.touch; view.needsKeys = r.keys; } catch (e) {} } }
+    }
     function clear() { pw.text = ""; }
     function focusPassword() { pw.forceActiveFocus(); }
 
@@ -64,7 +78,8 @@ Item {
     Text {
         id: clock
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 225 * view.s
+        y: 225 * view.s - Math.min(view.lift, 190 * view.s)
+        opacity: view.lift > 330 * view.s ? 0 : 1
         // 12-hour clock without AM/PM, as in the design ("3:48")
         text: (view.clock24 ? now.date.getHours() : (now.date.getHours() + 11) % 12 + 1) + ":" + ("0" + now.date.getMinutes()).slice(-2)
         color: "#f4f6ff"
@@ -120,7 +135,8 @@ Item {
     // hold your password. Your name is just above it, messages just below.
     Item {
         id: halo
-        readonly property real lineY: Math.round(1000 * view.s)
+        readonly property real restY: Math.round(1000 * view.s)
+        readonly property real lineY: Math.round(restY - view.lift)
         readonly property real w: Math.round(560 * view.s)
         readonly property real h: Math.round(104 * view.s)
         readonly property real c: Math.round(24 * view.s)
@@ -292,7 +308,7 @@ Item {
 
     // bottom-left: the Vertex mark and version
     Row {
-        visible: view.main
+        visible: view.main && !view.keysOpen
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         anchors.leftMargin: 62 * view.s
@@ -325,9 +341,31 @@ Item {
         }
     }
 
+    // 6.3: the on-screen keyboard
+    Rectangle {
+        visible: view.keysH > 0
+        anchors.bottom: parent.bottom
+        width: parent.width
+        height: view.keysH
+        color: Theme.solid
+        HaloLine { y: 0; width: parent.width }
+        Osk {
+            anchors.fill: parent
+            anchors.margins: 6
+            full: false
+            onTyped: t => { if (!view.busy) pw.insert(pw.cursorPosition, t); }
+            onPressed: (mods, code) => {
+                if (view.busy) return;
+                if (code === 14) { if (pw.cursorPosition > 0) pw.remove(pw.cursorPosition - 1, pw.cursorPosition); }
+                else if (code === 28) pw.accepted();
+            }
+            onClosed: view.keysOpen = false
+        }
+    }
+
     // bottom-right: network, power, Restart into Windows
     Row {
-        visible: view.main
+        visible: view.main && !view.keysOpen
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: 60 * view.s
@@ -339,6 +377,14 @@ Item {
             facet: "net-wired"
             size: 22 * view.s
             tint: Theme.dim
+        }
+        Item {
+            visible: view.hasTouch
+            width: 24 * view.s
+            height: 24 * view.s
+            anchors.verticalCenter: parent.verticalCenter
+            Icon { anchors.centerIn: parent; facet: "keyboard"; size: 22 * view.s; tint: Theme.dim }
+            MouseArea { anchors.fill: parent; anchors.margins: -14; onClicked: view.keysOpen = true }
         }
         Item {
             visible: view.showPower

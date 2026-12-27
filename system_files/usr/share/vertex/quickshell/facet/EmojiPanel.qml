@@ -115,9 +115,9 @@ PanelWindow {
         revealed: win.open
         revealOrigin: Item.Bottom
         width: win.columns * 52 + 40
-        height: 520
+        height: Math.min(520, win.height - Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap) - 40)
         anchors.horizontalCenter: parent.horizontalCenter
-        y: win.height - Theme.barHeight - Theme.gap - height - gap
+        y: win.height - Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap) - height - gap
 
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton }
 

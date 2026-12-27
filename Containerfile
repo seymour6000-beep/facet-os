@@ -109,6 +109,19 @@ RUN --mount=type=cache,dst=/var/cache \
     mkdir -p /tmp/home && cp -r /out/vertex-gear/database /tmp/home/ && go build -mod=mod -o /tmp/home/OpenLinkHub . && \
     python3 -B /t/hub_test.py /src/gear.py /tmp/home
 
+# 6.3: touch. "vertextouch" makes a held finger a right-click in Vertex's own programs (its
+# test taps, holds and drags for real), and vertex-osk types for the on-screen keyboard.
+FROM ${BASE_IMAGE} AS touch
+COPY build_files/vertex-touch /src/touch
+COPY build_files/vertex-osk /src/osk
+RUN --mount=type=cache,dst=/var/cache \
+    dnf5 -y install --setopt=install_weak_deps=False cmake gcc-c++ make pkgconf-pkg-config \
+        qt6-qtbase-devel qt6-qtdeclarative-devel wayland-devel libxkbcommon-devel && \
+    cmake -S /src/touch -B /tmp/touch -DCMAKE_BUILD_TYPE=Release && cmake --build /tmp/touch -j"$(nproc)" && \
+    install -D -m 0755 /tmp/touch/vertextouch.so /out/generic/vertextouch.so && \
+    mkdir -p -m 700 /tmp/xr && XDG_RUNTIME_DIR=/tmp/xr QT_PLUGIN_PATH=/out QT_QPA_PLATFORM=offscreen timeout 120 /tmp/touch/vertextouch-test && \
+    make -C /src/osk OUT=/out/osk
+
 FROM ${BASE_IMAGE}
 
 ARG IMAGE_REF=ghcr.io/example/facet-os:stable
@@ -156,6 +169,15 @@ RUN mkdir -p /tmp/xr && XDG_RUNTIME_DIR=/tmp/xr systemd-analyze verify --user --
 COPY --from=gear /out/vertex-gear /usr/lib/vertex-gear
 RUN ! ldd /usr/lib/vertex-gear/OpenLinkHub | grep "not found" && udevadm verify /usr/lib/udev/rules.d/70-vertex-corsair.rules && \
     grep -rlE 'KERNEL=="uinput".*uaccess' /usr/lib/udev/rules.d
+
+# 6.3: touch and the on-screen keyboard (built and tried in the "touch" stage above). A
+# tablet's own copy of Niri's settings must be right too, not only the usual one.
+COPY --from=touch /out/generic/vertextouch.so /usr/lib64/qt6/plugins/generic/vertextouch.so
+COPY --from=touch /out/osk/vertex-osk /usr/libexec/vertex-osk
+RUN command -v monitor-sensor && ! ldd /usr/libexec/vertex-osk | grep "not found" && mkdir -p /tmp/th && \
+    echo '{"touch": true, "tablet": true, "screen": "eDP-1"}' > /tmp/th/vertex-tablet.json && \
+    HOME=/tmp/th XDG_RUNTIME_DIR=/tmp/th /usr/libexec/facet/niri-config && grep -q 'map-to-output "eDP-1"' /tmp/th/.config/vertex/niri.kdl && \
+    ! grep -q '^    open-floating true' /tmp/th/.config/vertex/niri.kdl && niri validate -c /tmp/th/.config/vertex/niri.kdl && rm -rf /tmp/th
 
 # 1.7.1: this update asks to be installed with a restart (true/false)
 RUN printf '%s\n' "${FACET_RESTART}" > /usr/share/facet/restart-after
