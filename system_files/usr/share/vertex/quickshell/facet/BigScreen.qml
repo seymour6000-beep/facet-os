@@ -305,7 +305,7 @@ PanelWindow {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 Text { anchors.right: parent.right; text: Qt.formatDateTime(clock.date, Theme.timeFormat); color: Theme.text; font.family: Theme.font; font.pixelSize: 27 * win.s; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
-                Text { anchors.right: parent.right; text: Qt.formatDateTime(clock.date, "ddd MMM d"); color: Theme.dim; font.family: Theme.font; font.pixelSize: 18 * win.s }
+                Text { anchors.right: parent.right; text: Qt.formatDateTime(clock.date, "ddd MMM d"); color: Theme.dim; font.family: Theme.font; font.pixelSize: 19 * win.s }
             }
             IconButton { anchors.verticalCenter: parent.verticalCenter; implicitWidth: 56 * win.s; implicitHeight: 56 * win.s; facet: "close"; iconSize: Math.round(24 * win.s); tint: Theme.text; onClicked: Ui.bigOpen = false }
         }
@@ -594,7 +594,7 @@ PanelWindow {
                         anchors.margins: 20 * win.s
                         spacing: 3 * win.s
                         Text { width: parent.width; text: cell.modelData.name; textFormat: Text.PlainText; color: "#ffffff"; font.family: Theme.font; font.pixelSize: 24 * win.s; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                        Text { width: parent.width; visible: text !== ""; text: cell.modelData.when || ""; textFormat: Text.PlainText; color: win.needsWindows(cell.modelData) ? "#fbbf24" : Qt.rgba(1, 1, 1, 0.72); font.family: Theme.font; font.pixelSize: 18 * win.s; elide: Text.ElideRight }
+                        Text { width: parent.width; visible: text !== ""; text: cell.modelData.when || ""; textFormat: Text.PlainText; color: win.needsWindows(cell.modelData) ? "#fbbf24" : Qt.rgba(1, 1, 1, 0.72); font.family: Theme.font; font.pixelSize: 19 * win.s; elide: Text.ElideRight }
                     }
                     Rectangle {
                         anchors.fill: parent

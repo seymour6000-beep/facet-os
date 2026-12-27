@@ -6,6 +6,6 @@ Text {
     Layout.fillWidth: true
     color: Theme.faint
     font.family: Theme.font
-    font.pixelSize: 12
+    font.pixelSize: 14
     wrapMode: Text.WordWrap
 }

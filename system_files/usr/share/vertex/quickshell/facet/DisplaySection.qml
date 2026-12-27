@@ -23,7 +23,7 @@ ColumnLayout {
             text: Display.outputs.length > 1 ? "Displays" : "Display"
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 14
+            font.pixelSize: 16
             font.weight: Font.DemiBold
         }
         FButton {
@@ -50,7 +50,7 @@ ColumnLayout {
                         + "  ·  " + Math.round(mon.modelData.current.hz) + " Hz" : "")
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
             }
 
             // HDR (only on screens that report it)
@@ -63,7 +63,7 @@ ColumnLayout {
                     text: "HDR"
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                 }
                 FSwitch {
                     checked: mon.modelData.hdr === true
@@ -95,7 +95,7 @@ ColumnLayout {
                             text: Math.round(chip.modelData * 100) + "%" + (chip.rec ? " ★" : "")
                             color: Theme.light && !chip.on ? Theme.text : "white"
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                         }
                         MouseArea {
                             id: chipMouse
@@ -130,7 +130,7 @@ ColumnLayout {
                             text: Math.round(rate.modelData) + " Hz"
                             color: Theme.light && !rate.on ? Theme.text : "white"
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                         }
                         MouseArea {
                             id: rateMouse
@@ -152,7 +152,7 @@ ColumnLayout {
         text: Display.message !== "" ? Display.message : "★ = sharpest size for this screen. Faster refresh rates ask you to confirm."
         color: Theme.faint
         font.family: Theme.font
-        font.pixelSize: 11
+        font.pixelSize: 12
     }
 
     Text {
@@ -160,7 +160,7 @@ ColumnLayout {
         text: "Display settings…"
         color: Theme.accent
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: 14
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor

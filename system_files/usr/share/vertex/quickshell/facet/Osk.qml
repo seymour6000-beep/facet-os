@@ -182,7 +182,7 @@ Item {
                 text: osk.digits[cap.k.t] || ""
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 11
+                font.pixelSize: 12
             }
         }
     }

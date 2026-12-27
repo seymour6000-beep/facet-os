@@ -47,7 +47,7 @@ ColumnLayout {
                 text: "Internet"
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
                 font.weight: Font.DemiBold
             }
             Text {
@@ -56,7 +56,7 @@ ColumnLayout {
                 text: Net.summary + (Net.connectivity === "portal" ? " · sign-in page needed" : "")
                 color: Net.online ? Theme.good : Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
                 elide: Text.ElideRight
             }
         }
@@ -137,7 +137,7 @@ ColumnLayout {
                         textFormat: Text.PlainText
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                         font.weight: row.modelData.active ? Font.DemiBold : Font.Normal
                         elide: Text.ElideRight
                     }
@@ -145,7 +145,7 @@ ColumnLayout {
                         text: row.modelData.active ? "Connected" : (row.modelData.saved ? "Saved" : "")
                         color: row.modelData.active ? Theme.good : Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
                     Icon {
                         visible: row.modelData.secure
@@ -202,7 +202,7 @@ ColumnLayout {
         text: sec.otherOpen ? "Hide" : "Other network…"
         color: Theme.accent
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: 14
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
@@ -246,7 +246,7 @@ ColumnLayout {
         text: "No network adapter is connected. Plug in an Ethernet cable, or check that your Wi-Fi adapter is supported."
         color: Theme.dim
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: 14
     }
 
     // Status message
@@ -257,7 +257,7 @@ ColumnLayout {
         text: Net.message
         color: Net.messageIsError ? Theme.bad : Theme.dim
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: 14
     }
 
     Text {
@@ -268,7 +268,7 @@ ColumnLayout {
         text: own || Quickshell.env("VERTEX_COMPOSITOR") !== "niri" ? "Network settings…" : "More network options…"
         color: Theme.accent
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: 14
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor

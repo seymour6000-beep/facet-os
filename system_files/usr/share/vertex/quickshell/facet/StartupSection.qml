@@ -25,10 +25,11 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             implicitHeight: 60
-            radius: Theme.cornerR(16, 4)
-            color: Theme.field
-            border.width: 1
+            radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
+            color: Theme.halo ? "transparent" : Theme.field
+            border.width: Theme.halo ? 0 : 1
             border.color: Theme.edge
+            Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 16
@@ -41,7 +42,7 @@ ColumnLayout {
                     textFormat: Text.PlainText
                     color: row.modelData.on ? Theme.text : Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 15
+                    font.pixelSize: 17
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }

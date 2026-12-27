@@ -674,11 +674,11 @@ FloatingWindow {
                         visible: win.panel === "open"
                         Layout.fillWidth: true
                         spacing: 4
-                        Text { text: "Open"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
+                        Text { text: "Open"; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
                         Text {
                             visible: win.recent.length === 0
                             text: "Nothing opened yet."
-                            color: Theme.dim; font.family: Theme.font; font.pixelSize: 13
+                            color: Theme.dim; font.family: Theme.font; font.pixelSize: 15
                         }
                         Repeater {
                             model: win.recent
@@ -696,12 +696,12 @@ FloatingWindow {
                                     Icon { facet: "write"; size: 18; tint: Theme.dim }
                                     Text {
                                         text: modelData.substring(modelData.lastIndexOf("/") + 1)
-                                        color: Theme.text; font.family: Theme.font; font.pixelSize: 14
+                                        color: Theme.text; font.family: Theme.font; font.pixelSize: 16
                                     }
                                     Text {
                                         Layout.fillWidth: true
                                         text: modelData.substring(0, modelData.lastIndexOf("/")).replace(win.home, "~")
-                                        color: Theme.faint; font.family: Theme.font; font.pixelSize: 12
+                                        color: Theme.faint; font.family: Theme.font; font.pixelSize: 14
                                         elide: Text.ElideMiddle
                                     }
                                 }
@@ -720,7 +720,7 @@ FloatingWindow {
                         visible: win.panel === "font"
                         Layout.fillWidth: true
                         spacing: 6
-                        Text { text: "Font"; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+                        Text { text: "Font"; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
                         ListView {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 360
@@ -738,7 +738,7 @@ FloatingWindow {
                                     text: modelData
                                     color: Theme.text
                                     font.family: modelData
-                                    font.pixelSize: 16
+                                    font.pixelSize: 17
                                 }
                                 MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.panel = ""; win.setFamily(modelData); } }
                             }
@@ -750,7 +750,7 @@ FloatingWindow {
                         visible: win.panel === "size"
                         Layout.fillWidth: true
                         spacing: 8
-                        Text { text: "Size"; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+                        Text { text: "Size"; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
                         Flow {
                             Layout.fillWidth: true
                             spacing: 6
@@ -792,7 +792,7 @@ FloatingWindow {
                         spacing: 10
                         Text {
                             text: win.panel === "color" ? "Text colour" : "Highlight"
-                            color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold
+                            color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold
                         }
                         Flow {
                             Layout.fillWidth: true
@@ -829,7 +829,7 @@ FloatingWindow {
                         visible: win.panel === "spacing"
                         Layout.fillWidth: true
                         spacing: 8
-                        Text { text: "Line spacing"; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+                        Text { text: "Line spacing"; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
                         RowLayout {
                             spacing: 8
                             Repeater {
@@ -848,13 +848,13 @@ FloatingWindow {
                         visible: win.panel === "print"
                         Layout.fillWidth: true
                         spacing: 8
-                        Text { text: "Print"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
+                        Text { text: "Print"; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
                         Text {
                             visible: win.printers.length === 0
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             text: "No printer is set up yet. Add one in Settings > Devices > Printers, then come back here."
-                            color: Theme.dim; font.family: Theme.font; font.pixelSize: 13
+                            color: Theme.dim; font.family: Theme.font; font.pixelSize: 15
                         }
                         Repeater {
                             model: win.printers
@@ -869,7 +869,7 @@ FloatingWindow {
                                     x: 12
                                     textFormat: Text.PlainText
                                     text: modelData.name + (modelData.default ? "  (default)" : "")
-                                    color: Theme.text; font.family: Theme.font; font.pixelSize: 14
+                                    color: Theme.text; font.family: Theme.font; font.pixelSize: 16
                                 }
                                 MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: win.printer = modelData.name }
                             }
@@ -877,9 +877,9 @@ FloatingWindow {
                         RowLayout {
                             visible: win.printers.length > 0
                             spacing: 8
-                            Text { text: "Copies"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
+                            Text { text: "Copies"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15 }
                             FButton { text: "−"; onClicked: win.copies = Math.max(1, win.copies - 1) }
-                            Text { text: win.copies; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+                            Text { text: win.copies; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
                             FButton { text: "+"; onClicked: win.copies = Math.min(99, win.copies + 1) }
                             Item { Layout.fillWidth: true }
                             FButton { text: "Print"; primary: true; onClicked: win.doPrint() }
@@ -891,13 +891,13 @@ FloatingWindow {
                         visible: win.panel === "recover"
                         Layout.fillWidth: true
                         spacing: 8
-                        Text { text: "Recover your unsaved work?"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
+                        Text { text: "Recover your unsaved work?"; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
                         Text {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             text: win.recovery ? "Alloy Write kept a copy of " + (win.recovery.path ? win.recovery.path.substring(win.recovery.path.lastIndexOf("/") + 1) : "an untitled document")
                                   + " from " + Qt.formatDateTime(new Date(win.recovery.time * 1000), "ddd " + Theme.timeFormat) + " that wasn't saved." : ""
-                            color: Theme.dim; font.family: Theme.font; font.pixelSize: 13
+                            color: Theme.dim; font.family: Theme.font; font.pixelSize: 15
                         }
                         RowLayout {
                             spacing: 8
@@ -915,13 +915,13 @@ FloatingWindow {
                         visible: win.panel === "unsaved"
                         Layout.fillWidth: true
                         spacing: 8
-                        Text { text: "Save your changes first?"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
+                        Text { text: "Save your changes first?"; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
                         Text {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             textFormat: Text.PlainText
                             text: (win.path === "" ? "This document" : win.fileName) + " has changes that aren't saved yet."
-                            color: Theme.dim; font.family: Theme.font; font.pixelSize: 13
+                            color: Theme.dim; font.family: Theme.font; font.pixelSize: 15
                         }
                         RowLayout {
                             spacing: 8
@@ -943,25 +943,25 @@ FloatingWindow {
             spacing: 14
             Text {
                 text: win.words + (win.words === 1 ? " word" : " words") + "  ·  " + win.chars + " characters"
-                color: Theme.dim; font.family: Theme.font; font.pixelSize: 12
+                color: Theme.dim; font.family: Theme.font; font.pixelSize: 14
             }
             Text {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
                 text: win.status
-                color: Theme.text; font.family: Theme.font; font.pixelSize: 12
+                color: Theme.text; font.family: Theme.font; font.pixelSize: 14
                 elide: Text.ElideRight
             }
             Text {
                 text: win.path === "" ? "Not saved yet" : win.path.replace(win.home, "~")
-                color: Theme.faint; font.family: Theme.font; font.pixelSize: 12
+                color: Theme.faint; font.family: Theme.font; font.pixelSize: 14
                 elide: Text.ElideMiddle
                 Layout.maximumWidth: 420
             }
             IconButton { implicitWidth: 28; implicitHeight: 28; facet: "zoom-out"; iconSize: 14; tint: Theme.text; onClicked: win.zoomBy(-0.1) }
             Text {
                 text: Math.round(win.zoom * 100) + "%"
-                color: Theme.text; font.family: Theme.font; font.pixelSize: 12
+                color: Theme.text; font.family: Theme.font; font.pixelSize: 14
                 Layout.preferredWidth: 40
                 horizontalAlignment: Text.AlignHCenter
                 MouseArea { anchors.fill: parent; onClicked: win.zoom = 1 }

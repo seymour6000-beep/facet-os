@@ -35,7 +35,7 @@ Rectangle {
         text: t.letter
         color: Theme.text
         font.family: "Noto Serif"
-        font.pixelSize: 17
+        font.pixelSize: 18
         font.bold: t.bold
         font.italic: t.italic
         font.underline: t.underline
@@ -72,7 +72,7 @@ Rectangle {
             text: t.tip
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 11
+            font.pixelSize: 12
         }
     }
 }

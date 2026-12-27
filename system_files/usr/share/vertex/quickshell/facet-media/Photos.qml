@@ -255,7 +255,7 @@ FloatingWindow {
                             text: modelData.label
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -288,7 +288,7 @@ FloatingWindow {
                 text: win.folder.substring(win.folder.lastIndexOf("/") + 1) || "/"
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 18
+                font.pixelSize: 19
                 font.weight: Font.DemiBold
             }
             Text {
@@ -296,7 +296,7 @@ FloatingWindow {
                 text: photos.count === 1 ? "1 item" : photos.count + " items"
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: 15
             }
         }
         IconButton {
@@ -378,7 +378,7 @@ FloatingWindow {
                             text: tile.fileName
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                         }
                     }
                     // above the picture, or it would hide which one is picked
@@ -415,7 +415,7 @@ FloatingWindow {
                 text: "No pictures here yet"
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 15
+                font.pixelSize: 17
             }
         }
 
@@ -508,7 +508,7 @@ FloatingWindow {
                 text: "Alloy Photos can't open this picture"
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 15
+                font.pixelSize: 17
             }
         }
 
@@ -546,7 +546,7 @@ FloatingWindow {
             textFormat: Text.PlainText
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 15
+            font.pixelSize: 17
             style: Text.Raised
             styleColor: "#000000"
         }
@@ -583,7 +583,7 @@ FloatingWindow {
                     text: Math.round(win.zoom * 100) + "%"
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                 }
                 IconButton { facet: "zoom-in"; onClicked: win.zoomBy(1.25) }
                 IconButton { facet: "rotate"; onClicked: win.turn = (win.turn + 90) % 360 }

@@ -270,11 +270,11 @@ FloatingWindow {
                     color: on ? Theme.accent : tabMouse.containsMouse ? Theme.hover : Theme.field
                     border.width: 1
                     border.color: on ? Theme.accent : Theme.edge
-                    Text { id: tabText; anchors.centerIn: parent; text: tab.modelData.label; color: tab.on ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 13; font.weight: tab.on ? Font.DemiBold : Font.Normal }
+                    Text { id: tabText; anchors.centerIn: parent; text: tab.modelData.label; color: tab.on ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: tab.on ? Font.DemiBold : Font.Normal }
                     MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { search.text = ""; win.show = tab.modelData.id; keys.forceActiveFocus(); } }
                 }
             }
-            Text { Layout.leftMargin: 8; text: win.now ? win.upFor(win.now.uptime) + " · " + win.now.count + " processes" : "Looking…"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
+            Text { Layout.leftMargin: 8; text: win.now ? win.upFor(win.now.uptime) + " · " + win.now.count + " processes" : "Looking…"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14 }
             Item { Layout.fillWidth: true }
             Rectangle {
                 Layout.preferredWidth: 240
@@ -291,7 +291,7 @@ FloatingWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                     clip: true
                     selectByMouse: true
                     selectionColor: Theme.accent
@@ -328,7 +328,7 @@ FloatingWindow {
                         text: modelData.label + (win.sortBy === modelData.id ? (win.sortDown ? "  ↓" : "  ↑") : "")
                         color: win.sortBy === modelData.id ? Theme.text : Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                         font.weight: Font.DemiBold
                         MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: win.sort(parent.modelData.id) }
                     }
@@ -382,7 +382,7 @@ FloatingWindow {
                             textFormat: Text.PlainText
                             color: row.it.kind === "app" ? Theme.text : Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                             elide: Text.ElideRight
                         }
                         Text {
@@ -391,9 +391,9 @@ FloatingWindow {
                             text: row.it.cpu >= 0.1 ? row.it.cpu.toFixed(row.it.cpu >= 10 ? 0 : 1) + "%" : "–"
                             color: row.it.cpu >= 25 ? Theme.warn : row.it.cpu >= 1 ? Theme.text : Theme.faint
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                         }
-                        Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: win.size(row.it.mem); color: row.it.mem >= 2e9 ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
+                        Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: win.size(row.it.mem); color: row.it.mem >= 2e9 ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 15 }
                         Item {
                             Layout.preferredWidth: 108
                             Layout.preferredHeight: 30
@@ -406,7 +406,7 @@ FloatingWindow {
                                 color: endBtn.containsMouse ? Qt.rgba(0.97, 0.44, 0.44, 0.22) : Theme.field
                                 border.width: 1
                                 border.color: endBtn.containsMouse ? Theme.bad : Theme.edge
-                                Text { anchors.centerIn: parent; text: "End task"; color: endBtn.containsMouse ? Theme.bad : Theme.text; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                Text { anchors.centerIn: parent; text: "End task"; color: endBtn.containsMouse ? Theme.bad : Theme.text; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold }
                                 MouseArea { id: endBtn; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.ask(row.key) }
                             }
                         }
@@ -420,7 +420,7 @@ FloatingWindow {
                 textFormat: Text.PlainText
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 15
+                font.pixelSize: 17
             }
         }
         Text {
@@ -429,7 +429,7 @@ FloatingWindow {
             textFormat: Text.PlainText
             color: win.toast !== "" ? Theme.accentLight : Theme.faint
             font.family: Theme.font
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
     }
 
@@ -463,7 +463,7 @@ FloatingWindow {
                 elide: Text.ElideRight
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 17
+                font.pixelSize: 18
                 font.weight: Font.DemiBold
             }
             Text {
@@ -472,7 +472,7 @@ FloatingWindow {
                 wrapMode: Text.Wrap
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
             }
             RowLayout {
                 Layout.fillWidth: true

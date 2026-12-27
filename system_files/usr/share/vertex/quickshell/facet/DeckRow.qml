@@ -32,7 +32,7 @@ Rectangle {
             text: row.label
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 14
+            font.pixelSize: 16
             font.weight: Font.DemiBold
         }
         Text {
@@ -41,7 +41,7 @@ Rectangle {
             text: row.value
             color: row.valueColor
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: 15
             elide: Text.ElideRight
         }
         Text {

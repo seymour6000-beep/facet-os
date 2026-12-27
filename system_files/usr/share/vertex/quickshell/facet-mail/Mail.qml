@@ -234,7 +234,7 @@ FloatingWindow {
                           + "Make one on Google's page (2-Step Verification must be on), then paste it here. Outlook and Hotmail are coming in a later update."
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 14
+                    font.pixelSize: 16
                     lineHeight: 1.25
                 }
                 RowLayout {
@@ -252,7 +252,7 @@ FloatingWindow {
                             text: "Open Google's app password page"
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                         }
                         MouseArea {
                             id: googleMouse
@@ -279,7 +279,7 @@ FloatingWindow {
                     text: win.status
                     color: win.status.indexOf("added") > 0 ? Theme.good : Theme.warn
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -293,7 +293,7 @@ FloatingWindow {
                         color: cancelMouse.containsMouse ? Theme.hover : "transparent"
                         border.width: 1
                         border.color: Theme.edge
-                        Text { anchors.centerIn: parent; text: "Cancel"; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
+                        Text { anchors.centerIn: parent; text: "Cancel"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16 }
                         MouseArea { id: cancelMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { win.adding = false; win.status = ""; } }
                     }
                     Rectangle {
@@ -318,7 +318,7 @@ FloatingWindow {
                             GradientStop { position: 0; color: Theme.accent }
                             GradientStop { position: 1; color: Theme.accent2 }
                         }
-                        Text { anchors.centerIn: parent; text: "Add account"; color: "white"; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text { anchors.centerIn: parent; text: "Add account"; color: "white"; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: addBtn.go() }
                     }
                 }
@@ -364,7 +364,7 @@ FloatingWindow {
                     anchors.centerIn: parent
                     spacing: 8
                     Icon { facet: "compose"; size: 18; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: "New message"; color: "white"; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "New message"; color: "white"; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.compose("", "", "", "") }
             }
@@ -393,7 +393,7 @@ FloatingWindow {
                         text: modelData.name
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 14
+                        font.pixelSize: 16
                     }
                     MouseArea { id: fMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.search = ""; searchField.text = ""; win.openFolder(modelData.id); } }
                 }
@@ -415,7 +415,7 @@ FloatingWindow {
                     textFormat: Text.PlainText
                     color: win.accounts.length > 1 && modelData.email === win.account ? Theme.text : Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                     MouseArea {
                         anchors.fill: parent
                         enabled: win.accounts.length > 1
@@ -430,16 +430,16 @@ FloatingWindow {
                     text: "Add account"
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.status = ""; win.adding = true; } }
                 }
-                Text { text: "  ·  "; color: Theme.faint; font.pixelSize: 12 }
+                Text { text: "  ·  "; color: Theme.faint; font.pixelSize: 14 }
                 Text {
                     text: removeConfirm ? "Really remove?" : "Remove"
                     property bool removeConfirm: false
                     color: removeConfirm ? Theme.bad : Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
@@ -520,14 +520,14 @@ FloatingWindow {
                                 text: win.folder === "[Gmail]/Sent Mail" ? "To: " + modelData.to : modelData.from.name
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 14
+                                font.pixelSize: 16
                                 font.weight: modelData.unread ? Font.DemiBold : Font.Normal
                             }
                             Text {
                                 text: win.niceDate(modelData.date)
                                 color: Theme.faint
                                 font.family: Theme.font
-                                font.pixelSize: 12
+                                font.pixelSize: 14
                             }
                         }
                         Text {
@@ -537,7 +537,7 @@ FloatingWindow {
                             textFormat: Text.PlainText
                             color: modelData.unread ? Theme.text : Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                         }
                     }
                     MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.openMessage(modelData) }
@@ -553,7 +553,7 @@ FloatingWindow {
                 text: win.loading ? "Getting your mail…" : (win.status !== "" ? win.status : (win.search !== "" ? "Nothing matches \"" + win.search + "\"" : "No mail here"))
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
             }
         }
 
@@ -585,7 +585,7 @@ FloatingWindow {
                     textFormat: Text.PlainText
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 15
+                    font.pixelSize: 17
                 }
             }
             ColumnLayout {
@@ -623,7 +623,7 @@ FloatingWindow {
                             text: win.current ? String(win.current.from.name || "?").charAt(0).toUpperCase() : ""
                             color: "white"
                             font.family: Theme.font
-                            font.pixelSize: 17
+                            font.pixelSize: 18
                             font.weight: Font.Bold
                         }
                     }
@@ -636,7 +636,7 @@ FloatingWindow {
                             text: win.current ? win.current.from.name : ""
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                             font.weight: Font.DemiBold
                         }
                         Text {
@@ -646,7 +646,7 @@ FloatingWindow {
                             text: win.current ? win.current.from.address + "  ·  " + win.niceDate(win.current.date) : ""
                             color: Theme.faint
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                         }
                     }
                     IconButton { facet: "reply"; onClicked: win.reply(false) }
@@ -673,7 +673,7 @@ FloatingWindow {
                         color: Theme.text
                         selectionColor: Theme.accent
                         font.family: Theme.font
-                        font.pixelSize: 15
+                        font.pixelSize: 17
                     }
                 }
 
@@ -704,7 +704,7 @@ FloatingWindow {
                                     text: modelData.name + "  (" + Math.max(1, Math.round(modelData.size / 1024)) + " KB)"
                                     color: Theme.text
                                     font.family: Theme.font
-                                    font.pixelSize: 12
+                                    font.pixelSize: 14
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
@@ -729,7 +729,7 @@ FloatingWindow {
                     elide: Text.ElideRight
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
             }
         }
@@ -780,7 +780,7 @@ FloatingWindow {
                         text: win.status
                         color: win.status === "Sent" ? Theme.good : Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                         elide: Text.ElideRight
                     }
                     Rectangle {
@@ -797,7 +797,7 @@ FloatingWindow {
                             anchors.centerIn: parent
                             spacing: 8
                             Icon { facet: "send"; size: 18; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: "Send"; color: "white"; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: "Send"; color: "white"; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: !win.sending; onClicked: win.send() }
                     }

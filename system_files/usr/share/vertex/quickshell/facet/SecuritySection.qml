@@ -29,7 +29,7 @@ ColumnLayout {
                 text: "Security"
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
                 font.weight: Font.DemiBold
             }
             Text {
@@ -37,7 +37,7 @@ ColumnLayout {
                 text: Security.summary
                 color: Security.protectedOk ? Theme.good : Theme.warn
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
                 elide: Text.ElideRight
             }
         }
@@ -62,7 +62,7 @@ ColumnLayout {
             text: modelData
             color: modelData.charAt(0) === "✓" ? Theme.dim : Theme.warn
             font.family: Theme.font
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
     }
 
@@ -75,7 +75,7 @@ ColumnLayout {
               : ""
         color: card.st !== null && card.st.lastScan !== null && card.st.lastScan.found > 0 ? Theme.bad : Theme.faint
         font.family: Theme.font
-        font.pixelSize: 11
+        font.pixelSize: 12
     }
 
     RowLayout {
@@ -104,7 +104,7 @@ ColumnLayout {
                 text: "Game hosting"
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: 15
             }
             Text {
                 Layout.fillWidth: true
@@ -112,7 +112,7 @@ ColumnLayout {
                 text: "Opens ports so friends can join a server you host. Turn off when done."
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 11
+                font.pixelSize: 12
             }
         }
         FSwitch {
@@ -129,6 +129,6 @@ ColumnLayout {
         text: Security.message
         color: Theme.dim
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: 14
     }
 }

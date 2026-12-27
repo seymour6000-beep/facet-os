@@ -98,7 +98,7 @@ PanelWindow {
                     text: "Alloy Updates"
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 15
+                    font.pixelSize: 17
                     font.weight: Font.DemiBold
                 }
                 IconButton {
@@ -192,7 +192,7 @@ PanelWindow {
                             : Updates.ready ? "Ready" : ""
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 17
+                        font.pixelSize: 18
                         font.weight: Font.Bold
                     }
                 }
@@ -209,7 +209,7 @@ PanelWindow {
                             : "YOU'RE ON"
                         color: Updates.ready ? Theme.good : Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.6
                         elide: Text.ElideRight
@@ -241,7 +241,7 @@ PanelWindow {
                             : Updates.autoOn ? "Alloy looks for updates every few minutes and downloads them for you." : "Automatic updates are off. Press Check for updates to look for one."
                         color: Updates.messageIsError ? Theme.bad : Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 14
+                        font.pixelSize: 16
                     }
                     // 1.3.3: download progress in words
                     Text {
@@ -250,7 +250,7 @@ PanelWindow {
                         text: win.progressKnown ? Math.round(Updates.progress * 100) + "%" + (Updates.progressText !== "" ? "  ·  " + Updates.progressText : "") : "Getting ready…"
                         color: Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                         elide: Text.ElideRight
                     }
                 }
@@ -312,7 +312,7 @@ PanelWindow {
                                             : "What's new" + (Updates.notesVersion !== "" ? " in " + Updates.notesVersion : "")).toUpperCase()
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 11
+                font.pixelSize: 12
                 font.weight: Font.DemiBold
                 font.letterSpacing: 1.6
                 elide: Text.ElideRight
@@ -419,7 +419,7 @@ PanelWindow {
                         text: "Install updates automatically"
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 15
+                        font.pixelSize: 17
                         font.weight: Font.DemiBold
                     }
                     // 1.2.5 fix: this line must wrap. In 1.2.4 it was too long to fit,
@@ -430,7 +430,7 @@ PanelWindow {
                         text: "Alloy looks for new versions every few minutes and downloads them for you. A pop-up tells you when one is ready to install."
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                     }
                 }
                 FSwitch {
@@ -449,7 +449,7 @@ PanelWindow {
                                               : "Problem with this version? Go back to the previous one"
                     color: win.confirmRollback ? Theme.warn : Theme.accent
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                     wrapMode: Text.WordWrap
                     MouseArea {
                         anchors.fill: parent
@@ -471,7 +471,7 @@ PanelWindow {
                     text: win.confirmVertex ? "Click again to download Vertex" : "Go back to Vertex"
                     color: win.confirmVertex ? Theme.warn : Theme.accent
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor

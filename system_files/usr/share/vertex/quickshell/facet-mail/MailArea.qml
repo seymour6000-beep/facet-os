@@ -35,7 +35,7 @@ Rectangle {
             color: Theme.text
             selectionColor: Theme.accent
             font.family: Theme.font
-            font.pixelSize: 14
+            font.pixelSize: 16
         }
     }
     Text {
@@ -45,6 +45,6 @@ Rectangle {
         y: 14
         color: Theme.faint
         font.family: Theme.font
-        font.pixelSize: 14
+        font.pixelSize: 16
     }
 }

@@ -76,7 +76,7 @@ PanelWindow {
                 text: Audio.muted ? "Off" : Math.round(Audio.volume * 100)
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 15
+                font.pixelSize: 17
                 font.weight: Font.DemiBold
                 horizontalAlignment: Text.AlignRight
             }

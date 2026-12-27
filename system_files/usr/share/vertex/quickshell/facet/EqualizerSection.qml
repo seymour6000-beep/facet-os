@@ -46,7 +46,7 @@ ColumnLayout {
                 color: on ? Theme.acc(0.24) : chipMouse.containsMouse ? Theme.hover : Theme.field
                 border.width: 1
                 border.color: on ? Theme.lit(0.5) : Theme.edge
-                Text { id: chipText; anchors.centerIn: parent; text: chip.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; font.weight: chip.on ? Font.DemiBold : Font.Normal }
+                Text { id: chipText; anchors.centerIn: parent; text: chip.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: chip.on ? Font.DemiBold : Font.Normal }
                 MouseArea { id: chipMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { sec.held = -1; Eq.send({ use: chip.modelData.id }); } }
             }
         }
@@ -57,10 +57,11 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: Eq.ready
         implicitHeight: 268
-        radius: Theme.cornerR(16, 4)
-        color: Theme.field
-        border.width: 1
+        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
+        color: Theme.halo ? "transparent" : Theme.field
+        border.width: Theme.halo ? 0 : 1
         border.color: Theme.edge
+        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
         opacity: Eq.on ? 1 : 0.55
         readonly property real head: 34
         readonly property real tall: 180
@@ -111,7 +112,7 @@ ColumnLayout {
                 x: 16 + box.slot * index
                 width: box.slot
                 height: box.height
-                Text { anchors.horizontalCenter: parent.horizontalCenter; y: 10; text: (band.db > 0 ? "+" : "") + (band.db % 1 === 0 ? band.db : band.db.toFixed(1)); color: bandMouse.containsMouse || bandMouse.pressed ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; y: 10; text: (band.db > 0 ? "+" : "") + (band.db % 1 === 0 ? band.db : band.db.toFixed(1)); color: bandMouse.containsMouse || bandMouse.pressed ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
                 Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: box.head; width: 4; height: box.tall; radius: 2; color: Theme.over(0.10) }
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -123,7 +124,7 @@ ColumnLayout {
                     border.width: bandMouse.containsMouse || bandMouse.pressed ? 4 : 1
                     border.color: bandMouse.containsMouse || bandMouse.pressed ? Theme.accent : Qt.rgba(0, 0, 0, 0.2)
                 }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; y: box.height - 34; text: sec.names[band.index]; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; y: box.height - 34; text: sec.names[band.index]; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
                 MouseArea {
                     id: bandMouse
                     x: 0
@@ -141,8 +142,8 @@ ColumnLayout {
                 }
             }
         }
-        Text { x: 20; y: box.height - 16; text: "Deep bass"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
-        Text { anchors.right: parent.right; anchors.rightMargin: 20; y: box.height - 16; text: "High treble"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
+        Text { x: 20; y: box.height - 16; text: "Deep bass"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
+        Text { anchors.right: parent.right; anchors.rightMargin: 20; y: box.height - 16; text: "High treble"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
     }
     SectionNote {
         visible: Eq.on
@@ -156,5 +157,5 @@ ColumnLayout {
         FButton { visible: sec.naming; text: "Cancel"; onClicked: { nameField.text = ""; sec.naming = false; } }
         FButton { visible: !sec.naming && Eq.st !== null && Eq.st.use.indexOf("own-") === 0; text: "Remove this preset"; onClicked: Eq.send({ remove: Eq.st.use }) }
     }
-    Text { Layout.fillWidth: true; visible: Eq.error !== ""; text: Eq.error; textFormat: Text.PlainText; color: Theme.bad; font.family: Theme.font; font.pixelSize: 13; wrapMode: Text.WordWrap }
+    Text { Layout.fillWidth: true; visible: Eq.error !== ""; text: Eq.error; textFormat: Text.PlainText; color: Theme.bad; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.WordWrap }
 }

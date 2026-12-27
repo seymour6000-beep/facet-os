@@ -87,7 +87,7 @@ BarPopup {
                             text: card.w.title !== "" ? card.w.title : peek.appName
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                             font.weight: card.w.active ? Font.DemiBold : Font.Normal
                             elide: Text.ElideRight
                         }
@@ -171,7 +171,7 @@ BarPopup {
                                 text: card.w.min ? "Minimised" : "On desktop " + card.w.desk
                                 color: Theme.dim
                                 font.family: Theme.font
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
                     }

@@ -261,7 +261,7 @@ Item {
         text: view.busy ? view.busyText : view.message
         color: view.failed ? Theme.bad : Theme.dim
         font.family: Theme.font
-        font.pixelSize: 18 * view.s
+        font.pixelSize: 19 * view.s
     }
 
     // bottom-left: the Alloy mark and version
@@ -382,7 +382,7 @@ Item {
                                 x: 14 * view.s
                                 spacing: 12 * view.s
                                 Icon { facet: modelData[1]; size: 18 * view.s; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: modelData[0]; color: Theme.text; font.family: Theme.font; font.pixelSize: 18 * view.s; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: modelData[0]; color: Theme.text; font.family: Theme.font; font.pixelSize: 19 * view.s; anchors.verticalCenter: parent.verticalCenter }
                             }
                             MouseArea {
                                 id: ma

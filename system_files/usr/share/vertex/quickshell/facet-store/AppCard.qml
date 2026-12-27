@@ -23,10 +23,10 @@ Rectangle {
         Row {
             width: parent.width
             spacing: 6
-            Text { id: nm; width: Math.min(implicitWidth, parent.width - (tick.visible ? 22 : 0)); text: card.app.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold; elide: Text.ElideRight }
+            Text { id: nm; width: Math.min(implicitWidth, parent.width - (tick.visible ? 22 : 0)); text: card.app.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold; elide: Text.ElideRight }
             Icon { id: tick; visible: card.have; facet: "check"; size: 14; tint: Theme.good; anchors.verticalCenter: parent.verticalCenter }
         }
-        Text { width: parent.width; text: card.job ? card.job.step + "… " + card.job.pct + "%" : card.app.summary; textFormat: Text.PlainText; color: card.job ? Theme.accentLight : Theme.dim; font.family: Theme.font; font.pixelSize: 13; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+        Text { width: parent.width; text: card.job ? card.job.step + "… " + card.job.pct + "%" : card.app.summary; textFormat: Text.PlainText; color: card.job ? Theme.accentLight : Theme.dim; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
     }
     Rectangle { visible: card.job !== null && card.job !== undefined; anchors.bottom: parent.bottom; height: 4; color: Theme.accent; width: card.job ? parent.width * card.job.pct / 100 : 0 }
     MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.hit() }

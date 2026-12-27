@@ -23,12 +23,43 @@ IconButton {
     onInFrontChanged: if (taskbar && taskbar.setFront) taskbar.setFront(tb, inFront)
     onTaskbarChanged: if (taskbar && taskbar.setFront && inFront) taskbar.setFront(tb, true)
 
+    // Cut: an open app is a slanted plate with its name on it; the one in front is solid accent
+    readonly property bool plate: halo && isOpen
+    readonly property bool named: plate && taskbar !== null && taskbar.names === true && windowCount > 0
+    readonly property int plateSlot: named ? taskbar.plateW : (taskbar ? taskbar.btn : 42) + 18
+    Behavior on implicitWidth { enabled: tb.halo; NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
+    iconX: named ? 26 - width / 2 + iconSize / 2 : 0
+    hoverColor: halo ? "transparent" : Theme.hover
+    pressedColor: halo ? "transparent" : Theme.pressed
+    under: SlantBox {
+        readonly property int barH: tb.taskbar ? tb.taskbar.barH : 62
+        visible: tb.halo && (tb.plate || tb.hovered)
+        height: barH
+        width: tb.width + slant - 4
+        x: -slant / 2 + 2
+        y: (tb.height - barH) / 2
+        color: tb.inFront ? Theme.accent : tb.hovered ? Theme.plateHover : Theme.plateLight
+        color2: tb.inFront ? Theme.accent : tb.hovered ? Theme.plateHover : Theme.plateLight2
+    }
+    Text {
+        visible: tb.named
+        x: 26 + tb.iconSize + 11
+        width: tb.width - x - 16
+        anchors.verticalCenter: parent.verticalCenter
+        text: tb.entry.name || ""
+        textFormat: Text.PlainText
+        color: tb.inFront ? "#ffffff" : Theme.text
+        font.family: Theme.font
+        font.pixelSize: Theme.barHeight >= 60 ? 19 : 17
+        font.weight: tb.inFront ? Font.DemiBold : Font.Medium
+        elide: Text.ElideRight
+    }
     icons: entry.icons
-    iconSize: Theme.barHeight >= 60 ? 38 : Theme.barHeight < 50 ? 23 : 29        // 4.3: with the taskbar's size
+    iconSize: halo ? (Theme.barHeight >= 60 ? 32 : Theme.barHeight < 50 ? 21 : 26) : Theme.barHeight >= 60 ? 38 : Theme.barHeight < 50 ? 23 : 29        // 4.3: with the taskbar's size
     letter: String(entry.name || "?").charAt(0)
     dot: false
     active: inFront && !halo
-    ownInk: inFront && halo ? Theme.plateText : "transparent"
+    ownInk: inFront && halo ? "#ffffff" : "transparent"
 
     onClicked: {
         if (drag.active) return;
@@ -75,16 +106,16 @@ IconButton {
             PathPolyline { path: [Qt.point(1, 1), Qt.point(5, 4.2), Qt.point(9, 1)] }
         }
     }
-    // 5.0 Halo: a small dash under an open app, two when it has several windows
+    // several windows: a mark for each
     Row {
-        visible: tb.halo && tb.isOpen && !tb.inFront
+        visible: tb.halo && tb.windowCount > 1
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 1
         spacing: 3
         Repeater {
-            model: Math.max(1, Math.min(2, tb.windowCount))
-            Rectangle { width: 7; height: 2; color: Theme.accentLight }
+            model: Math.min(4, tb.windowCount)      // one mark a window
+            Rectangle { width: 8; height: 3; color: tb.inFront ? "#ffffff" : Theme.accentLight }
         }
     }
     // in front: a lit blue-to-violet underline that slides out from the middle

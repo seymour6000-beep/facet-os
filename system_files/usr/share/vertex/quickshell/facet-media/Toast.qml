@@ -29,7 +29,7 @@ Rectangle {
         anchors.centerIn: parent
         color: Theme.text
         font.family: Theme.font
-        font.pixelSize: 13
+        font.pixelSize: 15
     }
 
     Timer {

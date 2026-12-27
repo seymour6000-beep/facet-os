@@ -18,7 +18,7 @@ Item {
         color: lit ? Theme.accent : Theme.over(0.05)
         border.width: 1.5
         border.color: lit ? Theme.accentLight : Theme.edge
-        Text { anchors.centerIn: parent; text: parent.label; color: parent.lit ? "#ffffff" : Theme.dim; font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold }
+        Text { anchors.centerIn: parent; text: parent.label; color: parent.lit ? "#ffffff" : Theme.dim; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
     }
     component Stick: Rectangle {
         property real px: 0
@@ -44,7 +44,7 @@ Item {
         border.color: v > 0.05 ? Theme.accentLight : Theme.edge
         clip: true
         Rectangle { width: parent.width * Math.max(0, Math.min(1, parent.v)); height: parent.height; color: Theme.accent }
-        Text { anchors.centerIn: parent; text: parent.label; color: Theme.text; font.family: Theme.font; font.pixelSize: 10; font.weight: Font.DemiBold }
+        Text { anchors.centerIn: parent; text: parent.label; color: Theme.text; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold }
     }
 
     // the body

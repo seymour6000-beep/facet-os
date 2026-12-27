@@ -1,0 +1,298 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Services.Pipewire
+import "lib/logic.js" as Logic
+
+// Alloy's Quick controls: a light sheet that comes in from the right on the taskbar's
+// slant. Switches as plain lines, then levers for sound, the microphone, the screen
+// and whatever apps are playing. Click a line's name for its page, which opens in this
+// same sheet (ControlDeck.qml has the pages and does the work: `deck` is that window).
+Item {
+    id: sheet
+    required property var deck
+    property alias page: pageArea
+    readonly property bool main: Ui.deckView === "main"
+    readonly property real k: 0.55
+    readonly property int topW: 470
+    readonly property real footW: Math.min(width * 0.92, topW + height * k)
+    readonly property real slantW: footW - topW
+    function edgeAt(y) { return width - topW - slantW * y / Math.max(1, height); }
+
+    property real slide: 0
+    NumberAnimation { id: come; target: sheet; property: "slide"; from: Theme.reduceMotion ? 0 : 120; to: 0; duration: Theme.reduceMotion ? 0 : 260; easing.type: Easing.OutQuint }
+    NumberAnimation { id: fade; target: sheet; property: "opacity"; from: Theme.reduceMotion ? 1 : 0; to: 1; duration: Theme.motionFast }
+    function enter() { come.restart(); fade.restart(); if (!dndProc.running) dndProc.running = true; }
+
+    // do not disturb
+    property bool quiet: false
+    Process { id: dndProc; command: ["facet-dnd", "status"]; stdout: StdioCollector { onStreamFinished: sheet.quiet = this.text.trim() === "on" } }
+
+    // what else has a volume: the microphone, and apps that are playing (the same as Settings > Sound)
+    readonly property var nodes: Pipewire.nodes ? Pipewire.nodes.values : []
+    readonly property var mic: Pipewire.defaultAudioSource
+    readonly property bool micReady: mic !== null && mic !== undefined && mic.ready !== false && !!mic.audio
+    readonly property var playing: sheet.nodes.filter(n => n && n.isStream && n.audio && String(n.name).indexOf("vertex.equalizer") !== 0 && plays(n)).slice(0, 2)
+    function plays(n) { var c = String((n.properties || {})["media.class"] || ""); return c !== "" ? c === "Stream/Output/Audio" : n.isSink === true; }
+    PwObjectTracker { objects: (sheet.mic ? [sheet.mic] : []).concat(sheet.playing) }
+    function appName(n) { return (n.properties && n.properties["application.name"]) || n.nickname || n.description || n.name || "App"; }
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: mouse => { if (mouse.x < sheet.edgeAt(mouse.y)) Ui.deckOpen = false; }
+    }
+
+    Item {
+        x: sheet.slide
+        width: parent.width
+        height: parent.height
+
+        SlantBox {
+            x: sheet.width - sheet.footW
+            width: sheet.footW
+            height: parent.height
+            slant: sheet.slantW
+            flatRight: true
+            color: Theme.light ? "#fafbfc" : "#2b363c"
+            color2: Theme.light ? "#dde3e6" : "#1a2126"
+        }
+
+        // a page (Internet, Display, Security, More) uses the straight part on the right
+        Item { id: pageArea; x: sheet.width - 446; y: 26; width: 416; height: parent.height - 52 }
+
+        Item {
+            visible: sheet.main
+            anchors.fill: parent
+
+            Text {
+                x: sheet.width - width - 34
+                y: 34
+                text: Logic.greeting(sheet.deck.hour) + ", " + sheet.deck.userName
+                color: Theme.text
+                font.family: Theme.font
+                font.pixelSize: 36
+                font.weight: Font.DemiBold
+            }
+
+            component Line: Item {
+                id: line
+                property string label: ""
+                property string sub: ""
+                property color subColor: Theme.dim
+                property string facet: ""
+                property bool on: false
+                property bool isSwitch: true
+                signal flipped()
+                signal more()
+                x: sheet.edgeAt(parent.y + y + height) + 42
+                width: sheet.width - 34 - x
+                height: 60
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: lineHit.containsMouse ? Theme.accentLight : Theme.edge }
+                Icon { id: lineIcon; anchors.verticalCenter: parent.verticalCenter; facet: line.facet; size: 24 }
+                Text { id: lineName; x: 40; anchors.verticalCenter: parent.verticalCenter; text: line.label; color: Theme.text; font.family: Theme.font; font.pixelSize: 22; font.weight: Font.DemiBold }
+                Text { x: lineName.x + lineName.width + 12; width: parent.width - x - (line.isSwitch ? 100 : 0); anchors.verticalCenter: parent.verticalCenter; text: line.sub; textFormat: Text.PlainText; color: line.subColor; font.family: Theme.font; font.pixelSize: 18; elide: Text.ElideRight }
+                MouseArea { id: lineHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: line.more() }
+                Item {
+                    visible: line.isSwitch
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 84
+                    height: 32
+                    SlantBox { anchors.fill: parent; color: line.on ? Theme.accent : Theme.light ? "#b4bfc4" : "#4a5860" }
+                    SlantBox { x: line.on ? 34 : 4; y: 4; width: 46; height: 24; slant: 13; color: "#ffffff"; Behavior on x { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } } }
+                    MouseArea { anchors.fill: parent; anchors.margins: -10; cursorShape: Qt.PointingHandCursor; onClicked: line.flipped() }
+                }
+            }
+
+            Column {
+                id: lines
+                y: 100
+                width: parent.width
+                Line {
+                    label: Net.wired ? "Ethernet" : "Wi-Fi"
+                    facet: Net.wired ? "net-wired" : Net.wifiEnabled ? "wifi-3" : "wifi-off"
+                    sub: Net.wired ? (Net.online ? "Connected" : "Not connected") : !Net.wifiEnabled ? "Off" : Net.activeSsid !== "" ? Net.activeSsid : "Not connected"
+                    isSwitch: !Net.wired && Net.hasWifi
+                    on: Net.wifiEnabled
+                    onFlipped: Net.setWifi(!Net.wifiEnabled)
+                    onMore: { Ui.deckView = "internet"; if (!Net.wired) Net.scan(false); }
+                }
+                Line {
+                    label: "Bluetooth"
+                    facet: "bluetooth"
+                    isSwitch: sheet.deck.btState !== "none"
+                    on: sheet.deck.btState === "on"
+                    sub: isSwitch ? (on ? "On" : "Off") : "Settings"
+                    onFlipped: sheet.deck.flipBt()
+                    onMore: Ui.openSettings("bluetooth")
+                }
+                Line {
+                    label: "Night light"
+                    facet: "night"
+                    isSwitch: sheet.deck.nightState !== "none"
+                    on: sheet.deck.nightState === "on"
+                    sub: isSwitch ? (on ? "On" : "Off") : "Settings"
+                    onFlipped: sheet.deck.flipNight()
+                    onMore: { Ui.deckOpen = false; Ui.run(["facet-open", "nightlight"]); }
+                }
+                Line {
+                    label: "Game mode"
+                    facet: "controller"
+                    on: sheet.deck.gameMode
+                    sub: on ? "On, and quiet" : "Off"
+                    onFlipped: sheet.deck.flipGame()
+                    onMore: Ui.openSettings("gaming")
+                }
+                Line {
+                    label: "Quiet"
+                    facet: sheet.quiet ? "bell-off" : "bell"
+                    on: sheet.quiet
+                    sub: on ? "No alerts" : "Off"
+                    onFlipped: { sheet.quiet = !sheet.quiet; Ui.run(["facet-dnd", sheet.quiet ? "on" : "off"]); }
+                    onMore: flipped()
+                }
+                Line {
+                    visible: Theme.touch
+                    label: "Touch and tablet"
+                    facet: "keyboard"
+                    isSwitch: false
+                    sub: "Keyboard, turning the screen"
+                    onMore: Ui.openSettings("tablet")
+                }
+                Line {
+                    label: "Screen"
+                    facet: "display"
+                    isSwitch: false
+                    readonly property var now: sheet.deck.mainOutput ? sheet.deck.mainOutput.current : null
+                    sub: now ? now.w + "×" + now.h + ", " + Math.round(now.hz) + " Hz" : ""
+                    onMore: Ui.deckView = "display"
+                }
+                Line {
+                    label: "Security"
+                    facet: Security.protectedOk ? "shield-ok" : "shield-warn"
+                    isSwitch: false
+                    sub: Security.status === null ? "Checking…" : Security.protectedOk ? "Protected" : "Needs a look"
+                    subColor: Security.status !== null && !Security.protectedOk ? Theme.warn : Theme.dim
+                    onMore: Ui.deckView = "security"
+                }
+                Line {
+                    visible: Updates.ready
+                    label: "Update"
+                    facet: "update"
+                    isSwitch: false
+                    sub: Updates.stagedVersion + " is ready"
+                    subColor: Theme.good
+                    onMore: Ui.openUpdates()
+                }
+            }
+
+            // what's playing
+            Item {
+                id: media
+                visible: sheet.deck.mediaTitle !== "" && y + height < levers.y
+                y: lines.y + lines.height + 18
+                x: sheet.edgeAt(y + height) + 42
+                width: sheet.width - 34 - x
+                height: 56
+                Icon { anchors.verticalCenter: parent.verticalCenter; facet: "music"; size: 28 }
+                Column {
+                    x: 44
+                    width: parent.width - 44 - 150
+                    anchors.verticalCenter: parent.verticalCenter
+                    Text { width: parent.width; text: sheet.deck.mediaTitle; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Text { width: parent.width; text: [sheet.deck.mediaArtist, sheet.deck.mediaPlayer].filter(x => x !== "").join(", "); textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 16; elide: Text.ElideRight }
+                }
+                Row {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+                    IconButton { facet: "back"; iconSize: 20; onClicked: sheet.deck.media("prev") }
+                    IconButton { facet: sheet.deck.mediaStatus === "Playing" ? "pause" : "play"; iconSize: 22; onClicked: sheet.deck.media("toggle") }
+                    IconButton { facet: "next"; iconSize: 20; onClicked: sheet.deck.media("next") }
+                }
+            }
+
+            // the levers
+            Row {
+                id: levers
+                readonly property int h: Math.max(200, Math.min(400, sheet.height - lines.y - lines.height - (sheet.deck.mediaTitle !== "" ? 110 : 40) - 90))
+                y: sheet.height - h - 84
+                x: sheet.edgeAt(y + h - 62) + 44
+                spacing: Math.max(44 - (h - 62) * 0.55, Math.min(100 - (h - 62) * 0.55, (sheet.width - 40 - x - count * (86 + (h - 62) * 0.55)) / Math.max(1, count - 1)))
+                readonly property int count: 1 + (sheet.micReady ? 1 : 0) + (sheet.deck.brightness >= 0 ? 1 : 0) + sheet.playing.length
+                Lever {
+                    height: levers.h
+                    label: "Sound"
+                    facet: Audio.muted ? "vol-muted" : "vol-2"
+                    value: Audio.volume
+                    off: Audio.muted
+                    canMute: true
+                    onMoved: v => Audio.setVolume(v)
+                    onMuteClicked: Audio.toggleMute()
+                }
+                Lever {
+                    visible: sheet.deck.brightness >= 0
+                    height: levers.h
+                    label: "Screen"
+                    facet: "weather-clear"
+                    value: Math.max(0, sheet.deck.brightness) / 100
+                    onMoved: v => sheet.deck.setBright(v)
+                }
+                Lever {
+                    visible: sheet.micReady
+                    height: levers.h
+                    label: "Mic"
+                    facet: "mic"
+                    value: sheet.micReady ? sheet.mic.audio.volume : 0
+                    off: sheet.micReady && sheet.mic.audio.muted
+                    canMute: true
+                    onMoved: v => { sheet.mic.audio.muted = false; sheet.mic.audio.volume = v; }
+                    onMuteClicked: sheet.mic.audio.muted = !sheet.mic.audio.muted
+                }
+                Repeater {
+                    model: sheet.playing
+                    Lever {
+                        required property var modelData
+                        height: levers.h
+                        label: sheet.appName(modelData)
+                        facet: "music"
+                        value: modelData.audio ? modelData.audio.volume : 0
+                        off: modelData.audio ? modelData.audio.muted : false
+                        canMute: true
+                        onMoved: v => { modelData.audio.muted = false; modelData.audio.volume = v; }
+                        onMuteClicked: modelData.audio.muted = !modelData.audio.muted
+                    }
+                }
+            }
+
+            // along the bottom
+            Row {
+                anchors.bottom: parent.bottom
+                anchors.right: parent.right
+                spacing: -26
+                Repeater {
+                    model: [["Equalizer", Eq.ready], ["Sound settings", true], ["All settings", true], ["More", true]]
+                    delegate: Item {
+                        id: foot
+                        required property var modelData
+                        required property int index
+                        visible: modelData[1]
+                        width: footText.implicitWidth + 70
+                        height: 54
+                        SlantBox { anchors.fill: parent; flatRight: foot.index === 3; color: footHit.containsMouse ? Theme.plateHover : foot.index === 0 && Eq.on ? Theme.accent : Theme.plateLight2 }
+                        Text { id: footText; anchors.centerIn: parent; text: foot.index === 0 && Eq.on ? "Equalizer: " + Eq.label : foot.modelData[0]; textFormat: Text.PlainText; color: foot.index === 0 && Eq.on && !footHit.containsMouse ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold }
+                        MouseArea {
+                            id: footHit
+                            anchors.fill: parent
+                            anchors.margins: 6
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: foot.index === 0 ? Eq.step() : foot.index === 1 ? Ui.openSettings("sound") : foot.index === 2 ? Ui.openSettings("") : (Ui.deckView = "more")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

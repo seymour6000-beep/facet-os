@@ -76,7 +76,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         color: sec.bad ? Theme.bad : Theme.accentLight
         font.family: Theme.font
-        font.pixelSize: 13
+        font.pixelSize: 15
         wrapMode: Text.WordWrap
     }
     SectionHeading { text: "Your own backups" }

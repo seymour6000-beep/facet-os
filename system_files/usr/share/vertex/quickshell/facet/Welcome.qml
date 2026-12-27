@@ -157,7 +157,7 @@ PanelWindow {
                                 text: "Wi-Fi  70%   9:41 AM   ⏻"
                                 color: "white"
                                 font.family: Theme.font
-                                font.pixelSize: 9
+                                font.pixelSize: 10
                             }
                         }
                     }
@@ -174,7 +174,7 @@ PanelWindow {
                         Rectangle {
                             x: 12; y: 12; width: parent.width - 24; height: 26; radius: 8
                             color: Theme.field; border.width: 1; border.color: Theme.accent
-                            Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: "chr|"; color: Theme.text; font.pixelSize: 12; font.family: Theme.font }
+                            Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: "chr|"; color: Theme.text; font.pixelSize: 14; font.family: Theme.font }
                         }
                         Row {
                             x: 12; y: 52; spacing: 10
@@ -185,7 +185,7 @@ PanelWindow {
                                     required property int index
                                     spacing: 4
                                     Rectangle { width: 52; height: 44; radius: 10; color: index === 0 ? Theme.acc(0.35) : Qt.rgba(1, 1, 1, 0.08) }
-                                    Text { width: 52; horizontalAlignment: Text.AlignHCenter; text: modelData; color: Theme.dim; font.pixelSize: 9; font.family: Theme.font }
+                                    Text { width: 52; horizontalAlignment: Text.AlignHCenter; text: modelData; color: Theme.dim; font.pixelSize: 10; font.family: Theme.font }
                                 }
                             }
                         }
@@ -202,7 +202,7 @@ PanelWindow {
                         Column {
                             x: 12; y: 12; spacing: 6
                             width: parent.width - 24
-                            Text { text: tour.cur.art === "wifi" ? "Internet · Connected" : (tour.cur.art === "screen" ? "Display · 165 Hz" : (tour.cur.art === "security" ? "Security · Protected" : "Power")); color: Theme.good; font.pixelSize: 11; font.family: Theme.font }
+                            Text { text: tour.cur.art === "wifi" ? "Internet · Connected" : (tour.cur.art === "screen" ? "Display · 165 Hz" : (tour.cur.art === "security" ? "Security · Protected" : "Power")); color: Theme.good; font.pixelSize: 12; font.family: Theme.font }
                             Repeater {
                                 model: tour.cur.art === "wifi" ? ["Home-WiFi", "Neighbour-5G", "Cafe Guest"] : (tour.cur.art === "screen" ? ["3440 × 1440", "100% ★", "165 Hz"] : (tour.cur.art === "security" ? ["✓ Firewall on", "✓ No threats found", "✓ Updates automatic"] : ["Shut down", "Restart into Windows", "Restart"]))
                                 delegate: Rectangle {
@@ -210,7 +210,7 @@ PanelWindow {
                                     required property int index
                                     width: parent.width; height: 24; radius: 7
                                     color: index === (tour.cur.art === "windows" ? 1 : 0) ? Theme.acc(0.3) : Qt.rgba(1, 1, 1, 0.06)
-                                    Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: modelData; color: Theme.text; font.pixelSize: 10; font.family: Theme.font }
+                                    Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: modelData; color: Theme.text; font.pixelSize: 11; font.family: Theme.font }
                                 }
                             }
                         }
@@ -227,7 +227,7 @@ PanelWindow {
                             GradientStop { position: 0; color: "#1b2838" }
                             GradientStop { position: 1; color: "#2a475e" }
                         }
-                        Text { x: 14; y: 12; text: "Library"; color: "white"; font.pixelSize: 13; font.weight: Font.DemiBold; font.family: Theme.font }
+                        Text { x: 14; y: 12; text: "Library"; color: "white"; font.pixelSize: 15; font.weight: Font.DemiBold; font.family: Theme.font }
                         Row {
                             x: 14; y: 40; spacing: 8
                             Repeater {
@@ -255,7 +255,7 @@ PanelWindow {
                 color: Theme.dim
                 wrapMode: Text.WordWrap
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
                 lineHeight: 1.25
             }
 

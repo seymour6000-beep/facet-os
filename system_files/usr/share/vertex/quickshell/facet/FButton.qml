@@ -9,14 +9,18 @@ Rectangle {
     property bool enabled2: true
     signal clicked()
 
-    implicitWidth: label.implicitWidth + 28
+    SlantBox { visible: b.plate; anchors.fill: parent; slant: Math.round(height * 0.5); color: b.fill }
+
+    implicitWidth: label.implicitWidth + (plate ? 28 + implicitHeight * 0.55 : 28)
     implicitHeight: 34
     radius: Theme.cornerR(10, 3)        // 4.0: follows Corner style
     opacity: enabled2 ? 1 : 0.45
-    color: danger ? (m.containsMouse ? "#ef5a5a" : Qt.rgba(0.97, 0.44, 0.44, 0.85))
+    readonly property bool plate: Theme.halo         // Alloy: a slanted plate
+    readonly property color fill: danger ? (m.containsMouse ? "#ef5a5a" : Qt.rgba(0.97, 0.44, 0.44, 0.85))
          : primary ? (m.containsMouse ? Theme.accentMid : Theme.accent)      // 4.0: hover in your accent (was fixed blue)
-         : (m.pressed ? Theme.pressed : (m.containsMouse ? Theme.over(0.12) : Theme.field))
-    border.width: primary || danger ? 0 : 1
+         : (m.pressed ? Theme.pressed : (m.containsMouse ? Theme.over(0.16) : plate ? Theme.over(0.10) : Theme.field))
+    color: plate ? "transparent" : fill
+    border.width: primary || danger || plate ? 0 : 1
     border.color: Theme.edge
 
     Text {
@@ -25,7 +29,7 @@ Rectangle {
         text: b.text
         color: Theme.light && !b.primary && !b.danger ? Theme.text : "white"
         font.family: Theme.font
-        font.pixelSize: 13
+        font.pixelSize: 15
         font.weight: Font.DemiBold
     }
 

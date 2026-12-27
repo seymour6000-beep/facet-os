@@ -31,7 +31,7 @@ Rectangle {
             text: t.text
             color: t.checked ? Theme.text : Theme.dim
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: 15
             font.weight: Font.Medium
         }
     }
@@ -66,7 +66,7 @@ Rectangle {
             text: t.tip
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 11
+            font.pixelSize: 12
         }
     }
 }

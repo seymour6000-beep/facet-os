@@ -47,7 +47,7 @@ Rectangle {
         anchors.fill: parent
         anchors.leftMargin: 18
         anchors.rightMargin: 16
-        Text { Layout.fillWidth: true; text: !pad.activeFocus ? "Click here, then press it" : kc.codes.length > 0 ? "Now let go" : kc.prompt; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold; elide: Text.ElideRight }
+        Text { Layout.fillWidth: true; text: !pad.activeFocus ? "Click here, then press it" : kc.codes.length > 0 ? "Now let go" : kc.prompt; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold; elide: Text.ElideRight }
         FButton { text: "Cancel"; onClicked: kc.canceled() }
     }
 }

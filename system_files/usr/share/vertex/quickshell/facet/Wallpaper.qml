@@ -10,8 +10,8 @@ import Quickshell.Wayland
 // (facet-wallpaper keeps the choice in ~/.local/state/facet/wallpaper).
 // 3.7.0: the new wallpaper set (Theme.wallpapers); the animated one drifts over
 // Alloy Glow. Choices from before 3.7.0 ("off", "ridgeline") show Alloy Prism.
-// 3.0.1: also the desktop itself: your desktop icons (~/Desktop, in columns from
-// the top left like KDE), double-click to open, right-click an icon for Open /
+// 3.0.1: also the desktop itself: your desktop files (~/Desktop), as slanted
+// plates in a strip along the top edge, double-click to open, right-click an icon for Open /
 // Show in Files / Move to Trash, right-click the background for the Alloy
 // desktop menu. Click empty space to clear the selection.
 PanelWindow {
@@ -42,8 +42,7 @@ PanelWindow {
     }
 
     readonly property string shown: mode
-    // Alloy's light metal is pale: names and icons on it are dark (white on every other picture)
-    readonly property bool paleWall: shown === "alloy" && Theme.light
+    readonly property color plateInk: Theme.light ? "#f7f9fa" : "#27323a"        // the plates the names are on: readable over any picture
     readonly property string picture: shown === "own" && Theme.ownPicture !== "" ? Theme.ownPicture
         : shown === "own" ? Theme.wallpaperFile("alloy", width, height) : Theme.wallpaperFile(shown === "on" ? "glow" : shown === "alloy" && !Theme.light ? "alloynight" : shown, width, height)
 
@@ -142,17 +141,19 @@ PanelWindow {
 
     // ---------------------------------------------------------------- desktop icons
     // 3.4.0: drag an icon anywhere; it settles into the nearest free spot on
-    // the desktop's grid and stays there (~/.local/state/facet/desktop-spots.json).
-    // New icons take the first free spot, in columns from the top left.
+    // the desktop's grid and stays there (~/.local/state/facet/desktop-strip.json).
+    // New ones take the first free spot along the top.
     property var items: []
     property string selected: ""
     property var spots: ({})              // file name -> [column, row]
     readonly property string helper: "/usr/libexec/facet/desktop-items.py"
-    readonly property string spotsPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/desktop-spots.json"
-    readonly property int cellW: 112
-    readonly property int cellH: 118
-    readonly property int cols: Math.max(1, Math.floor((width - 40) / cellW))
-    readonly property int rows: Math.max(1, Math.floor((height - Theme.barHeight2 - 40) / cellH))
+    readonly property string spotsPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/desktop-strip.json"      // (Vertex's own, desktop-spots.json, is left as it was)
+    readonly property int cellW: 206
+    readonly property int cellH: 58
+    readonly property int plateH: 54
+    readonly property int slant: Math.round(plateH * 0.55)
+    readonly property int cols: Math.max(1, Math.floor((width - slant) / cellW))
+    readonly property int rows: Math.max(1, Math.floor((height - Theme.barHeight2) / cellH))
 
     function key(it) { return it.path.substring(it.path.lastIndexOf("/") + 1); }
     // where every icon goes: its saved spot if it has one (and it's on screen
@@ -171,15 +172,15 @@ PanelWindow {
         for (i = 0; i < items.length; i++) {
             k = key(items[i]);
             if (out[k]) continue;
-            while (taken[c + "," + r] && c < cols) { r++; if (r >= rows) { r = 0; c++; } }
-            out[k] = [Math.min(c, cols - 1), r];
+            while (taken[c + "," + r] && r < rows) { c++; if (c >= cols) { c = 0; r++; } }
+            out[k] = [c, Math.min(r, rows - 1)];
             taken[c + "," + r] = true;
         }
         return out;
     }
     function moveTo(it, px, py) {
-        var c = Math.max(0, Math.min(cols - 1, Math.round((px - 20) / cellW)));
-        var r = Math.max(0, Math.min(rows - 1, Math.round((py - 20) / cellH)));
+        var c = Math.max(0, Math.min(cols - 1, Math.round(px / cellW)));
+        var r = Math.max(0, Math.min(rows - 1, Math.round(py / cellH)));
         var k = key(it), cur = placed[k];
         var sp = JSON.parse(JSON.stringify(spots));
         // dropped on another icon: they swap places
@@ -259,47 +260,44 @@ PanelWindow {
             required property var modelData
             readonly property bool sel: root.selected === modelData.path
             readonly property var spot: root.placed[root.key(modelData)] || [0, 0]
-            readonly property real homeX: 20 + spot[0] * root.cellW
-            readonly property real homeY: 20 + spot[1] * root.cellH
-            width: 104
-            height: 110
+            readonly property real homeX: spot[0] * root.cellW
+            readonly property real homeY: spot[1] * root.cellH
+            width: root.cellW + root.slant - 4
+            height: root.plateH
             x: homeX
             y: homeY
             z: dragArea.drag.active ? 10 : 1
             Behavior on x { enabled: !dragArea.drag.active; NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
             Behavior on y { enabled: !dragArea.drag.active; NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
 
-            Rectangle {
+            SlantBox {
                 anchors.fill: parent
-                radius: Theme.cornerR(12, 3)
-                color: tile.sel ? Theme.lit(0.22) : (hov.hovered ? (root.paleWall ? Qt.rgba(0.1, 0.16, 0.2, 0.10) : Qt.rgba(1, 1, 1, 0.08)) : "transparent")
-                border.width: tile.sel ? 1 : 0
-                border.color: Theme.edgeLit
+                flatLeft: tile.spot[0] === 0 && !dragArea.drag.active
+                color: tile.sel ? Theme.accent : Qt.rgba(root.plateInk.r, root.plateInk.g, root.plateInk.b, hov.hovered ? 0.98 : 0.80)
                 opacity: dragArea.drag.active ? 0.8 : 1
             }
             HoverHandler { id: hov }
             Icon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 8
-                size: 52
-                overWall: !root.paleWall
+                id: pic
+                x: tile.spot[0] === 0 ? 22 : root.slant + 14
+                anchors.verticalCenter: parent.verticalCenter
+                size: 26
+                tint: tile.sel ? "#ffffff" : "transparent"
                 names: [tile.modelData.icon, tile.modelData.dir ? "folder" : "text-x-generic", "application-x-executable"]
             }
             Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 66
-                width: parent.width - 8
+                anchors.left: pic.right
+                anchors.leftMargin: 12
+                anchors.right: parent.right
+                anchors.rightMargin: root.slant + 6
+                anchors.verticalCenter: parent.verticalCenter
                 text: tile.modelData.name
                 textFormat: Text.PlainText
-                color: root.paleWall ? "#1c2328" : "#ffffff"
+                color: tile.sel ? "#ffffff" : Theme.text
                 font.family: Theme.font
-                font.pixelSize: 13
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                maximumLineCount: 2
+                font.pixelSize: 19
+                font.weight: Font.Medium
                 elide: Text.ElideRight
-                style: Text.Raised
-                styleColor: Qt.rgba(0, 0, 0, 0.6)
             }
             MouseArea {
                 id: dragArea

@@ -129,7 +129,7 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             spacing: 8
-            Text { Layout.fillWidth: true; text: cardBox.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 14; elide: Text.ElideRight }
+            Text { Layout.fillWidth: true; text: cardBox.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; elide: Text.ElideRight }
             Flow {
                 Layout.fillWidth: true
                 spacing: 8
@@ -145,7 +145,7 @@ ColumnLayout {
                         color: on ? Theme.acc(0.24) : modeMouse.containsMouse ? Theme.hover : Theme.field
                         border.width: 1
                         border.color: on ? Theme.lit(0.5) : Theme.edge
-                        Text { id: modeText; anchors.centerIn: parent; text: mode.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; font.weight: mode.on ? Font.DemiBold : Font.Normal }
+                        Text { id: modeText; anchors.centerIn: parent; text: mode.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: mode.on ? Font.DemiBold : Font.Normal }
                         MouseArea { id: modeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (!mode.on) cardQ.act(["sound", "mode", cardBox.modelData.id, mode.modelData.id]) }
                     }
                 }

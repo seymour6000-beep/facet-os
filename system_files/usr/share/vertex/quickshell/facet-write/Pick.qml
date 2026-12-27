@@ -23,7 +23,7 @@ Rectangle {
         text: p.label
         color: Theme.text
         font.family: p.labelFont !== "" ? p.labelFont : Theme.font
-        font.pixelSize: 13
+        font.pixelSize: 15
         elide: Text.ElideRight
     }
     Text {
@@ -33,7 +33,7 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         text: "▾"
         color: Theme.dim
-        font.pixelSize: 11
+        font.pixelSize: 12
     }
     MouseArea {
         id: m

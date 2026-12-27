@@ -19,17 +19,18 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: gl.l.on
         implicitHeight: box.implicitHeight + 32
-        radius: Theme.cornerR(16, 4)
-        color: Theme.field
-        border.width: 1
+        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
+        color: Theme.halo ? "transparent" : Theme.field
+        border.width: Theme.halo ? 0 : 1
         border.color: Theme.edge
+        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
         ColumnLayout {
             id: box
             x: 18
             y: 16
             width: parent.width - 36
             spacing: 12
-            Text { text: "Effect"; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+            Text { text: "Effect"; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
             Flow {
                 Layout.fillWidth: true
                 spacing: 8
@@ -38,7 +39,7 @@ ColumnLayout {
                     delegate: GearChip { required property var modelData; text: modelData.name; on: gl.l.effect === modelData.id; onClicked: gl.put({ effect: modelData.id }) }
                 }
             }
-            Text { visible: gl.effect.colour; text: "Colour"; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+            Text { visible: gl.effect.colour; text: "Colour"; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
             Flow {
                 Layout.fillWidth: true
                 visible: gl.effect.colour

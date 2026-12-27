@@ -544,7 +544,7 @@ FloatingWindow {
                         text: "BandBox"
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 18
+                        font.pixelSize: 19
                         font.weight: Font.Bold
                     }
                     Rectangle { width: 1; height: 26; color: Theme.edge }
@@ -555,7 +555,7 @@ FloatingWindow {
                         color: Theme.text
                         selectionColor: Theme.accent
                         font.family: Theme.font
-                        font.pixelSize: 17
+                        font.pixelSize: 18
                         font.weight: Font.Medium
                         clip: true
                         maximumLength: 80
@@ -612,14 +612,14 @@ FloatingWindow {
                                 Text {
                                     visible: !win.wantPlay
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: "▶"; color: "white"; font.pixelSize: 15
+                                    text: "▶"; color: "white"; font.pixelSize: 17
                                 }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: win.wantPlay ? "Stop" : "Play"
                                     color: "white"
                                     font.family: Theme.font
-                                    font.pixelSize: 15
+                                    font.pixelSize: 17
                                     font.weight: Font.DemiBold
                                 }
                             }
@@ -642,7 +642,7 @@ FloatingWindow {
                                     text: win.rendering && !win.playing ? "Getting ready…" : (win.playing ? win.playLabel : "Stopped")
                                     color: win.playing ? Theme.text : Theme.dim
                                     font.family: Theme.font
-                                    font.pixelSize: 13
+                                    font.pixelSize: 15
                                     font.weight: Font.DemiBold
                                 }
                                 Text {
@@ -650,7 +650,7 @@ FloatingWindow {
                                     text: win.playing && win.playIdx >= 0 ? "Bar " + (win.playIdx + 1) : (win.playing ? " " : "Space to play")
                                     color: Theme.faint
                                     font.family: Theme.font
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                 }
                             }
                         }
@@ -668,7 +668,7 @@ FloatingWindow {
 
                         Item { Layout.fillWidth: true }
 
-                        Text { text: "Volume"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
+                        Text { text: "Volume"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
                         FSlider {
                             Layout.preferredWidth: 130
                             value: win.master
@@ -698,7 +698,7 @@ FloatingWindow {
                         }
 
                         // tempo
-                        Text { text: "Tempo"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12; Layout.leftMargin: 6 }
+                        Text { text: "Tempo"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14; Layout.leftMargin: 6 }
                         FButton { text: "−"; implicitWidth: 34; onClicked: win.setField("tempo", Math.max(30, win.song.tempo - 4)) }
                         FSlider {
                             Layout.preferredWidth: 170
@@ -710,16 +710,16 @@ FloatingWindow {
                             text: { win.rev; return win.song ? win.song.tempo + " bpm" : ""; }
                             color: Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                             Layout.preferredWidth: 70
                         }
 
                         // choruses
-                        Text { text: "Choruses"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
+                        Text { text: "Choruses"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
                         FButton { text: "−"; implicitWidth: 34; onClicked: win.setField("choruses", Math.max(1, win.song.choruses - 1)) }
                         Text {
                             text: { win.rev; return win.song ? win.song.choruses : ""; }
-                            color: Theme.text; font.family: Theme.mono; font.pixelSize: 13
+                            color: Theme.text; font.family: Theme.mono; font.pixelSize: 15
                             horizontalAlignment: Text.AlignHCenter
                             Layout.preferredWidth: 22
                         }
@@ -728,12 +728,12 @@ FloatingWindow {
                         Item { Layout.fillWidth: true }
 
                         // transpose
-                        Text { text: "Transpose"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
+                        Text { text: "Transpose"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
                         FButton { text: "−"; implicitWidth: 34; onClicked: win.setField("transpose", Math.max(-11, win.song.transpose - 1)) }
                         Text {
                             text: { win.rev; return win.song ? (win.song.transpose > 0 ? "+" : "") + win.song.transpose : ""; }
                             color: win.song && win.song.transpose !== 0 ? Theme.warn : Theme.text
-                            font.family: Theme.mono; font.pixelSize: 13
+                            font.family: Theme.mono; font.pixelSize: 15
                             horizontalAlignment: Text.AlignHCenter
                             Layout.preferredWidth: 28
                         }
@@ -770,7 +770,7 @@ FloatingWindow {
                                 text: "Chords"
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 15
+                                font.pixelSize: 17
                                 font.weight: Font.DemiBold
                             }
                             Text {
@@ -778,14 +778,14 @@ FloatingWindow {
                                 text: "Type chords like C, Am7, F#m7b5, Bb13 or G/B. Two chords in a bar get two beats each, / holds a chord, an empty bar repeats the last one."
                                 color: Theme.faint
                                 font.family: Theme.font
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 elide: Text.ElideRight
                             }
                             Text {
                                 text: { win.rev; return win.song ? win.song.bars.length + " bars" : ""; }
                                 color: Theme.dim
                                 font.family: Theme.font
-                                font.pixelSize: 12
+                                font.pixelSize: 14
                             }
                             FButton { text: "− 4 bars"; enabled2: { win.rev; return win.song ? win.song.bars.length > 4 : false; } onClicked: win.setBarCount(win.song.bars.length - 4) }
                             FButton { text: "+ 4 bars"; onClicked: win.setBarCount(win.song.bars.length + 4) }
@@ -867,7 +867,7 @@ FloatingWindow {
                                 text: "The band"
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 15
+                                font.pixelSize: 17
                                 font.weight: Font.DemiBold
                             }
                             Repeater {
@@ -905,7 +905,7 @@ FloatingWindow {
                                     RowLayout {
                                         Layout.fillWidth: true
                                         spacing: 8
-                                        Text { text: "Soloist plays"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
+                                        Text { text: "Soloist plays"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
                                         Pick {
                                             id: modePick
                                             Layout.fillWidth: true
@@ -924,13 +924,13 @@ FloatingWindow {
                                     RowLayout {
                                         Layout.fillWidth: true
                                         spacing: 8
-                                        Text { text: "Calm"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
+                                        Text { text: "Calm"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
                                         FSlider {
                                             Layout.fillWidth: true
                                             value: { win.rev; return win.song ? win.song.soloist.intensity : 0.5; }
                                             onMoved: v => { win.song.soloist.intensity = Math.round(v * 100) / 100; win.changed(true); }
                                         }
-                                        Text { text: "Fiery"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
+                                        Text { text: "Fiery"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
                                     }
                                 }
                             }
@@ -950,14 +950,14 @@ FloatingWindow {
                     text: win.status !== "" ? win.status : (win.fileName !== "" ? win.fileName : "Not saved yet")
                     color: win.status.indexOf("isn't") >= 0 || win.status.indexOf("Couldn't") >= 0 ? Theme.warn : Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                     elide: Text.ElideRight
                 }
                 Text {
                     text: "Space or F5: play / stop · Ctrl+L: loop · Ctrl+S: save"
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                 }
             }
         }
@@ -970,7 +970,7 @@ FloatingWindow {
             text: win.status !== "" ? win.status : "Getting the band together…"
             color: Theme.dim
             font.family: Theme.font
-            font.pixelSize: 15
+            font.pixelSize: 17
         }
 
         // ── unsaved changes, and another song is about to take their place ──
@@ -995,13 +995,13 @@ FloatingWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.margins: 22
                 spacing: 10
-                Text { text: "Save your changes first?"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
+                Text { text: "Save your changes first?"; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
                     text: "\"" + (win.song ? win.song.title : "") + "\" has changes that aren't saved yet."
-                    color: Theme.dim; font.family: Theme.font; font.pixelSize: 13
+                    color: Theme.dim; font.family: Theme.font; font.pixelSize: 15
                 }
                 RowLayout {
                     spacing: 8
@@ -1064,7 +1064,7 @@ FloatingWindow {
                         text: modelData.note !== undefined ? modelData.note : ""
                         color: Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
                     MouseArea {
                         id: mm

@@ -128,6 +128,7 @@ Singleton {
                 generic: e.genericName || "",
                 comment: e.comment || "",
                 keywords: e.keywords || [],
+                cats: e.categories || [],
                 icon: e.icon || "",
                 exec: e.execString || "",
                 entry: e

@@ -57,7 +57,7 @@ ColumnLayout {
         title: "K70 Core"
         detail: sec.st.keyboard ? "Connected" : sec.st.problem !== "" ? sec.st.problem : "Connecting. This takes a few seconds…"
     }
-    Text { Layout.fillWidth: true; visible: Gear.error !== ""; text: Gear.error; textFormat: Text.PlainText; color: Theme.bad; font.family: Theme.font; font.pixelSize: 13; wrapMode: Text.WordWrap }
+    Text { Layout.fillWidth: true; visible: Gear.error !== ""; text: Gear.error; textFormat: Text.PlainText; color: Theme.bad; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.WordWrap }
 
     Flow {
         Layout.fillWidth: true

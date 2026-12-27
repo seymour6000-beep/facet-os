@@ -104,7 +104,7 @@ PanelWindow {
                 text: "This report goes to Alloy's public bug list so it can be fixed. Network names, addresses, your name and passwords were removed. Check it and change anything you like."
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
             }
 
             Rectangle {
@@ -122,7 +122,7 @@ PanelWindow {
                     verticalAlignment: TextInput.AlignVCenter
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 16
+                    font.pixelSize: 17
                     font.weight: Font.DemiBold
                     clip: true
                     selectionColor: Theme.accent
@@ -151,7 +151,7 @@ PanelWindow {
                         color: Theme.text
                         selectionColor: Theme.accent
                         font.family: Theme.mono
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                         Keys.onEscapePressed: Ui.reportShown = false
                     }
                 }

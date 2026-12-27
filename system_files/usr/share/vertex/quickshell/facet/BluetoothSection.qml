@@ -45,7 +45,7 @@ ColumnLayout {
         text: "This PC doesn't have Bluetooth, or it's switched off in the PC's settings (BIOS)."
         color: Theme.dim
         font.family: Theme.font
-        font.pixelSize: 13
+        font.pixelSize: 15
         wrapMode: Text.WordWrap
     }
     SettingRow {

@@ -16,6 +16,8 @@ Rectangle {
     property bool dot: false
     property string letter: ""
     default property alias content: holder.data
+    property alias under: below.data        // drawn behind the icon
+    property real iconX: 0                  // the icon, off the middle
 
     signal clicked()
     signal rightClicked()
@@ -30,8 +32,10 @@ Rectangle {
     color: mouse.pressed ? pressedColor : (mouse.containsMouse || active ? hoverColor : "transparent")
     Behavior on color { ColorAnimation { duration: Theme.anim } }
 
+    Item { id: below; anchors.fill: parent }
     Icon {
         anchors.centerIn: parent
+        anchors.horizontalCenterOffset: btn.iconX
         visible: btn.icon !== "" || btn.icons.length > 0 || btn.facet !== ""
         name: btn.icon
         names: btn.icons

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import "Shapes.js" as Shapes
 
 // Theme icon with fallbacks. Set `tint` to recolour monochrome (symbolic) icons.
 Item {
@@ -24,7 +25,7 @@ Item {
     property bool overWall: false         // 5.0: on the desktop background: white on every theme, like the names under them
     readonly property bool own: (facet !== "" && facet !== failedFacet) || lined
     readonly property color paint: tint.a > 0 ? tint : ownInk.a > 0 && own ? ownInk : (Theme.light && !overWall && ((facet !== "" && facet !== failedFacet) || lined) ? Theme.text : "transparent")
-    readonly property bool tinted: paint.a > 0
+    readonly property bool tinted: paint.a > 0 && drawn === ""
     // 4.0: an Alloy icon that fails to load falls back to the theme icon without
     // breaking the `facet` binding (3.x set facet to "", so an icon that changes,
     // like Wi-Fi strength, could stay stuck on the fallback for good).
@@ -37,8 +38,29 @@ Item {
         var dir = Theme.iconStyle === "lines" && !noLine ? Theme.lineIcons[n] : undefined;
         return dir ? "file:///usr/share/icons/Halo/scalable/" + dir + "/" + n + ".svg" : "";
     }
+    // Alloy's own shapes (Shapes.js), drawn in the theme's ink with your accent as the
+    // second tone; in one colour when a caller asks for one (dim, white on your accent…)
+    readonly property string shape: {
+        if (facet !== "") return Shapes.has(facet) ? facet : "";
+        if (Theme.iconStyle !== "lines") return "";
+        var list = (name ? [name] : []).concat(names || []);
+        for (var i = 0; i < list.length; i++) {
+            var n = Shapes.ofApp(list[i]);
+            if (n) return n;
+            var p = "";
+            try { p = Quickshell.iconPath(list[i], true); } catch (e) { p = ""; }
+            if (p) return "";
+        }
+        return list.length > 0 ? "apps" : "";
+    }
+    readonly property color main: tint.a > 0 ? tint : ownInk.a > 0 ? ownInk : overWall ? "#ffffff" : Theme.text
+    readonly property bool duo: !exact && (tint.a === 0 || Qt.colorEqual(tint, Theme.text) || Qt.colorEqual(tint, Theme.plateText)) && !Qt.colorEqual(main, "#ffffff")
+    readonly property bool pale: 0.299 * main.r + 0.587 * main.g + 0.114 * main.b > 0.6
+    function hex(v) { var c = Qt.lighter(v, 1); return Qt.rgba(c.r, c.g, c.b, 1).toString(); }
+    readonly property string drawn: shape === "" ? "" : Shapes.svg(shape, hex(main), hex(duo ? (pale ? Theme.pal.light : Theme.pal.mid) : main), duo ? 1 : 0.6)
     readonly property bool lined: String(resolved).indexOf("/icons/Halo/") > 0
     readonly property string resolved: {
+        if (drawn !== "") return drawn;
         if (facet !== "" && facet !== failedFacet) return "file:///usr/share/facet/icons/" + facet + ".svg";
         var list = [];
         if (name) list.push(name);
@@ -66,6 +88,7 @@ Item {
     Image {
         id: img
         anchors.fill: parent
+        opacity: root.drawn !== "" && root.main.a > 0 ? root.main.a : 1
         source: root.resolved
         sourceSize: Qt.size(root.size * 2, root.size * 2)
         onStatusChanged: {

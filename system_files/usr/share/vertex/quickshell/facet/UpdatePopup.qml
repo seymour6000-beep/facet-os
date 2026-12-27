@@ -101,7 +101,7 @@ PanelWindow {
                         text: (Updates.ready ? Updates.readyName : "Alloy OS") + " " + pop.version + (Updates.ready ? " is ready" : " is available")
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 16
+                        font.pixelSize: 17
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
@@ -111,7 +111,7 @@ PanelWindow {
                         wrapMode: Text.WordWrap
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                     }
                 }
             }

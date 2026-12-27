@@ -5,10 +5,8 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "lib/logic.js" as Logic
 
-// Start menu. Alloy: a drawer as wide as the screen that slides up out of the taskbar
-// (Greg's pick): search and your recent files on the left, your apps in the middle, your
-// last Steam games, then you and power on the right. On a narrower or upright screen it
-// is the compact panel: the same pieces, stacked. Typing
+// Start. Alloy: a dark sheet from the left (StartSheet.qml). On a small or upright screen,
+// with the on-screen keyboard, or with another taskbar style it is the compact panel below. Typing
 // turns the apps into results (the games make room; matching files show on the right).
 // Enter opens the selected app, or searches the web in Chrome when nothing
 // matches. "All apps" shows everything. Esc or a click outside closes.
@@ -61,7 +59,7 @@ PanelWindow {
     // "All apps" pressed: the full list instead of pins (search always shows results).
     property bool showAll: false
     readonly property bool home: query === "" && !showAll
-    readonly property bool resting: query === "" && (home || wide)       // nothing typed: games and recent files show
+    readonly property bool resting: query === "" && (home || sheet)       // nothing typed: games and recent files show
     readonly property var results: Apps.search(query)
     readonly property var pins: Apps.pins
     readonly property var shown: home ? pins : results
@@ -75,7 +73,8 @@ PanelWindow {
     property var games: []
     property var files: []
     readonly property bool showGames: games.length > 0 && resting && !typing
-    readonly property bool wide: Theme.lifts && width >= 1880 && !Theme.tablet      // Alloy: the full-width drawer
+    readonly property bool sheet: Theme.lifts && width >= 1100 && height >= 700 && !Theme.tablet      // Alloy: the dark sheet (StartSheet.qml)
+    readonly property var box: sheet ? view.input : input
     readonly property bool typing: Ui.oskHeight > 0      // 6.3: the on-screen keyboard is up: only the search and what it finds
 
     readonly property int tileRadius: Theme.cornerR(12, 4)
@@ -86,7 +85,7 @@ PanelWindow {
         target: Ui
         function onLauncherSearchChanged() {
             if (Ui.launcherSearch === "") return;
-            input.text = Ui.launcherSearch;
+            box.text = Ui.launcherSearch;
             win.query = Ui.launcherSearch;
             Ui.launcherSearch = "";
         }
@@ -94,15 +93,32 @@ PanelWindow {
     onVisibleChanged: {
         if (visible) {
             query = "";
-            input.text = "";
-            showAll = wide;              // the drawer has room for every app
-            selected = 0;
-            input.forceActiveFocus();
+            box.text = "";
+            showAll = sheet;              // the sheet has room for every app
+            box.forceActiveFocus();
+            settle();
+            view.enter();
             refresh();
         }
     }
-    onWideChanged: if (visible && query === "") showAll = wide      // a window only gets its width just after it opens
+    onSheetChanged: if (visible && query === "") { showAll = sheet; box.forceActiveFocus(); settle(); }      // a window only gets its width just after it opens
     Component.onCompleted: refresh()
+    function settle() { selected = sheet && query === "" ? view.first() : 0; }      // the first one in the sheet's own order
+    function typed(text) { query = text; settle(); Ui.launcherTyped = text; }
+    function keys(event, text) {
+        var ok = true;
+        if (event.key === Qt.Key_Escape) Ui.launcherOpen = false;
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) launchIndex(selected);
+        else if (event.key === Qt.Key_Down) { if (sheet) view.step(0, 1); else move(columns); }
+        else if (event.key === Qt.Key_Up) { if (sheet) view.step(0, -1); else move(-columns); }
+        else if (event.key === Qt.Key_Right && text === "") { if (sheet) view.step(1, 0); else move(1); }
+        else if (event.key === Qt.Key_Left && text === "") { if (sheet) view.step(-1, 0); else move(-1); }
+        else if (event.key === Qt.Key_Tab) { var d = event.modifiers & Qt.ShiftModifier ? -1 : 1; if (sheet) view.step(0, d); else move(d); }
+        else if (event.key === Qt.Key_Backtab) { if (sheet) view.step(0, -1); else move(-1); }
+        else if (event.key === Qt.Key_Backspace && text === "" && showAll && !sheet) setShowAll(false);
+        else ok = false;
+        event.accepted = ok;
+    }
 
     function refresh() {
         if (!gamesProc.running) gamesProc.running = true;
@@ -183,7 +199,7 @@ PanelWindow {
     function setShowAll(on) {
         showAll = on;
         selected = 0;
-        input.forceActiveFocus();
+        box.forceActiveFocus();
     }
     // Right-click: pin or unpin. Pins you added yourself ("app:<id>") can be unpinned here.
     function togglePinAt(item) {
@@ -230,11 +246,20 @@ PanelWindow {
     // 5.0 Halo: Start is lifted out of the taskbar's line of light (LiftCard.qml):
     // search on top, your apps with your recent files beside them, your last Steam
     // games in a row, you and power along the bottom.
+    StartSheet {
+        id: view
+        visible: win.sheet
+        start: win
+        width: parent.width
+        height: parent.height - Theme.barHeight - Theme.gap
+    }
+
     LiftCard {
         id: card
+        visible: !win.sheet
         revealed: win.visible
-        x: win.wide ? 0 : Theme.lifts ? 34 : 16
-        width: win.wide ? parent.width : Math.min(parent.width - x * 2, 1240)
+        x: Theme.lifts ? 34 : 16
+        width: Math.min(parent.width - x * 2, 1240)
         readonly property int foot: Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap)
         height: Math.min(parent.height - foot - gap - 30, body.wants + 52)
         y: parent.height - foot - gap - height
@@ -246,26 +271,26 @@ PanelWindow {
             id: body
             anchors.fill: parent
             anchors.margins: 26
-            anchors.topMargin: win.wide ? 34 : 28
-            anchors.leftMargin: win.wide ? 52 : 26
-            anchors.rightMargin: win.wide ? 52 : 26
-            columnSpacing: win.wide ? 64 : 26
+            anchors.topMargin: 28
+            anchors.leftMargin: 26
+            anchors.rightMargin: 26
+            columnSpacing: 26
             rowSpacing: 18
-            columns: win.wide ? 4 : 2
-            readonly property real gamesW: win.wide ? Math.min(620, win.width * 0.19) : width
-            readonly property int gamesAcross: win.wide ? 2 : 4
+            columns: 2
+            readonly property real gamesW: width
+            readonly property int gamesAcross: 4
             readonly property real cardW: Math.floor((gamesW - 16 * (gamesAcross - 1)) / gamesAcross)
             // (fixed, so the panel doesn't jump about while you type)
             readonly property int gridH: win.typing ? Math.max(130, win.height - Ui.oskHeight - 200) : 2 * 122 + 24
-            readonly property real wants: win.wide ? Math.max(392, win.games.length > 0 ? 26 + (win.games.length > 2 ? 2 : 1) * (cardW * 0.467 + 46) + 16 : 0) : 50 + 18 + gridH + 18 + (win.games.length > 0 && !win.typing ? 26 + (width - 48) / 4 * 0.467 + 46 + 18 : 0) + 42
+            readonly property real wants: 50 + 18 + gridH + 18 + (win.games.length > 0 && !win.typing ? 26 + (width - 48) / 4 * 0.467 + 46 + 18 : 0) + 42
 
             // ------------------------------------------------ search
             Rectangle {
                 Layout.row: 0
                 Layout.column: 0
-                Layout.columnSpan: win.wide ? 1 : 2
-                Layout.fillWidth: !win.wide
-                Layout.preferredWidth: win.wide ? 420 : -1
+                Layout.columnSpan: 2
+                Layout.fillWidth: true
+                Layout.preferredWidth: -1
                 Layout.alignment: Qt.AlignTop
                 implicitHeight: 50
                 radius: win.tileRadius
@@ -299,8 +324,6 @@ PanelWindow {
 
                 TextInput {
                     id: input
-                    readonly property string said: text
-                    onSaidChanged: Ui.launcherTyped = said
                     anchors.left: searchIcon.right
                     anchors.leftMargin: 12
                     anchors.right: parent.right
@@ -309,40 +332,11 @@ PanelWindow {
                     color: Theme.text
                     selectionColor: Theme.accent
                     font.family: Theme.font
-                    font.pixelSize: 18
+                    font.pixelSize: 19
                     clip: true
                     focus: true
-                    onTextChanged: {
-                        win.query = text;
-                        win.selected = 0;
-                    }
-                    Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Escape) {
-                            Ui.launcherOpen = false;
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                            win.launchIndex(win.selected);
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Down) {
-                            win.move(win.columns);
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Up) {
-                            win.move(-win.columns);
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Right && text === "") {
-                            win.move(1);
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Left && text === "") {
-                            win.move(-1);
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Tab) {
-                            win.move(event.modifiers & Qt.ShiftModifier ? -1 : 1);
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Backspace && text === "" && win.showAll) {
-                            win.setShowAll(false);
-                            event.accepted = true;
-                        }
-                    }
+                    onTextChanged: if (!win.sheet) win.typed(text)
+                    Keys.onPressed: event => win.keys(event, text)
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
@@ -355,12 +349,12 @@ PanelWindow {
             }
             // ------------------------------------------------ apps, and files beside them
                 ColumnLayout {
-                    Layout.row: win.wide ? 0 : 1
-                    Layout.column: win.wide ? 1 : 0
-                    Layout.rowSpan: win.wide ? 2 : 1
+                    Layout.row: 1
+                    Layout.column: 0
+                    Layout.rowSpan: 1
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.preferredHeight: win.wide ? -1 : body.gridH
+                    Layout.preferredHeight: body.gridH
                     spacing: 10
                     Rectangle {
                         Layout.fillWidth: true
@@ -388,7 +382,7 @@ PanelWindow {
                                 text: "Search the web for “" + win.query.trim() + "”"
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 13
+                                font.pixelSize: 15
                                 elide: Text.ElideRight
                             }
                         }
@@ -409,15 +403,15 @@ PanelWindow {
                                   : (win.showAll ? "All apps" : "Your apps")
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                             font.weight: Font.DemiBold
                         }
                         Text {
                             visible: win.query === ""
-                            text: win.showAll ? (win.wide ? "Pinned only" : "‹ Back") : "All apps ›"
+                            text: win.showAll ? ("‹ Back") : "All apps ›"
                             color: allMouse.containsMouse ? Theme.text : Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                             MouseArea {
                                 id: allMouse
                                 anchors.fill: parent
@@ -534,7 +528,7 @@ PanelWindow {
                                         text: cell.modelData.name || ""
                                         color: Theme.text
                                         font.family: Theme.font
-                                        font.pixelSize: 13
+                                        font.pixelSize: 15
                                         font.weight: cell.index === win.selected ? Font.DemiBold : Font.Normal
                                         elide: Text.ElideRight
                                         maximumLineCount: 1
@@ -569,7 +563,7 @@ PanelWindow {
                                         text: cell.pinnedApp ? "Pinned" : Theme.touch ? "Hold to pin" : "Right-click to pin"
                                         color: cell.pinnedApp ? Theme.text : Theme.faint
                                         font.family: Theme.font
-                                        font.pixelSize: 10
+                                        font.pixelSize: 11
                                     }
                                 }
                             }
@@ -581,16 +575,16 @@ PanelWindow {
                             text: win.found.length > 0 ? "No apps match." : "No apps match. Press Enter to search the web."
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                         }
                     }
                 }
                 ColumnLayout {
-                    visible: win.wide || (win.resting ? win.files.length > 0 : win.found.length > 0)
+                    visible: (win.resting ? win.files.length > 0 : win.found.length > 0)
                     Layout.row: 1
-                    Layout.column: win.wide ? 0 : 1
-                    Layout.preferredWidth: win.wide ? 420 : 300
-                    Layout.maximumWidth: win.wide ? 420 : 300
+                    Layout.column: 1
+                    Layout.preferredWidth: 300
+                    Layout.maximumWidth: 300
                     Layout.fillHeight: true
                     spacing: 4
                     Text {
@@ -599,7 +593,7 @@ PanelWindow {
                         text: win.resting ? "Recent files" : "Files"
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 14
+                        font.pixelSize: 16
                         font.weight: Font.DemiBold
                     }
                     Repeater {
@@ -634,7 +628,7 @@ PanelWindow {
                                     textFormat: Text.PlainText
                                     color: Theme.text
                                     font.family: Theme.font
-                                    font.pixelSize: 13
+                                    font.pixelSize: 15
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideMiddle
                                 }
@@ -643,7 +637,7 @@ PanelWindow {
                                     text: [fileRow.modelData.folder || "", fileRow.modelData.when || ""].filter(x => x !== "").join(" · ")
                                     color: Theme.faint
                                     font.family: Theme.font
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     elide: Text.ElideRight
                                 }
                             }
@@ -662,12 +656,12 @@ PanelWindow {
             // ------------------------------------------------ games, as wide pictures
             ColumnLayout {
                 visible: win.showGames
-                Layout.row: win.wide ? 0 : 2
-                Layout.column: win.wide ? 2 : 0
-                Layout.rowSpan: win.wide ? 2 : 1
-                Layout.columnSpan: win.wide ? 1 : 2
-                Layout.fillWidth: !win.wide
-                Layout.preferredWidth: win.wide ? body.gamesW : -1
+                Layout.row: 2
+                Layout.column: 0
+                Layout.rowSpan: 1
+                Layout.columnSpan: 2
+                Layout.fillWidth: true
+                Layout.preferredWidth: -1
                 Layout.alignment: Qt.AlignTop
                 spacing: 12
                 RowLayout {
@@ -678,14 +672,14 @@ PanelWindow {
                         text: "Games"
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 14
+                        font.pixelSize: 16
                         font.weight: Font.DemiBold
                     }
                     Text {      // 4.1
                         text: "Big screen ›"
                         color: bigMouse.containsMouse ? Theme.text : Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                         MouseArea {
                             id: bigMouse
                             anchors.fill: parent
@@ -700,10 +694,10 @@ PanelWindow {
                     id: gameRow
                     Layout.fillWidth: true
                     readonly property real cardH: cardW * 0.467 + 46
-                    Layout.preferredHeight: win.wide ? implicitHeight : cardH
+                    Layout.preferredHeight: cardH
                     columns: body.gamesAcross
                     // 5.0: Steam's wide pictures, four across, the name underneath
-                    readonly property real cardW: win.wide ? body.cardW : Math.floor((width - spacing * 3) / 4)
+                    readonly property real cardW: Math.floor((width - spacing * 3) / 4)
                     spacing: 16
                     clip: true
                     Repeater {
@@ -781,7 +775,7 @@ PanelWindow {
                                     text: gameCard.modelData.name || ""
                                     color: Theme.text
                                     font.family: Theme.font
-                                    font.pixelSize: 14
+                                    font.pixelSize: 16
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -790,7 +784,7 @@ PanelWindow {
                                     text: [gameCard.modelData.when || "", gameCard.windowsOnly ? "Needs Windows" : ""].filter(x => x !== "").join(" · ")
                                     color: gameCard.windowsOnly ? Theme.warn : Theme.dim
                                     font.family: Theme.font
-                                    font.pixelSize: 12
+                                    font.pixelSize: 14
                                     elide: Text.ElideRight
                                 }
                             }
@@ -814,7 +808,7 @@ PanelWindow {
                                         text: "Play"
                                         color: "#ffffff"
                                         font.family: Theme.font
-                                        font.pixelSize: 13
+                                        font.pixelSize: 15
                                         font.weight: Font.DemiBold
                                     }
                                 }
@@ -833,7 +827,7 @@ PanelWindow {
 
             // ------------------------------------------------ you, and power
             RowLayout {
-                visible: !win.typing && !win.wide
+                visible: !win.typing
                 Layout.row: 3
                 Layout.column: 0
                 Layout.columnSpan: 2
@@ -855,7 +849,7 @@ PanelWindow {
                             text: win.userName.charAt(0)
                             color: "#ffffff"
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                             font.weight: Font.Bold
                         }
                     }
@@ -867,7 +861,7 @@ PanelWindow {
                             text: win.userName
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                             font.weight: Font.DemiBold
                         }
                         Text {
@@ -875,7 +869,7 @@ PanelWindow {
                             text: "Alloy OS " + Ui.version
                             color: Theme.faint
                             font.family: Theme.font
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             font.letterSpacing: 0.4
                         }
                     }
@@ -886,7 +880,7 @@ PanelWindow {
                     text: Qt.formatDateTime(todayClock.date, "dddd, MMMM d")
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                 }
                 // 4.0: labelled power buttons, easy to hit.
                 // Restart and Shut down go through the power menu's 5-second countdown.
@@ -899,77 +893,6 @@ PanelWindow {
                 }
             }
             // Alloy: the drawer's right end
-            RowLayout {
-                visible: win.wide
-                Layout.row: 0
-                Layout.column: 3
-                Layout.rowSpan: 2
-                Layout.fillHeight: true
-                Layout.preferredWidth: 270
-                Layout.maximumWidth: 270
-                spacing: 34
-                Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Theme.edge }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: 2
-                    Text {
-                        text: win.userName !== "" ? win.userName : "Alloy"
-                        color: Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: 18
-                        font.weight: Font.DemiBold
-                    }
-                    Text {
-                        Layout.bottomMargin: 14
-                        text: Qt.formatDateTime(todayClock.date, "dddd, MMMM d")
-                        color: Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 13
-                    }
-                    Repeater {
-                        model: [["Lock", "lock"], ["Sleep", "sleep"], ["Sign out", "logout"], ["Restart", "restart"], ["Restart into Windows", "windows"], ["Shut down", "shutdown"]]
-                        delegate: Rectangle {
-                            id: pw
-                            required property var modelData
-                            Layout.fillWidth: true
-                            Layout.leftMargin: -12
-                            implicitHeight: 44
-                            radius: win.tileRadius
-                            color: pwMouse.pressed ? Theme.pressed : pwMouse.containsMouse ? Theme.hover : "transparent"
-                            Icon {
-                                x: 12
-                                anchors.verticalCenter: parent.verticalCenter
-                                facet: ({ shutdown: "power", logout: "logout" })[pw.modelData[1]] || pw.modelData[1]
-                                size: 19
-                            }
-                            Text {
-                                x: 46
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: pw.modelData[0]
-                                color: Theme.text
-                                font.family: Theme.font
-                                font.pixelSize: 15
-                            }
-                            MouseArea {
-                                id: pwMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: win.power(pw.modelData[1])
-                            }
-                        }
-                    }
-                    Item { Layout.fillHeight: true }
-                    Text {
-                        visible: Ui.version !== ""
-                        text: "Alloy OS " + Ui.version
-                        color: Theme.faint
-                        font.family: Theme.font
-                        font.pixelSize: 12
-                    }
-                }
-            }
         }
     }
 }

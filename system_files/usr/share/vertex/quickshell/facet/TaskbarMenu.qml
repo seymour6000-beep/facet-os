@@ -76,6 +76,16 @@ PanelWindow {
         }
     }
 
+    // Alloy: our own menus are slanted plates (MenuStrip.qml)
+    readonly property bool plates: Theme.lifts && !tray
+    function hop(d) {        // left and right a plate, up and down a row
+        if (!plates) return false;
+        var n = strip.items.length, at = strip.items.indexOf(rows[current]);
+        at = at < 0 ? (d > 0 ? 0 : n - 1) : Math.max(0, Math.min(n - 1, at + d));
+        current = rows.indexOf(strip.items[at]);
+        return true;
+    }
+
     // Clicking anywhere else closes it (no darkening).
     MouseArea {
         anchors.fill: parent
@@ -87,15 +97,26 @@ PanelWindow {
         anchors.fill: parent
         focus: true
         Keys.onEscapePressed: Ui.menuOpen = false
-        Keys.onUpPressed: win.step(-1)
-        Keys.onDownPressed: win.step(1)
+        Keys.onUpPressed: win.hop(-strip.across) || win.step(-1)
+        Keys.onDownPressed: win.hop(strip.across) || win.step(1)
+        Keys.onRightPressed: win.hop(1)
         Keys.onReturnPressed: if (win.current >= 0) win.activate(win.rows[win.current])
         Keys.onEnterPressed: if (win.current >= 0) win.activate(win.rows[win.current])
-        Keys.onLeftPressed: if (win.trayStack.length > 0) win.activate({ back: true })
+        Keys.onLeftPressed: if (win.plates) win.hop(-1); else if (win.trayStack.length > 0) win.activate({ back: true })
+    }
+
+    MenuStrip {
+        id: strip
+        visible: win.plates
+        menu: win
+        readonly property bool atPointer: Ui.menuY >= 0
+        x: Math.max(12, Math.min(win.width - width - 12, atPointer ? Ui.menuX - 40 : Ui.menuX - width / 2))
+        y: atPointer ? Math.max(12, Math.min(win.height - Theme.barHeight - Theme.gap - height - 12, Ui.menuY - 30)) : win.height - Theme.barHeight - Theme.gap - height - 8
     }
 
     LiftCard {          // 5.0: the taskbar's menus rise out of its line of light
         id: card
+        visible: !win.plates
         standoff: 10
         liftable: !atPointer
         strong: true
@@ -131,7 +152,7 @@ PanelWindow {
                 text: Ui.menuTitle.toUpperCase()
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 11
+                font.pixelSize: 12
                 font.weight: Font.DemiBold
                 font.letterSpacing: 1.3
                 elide: Text.ElideRight
@@ -211,7 +232,7 @@ PanelWindow {
                             text: row.modelData.label || ""
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                             elide: Text.ElideRight
                         }
                         Text {
@@ -219,7 +240,7 @@ PanelWindow {
                             text: "✓"
                             color: Theme.accent
                             font.family: Theme.font
-                            font.pixelSize: 15
+                            font.pixelSize: 17
                             font.weight: Font.DemiBold
                         }
                         Icon {

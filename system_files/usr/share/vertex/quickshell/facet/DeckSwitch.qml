@@ -112,7 +112,7 @@ Item {
                 text: sw.label
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
@@ -123,7 +123,7 @@ Item {
                 color: sw.active ? Theme.text : Theme.dim
                 opacity: sw.active ? 0.8 : 1
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
                 elide: Text.ElideRight
             }
         }

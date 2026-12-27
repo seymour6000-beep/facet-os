@@ -69,7 +69,7 @@ PanelWindow {
                         text: Ui.anticheatName + " needs Windows"
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 15
+                        font.pixelSize: 17
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
@@ -78,7 +78,7 @@ PanelWindow {
                         text: "Its anti-cheat only works on Windows, so online play won't start here."
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                         wrapMode: Text.Wrap
                     }
                 }

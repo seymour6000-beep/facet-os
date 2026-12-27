@@ -46,6 +46,18 @@ PanelWindow {
     property string mediaArtist: ""
     property string mediaPlayer: ""
 
+    // Alloy: the slanted sheet (Levers.qml); small screens and other taskbar styles keep the panel
+    readonly property bool sheet: Theme.lifts && width >= 1100 && height >= 800 && !Theme.tablet
+    readonly property int hour: clock.date.getHours()
+    function flipBt() { btState = btState === "on" ? "off" : "on"; flip("bt", btState === "on"); }
+    function flipNight() { nightState = nightState === "on" ? "off" : "on"; flip("night", nightState === "on"); }
+    function flipGame() { gameMode = !gameMode; flip("game", gameMode); }
+    function setBright(v) {
+        brightness = Math.max(1, Math.round(v * 100));
+        pendingBrightness = brightness;
+        if (!brightSend.running) brightSend.start();
+    }
+
     readonly property string helper: "/usr/libexec/facet/deck"
 
     onVisibleChanged: {
@@ -53,6 +65,7 @@ PanelWindow {
         confirm = "";
         showWifi = false;
         if (visible) {
+            levers.enter();
             if (!bgStatus.running) bgStatus.running = true;
             deck.refreshSwitches();
             deck.refreshMedia();
@@ -193,8 +206,17 @@ PanelWindow {
         }
     }
 
+    Levers {
+        id: levers
+        visible: deck.sheet
+        deck: deck
+        width: parent.width
+        height: parent.height - Theme.barHeight - Theme.gap
+    }
+
     LiftCard {          // 5.0: rises out of the taskbar's line of light
         id: card
+        visible: !deck.sheet
         strong: true
         revealed: deck.visible
         revealOrigin: Item.BottomRight
@@ -211,8 +233,10 @@ PanelWindow {
 
         Flickable {
             id: flick
+            parent: deck.sheet ? levers.page : card.inside
+            visible: !deck.sheet || Ui.deckView !== "main"
             anchors.fill: parent
-            anchors.margins: 18
+            anchors.margins: deck.sheet ? 0 : 18
             contentHeight: Ui.deckView === "main" ? mainPage.implicitHeight : detail.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -242,7 +266,7 @@ PanelWindow {
                             text: deck.userName.charAt(0)
                             color: "white"
                             font.family: Theme.font
-                            font.pixelSize: 18
+                            font.pixelSize: 19
                             font.weight: Font.Bold
                         }
                     }
@@ -254,7 +278,7 @@ PanelWindow {
                             text: Logic.greeting(clock.date.getHours()) + ", " + deck.userName
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 16
+                            font.pixelSize: 17
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
                         }
@@ -262,7 +286,7 @@ PanelWindow {
                             text: "Alloy OS " + Ui.version
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                         }
                     }
                     IconButton {
@@ -382,7 +406,7 @@ PanelWindow {
                             text: "Sound"
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                             font.weight: Font.DemiBold
                         }
                         Text {
@@ -390,7 +414,7 @@ PanelWindow {
                             text: Audio.deviceName + " ›"
                             color: soundLink.containsMouse ? Theme.text : Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                             elide: Text.ElideRight
                             MouseArea {
                                 id: soundLink
@@ -409,14 +433,14 @@ PanelWindow {
                             color: Eq.on ? Theme.acc(0.22) : eqMouse.containsMouse ? Theme.hover : Theme.field
                             border.width: 1
                             border.color: Eq.on ? Theme.lit(0.45) : Theme.edge
-                            Text { id: eqText; anchors.centerIn: parent; text: Eq.on ? Eq.label : "Equalizer"; textFormat: Text.PlainText; color: Eq.on || eqMouse.containsMouse ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 11 }
+                            Text { id: eqText; anchors.centerIn: parent; text: Eq.on ? Eq.label : "Equalizer"; textFormat: Text.PlainText; color: Eq.on || eqMouse.containsMouse ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
                             MouseArea { id: eqMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Eq.step() }
                         }
                         Text {
                             text: Math.round(Audio.volume * 100) + "%"
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                         }
                     }
                     FSlider {
@@ -450,14 +474,14 @@ PanelWindow {
                             text: "Brightness"
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                             font.weight: Font.DemiBold
                         }
                         Text {
                             text: Math.max(0, deck.brightness) + "%"
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                         }
                     }
                     FSlider {
@@ -512,7 +536,7 @@ PanelWindow {
                                 textFormat: Text.PlainText
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 14
+                                font.pixelSize: 16
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
@@ -523,7 +547,7 @@ PanelWindow {
                                 textFormat: Text.PlainText
                                 color: Theme.dim
                                 font.family: Theme.font
-                                font.pixelSize: 12
+                                font.pixelSize: 14
                                 elide: Text.ElideRight
                             }
                         }
@@ -629,7 +653,7 @@ PanelWindow {
                             : Ui.deckView === "security" ? "Security" : "More"
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 17
+                        font.pixelSize: 18
                         font.weight: Font.DemiBold
                     }
                 }

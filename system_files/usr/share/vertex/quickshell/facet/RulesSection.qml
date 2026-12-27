@@ -67,10 +67,11 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             implicitHeight: words.implicitHeight + 24
-            radius: Theme.cornerR(16, 4)
-            color: Theme.field
-            border.width: 1
+            radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
+            color: Theme.halo ? "transparent" : Theme.field
+            border.width: Theme.halo ? 0 : 1
             border.color: Theme.edge
+            Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 18
@@ -80,8 +81,8 @@ ColumnLayout {
                     id: words
                     Layout.fillWidth: true
                     spacing: 3
-                    Text { Layout.fillWidth: true; text: sec.whenText(row.modelData.when); textFormat: Text.PlainText; color: row.modelData.on ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold; wrapMode: Text.WordWrap }
-                    Text { Layout.fillWidth: true; text: sec.doText(row.modelData.do, row.modelData.when.type === "game"); textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13; wrapMode: Text.WordWrap }
+                    Text { Layout.fillWidth: true; text: sec.whenText(row.modelData.when); textFormat: Text.PlainText; color: row.modelData.on ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold; wrapMode: Text.WordWrap }
+                    Text { Layout.fillWidth: true; text: sec.doText(row.modelData.do, row.modelData.when.type === "game"); textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.WordWrap }
                 }
                 FButton { text: "Remove"; onClicked: Core.ask({ do: "rule-remove", rule: row.modelData.id }) }
                 FSwitch { checked: row.modelData.on; onToggled: on => Core.ask({ do: "rule", rule: Object.assign({}, row.modelData, { on: on }) }) }
@@ -113,7 +114,7 @@ ColumnLayout {
         SettingRow { title: "Night light"; action: sec.todo.night === undefined ? "Leave it" : sec.nights[sec.todo.night]; onActivated: sec.next("night", [null, "on", "sunset", "off"]) }
         SettingRow { title: "Theme"; action: sec.todo.theme === undefined ? "Leave it" : Theme.themes[sec.todo.theme].label; onActivated: sec.next("theme", [null].concat(Theme.themeOrder)) }
         FField { id: note; Layout.fillWidth: true; placeholder: "Show a message (optional)"; icon: "bell"; onAccepted: sec.save() }
-        Text { Layout.fillWidth: true; visible: sec.said !== ""; text: sec.said; textFormat: Text.PlainText; color: Theme.bad; font.family: Theme.font; font.pixelSize: 13; wrapMode: Text.WordWrap }
+        Text { Layout.fillWidth: true; visible: sec.said !== ""; text: sec.said; textFormat: Text.PlainText; color: Theme.bad; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.WordWrap }
         RowLayout {
             spacing: 10
             FButton { text: "Save rule"; primary: true; onClicked: sec.save() }

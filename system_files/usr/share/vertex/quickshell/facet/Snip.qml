@@ -142,7 +142,7 @@ PanelWindow {
                 text: Math.round(parent.parent.r.width * win.ratio) + " × " + Math.round(parent.parent.r.height * win.ratio)
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
                 font.features: { "tnum": 1 }
             }
         }
@@ -217,7 +217,7 @@ PanelWindow {
                                 text: modeBtn.modelData.label
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 13
+                                font.pixelSize: 15
                                 font.weight: modeBtn.on ? Font.DemiBold : Font.Normal
                             }
                         }
@@ -255,7 +255,7 @@ PanelWindow {
             style: Text.Outline
             styleColor: Qt.rgba(0, 0, 0, 0.5)
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: 15
         }
     }
 

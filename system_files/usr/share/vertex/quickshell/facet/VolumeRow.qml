@@ -20,10 +20,11 @@ Rectangle {
     property string facetIcon: ""
     Layout.fillWidth: true
     implicitHeight: 64
-    radius: Theme.cornerR(16, 4)
-    color: Theme.field
-    border.width: 1
+    radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
+    color: Theme.halo ? "transparent" : Theme.field
+    border.width: Theme.halo ? 0 : 1
     border.color: Theme.edge
+    Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 14
@@ -48,7 +49,7 @@ Rectangle {
                 text: vr.title
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
@@ -65,7 +66,7 @@ Rectangle {
             text: vr.isMuted(vr.node) ? "Muted" : Math.round(vr.vol(vr.node) * 100) + "%"
             color: Theme.dim
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: 15
             font.features: { "tnum": 1 }
         }
     }

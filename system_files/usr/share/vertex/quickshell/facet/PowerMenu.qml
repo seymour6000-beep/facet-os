@@ -222,7 +222,7 @@ PanelWindow {
         style: Text.Outline
         styleColor: Theme.panelStrong
         font.family: Theme.font
-        font.pixelSize: 13
+        font.pixelSize: 15
         elide: Text.ElideRight
     }
 
@@ -257,7 +257,7 @@ PanelWindow {
                     text: pm.pending ? pm.pending.doing + " in " + pm.secondsLeft + "…" : "Power"
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 18
+                    font.pixelSize: 19
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
@@ -266,7 +266,7 @@ PanelWindow {
                     text: pm.uptime
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
             }
 
@@ -277,7 +277,7 @@ PanelWindow {
                 text: "An update is downloading right now. Restarting or shutting down stops it; it will start again later."
                 color: Theme.warn
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
             }
 
             // Six buttons in one row
@@ -363,7 +363,7 @@ PanelWindow {
                                 text: big.modelData.label
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 13
+                                font.pixelSize: 15
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
@@ -413,7 +413,7 @@ PanelWindow {
                     text: "Your PC restarts once into Windows. You may be asked for your password."
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 14
+                    font.pixelSize: 16
                 }
                 RowLayout {
                     Layout.fillWidth: true

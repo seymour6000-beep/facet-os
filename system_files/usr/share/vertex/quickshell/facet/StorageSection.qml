@@ -44,7 +44,7 @@ ColumnLayout {
                 text: disk.modelData.label
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
                 font.weight: Font.DemiBold
             }
             Text {
@@ -52,7 +52,7 @@ ColumnLayout {
                 text: sec.gb(disk.modelData.free) + " free of " + sec.gb(disk.modelData.size)
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
             }
             Rectangle {
                 x: 16; y: 44

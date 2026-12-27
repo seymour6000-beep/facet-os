@@ -295,6 +295,6 @@ VCard {
               + " · Ctrl+C copies, Ctrl+S saves to Pictures › Screenshots"
         color: ed.problem !== "" ? Theme.bad : Theme.dim
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: 14
     }
 }

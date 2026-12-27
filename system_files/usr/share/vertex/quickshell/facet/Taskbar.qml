@@ -63,6 +63,11 @@ PanelWindow {
     // Narrow screens (portrait monitors, small laptops at high scale) drop text labels.
     readonly property bool roomy: width > 1100
     readonly property int btn: Theme.barHeight - 10
+    // Cut: an open app shows its name, while there's room for them all
+    readonly property int plateW: Theme.barHeight >= 60 ? 236 : 208
+    readonly property bool names: halo && Theme.barOption("names") === "on" && !Theme.tablet
+        && startIsland.width + statusIsland.width + 120 + (openPins + Windows.extras.length) * plateW + (Apps.pins.length - openPins) * (btn + 18) < width
+    readonly property int openPins: { var n = 0; for (var i = 0; i < Apps.pins.length; i++) if (Windows.forPin(Apps.pins[i].id).length > 0) n++; return n; }
     property int dragFrom: -1     // 1.7.0: pinned app being dragged (its index), and where it would land
     property int dragTo: -1
     // Alloy 2 island look (local tokens; Theme's cut is sized for big panels)
@@ -297,7 +302,7 @@ PanelWindow {
                 }
             }
         }
-        // Alloy's own: Cut (BarCut.qml). The block glides to the next app when you switch.
+        // Alloy's own: Cut (BarCut.qml). Open apps are plates of their own (TaskButton.qml).
         Item {
             id: haloBar
             visible: bar.halo
@@ -306,15 +311,7 @@ PanelWindow {
                 anchors.fill: parent
                 leftEnd: startIsland.x + startIsland.width + 10 + slant
                 rightStart: statusIsland.x - 6
-                blockX: haloBar.px
-                blockW: bar.btn + 22       // one button's slot
-                block: haloBar.rise
             }
-            readonly property bool wanted: bar.front !== null
-            property real px: bar.frontX
-            property real rise: wanted ? 1 : 0
-            Behavior on px { enabled: haloBar.rise > 0.05; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
-            Behavior on rise { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
         }
         // Floating: one bar with your corner style, lifted off the edges
         Item {
@@ -404,7 +401,7 @@ PanelWindow {
                 // Search: opens the start menu, which has the search box.
                 Rectangle {
                     id: searchBtn
-                    visible: Theme.barOption("search") !== "off"
+                    visible: bar.halo ? Theme.barOptions.search === "icon" || Theme.barOptions.search === "box" : Theme.barOption("search") !== "off"     // Cut: just start typing in Start
                     implicitWidth: bar.searchBox ? 168 : bar.btn
                     implicitHeight: bar.btn - 6
                     radius: Theme.cornerR(12, 5)
@@ -450,14 +447,14 @@ PanelWindow {
         // ── Middle-left island: pinned and open apps ──────────────────────
         Item {
             id: appsIsland
-            readonly property real leftmost: startIsland.x - 6 + startIsland.width + Theme.islandGap
+            readonly property real leftmost: startIsland.x - 6 + startIsland.width + Theme.islandGap + (bar.halo ? 4 : 0)
             // 4.3: in the middle if you like, but never over the pieces beside it
             x: bar.centered ? Math.max(leftmost, Math.min(statusIsland.x - Theme.islandGap - width, Math.round((parent.width - width) / 2))) : leftmost
             // never runs under the right island on narrow screens
             width: Math.min(appsRow.implicitWidth + bar.islandPad * 2,
                             Math.max(bar.btn + bar.islandPad * 2, parent.width - startIsland.width - statusIsland.width - Theme.islandGap * 2))
             height: parent.height
-            clip: true
+            clip: !bar.names
 
             VCard {      // 3.10.0: Islands style (4.0: VCard follows every corner style)
                 anchors.fill: parent
@@ -475,7 +472,7 @@ PanelWindow {
                 anchors.left: parent.left
                 anchors.leftMargin: bar.islandPad
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
+                spacing: bar.halo ? 0 : 4
 
                 // 4.0: TaskButton.qml (pins, then open apps you haven't pinned)
                 Repeater {
@@ -486,12 +483,12 @@ PanelWindow {
                         entry: modelData
                         taskbar: bar
                         pinned: true
-                        implicitWidth: bar.btn + (bar.halo ? 18 : 0)
+                        implicitWidth: bar.halo ? plateSlot : bar.btn
                         implicitHeight: bar.btn
                     }
                 }
                 Rectangle {
-                    visible: Windows.extras.length > 0
+                    visible: Windows.extras.length > 0 && !bar.halo
                     implicitWidth: 1
                     implicitHeight: 18
                     color: Theme.edge
@@ -504,7 +501,7 @@ PanelWindow {
                         entry: modelData
                         taskbar: bar
                         pinned: false
-                        implicitWidth: bar.btn + (bar.halo ? 18 : 0)
+                        implicitWidth: bar.halo ? plateSlot : bar.btn
                         implicitHeight: bar.btn
                     }
                 }
@@ -1026,11 +1023,12 @@ PanelWindow {
                 // Clock (1.6.0): time over date, lit Alloy edge. Click for the calendar.
                 Rectangle {
                     id: clockBtn
+                    parent: bar.halo ? startRow : rightRow      // Cut: beside the Alloy mark
                     implicitWidth: clockCol.implicitWidth + 30
                     implicitHeight: bar.btn - 2
                     radius: Theme.cornerR(12, 5)
                     color: Ui.calendarOpen ? bar.endOn : (clockMouse.containsMouse ? bar.endHover : "transparent")
-                    border.width: Ui.calendarOpen ? 1 : 0
+                    border.width: Ui.calendarOpen && !bar.halo ? 1 : 0
                     border.color: bar.endEdge
                     // 3.3.0: a dot when there are notifications you haven't seen
                     Rectangle {
@@ -1079,10 +1077,10 @@ PanelWindow {
                     Column {
                         id: clockCol
                         anchors.centerIn: parent
-                        anchors.verticalCenterOffset: -2
+                        anchors.verticalCenterOffset: bar.halo ? 0 : -2
                         spacing: -1
                         Text {
-                            anchors.right: parent.right
+                            anchors.right: bar.halo ? undefined : parent.right
                             text: Qt.formatDateTime(clock.date, Theme.timeFormat)
                             color: bar.endText
                             font.family: Theme.font
@@ -1092,12 +1090,12 @@ PanelWindow {
                         }
                         Text {
                             visible: bar.width > 760 && Theme.barOption("date") === "on"
-                            anchors.right: parent.right
-                            text: Qt.formatDateTime(clock.date, "ddd MMM d")
+                            anchors.right: bar.halo ? undefined : parent.right
+                            text: Qt.formatDateTime(clock.date, bar.halo ? "dddd, MMMM d" : "ddd MMM d")
                             color: bar.endDim
                             font.family: Theme.font
-                            font.pixelSize: 11
-                            font.letterSpacing: 0.3
+                            font.pixelSize: bar.halo ? 13 : 11
+                            font.letterSpacing: bar.halo ? 0 : 0.3
                         }
                     }
                     MouseArea {
@@ -1111,7 +1109,7 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton) { bar.menuAt(clockBtn, Menus.clock()); return; }
-                            var p = clockBtn.mapToItem(null, clockBtn.width, 0);
+                            var p = clockBtn.mapToItem(null, bar.halo ? 0 : clockBtn.width, 0);
                             Ui.calendarRight = p.x;
                             Ui.flyoutScreen = bar.screen;
                             Ui.toggleCalendar();

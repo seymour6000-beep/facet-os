@@ -30,10 +30,11 @@ GridLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 100
             implicitHeight: 82
-            radius: Theme.cornerR(16, 4)
-            color: Theme.field
-            border.width: 1
+            radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
+            color: Theme.halo ? "transparent" : Theme.field
+            border.width: Theme.halo ? 0 : 1
             border.color: Theme.edge
+            Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
             Rectangle {
                 id: badge
                 x: 16
@@ -57,14 +58,14 @@ GridLayout {
                     text: tile.modelData.label
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
                 Text {
                     width: parent.width
                     text: tile.modelData.value || (q.busy ? "…" : "Not found")
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 15
+                    font.pixelSize: 17
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
@@ -74,7 +75,7 @@ GridLayout {
                     text: tile.modelData.sub
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                     elide: Text.ElideRight
                 }
             }

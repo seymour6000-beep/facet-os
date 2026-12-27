@@ -28,7 +28,7 @@ Rectangle {
             text: dr.label(dr.node)
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 14
+            font.pixelSize: 16
             font.weight: dr.current ? Font.DemiBold : Font.Normal
             elide: Text.ElideRight
         }

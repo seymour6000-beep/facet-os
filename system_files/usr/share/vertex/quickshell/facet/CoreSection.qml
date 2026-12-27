@@ -58,10 +58,11 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             implicitHeight: 56
-            radius: Theme.cornerR(16, 4)
-            color: Theme.field
-            border.width: 1
+            radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
+            color: Theme.halo ? "transparent" : Theme.field
+            border.width: Theme.halo ? 0 : 1
             border.color: Theme.edge
+            Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 18
@@ -71,8 +72,8 @@ ColumnLayout {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 1
-                    Text { Layout.fillWidth: true; text: row.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
-                    Text { Layout.fillWidth: true; text: row.modelData.detail; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13; elide: Text.ElideRight }
+                    Text { Layout.fillWidth: true; text: row.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
+                    Text { Layout.fillWidth: true; text: row.modelData.detail; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15; elide: Text.ElideRight }
                 }
                 FButton { visible: row.modelData.restarts === true; text: "Restart"; onClicked: Core.ask({ do: "restart", part: row.modelData.id }) }
             }
@@ -108,9 +109,9 @@ ColumnLayout {
                 text: (day.toDateString() === new Date().toDateString() ? "" : Qt.formatDate(day, "MMM d") + " ") + Qt.formatTime(day, Theme.timeFormat)
                 color: Theme.accentLight
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: 15
             }
-            Text { Layout.fillWidth: true; text: entry.modelData.text; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13; wrapMode: Text.WordWrap }
+            Text { Layout.fillWidth: true; text: entry.modelData.text; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.WordWrap }
         }
     }
 

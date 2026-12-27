@@ -99,7 +99,7 @@ PanelWindow {
                 text: "Clipboard"
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 16
+                font.pixelSize: 17
                 font.weight: Font.DemiBold
             }
             Text {
@@ -107,7 +107,7 @@ PanelWindow {
                 text: "Clear all"
                 color: clearMouse.containsMouse ? Theme.text : Theme.accent
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
                 MouseArea {
                     id: clearMouse
                     anchors.fill: parent
@@ -127,7 +127,7 @@ PanelWindow {
             text: "Nothing copied yet. Things you copy show up here."
             color: Theme.dim
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: 15
         }
         ListView {
             id: list
@@ -173,7 +173,7 @@ PanelWindow {
                     text: row.modelData.preview
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
                     elide: Text.ElideRight
@@ -194,7 +194,7 @@ PanelWindow {
                     visible: rowMouse.containsMouse || delMouse.containsMouse || Theme.touch
                     text: "✕"
                     color: delMouse.containsMouse ? Theme.text : Theme.dim
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                     MouseArea {
                         id: delMouse
                         anchors.fill: parent

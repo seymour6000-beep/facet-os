@@ -18,6 +18,7 @@ Item {
     readonly property bool lifted: Theme.lifts && liftable
     readonly property int gap: lifted ? 0 : standoff
     default property alias content: holder.data
+    property alias inside: holder
 
     // the shape: `foot` is where the line starts to climb, `topCut` the cut top corners
     readonly property real foot: 0

@@ -11,8 +11,15 @@ Item {
 
     function clamp(v) { return Math.max(0, Math.min(1, v)); }
 
+    // Alloy: a flat slanted slab, filled up to where it's set
+    readonly property bool plate: Theme.halo
+    SlantBox { visible: s.plate; anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 18; color: Theme.over(0.14) }
+    SlantBox { visible: s.plate; anchors.verticalCenter: parent.verticalCenter; width: Math.max(14, s.clamp(s.value) * s.width); height: 18; color: Theme.accent }
+    SlantBox { visible: s.plate; anchors.verticalCenter: parent.verticalCenter; x: Math.max(0, Math.min(s.width - width, s.clamp(s.value) * s.width - width + 6)); width: 24; height: 26; color: slide.pressed || slide.containsMouse ? Theme.accentMid : Theme.plateTop }
+
     Rectangle {
         id: track
+        visible: !s.plate
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         height: 6
@@ -33,6 +40,7 @@ Item {
 
     // 4.0: a soft ring of your accent around the handle while you use it
     Rectangle {
+        visible: !s.plate
         width: 28
         height: 28
         radius: 14
@@ -45,6 +53,7 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
     }
     Rectangle {
+        visible: !s.plate
         width: 16
         height: 16
         radius: 8

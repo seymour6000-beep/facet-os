@@ -71,7 +71,7 @@ Item {
             textFormat: Text.PlainText
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 12
+            font.pixelSize: 14
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             maximumLineCount: 2
             elide: Text.ElideRight
@@ -100,7 +100,7 @@ Item {
                 textFormat: Text.PlainText
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: 15
                 elide: Text.ElideMiddle
             }
             Text {
@@ -109,13 +109,13 @@ Item {
                 text: tile.arr ? tile.model.modelData.in : ""
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 11
+                font.pixelSize: 12
                 elide: Text.ElideMiddle
             }
         }
-        Text { anchors.verticalCenter: parent.verticalCenter; width: 170; text: tile.files && tile.modified ? tile.files.when(tile.modified) : ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
-        Text { anchors.verticalCenter: parent.verticalCenter; width: 160; text: tile.files ? tile.files.kindOf(tile.name, tile.isDir) : ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12; elide: Text.ElideRight }
-        Text { anchors.verticalCenter: parent.verticalCenter; width: 100; horizontalAlignment: Text.AlignRight; text: tile.isDir || !tile.files ? "" : tile.files.human(tile.size); color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
+        Text { anchors.verticalCenter: parent.verticalCenter; width: 170; text: tile.files && tile.modified ? tile.files.when(tile.modified) : ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
+        Text { anchors.verticalCenter: parent.verticalCenter; width: 160; text: tile.files ? tile.files.kindOf(tile.name, tile.isDir) : ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14; elide: Text.ElideRight }
+        Text { anchors.verticalCenter: parent.verticalCenter; width: 100; horizontalAlignment: Text.AlignRight; text: tile.isDir || !tile.files ? "" : tile.files.human(tile.size); color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
     }
 
     // 4.2: drag the selected files to a folder, a place in the sidebar, another Files
@@ -148,7 +148,7 @@ Item {
         color: Theme.light ? "#ffffff" : "#1a2340"
         border.width: 1
         border.color: Theme.accent
-        Text { id: pillText; x: 14; width: Math.min(212, implicitWidth); anchors.verticalCenter: parent.verticalCenter; text: pill.label; textFormat: Text.PlainText; elide: Text.ElideMiddle; color: Theme.text; font.family: Theme.font; font.pixelSize: 12 }
+        Text { id: pillText; x: 14; width: Math.min(212, implicitWidth); anchors.verticalCenter: parent.verticalCenter; text: pill.label; textFormat: Text.PlainText; elide: Text.ElideMiddle; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
     }
     DropArea {
         id: over

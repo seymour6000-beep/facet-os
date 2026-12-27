@@ -257,7 +257,7 @@ Scope {
                             textFormat: Text.PlainText
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                             elide: Text.ElideRight
                         }
                         MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.bringForward(row.modelData) }
@@ -391,7 +391,7 @@ Scope {
                                 textFormat: Text.PlainText
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 18
+                                font.pixelSize: 19
                                 font.weight: Font.DemiBold
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 2
@@ -404,7 +404,7 @@ Scope {
                                 textFormat: Text.PlainText
                                 color: Theme.dim
                                 font.family: Theme.font
-                                font.pixelSize: 14
+                                font.pixelSize: 16
                                 wrapMode: Text.Wrap
                                 maximumLineCount: card.more ? 5 : 2        // point at it to read more
                                 elide: Text.ElideRight
@@ -414,7 +414,7 @@ Scope {
                                 text: win.front ? (win.front.appName || "Alloy") : ""
                                 color: Theme.faint
                                 font.family: Theme.font
-                                font.pixelSize: 12
+                                font.pixelSize: 14
                                 elide: Text.ElideRight
                                 textFormat: Text.PlainText
                             }

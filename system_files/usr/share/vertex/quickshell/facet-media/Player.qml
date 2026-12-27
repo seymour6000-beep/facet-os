@@ -228,7 +228,7 @@ FloatingWindow {
                                 text: modelData.label
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 14
+                                font.pixelSize: 16
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -256,7 +256,7 @@ FloatingWindow {
                     text: "Recent"
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                     bottomPadding: 6
                 }
                 Repeater {
@@ -282,7 +282,7 @@ FloatingWindow {
                                 text: modelData.substring(modelData.lastIndexOf("/") + 1)
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 13
+                                font.pixelSize: 15
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -327,7 +327,7 @@ FloatingWindow {
                         text: win.libFolder.substring(win.libFolder.lastIndexOf("/") + 1)
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                     }
                 }
 
@@ -371,7 +371,7 @@ FloatingWindow {
                                     text: row.fileName
                                     color: Theme.text
                                     font.family: Theme.font
-                                    font.pixelSize: 14
+                                    font.pixelSize: 16
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                             }
@@ -398,7 +398,7 @@ FloatingWindow {
                     text: "Nothing here yet.\nDrop a video or song anywhere on this window to play it."
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 15
+                    font.pixelSize: 17
                     lineHeight: 1.3
                 }
             }
@@ -471,7 +471,7 @@ FloatingWindow {
                 text: win.currentName
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 18
+                font.pixelSize: 19
             }
         }
 
@@ -485,7 +485,7 @@ FloatingWindow {
                 text: "Alloy Player can't play this file"
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 18
+                font.pixelSize: 19
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -495,7 +495,7 @@ FloatingWindow {
                 text: player.errorString
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: 15
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -511,7 +511,7 @@ FloatingWindow {
                         text: "Open in VLC"
                         color: "white"
                         font.family: Theme.font
-                        font.pixelSize: 14
+                        font.pixelSize: 16
                     }
                     MouseArea {
                         id: vlcMouse
@@ -566,7 +566,7 @@ FloatingWindow {
                 text: win.currentName
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 15
+                font.pixelSize: 17
             }
             IconButton {
                 anchors.right: parent.right
@@ -614,7 +614,7 @@ FloatingWindow {
                     text: win.clock(player.position)
                     color: Theme.dim
                     font.family: Theme.mono
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
                 FSlider {
                     id: seek
@@ -634,7 +634,7 @@ FloatingWindow {
                     text: win.clock(player.duration)
                     color: Theme.dim
                     font.family: Theme.mono
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
 
                 Row {

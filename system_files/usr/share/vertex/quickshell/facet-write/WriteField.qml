@@ -28,7 +28,7 @@ Rectangle {
         color: Theme.text
         selectionColor: Theme.accent
         font.family: Theme.font
-        font.pixelSize: 13
+        font.pixelSize: 15
         echoMode: f.password ? TextInput.Password : TextInput.Normal
         passwordCharacter: "•"
         clip: true

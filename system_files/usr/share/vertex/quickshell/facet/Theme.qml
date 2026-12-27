@@ -219,6 +219,16 @@ Singleton {
     readonly property color plateDim: "#c0cbd1"
     readonly property color metalTop: themeName === "alloy" ? "#f1f4f5" : themeName === "night" ? "#3a474f" : Qt.lighter(solid, light ? 1.02 : 1.7)
     readonly property color metalBottom: themeName === "alloy" ? "#bac3c9" : themeName === "night" ? "#232d33" : solid
+    // your accent as a solid plate on the dark metal: a touch lighter so it stands out
+    readonly property color accentOnDark: { var y = 0.299 * accent.r + 0.587 * accent.g + 0.114 * accent.b; return y < 0.32 ? Qt.lighter(accent, 1.3) : y > 0.5 ? Qt.darker(accent, y / 0.5) : accent; }
+    readonly property color plateLight: light ? "#e6ebed" : "#46545c"          // a plate on the metal, and under the pointer
+    readonly property color plateLight2: light ? "#b7c1c6" : "#323e45"
+    readonly property color plateHover: light ? "#f7f9fa" : "#56656e"
+    readonly property color paper: light ? "#f7f9fa" : "#20292e"               // what you read and work on
+    readonly property color rule: over(light ? 0.13 : 0.12)                     // the line under a setting
+    readonly property color band: light ? "#dfe5e8" : "#2b363c"                // the strip of tabs above it
+    readonly property color bandTab: light ? "#eef2f3" : "#36434a"
+    readonly property color picked: light ? "#d5e2e5" : "#3a4a52"
     readonly property color seam: light ? "#8d9aa1" : "#0f1518"
     // 5.0: app icons as bare lines (like the rest of Halo), or 4.x's crystal tiles.
     // Kept in ~/.local/state/facet/icon-style (one word); "lines" if missing.
@@ -261,7 +271,7 @@ Singleton {
     // 4.3: more taskbar choices (facet-look bar KEY VALUE), one "key=value" a line in
     // ~/.local/state/facet/taskbar-options. Anything missing or odd is the first one.
     readonly property var barChoices: ({
-        size: ["normal", "small", "large"], apps: ["center", "left"], search: ["box", "icon", "off"],
+        size: ["normal", "small", "large"], apps: ["left", "center"], names: ["on", "off"], search: ["box", "icon", "off"],
         date: ["on", "off"], weather: ["full", "short"], desktops: ["on", "off"], overview: ["on", "off"]
     })
     property var barOptions: ({})
@@ -371,7 +381,7 @@ Singleton {
     readonly property color warn: light ? "#a15c07" : "#fbbf24"
     readonly property color bad: light ? "#c81e2b" : "#f87171"
 
-    readonly property string font: "Inter"
+    readonly property string font: "Barlow"
     readonly property string mono: "JetBrains Mono"
 
     // Alloy 2 (2.0.0, design branch): cut corners at the logo's angle instead of

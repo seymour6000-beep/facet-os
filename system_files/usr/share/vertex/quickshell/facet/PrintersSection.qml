@@ -140,7 +140,7 @@ ColumnLayout {
                 verticalAlignment: TextInput.AlignVCenter
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
                 clip: true
                 selectByMouse: true
                 selectionColor: Theme.accent
@@ -150,7 +150,7 @@ ColumnLayout {
         }
         FButton { text: adder.running && sec.found.length === 0 ? "Adding…" : "Add"; onClicked: sec.addAddress() }
     }
-    Text { visible: sec.problem !== ""; Layout.fillWidth: true; text: sec.problem; color: Theme.warn; font.family: Theme.font; font.pixelSize: 13; wrapMode: Text.WordWrap }
+    Text { visible: sec.problem !== ""; Layout.fillWidth: true; text: sec.problem; color: Theme.warn; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.WordWrap }
     SettingRow {
         title: "Older printers"
         detail: "A printer from before about 2015 may need its own driver. The printer setup tool can help with that."

@@ -38,7 +38,7 @@ Rectangle {
                 text: s.name
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
                 font.weight: Font.DemiBold
                 Layout.preferredWidth: 62
             }
@@ -61,7 +61,7 @@ Rectangle {
                     text: "S"
                     color: s.solo ? "#1a1300" : Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                     font.weight: Font.Bold
                 }
                 MouseArea {
@@ -80,7 +80,7 @@ Rectangle {
                 text: "Volume"
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 11
+                font.pixelSize: 12
             }
             FSlider {
                 Layout.fillWidth: true
@@ -91,7 +91,7 @@ Rectangle {
                 text: Math.round(s.vol * 100)
                 color: Theme.dim
                 font.family: Theme.mono
-                font.pixelSize: 11
+                font.pixelSize: 12
                 Layout.preferredWidth: 26
                 horizontalAlignment: Text.AlignRight
             }

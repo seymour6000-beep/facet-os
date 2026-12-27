@@ -7,6 +7,6 @@ Text {
     Layout.topMargin: 8
     color: Theme.dim
     font.family: Theme.font
-    font.pixelSize: 13
+    font.pixelSize: 15
     font.weight: Font.DemiBold
 }

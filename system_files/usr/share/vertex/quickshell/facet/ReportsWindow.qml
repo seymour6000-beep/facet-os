@@ -84,7 +84,7 @@ PanelWindow {
                 text: win.offline ? "Couldn't reach GitHub, so this may be out of date." : "Reports are looked at every Tuesday at 1 am. You'll get a pop-up when one is fixed."
                 color: win.offline ? Theme.warn : Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 15
+                font.pixelSize: 17
                 wrapMode: Text.WordWrap
             }
             ListView {
@@ -122,11 +122,11 @@ PanelWindow {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 4
-                                Text { Layout.fillWidth: true; text: row.modelData.title; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
-                                Text { text: win.day(row.modelData.when); color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
+                                Text { Layout.fillWidth: true; text: row.modelData.title; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.text; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold }
+                                Text { text: win.day(row.modelData.when); color: Theme.dim; font.family: Theme.font; font.pixelSize: 15 }
                             }
                             Rectangle { implicitWidth: 9; implicitHeight: 9; radius: 4.5; color: row.tone }
-                            Text { text: win.words(row.modelData); color: row.tone; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+                            Text { text: win.words(row.modelData); color: row.tone; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
                         }
                         Item { Layout.fillHeight: true }
                         Row {
@@ -152,7 +152,7 @@ PanelWindow {
                     text: win.looked ? (win.offline ? "" : "Nothing reported yet.") : "Looking…"
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 16
+                    font.pixelSize: 17
                 }
             }
         }

@@ -245,8 +245,8 @@ FloatingWindow {
         property string value: ""
         visible: value !== ""
         spacing: 3
-        Text { text: parent.label; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
-        Text { text: parent.value; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
+        Text { text: parent.label; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14 }
+        Text { text: parent.value; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 16 }
     }
     component SideItem: Rectangle {
         id: si
@@ -260,8 +260,8 @@ FloatingWindow {
         radius: Theme.cornerR(10, 2)
         color: on ? Theme.accent : sm.containsMouse ? Theme.hover : "transparent"
         Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; facet: si.facet; size: 17; tint: si.on ? "#ffffff" : Theme.dim }
-        Text { x: 40; anchors.verticalCenter: parent.verticalCenter; text: si.label; color: si.on ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 13; font.weight: si.on ? Font.DemiBold : Font.Normal }
-        Rectangle { visible: si.badge > 0; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: Math.max(20, bt.implicitWidth + 12); height: 20; radius: 10; color: Theme.accent; Text { id: bt; anchors.centerIn: parent; text: si.badge; color: "#ffffff"; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold } }
+        Text { x: 40; anchors.verticalCenter: parent.verticalCenter; text: si.label; color: si.on ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: si.on ? Font.DemiBold : Font.Normal }
+        Rectangle { visible: si.badge > 0; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: Math.max(20, bt.implicitWidth + 12); height: 20; radius: 10; color: Theme.accent; Text { id: bt; anchors.centerIn: parent; text: si.badge; color: "#ffffff"; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold } }
         MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: si.hit() }
     }
 
@@ -290,13 +290,13 @@ FloatingWindow {
                         Layout.leftMargin: 6
                         spacing: 10
                         Icon { names: ["software-store"]; size: 26; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: "Store"; color: Theme.text; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: "Store"; color: Theme.text; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                     }
                     Repeater {
                         model: win.sections
                         delegate: SideItem { required property var modelData; label: modelData.label; facet: modelData.facet; on: win.page === modelData.id; badge: modelData.id === "installed" ? win.news.length : 0; onHit: win.go(modelData.id) }
                     }
-                    Text { text: "Kinds of app"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold; Layout.leftMargin: 8; Layout.topMargin: 14; Layout.bottomMargin: 4 }
+                    Text { text: "Kinds of app"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold; Layout.leftMargin: 8; Layout.topMargin: 14; Layout.bottomMargin: 4 }
                     Repeater {
                         model: win.kinds
                         delegate: SideItem { required property var modelData; label: modelData.label; facet: modelData.facet; on: win.page === modelData.id; onHit: win.go(modelData.id) }
@@ -331,7 +331,7 @@ FloatingWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 14
+                        font.pixelSize: 16
                         clip: true
                         selectByMouse: true
                         selectionColor: Theme.accent
@@ -395,13 +395,13 @@ FloatingWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width * 0.42
                                 spacing: 10
-                                Text { text: "App of the day"; color: Theme.plateDim; font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                Text { text: "App of the day"; color: Theme.plateDim; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
                                 Row {
                                     spacing: 16
                                     StoreIcon { size: 72; source: hero.a ? hero.a.icon : "" }
                                     Text { anchors.verticalCenter: parent.verticalCenter; width: hero.width * 0.42 - 88; text: hero.a ? hero.a.name : ""; textFormat: Text.PlainText; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 26; font.weight: Font.DemiBold; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
                                 }
-                                Text { width: parent.width; text: hero.a ? hero.a.summary : ""; textFormat: Text.PlainText; color: Theme.plateDim; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight }
+                                Text { width: parent.width; text: hero.a ? hero.a.summary : ""; textFormat: Text.PlainText; color: Theme.plateDim; font.family: Theme.font; font.pixelSize: 17; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight }
                             }
                             MouseArea { id: heroMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.showApp(hero.a.id) }
                         }
@@ -425,11 +425,11 @@ FloatingWindow {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Heading { text: "Installed" }
-                                Text { text: !win.checkedNews ? "Looking for updates…" : win.newsFailed ? "Couldn't check for updates" : win.news.length === 0 ? "Everything is up to date" : ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
+                                Text { text: !win.checkedNews ? "Looking for updates…" : win.newsFailed ? "Couldn't check for updates" : win.news.length === 0 ? "Everything is up to date" : ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15 }
                                 FButton { visible: win.news.length > 0 && !win.jobs.all; text: win.news.length === 1 ? "Update 1 app" : "Update " + win.news.length + " apps"; primary: true; onClicked: win.updateAll() }
-                                Text { visible: win.jobs.all !== undefined; text: win.jobs.all ? win.jobs.all.step + "… " + win.jobs.all.pct + "%" : ""; color: Theme.accentLight; font.family: Theme.font; font.pixelSize: 13 }
+                                Text { visible: win.jobs.all !== undefined; text: win.jobs.all ? win.jobs.all.step + "… " + win.jobs.all.pct + "%" : ""; color: Theme.accentLight; font.family: Theme.font; font.pixelSize: 15 }
                             }
-                            Text { Layout.fillWidth: true; text: "Apps from the Store. They also update by themselves. Steam, Chrome and Alloy's own apps may not be in this list."; wrapMode: Text.Wrap; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
+                            Text { Layout.fillWidth: true; text: "Apps from the Store. They also update by themselves. Steam, Chrome and Alloy's own apps may not be in this list."; wrapMode: Text.Wrap; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14 }
                             Repeater {
                                 model: win.page === "installed" ? win.mine : []
                                 delegate: Rectangle {
@@ -453,8 +453,8 @@ FloatingWindow {
                                         Column {
                                             Layout.fillWidth: true
                                             spacing: 3
-                                            Text { width: parent.width; text: own.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                            Text { width: parent.width; text: own.job ? own.job.step + "… " + own.job.pct + "%" : [own.modelData.version, own.modelData.size, win.news.indexOf(own.modelData.id) >= 0 ? "update ready" : ""].filter(x => x !== "").join(" · "); textFormat: Text.PlainText; color: own.job ? Theme.accentLight : Theme.dim; font.family: Theme.font; font.pixelSize: 12; elide: Text.ElideRight }
+                                            Text { width: parent.width; text: own.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                            Text { width: parent.width; text: own.job ? own.job.step + "… " + own.job.pct + "%" : [own.modelData.version, own.modelData.size, win.news.indexOf(own.modelData.id) >= 0 ? "update ready" : ""].filter(x => x !== "").join(" · "); textFormat: Text.PlainText; color: own.job ? Theme.accentLight : Theme.dim; font.family: Theme.font; font.pixelSize: 14; elide: Text.ElideRight }
                                         }
                                         FButton { visible: own.job === null && win.news.indexOf(own.modelData.id) >= 0; text: "Update"; primary: true; onClicked: win.update(own.modelData) }
                                         FButton { visible: own.job === null; text: "Open"; onClicked: win.launch(own.modelData.id) }
@@ -463,7 +463,7 @@ FloatingWindow {
                                     Rectangle { visible: own.job !== null; anchors.bottom: parent.bottom; height: 4; color: Theme.accent; width: own.job ? parent.width * own.job.pct / 100 : 0 }
                                 }
                             }
-                            Text { visible: win.mine.length === 0 && win.loads === 0; text: "Nothing yet. Have a look around Discover."; color: Theme.faint; font.family: Theme.font; font.pixelSize: 15 }
+                            Text { visible: win.mine.length === 0 && win.loads === 0; text: "Nothing yet. Have a look around Discover."; color: Theme.faint; font.family: Theme.font; font.pixelSize: 17 }
                         }
 
                         // a kind of app, or what you searched for
@@ -473,7 +473,7 @@ FloatingWindow {
                             spacing: 12
                             Heading { text: win.page === "search" ? "Results for “" + win.asked + "”" : win.kindName(win.page); textFormat: Text.PlainText; elide: Text.ElideRight }
                             CardGrid { store: win; apps: win.list.apps }
-                            Text { visible: win.list.apps.length === 0 && win.loads === 0 && win.trouble === ""; text: "Nothing found. Try another word, or fewer of them."; color: Theme.faint; font.family: Theme.font; font.pixelSize: 15 }
+                            Text { visible: win.list.apps.length === 0 && win.loads === 0 && win.trouble === ""; text: "Nothing found. Try another word, or fewer of them."; color: Theme.faint; font.family: Theme.font; font.pixelSize: 17 }
                         }
                     }
                 }
@@ -502,12 +502,12 @@ FloatingWindow {
                                 Layout.fillWidth: true
                                 spacing: 5
                                 Text { Layout.fillWidth: true; text: appScroll.a.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 28; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: appScroll.a.summary; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+                                Text { Layout.fillWidth: true; text: appScroll.a.summary; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 17; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
                                 Row {
                                     spacing: 7
-                                    Text { text: appScroll.a.dev !== "" ? "By " + appScroll.a.dev : ""; textFormat: Text.PlainText; color: Theme.faint; font.family: Theme.font; font.pixelSize: 13 }
+                                    Text { text: appScroll.a.dev !== "" ? "By " + appScroll.a.dev : ""; textFormat: Text.PlainText; color: Theme.faint; font.family: Theme.font; font.pixelSize: 15 }
                                     Icon { visible: appScroll.a.verified; facet: "shield-ok"; size: 15; tint: Theme.good }
-                                    Text { visible: appScroll.a.verified; text: "Checked: made by them"; color: Theme.good; font.family: Theme.font; font.pixelSize: 13 }
+                                    Text { visible: appScroll.a.verified; text: "Checked: made by them"; color: Theme.good; font.family: Theme.font; font.pixelSize: 15 }
                                 }
                             }
                             ColumnLayout {
@@ -527,13 +527,13 @@ FloatingWindow {
                                     visible: appScroll.job !== null
                                     Layout.preferredWidth: 170
                                     Layout.preferredHeight: 46
-                                    Text { anchors.horizontalCenter: parent.horizontalCenter; y: 6; text: appScroll.job ? appScroll.job.step + "… " + (appScroll.job.step === "Waiting" ? "" : appScroll.job.pct + "%") : ""; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
+                                    Text { anchors.horizontalCenter: parent.horizontalCenter; y: 6; text: appScroll.job ? appScroll.job.step + "… " + (appScroll.job.step === "Waiting" ? "" : appScroll.job.pct + "%") : ""; color: Theme.text; font.family: Theme.font; font.pixelSize: 16 }
                                     Rectangle { y: 34; width: parent.width; height: 2; color: Theme.over(0.1) }
                                     Rectangle { y: 34; height: 4; color: Theme.accent; width: appScroll.job ? parent.width * appScroll.job.pct / 100 : 0 }
                                 }
                             }
                         }
-                        Text { visible: appScroll.a.ended; Layout.fillWidth: true; text: "The people who made this app have stopped updating it."; color: Theme.warn; font.family: Theme.font; font.pixelSize: 14; wrapMode: Text.Wrap }
+                        Text { visible: appScroll.a.ended; Layout.fillWidth: true; text: "The people who made this app have stopped updating it."; color: Theme.warn; font.family: Theme.font; font.pixelSize: 16; wrapMode: Text.Wrap }
 
                         ListView {
                             visible: appScroll.a.shots.length > 0
@@ -569,13 +569,13 @@ FloatingWindow {
                             Fact { label: "Licence"; value: appScroll.a.free ? "Free and open" : appScroll.a.license !== "" ? "Owned by its maker" : "" }
                             Fact { label: "What it can do"; value: appScroll.a.can.join(" · ") }
                         }
-                        Text { Layout.fillWidth: true; Layout.maximumWidth: 860; text: appScroll.a.text; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; lineHeight: 1.35; wrapMode: Text.Wrap }
+                        Text { Layout.fillWidth: true; Layout.maximumWidth: 860; text: appScroll.a.text; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; lineHeight: 1.35; wrapMode: Text.Wrap }
                         ColumnLayout {
                             visible: appScroll.a.news !== ""
                             Layout.fillWidth: true
                             spacing: 8
-                            Heading { text: "What's new" + (appScroll.a.version !== "" ? " in " + appScroll.a.version : ""); textFormat: Text.PlainText; font.pixelSize: 16 }
-                            Text { Layout.fillWidth: true; Layout.maximumWidth: 860; text: appScroll.a.news; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14; lineHeight: 1.3; wrapMode: Text.Wrap }
+                            Heading { text: "What's new" + (appScroll.a.version !== "" ? " in " + appScroll.a.version : ""); textFormat: Text.PlainText; font.pixelSize: 17 }
+                            Text { Layout.fillWidth: true; Layout.maximumWidth: 860; text: appScroll.a.news; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 16; lineHeight: 1.3; wrapMode: Text.Wrap }
                         }
                         FButton { visible: appScroll.a.homepage !== ""; text: "Its website"; onClicked: Quickshell.execDetached(["xdg-open", appScroll.a.homepage]) }
                     }
@@ -594,7 +594,7 @@ FloatingWindow {
                         font.pixelSize: win.trouble !== "" ? 19 : 15
                         font.weight: win.trouble !== "" ? Font.DemiBold : Font.Normal
                     }
-                    Text { visible: win.trouble === "offline"; anchors.horizontalCenter: parent.horizontalCenter; text: "Check that the PC is online, then try again."; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
+                    Text { visible: win.trouble === "offline"; anchors.horizontalCenter: parent.horizontalCenter; text: "Check that the PC is online, then try again."; color: Theme.dim; font.family: Theme.font; font.pixelSize: 16 }
                     FButton { visible: win.trouble === "offline"; anchors.horizontalCenter: parent.horizontalCenter; text: "Try again"; primary: true; onClicked: if (win.appId !== "") win.openApp(win.appId); else if (win.page === "home") win.loadHome(); else { win.trouble = ""; win.listOf = ""; win.listAgain(); } }
                 }
             }
@@ -612,7 +612,7 @@ FloatingWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 24
-        Text { id: toastText; anchors.centerIn: parent; width: Math.min(implicitWidth, win.width - 120); text: win.toast; textFormat: Text.PlainText; elide: Text.ElideRight; color: win.toastBad ? Theme.warn : Theme.text; font.family: Theme.font; font.pixelSize: 14 }
+        Text { id: toastText; anchors.centerIn: parent; width: Math.min(implicitWidth, win.width - 120); text: win.toast; textFormat: Text.PlainText; elide: Text.ElideRight; color: win.toastBad ? Theme.warn : Theme.text; font.family: Theme.font; font.pixelSize: 16 }
         MouseArea { anchors.fill: parent; onClicked: win.toast = "" }
     }
 
@@ -650,7 +650,7 @@ FloatingWindow {
             y: 20
             width: parent.width - 40
             spacing: 16
-            Text { Layout.fillWidth: true; text: win.removing ? "Remove " + win.removing.name + "?" : ""; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
+            Text { Layout.fillWidth: true; text: win.removing ? "Remove " + win.removing.name + "?" : ""; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.text; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
@@ -663,7 +663,7 @@ FloatingWindow {
                     Icon { visible: win.withData; anchors.centerIn: parent; facet: "check"; size: 14; tint: "#ffffff" }
                     MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: win.withData = !win.withData }
                 }
-                Text { Layout.fillWidth: true; text: "Also delete its settings and saved data. This can't be undone."; wrapMode: Text.Wrap; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14; MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.withData = !win.withData } }
+                Text { Layout.fillWidth: true; text: "Also delete its settings and saved data. This can't be undone."; wrapMode: Text.Wrap; color: Theme.dim; font.family: Theme.font; font.pixelSize: 16; MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.withData = !win.withData } }
             }
             RowLayout {
                 Layout.fillWidth: true

@@ -99,7 +99,7 @@ PanelWindow {
                         text: ask.secondsLeft
                         color: "white"
                         font.family: Theme.font
-                        font.pixelSize: 16
+                        font.pixelSize: 17
                         font.weight: Font.Bold
                     }
                 }
@@ -111,7 +111,7 @@ PanelWindow {
                         text: "Restarting to install Alloy OS " + Ui.restartAskVersion
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 16
+                        font.pixelSize: 17
                         font.weight: Font.DemiBold
                         wrapMode: Text.WordWrap
                     }
@@ -121,7 +121,7 @@ PanelWindow {
                         wrapMode: Text.WordWrap
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                     }
                 }
             }

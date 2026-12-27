@@ -82,7 +82,7 @@ PanelWindow {
                     text: "Phone link"
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 15
+                    font.pixelSize: 17
                     font.weight: Font.DemiBold
                 }
                 Item { Layout.fillWidth: true }
@@ -161,7 +161,7 @@ PanelWindow {
                             text: Qt.formatDateTime(sysclock.date, "ddd, MMM d")
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                         }
                     }
                     Column {
@@ -186,7 +186,7 @@ PanelWindow {
                                     textFormat: Text.PlainText
                                     color: Theme.text
                                     font.family: Theme.font
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     wrapMode: Text.Wrap
                                     maximumLineCount: 2
                                     elide: Text.ElideRight
@@ -234,7 +234,7 @@ PanelWindow {
                                 + (win.ph.charging ? " · charging" : "")
                         color: win.ph.reachable ? Theme.good : Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 15
+                        font.pixelSize: 17
                     }
                 }
                 // more than one phone: hop to the next one
@@ -255,7 +255,7 @@ PanelWindow {
                             text: "Switch to " + modelData.name
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                             font.weight: Font.DemiBold
                         }
                         MouseArea {
@@ -314,7 +314,7 @@ PanelWindow {
                                 text: tile.modelData.label
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 16
+                                font.pixelSize: 17
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
@@ -337,7 +337,7 @@ PanelWindow {
                 text: "LATEST FROM YOUR PHONE"
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
                 font.weight: Font.DemiBold
                 font.letterSpacing: 1.4
             }
@@ -371,7 +371,7 @@ PanelWindow {
                             text: modelData.app
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 15
+                            font.pixelSize: 17
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
                             Layout.preferredWidth: 150
@@ -382,7 +382,7 @@ PanelWindow {
                             textFormat: Text.PlainText
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 15
+                            font.pixelSize: 17
                             elide: Text.ElideRight
                         }
                     }
@@ -404,7 +404,7 @@ PanelWindow {
                           : (win.ph.reachable ? "Nothing new on your phone." : "Bring your phone near this PC to see what's new.")
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 14
+                    font.pixelSize: 16
                 }
             }
         }

@@ -459,9 +459,9 @@ FloatingWindow {
                         Layout.leftMargin: 6
                         spacing: 10
                         Icon { names: ["system-file-manager", "folder"]; size: 26; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: "Files"; color: Theme.text; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: "Files"; color: Theme.text; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                     }
-                    Text { text: "Places"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold; Layout.leftMargin: 8; Layout.bottomMargin: 4 }
+                    Text { text: "Places"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold; Layout.leftMargin: 8; Layout.bottomMargin: 4 }
                     Repeater {
                         model: win.places
                         delegate: SideRow {
@@ -474,7 +474,7 @@ FloatingWindow {
                             dropPath: modelData.path
                         }
                     }
-                    Text { text: "Drives"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold; Layout.leftMargin: 8; Layout.topMargin: 14; Layout.bottomMargin: 4 }
+                    Text { text: "Drives"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold; Layout.leftMargin: 8; Layout.topMargin: 14; Layout.bottomMargin: 4 }
                     Repeater {
                         model: win.drives
                         delegate: SideRow {
@@ -551,7 +551,7 @@ FloatingWindow {
                                             textFormat: Text.PlainText
                                             color: crumb.modelData.path === win.path ? Theme.text : Theme.dim
                                             font.family: Theme.font
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: crumb.modelData.path === win.path ? Font.DemiBold : Font.Normal
                                         }
                                         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: if (crumb.modelData.path !== "") win.go(crumb.modelData.path) }
@@ -576,7 +576,7 @@ FloatingWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                             clip: true
                             selectByMouse: true
                             selectionColor: Theme.accent
@@ -625,7 +625,7 @@ FloatingWindow {
                             text: modelData.label + (win.sortBy === modelData.id ? (modelData.id === "name" || modelData.id === "kind" ? "  ↑" : "  ↓") : "")
                             color: win.sortBy === modelData.id ? Theme.text : Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                             font.weight: Font.DemiBold
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.sortBy = parent.modelData.id }
                         }
@@ -715,7 +715,7 @@ FloatingWindow {
                     text: win.searching ? "Searching…" : win.results ? "Nothing called “" + win.query + "” in " + win.folderName : "This folder is empty"
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 15
+                    font.pixelSize: 17
                 }
             }
 
@@ -731,7 +731,7 @@ FloatingWindow {
                           + (win.busy ? " · working…" : "") + (win.clip.paths.length ? " · " + win.clip.paths.length + (win.clip.cut ? " to move" : " to paste") : "")
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
                 Text {
                     id: undoLink
@@ -742,7 +742,7 @@ FloatingWindow {
                     text: "Undo"
                     color: undoMouse.containsMouse ? Theme.text : Theme.accentLight
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                     font.weight: Font.DemiBold
                     font.underline: undoMouse.containsMouse
                     MouseArea { id: undoMouse; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.undoLast(); keys.forceActiveFocus(); } }
@@ -755,7 +755,7 @@ FloatingWindow {
                     text: win.toast
                     color: Theme.accentLight
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
             }
         }
@@ -838,7 +838,7 @@ FloatingWindow {
                             text: mi.modelData.label || ""
                             color: mi.modelData.danger ? Theme.bad : Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                         }
                         Text {
                             anchors.right: parent.right
@@ -847,7 +847,7 @@ FloatingWindow {
                             text: mi.modelData.key || ""
                             color: Theme.faint
                             font.family: Theme.font
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                         MouseArea {
                             id: mm
@@ -893,7 +893,7 @@ FloatingWindow {
                 textFormat: Text.PlainText
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
                 elide: Text.ElideMiddle
             }
             Repeater {
@@ -911,7 +911,7 @@ FloatingWindow {
                         text: askRow.modelData.label
                         color: askRow.modelData.act === "" ? Theme.dim : Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                     }
                     MouseArea {
                         id: askMouse
@@ -962,7 +962,7 @@ FloatingWindow {
                 text: win.dialog === "rename" ? "Rename" : win.dialog === "newfolder" ? "New folder" : "Properties"
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 17
+                font.pixelSize: 18
                 font.weight: Font.DemiBold
             }
             Rectangle {
@@ -981,7 +981,7 @@ FloatingWindow {
                     verticalAlignment: TextInput.AlignVCenter
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 14
+                    font.pixelSize: 16
                     selectByMouse: true; selectionColor: Theme.accent
                     clip: true
                     onAccepted: dlg.ok()
@@ -1002,8 +1002,8 @@ FloatingWindow {
                     delegate: Row {
                         required property var modelData
                         spacing: 12
-                        Text { width: 80; text: modelData[0]; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
-                        Text { width: 300; text: modelData[1]; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; wrapMode: Text.WrapAnywhere }
+                        Text { width: 80; text: modelData[0]; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15 }
+                        Text { width: 300; text: modelData[1]; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.WrapAnywhere }
                     }
                 }
             }

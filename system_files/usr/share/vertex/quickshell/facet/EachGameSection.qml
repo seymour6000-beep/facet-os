@@ -161,6 +161,6 @@ ColumnLayout {
                 }
             }
         }
-        Text { Layout.fillWidth: true; visible: sec.said !== ""; text: sec.said; textFormat: Text.PlainText; color: sec.bad ? Theme.bad : Theme.accentLight; font.family: Theme.font; font.pixelSize: 13; wrapMode: Text.WordWrap }
+        Text { Layout.fillWidth: true; visible: sec.said !== ""; text: sec.said; textFormat: Text.PlainText; color: sec.bad ? Theme.bad : Theme.accentLight; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.WordWrap }
     }
 }

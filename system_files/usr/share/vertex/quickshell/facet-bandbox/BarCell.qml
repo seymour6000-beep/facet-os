@@ -42,7 +42,7 @@ Rectangle {
             text: cell.bar + 1
             color: cell.current ? Theme.text : Theme.dim
             font.family: Theme.mono
-            font.pixelSize: 11
+            font.pixelSize: 12
         }
         MouseArea {
             id: numMouse
@@ -68,7 +68,7 @@ Rectangle {
             anchors.horizontalCenterOffset: 1
             text: "▶"
             color: "white"
-            font.pixelSize: 10
+            font.pixelSize: 11
         }
         MouseArea {
             id: playMouse
@@ -123,6 +123,6 @@ Rectangle {
         text: "Can't read " + cell.problem
         color: Theme.bad
         font.family: Theme.font
-        font.pixelSize: 10
+        font.pixelSize: 11
     }
 }

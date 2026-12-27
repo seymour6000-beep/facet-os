@@ -149,7 +149,7 @@ PanelWindow {
         text: "Super+G or Esc to close · the game keeps running"
         color: Theme.light ? "#c3cbe0" : Theme.dim
         font.family: Theme.font
-        font.pixelSize: 13
+        font.pixelSize: 15
     }
 
     Prism {
@@ -186,7 +186,7 @@ PanelWindow {
                     text: "Game mode"
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 17
+                    font.pixelSize: 18
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
@@ -195,7 +195,7 @@ PanelWindow {
                     text: gb.gameName !== "" ? gb.gameName : "No game in front"
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                     elide: Text.ElideRight
                 }
             }
@@ -257,7 +257,7 @@ PanelWindow {
                                 text: tile.modelData.label
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 12
+                                font.pixelSize: 14
                                 font.weight: Font.DemiBold
                             }
                             Text {
@@ -268,7 +268,7 @@ PanelWindow {
                                 text: tile.sub
                                 color: Theme.faint
                                 font.family: Theme.font
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                             }
                         }
                         // Sound: volume slider in the tile
@@ -292,7 +292,7 @@ PanelWindow {
                                     text: "Sound"
                                     color: Theme.text
                                     font.family: Theme.font
-                                    font.pixelSize: 12
+                                    font.pixelSize: 14
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -300,7 +300,7 @@ PanelWindow {
                                     text: Audio.ready ? Math.round(Audio.volume * 100) + "%" : "–"
                                     color: Theme.dim
                                     font.family: Theme.font
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                 }
                             }
                             FSlider {
@@ -342,7 +342,7 @@ PanelWindow {
                     elide: Text.ElideRight
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 14
+                    font.pixelSize: 16
                 }
                 FButton {
                     danger: true

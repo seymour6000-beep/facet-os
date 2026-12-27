@@ -142,7 +142,7 @@ PanelWindow {
                 color: Theme.text
                 selectionColor: Theme.accent
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
                 clip: true
                 focus: true
                 onTextChanged: win.query = text
@@ -194,7 +194,7 @@ PanelWindow {
                         color: Theme.accentLight
                     }
                     Icon { visible: tab.index === 0; anchors.centerIn: parent; facet: "clock"; size: 17; tint: tab.on ? Theme.text : Theme.dim }
-                    Text { visible: tab.index > 0; anchors.centerIn: parent; text: tab.modelData.icon; font.pixelSize: 18; opacity: tab.on ? 1 : 0.7 }
+                    Text { visible: tab.index > 0; anchors.centerIn: parent; text: tab.modelData.icon; font.pixelSize: 19; opacity: tab.on ? 1 : 0.7 }
                     MouseArea {
                         id: tabMouse
                         anchors.fill: parent
@@ -255,7 +255,7 @@ PanelWindow {
             text: win.query.trim() !== "" ? "No emoji found. Try another word." : ""
             color: Theme.dim
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: 15
         }
 
         // what the lit one is
@@ -275,7 +275,7 @@ PanelWindow {
                 textFormat: Text.PlainText
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: 15
                 elide: Text.ElideRight
             }
             Text {
@@ -284,7 +284,7 @@ PanelWindow {
                 text: "Enter to put it in"
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
             }
         }
     }

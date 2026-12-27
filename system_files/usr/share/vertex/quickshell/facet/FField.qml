@@ -17,8 +17,10 @@ Rectangle {
     implicitWidth: 200
     implicitHeight: 36
     radius: Theme.cornerR(10, 3)        // 4.0: follows Corner style
-    color: Theme.field
-    border.width: 1
+    readonly property bool plate: Theme.halo         // Alloy: a line to write on
+    color: plate ? Theme.over(0.04) : Theme.field
+    border.width: plate ? 0 : 1
+    Rectangle { visible: f.plate; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: input.activeFocus ? Theme.accent : Theme.faint }
     border.color: input.activeFocus ? Theme.acc(0.6) : Theme.edge
 
     Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
@@ -42,7 +44,7 @@ Rectangle {
         color: Theme.text
         selectionColor: Theme.accent
         font.family: Theme.font
-        font.pixelSize: 13
+        font.pixelSize: 15
         echoMode: f.password ? TextInput.Password : TextInput.Normal
         passwordCharacter: "•"
         clip: true

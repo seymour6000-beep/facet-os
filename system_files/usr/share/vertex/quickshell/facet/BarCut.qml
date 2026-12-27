@@ -2,15 +2,12 @@ import QtQuick
 import QtQuick.Shapes
 
 // Alloy's taskbar, "Cut" (Greg picked it from three mock-ups): one piece of brushed
-// metal with dark, slanted ends, and a solid slanted block on the app in front.
+// metal with dark, slanted ends. Open apps are slanted plates on it (TaskButton.qml).
 // The slant is the logo's. No glow and no see-through: only gradients and a few shapes.
 Item {
     id: metal
     property real leftEnd: 180          // where the dark plates stop, at the top edge
     property real rightStart: width - 340
-    property real blockX: 0             // the app in front: its button's middle and width
-    property real blockW: 0
-    property real block: 0              // 0..1: how much of the block shows
     readonly property real slant: Math.round(height * 0.55)
 
     Rectangle {
@@ -39,22 +36,6 @@ Item {
         Plate { PathPolyline { path: [Qt.point(metal.rightStart, 0), Qt.point(metal.width, 0), Qt.point(metal.width, metal.height), Qt.point(metal.rightStart - metal.slant, metal.height), Qt.point(metal.rightStart, 0)] } }
         Seam { startX: metal.leftEnd + 9; startY: 0; PathLine { x: metal.leftEnd + 9 - metal.slant; y: metal.height } }
         Seam { startX: metal.rightStart - 9; startY: 0; PathLine { x: metal.rightStart - 9 - metal.slant; y: metal.height } }
-    }
-    Shape {
-        visible: metal.block > 0.02
-        opacity: metal.block
-        anchors.fill: parent
-        antialiasing: true
-        preferredRendererType: Shape.CurveRenderer
-        ShapePath {
-            strokeWidth: 0
-            strokeColor: "transparent"
-            fillColor: Theme.accent
-            PathPolyline {
-                readonly property real a: metal.blockX - metal.blockW / 2 + metal.slant / 2
-                path: [Qt.point(a, 0), Qt.point(a + metal.blockW, 0), Qt.point(a + metal.blockW - metal.slant, metal.height), Qt.point(a - metal.slant, metal.height), Qt.point(a, 0)]
-            }
-        }
     }
     // the brushing: very faint lines along the metal
     Repeater {

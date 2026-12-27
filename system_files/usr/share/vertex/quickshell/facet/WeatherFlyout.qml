@@ -78,14 +78,14 @@ PanelWindow {
                     text: win.d ? win.d.place + (win.d.region !== "" ? ", " + win.d.region : "") : ""
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                     elide: Text.ElideRight
                 }
                 Text {
                     text: (Weather.stale ? "Offline · updated " : "Updated ") + Weather.updatedText
                     color: Weather.stale ? Theme.warn : Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
             }
 
@@ -117,8 +117,8 @@ PanelWindow {
                             Layout.fillWidth: true
                             spacing: 8
                             Icon { facet: "warning"; size: 18; tint: al.ink; exact: true }
-                            Text { Layout.fillWidth: true; text: al.modelData.title; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                            Text { text: al.modelData.when || ""; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
+                            Text { Layout.fillWidth: true; text: al.modelData.title; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            Text { text: al.modelData.when || ""; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
                         }
                         Text {
                             Layout.fillWidth: true
@@ -127,7 +127,7 @@ PanelWindow {
                             textFormat: Text.PlainText
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                             wrapMode: Text.WordWrap
                             maximumLineCount: al.all ? 10 : 3
                             elide: Text.ElideRight
@@ -137,7 +137,7 @@ PanelWindow {
                             text: "Open on weather.gc.ca ›"
                             color: Theme.accentLight
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                             MouseArea { anchors.fill: parent; anchors.margins: -6; z: 2; cursorShape: Qt.PointingHandCursor; onClicked: { Ui.weatherOpen = false; Ui.run(["facet-chrome", String(Weather.alertInfo.url)]); } }
                         }
                     }
@@ -150,7 +150,7 @@ PanelWindow {
                 text: "Couldn't check for storm warnings. See weather.gc.ca."
                 color: Theme.warn
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
                 wrapMode: Text.WordWrap
             }
 
@@ -177,7 +177,7 @@ PanelWindow {
                         text: win.cur ? win.cur.word + "  ·  H " + win.d.high + "°  L " + win.d.low + "°" : ""
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 14
+                        font.pixelSize: 16
                     }
                 }
                 Item { Layout.fillWidth: true }
@@ -197,7 +197,7 @@ PanelWindow {
                                 text: modelData.text
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 13
+                                font.pixelSize: 15
                             }
                         }
                     }
@@ -211,7 +211,7 @@ PanelWindow {
                 text: "Next 12 hours"
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
                 font.weight: Font.DemiBold
             }
             Row {
@@ -228,7 +228,7 @@ PanelWindow {
                             text: modelData.label
                             color: modelData.label === "Now" ? Theme.text : Theme.faint
                             font.family: Theme.font
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                         Icon {
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -241,7 +241,7 @@ PanelWindow {
                             text: modelData.temp + "°"
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                             font.weight: Font.DemiBold
                         }
                         Text {
@@ -249,7 +249,7 @@ PanelWindow {
                             text: modelData.pop >= 20 ? modelData.pop + "%" : " "
                             color: Theme.accent
                             font.family: Theme.font
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                         }
                     }
                 }
@@ -272,7 +272,7 @@ PanelWindow {
                             text: modelData.label
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                             font.weight: modelData.label === "Today" ? Font.DemiBold : Font.Normal
                         }
                         Icon { facet: "weather-" + modelData.icon; size: 20; tint: Weather.tintOf(modelData.icon) }
@@ -281,7 +281,7 @@ PanelWindow {
                             text: modelData.word + (modelData.pop >= 20 ? "  ·  " + modelData.pop + "%" : "")
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                             elide: Text.ElideRight
                         }
                         // 4.0: the day's low to high, on one scale for the five days
@@ -291,7 +291,7 @@ PanelWindow {
                             text: modelData.lo + "°"
                             color: Theme.faint
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                             font.features: { "tnum": 1 }
                         }
                         Item {
@@ -318,7 +318,7 @@ PanelWindow {
                             text: modelData.hi + "°"
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                             font.weight: Font.DemiBold
                             font.features: { "tnum": 1 }
                         }
@@ -331,7 +331,7 @@ PanelWindow {
                 text: "Weather settings"
                 color: setMouse.containsMouse ? Theme.text : Theme.accent
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
                 MouseArea {
                     id: setMouse
                     anchors.fill: parent

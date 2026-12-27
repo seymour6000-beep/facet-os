@@ -17,10 +17,11 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + 28
-    radius: Theme.cornerR(16, 4)
-    color: Theme.field
-    border.width: 1
+    radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
+    color: Theme.halo ? "transparent" : Theme.field
+    border.width: Theme.halo ? 0 : 1
     border.color: Theme.edge
+    Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
 
     Timer { id: settle; interval: 220; onTriggered: sr.picked(sr.live) }
 
@@ -38,7 +39,7 @@ Rectangle {
                 text: sr.title
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 15
+                font.pixelSize: 17
                 font.weight: Font.DemiBold
             }
             Text {
@@ -47,7 +48,7 @@ Rectangle {
                 text: "Reset"
                 color: rm.containsMouse ? Theme.text : Theme.accentLight
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
                 MouseArea { id: rm; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { settle.stop(); sr.resetAsked(); } }
             }
             Text {
@@ -56,7 +57,7 @@ Rectangle {
                 text: sr.reading
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: 15
                 font.features: { "tnum": 1 }
             }
         }
@@ -71,7 +72,7 @@ Rectangle {
             text: sr.detail
             color: Theme.dim
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: 15
             wrapMode: Text.WordWrap
         }
     }

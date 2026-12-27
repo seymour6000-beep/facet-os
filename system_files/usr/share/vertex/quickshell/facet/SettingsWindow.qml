@@ -5,10 +5,9 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Alloy Settings: one calm place for the things you change. 5.5 "Lift" (Greg picked it
-// from four mock-ups): it rises out of the taskbar's line of light, as Start does. Six
-// groups on the left, the group's pages beside them, the page on the right. The taskbar
-// stays usable, and the desktop above it stays in view. (Until 6.0.1 a row here opened
+// Alloy Settings (Greg picked it from mock-ups, Dec 27): six groups as slanted tabs
+// across the top, the group's pages on the dark side with your desktop as it will look,
+// and the page itself as plain lines on the right. (Until 6.0.1 a row here opened
 // KDE's System Settings; every page people need is Alloy's own now.)
 PanelWindow {
     id: win
@@ -132,11 +131,9 @@ PanelWindow {
         if (current.group === key) return;
         Ui.settingsPage = pages.filter(p => p.group === key)[0].id;
     }
-    // Widths of the two lists. Fixed so the page always gets the rest. On a narrow
-    // screen the groups are just their icons, and the group's name is above its pages.
-    readonly property bool slim: card.width < 1060
-    readonly property int groupsWidth: slim ? 48 : 224
-    readonly property int listWidth: 184
+    // The dark side's list is a fixed width, so the page always gets the rest.
+    readonly property bool slim: card.width < 1240
+    readonly property int listWidth: slim ? 220 : 320
 
     onVisibleChanged: {
         if (visible) {
@@ -169,8 +166,8 @@ PanelWindow {
         interval: 600
         onTriggered: {
             if (!win.visible) return;
-            var ok = groupsCol.width <= win.groupsWidth + 1 && list.width <= win.listWidth + 1 && flick.width >= 400 && page.width >= 380;
-            var msg = " settings page=" + Ui.settingsPage + " nav=" + Math.round(groupsCol.width + list.width)
+            var ok = groupsCol.width <= card.width && list.width <= win.listWidth + 1 && flick.width >= 400 && page.width >= 380;
+            var msg = " settings page=" + Ui.settingsPage + " nav=" + Math.round(list.width)
                       + " body=" + Math.round(flick.width) + " content=" + Math.round(page.implicitHeight);
             if (ok) console.info("FACET-LAYOUT-OK" + msg);
             else console.warn("FACET-LAYOUT-FAIL" + msg);
@@ -328,50 +325,57 @@ PanelWindow {
         Keys.onEscapePressed: Ui.settingsOpen = false
     }
 
-    LiftCard {
+    WinFrame {
         id: card
+        title: "Settings"
+        facet: "settings"
         revealed: win.visible
-        width: Math.min(win.width - (win.width < 1000 ? 48 : 80), 1340)
-        height: Math.min(win.height - Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap) - gap - 40, 780)
+        onClosed: Ui.settingsOpen = false
+        readonly property real room: win.height - Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap)
+        width: Math.min(win.width - (win.width < 1000 ? 32 : 100), 1540)
+        height: Math.min(room - 40, 880)
         x: Math.round((win.width - width) / 2)
-        y: win.height - Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap) - gap - height
-        radius: 28
-
+        y: Math.round((room - height) / 2)
         MouseArea { anchors.fill: parent }
 
-        // the page's own, slightly lighter side of the glass
-        Shape {
-            id: side
-            visible: card.lifted
-            x: list.x + list.width + 16
-            width: card.width - x - 1
-            height: card.height
-            antialiasing: true
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeWidth: 0
-                strokeColor: "transparent"
-                fillColor: Theme.over(0.045)
-                PathPolyline { path: [Qt.point(0, 1), Qt.point(side.width - card.topCut, 1), Qt.point(side.width, card.topCut + 1), Qt.point(side.width, side.height), Qt.point(0, side.height), Qt.point(0, 1)] }
+        // ── the six groups, as tabs across the top ──
+        Rectangle { width: parent.width; height: 58; color: Theme.band }
+        Row {
+            id: groupsCol
+            height: 58
+            spacing: -27
+            Repeater {
+                model: win.groups
+                delegate: Item {
+                    id: grp
+                    required property var modelData
+                    required property int index
+                    readonly property bool cur: win.current.group === modelData.key && !win.searching
+                    width: grpName.implicitWidth + (win.slim ? 54 : 78)
+                    height: 58
+                    SlantBox { anchors.fill: parent; flatLeft: grp.index === 0; color: grp.cur ? Theme.accent : gm.containsMouse ? Theme.plateHover : Theme.bandTab }
+                    Text {
+                        id: grpName
+                        anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: grp.index === 0 ? -8 : 0
+                        text: grp.modelData.title
+                        color: grp.cur ? "#ffffff" : Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: win.slim ? 17 : 20
+                        font.weight: Font.DemiBold
+                    }
+                    MouseArea { id: gm; anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.openGroup(grp.modelData.key) }
+                }
             }
         }
-        Rectangle {
-            visible: !card.lifted
-            x: side.x
-            y: 10
-            width: card.width - x - 10
-            height: card.height - 20
-            radius: Theme.cornerR(22, 6)
-            color: Theme.over(0.045)
-        }
-
         // 4.0: find a setting by what it does ("volume", "corners", "sleep")
         FField {
             id: finder
-            x: win.slim ? list.x + 10 : 20
-            y: 24
-            width: win.slim ? list.width - 10 : win.groupsWidth
-            implicitHeight: 42
+            anchors.right: parent.right
+            anchors.rightMargin: 22
+            y: 9
+            width: Math.min(250, card.width - groupsCol.width - 50)
+            implicitHeight: 40
             placeholder: "Find a setting"
             icon: "search"
             clearOnEsc: true
@@ -380,138 +384,69 @@ PanelWindow {
             onAccepted: if (win.shownPages.length > 0) Ui.settingsPage = win.shownPages[0].id
         }
 
-        // ── the six groups ──
-        ColumnLayout {
-            id: groupsCol
-            x: 20
-            y: win.slim ? 24 : 82
-            width: win.groupsWidth
-            height: card.height - y - 20
-            spacing: 4
-            Repeater {
-                model: win.groups
-                delegate: Rectangle {
-                    id: grp
-                    required property var modelData
-                    readonly property bool cur: win.current.group === modelData.key
-                    Layout.fillWidth: true
-                    implicitHeight: 48
-                    radius: Theme.cornerR(13, 4)
-                    color: grp.cur ? Theme.acc(0.20) : (gm.containsMouse ? Theme.hover : "transparent")
-                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                    Icon {
-                        id: gi
-                        x: 13
-                        anchors.verticalCenter: parent.verticalCenter
-                        facet: grp.modelData.facet
-                        size: 22
-                        tint: grp.cur ? Theme.text : Theme.dim
-                    }
-                    Text {
-                        visible: !win.slim
-                        anchors.left: gi.right
-                        anchors.leftMargin: 14
-                        anchors.right: parent.right
-                        anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: grp.modelData.title
-                        color: grp.cur ? Theme.text : Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 15
-                        font.weight: grp.cur ? Font.DemiBold : Font.Medium
-                        elide: Text.ElideRight
-                    }
-                    MouseArea {
-                        id: gm
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: win.openGroup(grp.modelData.key)
-                    }
-                }
+        // ── the dark side: where you are, and the group's pages (or what the search found) ──
+        Item {
+            id: side
+            y: 58
+            width: win.listWidth + 96
+            height: card.body.height - 58
+            readonly property real lean: 84
+            SlantBox { width: parent.width; height: parent.height; slant: side.lean; flatLeft: true; color: Theme.light ? "#323e45" : "#1a2126"; color2: Theme.light ? "#1a2126" : "#0d1114" }
+            // your desktop, as it will look
+            Item {
+                id: mini
+                visible: win.current.group === "look" && !win.searching && !win.slim
+                x: 30
+                y: 30
+                width: win.listWidth - 10
+                height: visible ? Math.round(width * 0.5) : 0
+                clip: true
+                Image { anchors.fill: parent; source: visible ? Theme.wallpaperThumb(Theme.light ? "alloy" : "alloynight") : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                Rectangle { x: parent.width * 0.2; y: parent.height * 0.26; width: parent.width * 0.52; height: parent.height * 0.42; color: Theme.paper }
+                SlantBox { x: parent.width * 0.2; y: parent.height * 0.26 - 11; width: 62; height: 11; flatLeft: true; color: Theme.plateTop }
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 18; gradient: Gradient { GradientStop { position: 0; color: Theme.metalTop } GradientStop { position: 1; color: Theme.metalBottom } } }
+                SlantBox { anchors.bottom: parent.bottom; width: 62; height: 18; flatLeft: true; color: Theme.plateTop; color2: Theme.plateBottom }
+                SlantBox { anchors.bottom: parent.bottom; x: 58; width: 48; height: 18; color: Theme.plateLight2 }
+                SlantBox { anchors.bottom: parent.bottom; x: 100; width: 48; height: 18; color: Theme.accent }
+                SlantBox { anchors.bottom: parent.bottom; anchors.right: parent.right; width: 72; height: 18; flatRight: true; color: Theme.plateTop; color2: Theme.plateBottom }
             }
-            Item { Layout.fillHeight: true }
-        }
-
-        // ── the group's pages (or what the search found) ──
-        Rectangle {
-            x: list.x
-            y: list.y
-            width: 1
-            height: list.height
-            color: Theme.edge
-        }
-        Flickable {
-            id: list
-            x: groupsCol.x + groupsCol.width + 16
-            y: 82
-            width: win.listWidth
-            height: card.height - y - 24
-            contentHeight: listCol.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            onContentHeightChanged: returnToBounds()
-            ColumnLayout {
-                id: listCol
-                width: parent.width
-                spacing: 4
-                Text {
-                    visible: win.slim || win.searching
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 20
-                    Layout.topMargin: 4
-                    Layout.bottomMargin: 6
-                    text: !win.searching ? win.groups.filter(g => g.key === win.current.group)[0].title
-                        : win.shownPages.length === 0 ? "Nothing found. Try another word." : "Found"
-                    color: Theme.dim
-                    font.family: Theme.font
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                    wrapMode: Text.WordWrap
-                }
-                Repeater {
-                    model: win.listed
-                    delegate: Item {
-                        id: pg
-                        required property var modelData
-                        readonly property bool cur: Ui.settingsPage === modelData.id
-                        Layout.fillWidth: true
-                        implicitHeight: 48
-
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            radius: Theme.cornerR(13, 4)
-                            color: pm.containsMouse && !pg.cur ? Theme.hover : "transparent"
-                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                        }
-                        // the line lights up beside the page you're on
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 2
-                            height: pg.cur ? 26 : 0
-                            color: Theme.accentLight
-                            Behavior on height { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
-                        }
-                        Text {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 20
-                            anchors.right: parent.right
-                            anchors.rightMargin: 6
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: pg.modelData.label
-                            color: pg.cur ? Theme.text : Theme.dim
-                            font.family: Theme.font
-                            font.pixelSize: 15
-                            font.weight: pg.cur ? Font.DemiBold : Font.Normal
-                            elide: Text.ElideRight
-                        }
-                        MouseArea {
-                            id: pm
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Ui.settingsPage = pg.modelData.id
+            Text {
+                id: head
+                x: 30
+                y: mini.y + mini.height + (mini.visible ? 18 : -4)
+                width: win.listWidth - 10
+                text: win.searching ? (win.shownPages.length === 0 ? "Nothing found" : "Found") : win.groups.filter(g => g.key === win.current.group)[0].title
+                color: Theme.plateText
+                font.family: Theme.font
+                font.pixelSize: win.slim ? 26 : 34
+                font.weight: Font.DemiBold
+                wrapMode: Text.WordWrap
+            }
+            Flickable {
+                id: list
+                y: head.y + head.height + 16
+                width: win.listWidth
+                height: side.height - y - 12
+                contentHeight: listCol.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                onContentHeightChanged: returnToBounds()
+                Column {
+                    id: listCol
+                    width: parent.width
+                    Text { visible: win.searching && win.shownPages.length === 0; x: 30; text: "Try another word."; color: Theme.plateDim; font.family: Theme.font; font.pixelSize: 18 }
+                    Repeater {
+                        model: win.listed
+                        delegate: Item {
+                            id: pg
+                            required property var modelData
+                            readonly property bool cur: Ui.settingsPage === modelData.id
+                            width: listCol.width
+                            height: win.listed.length > 8 ? 44 : 50
+                            SlantBox { visible: pg.cur || pm.containsMouse; width: parent.width; height: parent.height; flatLeft: true; color: pg.cur ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.10) }
+                            Icon { id: pgIcon; x: 30; anchors.verticalCenter: parent.verticalCenter; facet: pg.modelData.facet; size: 22; ownInk: pg.cur ? "#ffffff" : Theme.plateText }
+                            Text { x: 66; width: parent.width - x - 30; anchors.verticalCenter: parent.verticalCenter; text: pg.modelData.label; color: pg.cur ? "#ffffff" : Theme.plateText; font.family: Theme.font; font.pixelSize: 19; font.weight: pg.cur ? Font.DemiBold : Font.Medium; elide: Text.ElideRight }
+                            MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Ui.settingsPage = pg.modelData.id }
                         }
                     }
                 }
@@ -519,46 +454,34 @@ PanelWindow {
         }
 
         // ── the page ──
-        ColumnLayout {
-            id: head
-            x: flick.x
-            y: 22
-            width: flick.width - 60
-            spacing: 2
-            Text {
-                Layout.fillWidth: true
-                text: win.current.label
-                color: Theme.text
-                font.family: Theme.font
-                font.pixelSize: 26
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
-            }
-            Text {
-                Layout.fillWidth: true
-                text: win.current.blurb
-                color: Theme.dim
-                font.family: Theme.font
-                font.pixelSize: 14
-                elide: Text.ElideRight
-            }
+        Text {
+            id: pageName
+            x: flick.x + 18
+            y: 58 + 24
+            width: flick.width
+            text: win.current.label
+            color: Theme.text
+            font.family: Theme.font
+            font.pixelSize: 32
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
         }
-        IconButton {
-            x: card.width - width - 20
-            y: 22
-            implicitWidth: 40
-            implicitHeight: 40
-            facet: "close"
-            iconSize: 18
-            tint: Theme.text
-            onClicked: Ui.settingsOpen = false
+        Text {
+            x: flick.x + 18
+            y: pageName.y + 40
+            width: flick.width
+            text: win.current.blurb
+            color: Theme.dim
+            font.family: Theme.font
+            font.pixelSize: 17
+            elide: Text.ElideRight
         }
         Flickable {
             id: flick
-            x: side.x + 28
-            y: 92
-            width: card.width - x - 20
-            height: card.height - y - (card.lifted ? 6 : 18)
+            x: side.width + 14
+            y: 158
+            width: card.width - x - 26
+            height: card.body.height - y - 12
             contentHeight: page.implicitHeight + 24
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -581,8 +504,8 @@ PanelWindow {
                     visible: Ui.settingsPage === "look"
                     spacing: 10
                     SettingRow {
-                        title: "Line icons"
-                        detail: "Alloy's own apps, folders and files as simple lines. Off: crystal icons."
+                        title: "Alloy icons"
+                        detail: "Alloy's own two-tone shapes for its apps, folders and files. Off: the same shapes on dark plates."
                         switchable: true
                         checked: Theme.iconStyle === "lines"
                         onToggled: on => { Theme.iconStyle = on ? "lines" : "crystal"; Ui.run(["facet-look", "icons", on ? "lines" : "crystal"]); }
@@ -591,10 +514,11 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: thBody.implicitHeight + 32
-                        radius: Theme.cornerR(16, 4)
-                        color: Theme.field
-                        border.width: 1
+                        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
+                        color: Theme.halo ? "transparent" : Theme.field
+                        border.width: Theme.halo ? 0 : 1
                         border.color: Theme.edge
+                        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
                         ColumnLayout {
                             id: thBody
                             anchors.left: parent.left
@@ -607,7 +531,7 @@ PanelWindow {
                                 text: "Theme"
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 15
+                                font.pixelSize: 17
                                 font.weight: Font.DemiBold
                             }
                             Text {
@@ -615,7 +539,7 @@ PanelWindow {
                                 text: "The colour of the metal. Your accent colour goes on top. Other apps and websites that can be light or dark follow along the next time they open."
                                 color: Theme.dim
                                 font.family: Theme.font
-                                font.pixelSize: 13
+                                font.pixelSize: 15
                                 wrapMode: Text.WordWrap
                             }
                             Flow {
@@ -663,7 +587,7 @@ PanelWindow {
                                             text: th.t.label
                                             color: th.on ? Theme.text : Theme.dim
                                             font.family: Theme.font
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: th.on ? Font.DemiBold : Font.Normal
                                         }
                                         Text {
@@ -673,7 +597,7 @@ PanelWindow {
                                             text: th.t.blurb
                                             color: Theme.faint
                                             font.family: Theme.font
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                         }
                                         HoverHandler { id: thHover; cursorShape: Qt.PointingHandCursor }
                                         TapHandler { onTapped: { Theme.themeName = th.modelData; Ui.run(["facet-look", "theme", th.modelData]); } }
@@ -686,10 +610,11 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: accentCol.implicitHeight + 32
-                        radius: Theme.cornerR(16, 4)
-                        color: Theme.field
-                        border.width: 1
+                        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
+                        color: Theme.halo ? "transparent" : Theme.field
+                        border.width: Theme.halo ? 0 : 1
                         border.color: Theme.edge
+                        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
                         ColumnLayout {
                             id: accentCol
                             anchors.left: parent.left
@@ -706,7 +631,7 @@ PanelWindow {
                                     text: "Accent colour"
                                     color: Theme.text
                                     font.family: Theme.font
-                                    font.pixelSize: 15
+                                    font.pixelSize: 17
                                     font.weight: Font.DemiBold
                                 }
                                 Text {
@@ -714,7 +639,7 @@ PanelWindow {
                                     text: "The colour of buttons, switches and the app you're using. Changes right away."
                                     color: Theme.dim
                                     font.family: Theme.font
-                                    font.pixelSize: 13
+                                    font.pixelSize: 15
                                     wrapMode: Text.WordWrap
                                 }
                             }
@@ -730,35 +655,19 @@ PanelWindow {
                                         readonly property bool on: Theme.accentName === modelData
                                         width: 84
                                         height: 80
-                                        Rectangle {
+                                        SlantBox {
                                             id: chip
                                             anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 56
-                                            height: 42
-                                            radius: Theme.cornerR(10, 0)
-                                            clip: !Theme.roundCorners
-                                            gradient: Gradient {
-                                                orientation: Gradient.Horizontal
-                                                GradientStop { position: 0; color: sw.p.a }
-                                                GradientStop { position: 1; color: sw.p.b }
-                                            }
-                                            border.width: sw.on ? 2 : 0
-                                            border.color: Theme.text
-                                            // the Alloy cut on the top-left corner
-                                            Rectangle {
-                                                visible: !Theme.roundCorners
-                                                width: 14
-                                                height: 14
-                                                rotation: 45
-                                                x: -7
-                                                y: -7
-                                                color: Theme.light ? Theme.win2 : "#141a2b"
-                                            }
+                                            width: 74
+                                            height: sw.on ? 48 : 40
+                                            color: sw.p.a
+                                            color2: sw.p.b
                                             Icon {
                                                 anchors.centerIn: parent
                                                 visible: sw.on
                                                 facet: "check"
                                                 size: 18
+                                                tint: "#ffffff"
                                             }
                                         }
                                         Text {
@@ -768,7 +677,7 @@ PanelWindow {
                                             text: sw.p.label
                                             color: sw.on ? Theme.text : Theme.dim
                                             font.family: Theme.font
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: sw.on ? Font.DemiBold : Font.Normal
                                         }
                                         MouseArea {
@@ -788,10 +697,11 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: cornerBody.implicitHeight + 32
-                        radius: Theme.cornerR(16, 4)
-                        color: Theme.field
-                        border.width: 1
+                        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
+                        color: Theme.halo ? "transparent" : Theme.field
+                        border.width: Theme.halo ? 0 : 1
                         border.color: Theme.edge
+                        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
                         ColumnLayout {
                             id: cornerBody
                             anchors.left: parent.left
@@ -805,7 +715,7 @@ PanelWindow {
                                 text: "Corner style"
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 15
+                                font.pixelSize: 17
                                 font.weight: Font.DemiBold
                             }
                             Text {
@@ -813,7 +723,7 @@ PanelWindow {
                                 text: "How panels, menus, buttons and tiles are shaped. Changes right away."
                                 color: Theme.dim
                                 font.family: Theme.font
-                                font.pixelSize: 13
+                                font.pixelSize: 15
                                 wrapMode: Text.WordWrap
                             }
                             Flow {
@@ -873,7 +783,7 @@ PanelWindow {
                                             text: cs.modelData.label
                                             color: cs.on ? Theme.text : Theme.dim
                                             font.family: Theme.font
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: cs.on ? Font.DemiBold : Font.Normal
                                         }
                                         Text {
@@ -886,7 +796,7 @@ PanelWindow {
                                             color: Theme.dim
                                             opacity: 0.8
                                             font.family: Theme.font
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                             wrapMode: Text.WordWrap
                                             maximumLineCount: 2
                                             elide: Text.ElideRight
@@ -916,10 +826,11 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: tbBody.implicitHeight + 32
-                        radius: Theme.cornerR(16, 4)
-                        color: Theme.field
-                        border.width: 1
+                        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
+                        color: Theme.halo ? "transparent" : Theme.field
+                        border.width: Theme.halo ? 0 : 1
                         border.color: Theme.edge
+                        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
                         ColumnLayout {
                             id: tbBody
                             anchors.left: parent.left
@@ -933,7 +844,7 @@ PanelWindow {
                                 text: "Taskbar"
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 15
+                                font.pixelSize: 17
                                 font.weight: Font.DemiBold
                             }
                             Text {
@@ -941,7 +852,7 @@ PanelWindow {
                                 text: "How the taskbar along the bottom looks. It follows your corner style and accent colour. Changes right away."
                                 color: Theme.dim
                                 font.family: Theme.font
-                                font.pixelSize: 13
+                                font.pixelSize: 15
                                 wrapMode: Text.WordWrap
                             }
                             Flow {
@@ -1046,7 +957,7 @@ PanelWindow {
                                             text: tb.modelData.label
                                             color: tb.on ? Theme.text : Theme.dim
                                             font.family: Theme.font
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: tb.on ? Font.DemiBold : Font.Normal
                                         }
                                         Text {
@@ -1059,7 +970,7 @@ PanelWindow {
                                             color: Theme.dim
                                             opacity: 0.8
                                             font.family: Theme.font
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                             wrapMode: Text.WordWrap
                                             maximumLineCount: 2
                                             elide: Text.ElideRight
@@ -1191,7 +1102,7 @@ PanelWindow {
                         text: "These work on Alloy's new desktop. On KDE, use KDE's power settings."
                         color: Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                         wrapMode: Text.WordWrap
                     }
                 }
@@ -1280,7 +1191,7 @@ PanelWindow {
                                 text: "Background"
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 15
+                                font.pixelSize: 17
                                 font.weight: Font.DemiBold
                             }
                             Text {
@@ -1288,7 +1199,7 @@ PanelWindow {
                                 text: "Animated slowly drifts and stops during games. The others are still pictures. For one of your own, open it in Photos and click the background button."
                                 color: Theme.dim
                                 font.family: Theme.font
-                                font.pixelSize: 13
+                                font.pixelSize: 15
                                 wrapMode: Text.WordWrap
                             }
                             Flow {
@@ -1342,7 +1253,7 @@ PanelWindow {
                                             text: wp.modelData.label
                                             color: wp.on ? Theme.text : Theme.dim
                                             font.family: Theme.font
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: wp.on ? Font.DemiBold : Font.Normal
                                         }
                                         MouseArea {
@@ -1406,7 +1317,7 @@ PanelWindow {
                         text: win.placeMsg
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                         wrapMode: Text.WordWrap
                     }
                     Repeater {
@@ -1428,7 +1339,7 @@ PanelWindow {
                         text: "Weather from Open-Meteo. No account needed; only your town's location is sent."
                         color: Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                         wrapMode: Text.WordWrap
                     }
                 }
@@ -1553,7 +1464,7 @@ PanelWindow {
                         wrapMode: Text.Wrap
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                     }
                 }
 
@@ -1588,7 +1499,7 @@ PanelWindow {
                         ColumnLayout {
                             spacing: 2
                             Text { text: "Alloy OS " + Ui.version; color: Theme.text; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold }
-                            Text { text: "Built on Bazzite · " + (Quickshell.env("VERTEX_COMPOSITOR") === "niri" ? "Niri" : "KDE Plasma") + " · Linux"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
+                            Text { text: "Built on Bazzite · " + (Quickshell.env("VERTEX_COMPOSITOR") === "niri" ? "Niri" : "KDE Plasma") + " · Linux"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 16 }
                         }
                     }
                     AboutSection { Layout.fillWidth: true; shown: win.visible && Ui.settingsPage === "about" }

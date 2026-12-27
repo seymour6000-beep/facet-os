@@ -106,7 +106,7 @@ PanelWindow {
                     text: Qt.formatDateTime(win.today, "dddd, MMMM d, yyyy")
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                 }
             }
 
@@ -120,7 +120,7 @@ PanelWindow {
                     text: Qt.formatDateTime(win.shown, "MMMM yyyy")
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 15
+                    font.pixelSize: 17
                     font.weight: Font.DemiBold
                 }
                 Text {
@@ -128,7 +128,7 @@ PanelWindow {
                     text: "Today"
                     color: todayMouse.containsMouse ? Theme.text : Theme.accent
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                     rightPadding: 8
                     MouseArea {
                         id: todayMouse
@@ -167,7 +167,7 @@ PanelWindow {
                         text: modelData
                         color: Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.weight: Font.DemiBold
                     }
                 }
@@ -200,7 +200,7 @@ PanelWindow {
                             color: modelData.isToday ? "#ffffff" : (modelData.inMonth ? Theme.text : Theme.faint)
                             opacity: modelData.inMonth ? 1 : 0.55
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                             font.weight: modelData.isToday ? Font.DemiBold : Font.Normal
                         }
                     }
@@ -238,7 +238,7 @@ PanelWindow {
                 text: "Notifications"
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 15
+                font.pixelSize: 17
                 font.weight: Font.DemiBold
             }
             Text {
@@ -246,7 +246,7 @@ PanelWindow {
                 text: "Clear all"
                 color: clearMouse.containsMouse ? Theme.text : Theme.accent
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
                 MouseArea {
                     id: clearMouse
                     anchors.fill: parent
@@ -266,7 +266,7 @@ PanelWindow {
             text: "No new notifications"
             color: Theme.dim
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: 15
         }
         ListView {
             id: list
@@ -317,7 +317,7 @@ PanelWindow {
                         textFormat: Text.PlainText
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
@@ -327,7 +327,7 @@ PanelWindow {
                         text: row.modelData.body
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                         wrapMode: Text.Wrap
                         maximumLineCount: 2
                         elide: Text.ElideRight
@@ -340,7 +340,7 @@ PanelWindow {
                         text: (row.modelData.app ? row.modelData.app + " · " : "") + Qt.formatDateTime(new Date(row.modelData.time), Theme.timeFormat)
                         color: Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
                 }
                 Text {
@@ -350,7 +350,7 @@ PanelWindow {
                     visible: rowMouse.containsMouse || Theme.touch
                     text: "✕"
                     color: Theme.dim
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
                 MouseArea {
                     id: rowMouse

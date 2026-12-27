@@ -15,10 +15,11 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: Math.max(60, body.implicitHeight + 24)
-    radius: Theme.cornerR(16, 4)        // 4.0: follows Corner style (was always round)
-    color: Theme.field
-    border.width: 1
+    radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
+    color: Theme.halo ? "transparent" : Theme.field
+    border.width: Theme.halo ? 0 : 1
     border.color: Theme.edge
+    Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
 
     RowLayout {
         anchors.fill: parent
@@ -34,7 +35,7 @@ Rectangle {
                 text: row.title
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 15
+                font.pixelSize: 17
                 font.weight: Font.DemiBold
                 wrapMode: Text.WordWrap
             }
@@ -44,7 +45,7 @@ Rectangle {
                 text: row.detail
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: 15
                 wrapMode: Text.WordWrap
             }
         }

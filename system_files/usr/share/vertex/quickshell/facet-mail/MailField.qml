@@ -25,7 +25,7 @@ Rectangle {
         color: Theme.text
         selectionColor: Theme.accent
         font.family: Theme.font
-        font.pixelSize: 14
+        font.pixelSize: 16
         clip: true
         activeFocusOnTab: true
         onAccepted: field.accepted()
@@ -37,6 +37,6 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         color: Theme.faint
         font.family: Theme.font
-        font.pixelSize: 14
+        font.pixelSize: 16
     }
 }

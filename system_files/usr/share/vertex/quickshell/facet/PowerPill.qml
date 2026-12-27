@@ -35,7 +35,7 @@ Rectangle {
             text: pill.label
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 13
+            font.pixelSize: 15
             font.weight: Font.Medium
         }
     }

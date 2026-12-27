@@ -30,14 +30,14 @@ ColumnLayout {
                     text: row.modelData.name
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                 }
                 Text {
                     visible: !!row.modelData.detail
                     text: row.modelData.detail || ""
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -48,7 +48,7 @@ ColumnLayout {
                 visible: row.modelData.id === pl.current
                 text: "✓"
                 color: Theme.accentLight
-                font.pixelSize: 14
+                font.pixelSize: 16
             }
             MouseArea {
                 id: mouse

@@ -24,7 +24,7 @@ Rectangle {
         text: p.caption
         color: Theme.dim
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: 14
     }
     Text {
         anchors.left: cap.visible ? cap.right : parent.left
@@ -35,7 +35,7 @@ Rectangle {
         text: p.label
         color: Theme.text
         font.family: Theme.font
-        font.pixelSize: 13
+        font.pixelSize: 15
         font.weight: Font.Medium
         elide: Text.ElideRight
     }
@@ -46,7 +46,7 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         text: "▾"
         color: Theme.dim
-        font.pixelSize: 11
+        font.pixelSize: 12
     }
     MouseArea {
         id: m

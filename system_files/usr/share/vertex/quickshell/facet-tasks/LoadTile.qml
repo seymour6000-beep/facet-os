@@ -63,14 +63,14 @@ Rectangle {
             }
         }
     }
-    Text { x: 16; y: 12; text: tile.label; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold }
-    Text { visible: text !== ""; anchors.right: parent.right; anchors.rightMargin: 16; y: 12; text: tile.corner; color: tile.cornerColor; font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold }
+    Text { x: 16; y: 12; text: tile.label; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+    Text { visible: text !== ""; anchors.right: parent.right; anchors.rightMargin: 16; y: 12; text: tile.corner; color: tile.cornerColor; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
     Row {
         x: 15
         y: 30
         spacing: 3
         Text { id: big; text: tile.value; color: Theme.text; font.family: Theme.font; font.pixelSize: 32; font.weight: Font.Light }
-        Text { text: tile.unit; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15; anchors.baseline: big.baseline }
+        Text { text: tile.unit; color: Theme.dim; font.family: Theme.font; font.pixelSize: 17; anchors.baseline: big.baseline }
     }
-    Text { x: 16; y: 72; width: parent.width - 32; text: tile.detail; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12; elide: Text.ElideRight }
+    Text { x: 16; y: 72; width: parent.width - 32; text: tile.detail; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14; elide: Text.ElideRight }
 }

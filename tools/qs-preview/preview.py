@@ -32,13 +32,13 @@ W = int(os.environ.get("VP_W", "3440"))
 H = int(os.environ.get("VP_H", "1440"))
 
 
-SHARED = {"facet-files": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton"],
-          "facet-store": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton"],
-          "facet-tasks": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "FButton"],
-          "facet-write": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton"],
-          "facet-mail": ["Theme", "Glass", "HaloLine", "Icon", "IconButton"],
-          "facet-media": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider"],
-          "facet-bandbox": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "FSlider", "FSwitch"]}
+SHARED = {"facet-files": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox"],
+          "facet-store": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox"],
+          "facet-tasks": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "FButton", "SlantBox"],
+          "facet-write": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "SlantBox"],
+          "facet-mail": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "SlantBox"],
+          "facet-media": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider", "SlantBox"],
+          "facet-bandbox": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "FSlider", "FSwitch", "SlantBox"]}
 
 
 def preprocess(src_dir, dst_dir):
@@ -46,6 +46,8 @@ def preprocess(src_dir, dst_dir):
     # the apps get some of the shell's files at build time (build.sh); do the same
     for n in SHARED.get(os.path.basename(src_dir), []):
         shutil.copy(os.path.join(os.path.dirname(src_dir), "facet", n + ".qml"), os.path.join(dst_dir, n + ".qml"))
+    if os.path.basename(src_dir) in SHARED:
+        shutil.copy(os.path.join(os.path.dirname(src_dir), "facet", "Shapes.js"), dst_dir)
     own = os.listdir(src_dir)
     for f in own + [n + ".qml" for n in SHARED.get(os.path.basename(src_dir), []) if n + ".qml" not in own]:
         s = os.path.join(src_dir if f in own else dst_dir, f)
@@ -173,7 +175,8 @@ class Env(QObject):
                 ("discord", "Discord", "internet-mail"), ("lutris", "Lutris", "applications-games-app"), ("org.kde.okular", "Okular", "document-viewer"),
                 ("org.kde.spectacle", "Spectacle", "accessories-screenshot"), ("missioncenter", "Mission Center", "utilities-system-monitor"), ("kdeconnect", "KDE Connect", "kdeconnect"),
                 ("weather", "Weather", "weather-app"), ("clocks", "Clocks", "preferences-system-time"), ("printers", "Printers", "printer-app")]
-        return [{"id": i, "name": n, "icon": c, "genericName": "", "comment": "", "keywords": [], "execString": i, "noDisplay": False} for i, n, c in rows]
+        return [{"id": i, "name": n, "icon": c, "genericName": "", "comment": "", "keywords": [], "execString": i, "noDisplay": False,
+                 "categories": ["Game"] if "game" in c else ["Network"] if c in ("internet-web-browser", "internet-mail", "vertex-browser") else ["Office"] if c in ("accessories-text-editor", "document-viewer", "facet-bandbox", "image-viewer") else ["AudioVideo", "Player"] if "video" in c else ["System"]} for i, n, c in rows]
 
     @Slot(result="QVariant")
     def audioNodes(self):

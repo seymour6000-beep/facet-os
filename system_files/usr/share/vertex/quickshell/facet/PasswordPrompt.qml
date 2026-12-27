@@ -154,7 +154,7 @@ Scope {
                             elide: Text.ElideRight
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                         }
                     }
                 }
@@ -176,7 +176,7 @@ Scope {
                             color: on ? Theme.acc(0.3) : whoMouse.containsMouse ? Theme.hover : Theme.field
                             border.width: 1
                             border.color: on ? Theme.lit(0.5) : Theme.edge
-                            Text { id: whoText; anchors.centerIn: parent; text: who.modelData.displayName || who.modelData.string || ""; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
+                            Text { id: whoText; anchors.centerIn: parent; text: who.modelData.displayName || who.modelData.string || ""; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15 }
                             MouseArea { id: whoMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (!who.on) { root.wrong = false; pw.text = ""; root.flow.selectedIdentity = who.modelData; root.wrong = false; } }
                         }
                     }
@@ -213,7 +213,7 @@ Scope {
                         passwordCharacter: "•"
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 17
+                        font.pixelSize: 18
                         font.letterSpacing: echoMode === TextInput.Password ? 4 : 0
                         clip: true
                         focus: true
@@ -229,7 +229,7 @@ Scope {
                         textFormat: Text.PlainText
                         color: Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 15
+                        font.pixelSize: 17
                     }
                     Item {
                         id: eye
@@ -252,7 +252,7 @@ Scope {
                     wrapMode: Text.Wrap
                     color: root.wrong || (root.open && root.flow.supplementaryIsError) ? Theme.bad : Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                 }
                 Text {
                     visible: root.more
@@ -262,7 +262,7 @@ Scope {
                     wrapMode: Text.Wrap
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 12
+                    font.pixelSize: 14
                 }
 
                 RowLayout {
@@ -272,7 +272,7 @@ Scope {
                         text: root.more ? "Use the backup window" : "Details"
                         color: detMouse.containsMouse ? Theme.text : Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                         font.underline: detMouse.containsMouse
                         MouseArea {
                             id: detMouse

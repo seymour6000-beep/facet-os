@@ -405,7 +405,7 @@ FloatingWindow {
                     id: side
                     width: parent.width
                     spacing: 2
-                    Text { text: "Places"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold; Layout.leftMargin: 8; Layout.topMargin: 4; Layout.bottomMargin: 4 }
+                    Text { text: "Places"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold; Layout.leftMargin: 8; Layout.topMargin: 4; Layout.bottomMargin: 4 }
                     Repeater {
                         model: FileInfo.places.filter(p => p.name !== "Trash")
                         delegate: SideRow {
@@ -416,7 +416,7 @@ FloatingWindow {
                             onHit: win.go(modelData.path)
                         }
                     }
-                    Text { visible: win.drives.length > 0; text: "Drives"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold; Layout.leftMargin: 8; Layout.topMargin: 12; Layout.bottomMargin: 4 }
+                    Text { visible: win.drives.length > 0; text: "Drives"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold; Layout.leftMargin: 8; Layout.topMargin: 12; Layout.bottomMargin: 4 }
                     Repeater {
                         model: win.drives
                         delegate: SideRow {
@@ -443,8 +443,8 @@ FloatingWindow {
                 Layout.topMargin: 16
                 Layout.leftMargin: 20
                 spacing: 10
-                Text { text: win.heading; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold; elide: Text.ElideRight; width: Math.min(implicitWidth, win.width - 420) }
-                Text { visible: win.ask.app !== ""; text: "for " + win.ask.app; textFormat: Text.PlainText; color: Theme.faint; font.family: Theme.font; font.pixelSize: 13; anchors.baseline: parent.children[0].baseline }
+                Text { text: win.heading; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.DemiBold; elide: Text.ElideRight; width: Math.min(implicitWidth, win.width - 420) }
+                Text { visible: win.ask.app !== ""; text: "for " + win.ask.app; textFormat: Text.PlainText; color: Theme.faint; font.family: Theme.font; font.pixelSize: 15; anchors.baseline: parent.children[0].baseline }
             }
 
             // toolbar
@@ -485,7 +485,7 @@ FloatingWindow {
                                         height: 28
                                         radius: Theme.cornerR(8, 2)
                                         color: cm.containsMouse && crumb.modelData.path !== "" ? Theme.hover : "transparent"
-                                        Text { id: ct; anchors.centerIn: parent; text: crumb.modelData.label; textFormat: Text.PlainText; color: crumb.here ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 13; font.weight: crumb.here ? Font.DemiBold : Font.Normal }
+                                        Text { id: ct; anchors.centerIn: parent; text: crumb.modelData.label; textFormat: Text.PlainText; color: crumb.here ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 15; font.weight: crumb.here ? Font.DemiBold : Font.Normal }
                                         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: if (crumb.modelData.path !== "") win.go(crumb.modelData.path) }
                                     }
                                 }
@@ -507,7 +507,7 @@ FloatingWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 13
+                            font.pixelSize: 15
                             clip: true
                             selectByMouse: true
                             selectionColor: Theme.accent
@@ -545,7 +545,7 @@ FloatingWindow {
                             text: modelData.label + (win.sortBy === modelData.id ? (modelData.id === "name" || modelData.id === "kind" ? "  ↑" : "  ↓") : "")
                             color: win.sortBy === modelData.id ? Theme.text : Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                             font.weight: Font.DemiBold
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.sortBy = parent.modelData.id }
                         }
@@ -588,7 +588,7 @@ FloatingWindow {
                         : win.wantFolder ? "No folders in here" : win.globs[0] === "*" ? "This folder is empty" : "Nothing here that fits “" + win.ask.filters[win.filterIndex].name + "”"
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 15
+                    font.pixelSize: 17
                 }
             }
 
@@ -620,7 +620,7 @@ FloatingWindow {
                             Icon { visible: opt.value === "true"; anchors.centerIn: parent; facet: "check"; size: 13; tint: "#ffffff" }
                             MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: opt.set(opt.value === "true" ? "false" : "true") }
                         }
-                        Text { text: opt.modelData.label; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: opt.modelData.label; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
                         Repeater {
                             model: opt.modelData.options
                             delegate: Rectangle {
@@ -633,7 +633,7 @@ FloatingWindow {
                                 color: on ? Theme.acc(0.3) : wm.containsMouse ? Theme.hover : Theme.field
                                 border.width: 1
                                 border.color: on ? Theme.lit(0.5) : Theme.edge
-                                Text { id: wt; anchors.centerIn: parent; text: way.modelData[1]; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 12 }
+                                Text { id: wt; anchors.centerIn: parent; text: way.modelData[1]; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
                                 MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: opt.set(way.modelData[0]) }
                             }
                         }
@@ -653,7 +653,7 @@ FloatingWindow {
                     anchors.leftMargin: 20
                     anchors.rightMargin: 20
                     spacing: 10
-                    Text { text: win.wantFolder ? "Folder" : "Name"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13 }
+                    Text { text: win.wantFolder ? "Folder" : "Name"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15 }
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 40
@@ -669,7 +669,7 @@ FloatingWindow {
                             verticalAlignment: TextInput.AlignVCenter
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                             selectByMouse: true
                             selectionColor: Theme.accent
                             clip: true
@@ -700,7 +700,7 @@ FloatingWindow {
                         color: km.containsMouse || win.filterOpen ? Theme.hover : Theme.field
                         border.width: 1
                         border.color: win.filterOpen ? Theme.acc(0.7) : Theme.edge
-                        Text { x: 12; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter; text: win.filterIndex >= 0 ? win.ask.filters[win.filterIndex].name : ""; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; elide: Text.ElideRight }
+                        Text { x: 12; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter; text: win.filterIndex >= 0 ? win.ask.filters[win.filterIndex].name : ""; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; elide: Text.ElideRight }
                         Icon { visible: win.ask.filters.length > 1; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; facet: "chevron-down"; size: 13; tint: Theme.dim }
                         MouseArea { id: km; anchors.fill: parent; hoverEnabled: true; enabled: win.ask.filters.length > 1; cursorShape: Qt.PointingHandCursor; onClicked: win.filterOpen = !win.filterOpen }
                     }
@@ -715,7 +715,7 @@ FloatingWindow {
                     textFormat: Text.PlainText
                     color: Theme.warn
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                 }
             }
         }
@@ -746,7 +746,7 @@ FloatingWindow {
                 height: 34
                 radius: Theme.cornerR(8, 2)
                 color: krm.containsMouse ? Theme.acc(0.18) : "transparent"
-                Text { x: 12; width: parent.width - 44; anchors.verticalCenter: parent.verticalCenter; text: kindRow.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; elide: Text.ElideRight }
+                Text { x: 12; width: parent.width - 44; anchors.verticalCenter: parent.verticalCenter; text: kindRow.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; elide: Text.ElideRight }
                 Icon { visible: kindRow.index === win.filterIndex; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; facet: "check"; size: 13; tint: Theme.accentLight }
                 MouseArea { id: krm; anchors.fill: parent; hoverEnabled: true; onClicked: win.pickFilter(kindRow.index) }
             }
@@ -789,7 +789,7 @@ FloatingWindow {
             y: 20
             width: parent.width - 40
             spacing: 14
-            Text { text: win.naming ? "New folder" : "Replace it?"; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
+            Text { text: win.naming ? "New folder" : "Replace it?"; color: Theme.text; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold }
             Text {
                 visible: !win.naming
                 Layout.fillWidth: true
@@ -798,7 +798,7 @@ FloatingWindow {
                 wrapMode: Text.Wrap
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
             }
             Rectangle {
                 visible: win.naming
@@ -816,7 +816,7 @@ FloatingWindow {
                     verticalAlignment: TextInput.AlignVCenter
                     color: Theme.text
                     font.family: Theme.font
-                    font.pixelSize: 14
+                    font.pixelSize: 16
                     selectByMouse: true
                     selectionColor: Theme.accent
                     clip: true

@@ -178,7 +178,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             spacing: 8
                             Icon { anchors.verticalCenter: parent.verticalCenter; facet: chip.modelData.facet; size: 17; tint: Theme.text }
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: chip.modelData.label; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
+                            Text { anchors.verticalCenter: parent.verticalCenter; text: chip.modelData.label; color: Theme.text; font.family: Theme.font; font.pixelSize: 16 }
                         }
                         MouseArea {
                             id: chipMouse
@@ -215,7 +215,7 @@ PanelWindow {
                         color: Theme.text
                         selectionColor: Theme.accent
                         font.family: Theme.font
-                        font.pixelSize: 16
+                        font.pixelSize: 17
                         onCursorRectangleChanged: {
                             if (words.cursorRectangle.y < wordsFlick.contentY) wordsFlick.contentY = words.cursorRectangle.y;
                             else if (words.cursorRectangle.y + words.cursorRectangle.height > wordsFlick.contentY + wordsFlick.height)
@@ -266,14 +266,14 @@ PanelWindow {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 3
-                        Text { text: "Picture of your screen"; color: Theme.text; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text { text: "Picture of your screen"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
                         Text {
                             Layout.fillWidth: true
                             text: Ui.reportPicture === "" ? "Couldn't take one this time" : !win.connected ? "Works once GitHub is connected"
                                 : win.withPicture ? "Anyone can see it: reports are public" : "Off unless you turn it on"
                             color: win.withPicture ? Theme.warn : Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                             wrapMode: Text.WordWrap
                         }
                     }
@@ -289,7 +289,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 9
                 Icon { facet: "shield-ok"; size: 16; tint: Theme.good }
-                Text { Layout.fillWidth: true; text: "Your name, passwords and network are taken out first."; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13; wrapMode: Text.WordWrap }
+                Text { Layout.fillWidth: true; text: "Your name, passwords and network are taken out first."; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.WordWrap }
             }
 
             // ── connect ──
@@ -311,9 +311,9 @@ PanelWindow {
                         color: Theme.acc(0.24)
                         border.width: 1
                         border.color: Theme.lit(0.5)
-                        Text { anchors.centerIn: parent; text: index + 1; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        Text { anchors.centerIn: parent; text: index + 1; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
                     }
-                    Text { Layout.fillWidth: true; text: modelData; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.WordWrap }
+                    Text { Layout.fillWidth: true; text: modelData; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; wrapMode: Text.WordWrap }
                 }
             }
             FField {
@@ -334,7 +334,7 @@ PanelWindow {
                 text: "It can only read and write Alloy bug reports, nothing else. It stays in this PC's keyring and lasts a year."
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: 15
                 wrapMode: Text.WordWrap
             }
 
@@ -345,7 +345,7 @@ PanelWindow {
                 text: "Reports are looked at every Tuesday at 1 am. You'll get a pop-up when this one is fixed."
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 15
+                font.pixelSize: 17
                 wrapMode: Text.WordWrap
             }
 
@@ -356,7 +356,7 @@ PanelWindow {
                 textFormat: Text.PlainText
                 color: Theme.warn
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: 15
                 wrapMode: Text.WordWrap
             }
 
@@ -368,7 +368,7 @@ PanelWindow {
                     text: win.connected ? (win.withPicture ? "See the words that are sent" : "See what's sent") : "Connect GitHub once"
                     color: linkMouse.containsMouse ? Theme.text : win.connected ? Theme.dim : Theme.accentLight
                     font.family: Theme.font
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                     MouseArea {
                         id: linkMouse
                         anchors.fill: parent
