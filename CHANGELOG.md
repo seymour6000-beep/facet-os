@@ -2,6 +2,11 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 1.0.1 — December 27, 2026
+**Notifications leave sooner**
+- Pop-ups go away after 5 seconds (it was 15).
+- They no longer stay up because the mouse pointer happens to be resting where they appear. Move the pointer onto one to keep it.
+
 ## 1.0.0 — December 27, 2026
 **The first Alloy**
 - A layout of its own, light brushed metal with a dark version for night. Everything is cut on the same slant.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """3.10.1: notification pictures (no pink "missing" squares, thumbnails found)
-and every pop-up leaves after 15 seconds."""
+and every pop-up leaves after 5 seconds (Alloy 1.0.1; it was 15)."""
 import json
 import os
 import re
@@ -53,11 +53,11 @@ class Pictures(unittest.TestCase):
 
 
 class Timing(unittest.TestCase):
-    def test_fifteen_seconds_for_every_popup(self):
+    def test_five_seconds_for_every_popup(self):
         s = read("Notifications.qml")
-        self.assertIn("readonly property int life: 15000", s)
+        self.assertIn("readonly property int life: 5000", s)
         self.assertNotIn("interval: 7000", s)
-        t = s.split("readonly property int life: 15000")[1].split("function bringForward")[0]
+        t = s.split("readonly property int life: 5000")[1].split("function bringForward")[0]
         self.assertIn("running: root.shown && !root.held", t)
         self.assertIn("root.remove(list[j]); list[j].expire();", t)   # off screen even if the app ignores it
 

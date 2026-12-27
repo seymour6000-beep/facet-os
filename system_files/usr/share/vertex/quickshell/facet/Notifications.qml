@@ -8,7 +8,7 @@ import Quickshell.Services.Notifications
 // Alloy 3.0 (Niri): the shell is the notification service.
 // The newest alert is a plate of metal that slides out of the taskbar above the clock
 // (Greg asked for one in the Cut taskbar's shape), with its picture, its buttons and a
-// grey bar that counts down its 15 seconds; the others wait as strips above it, and a click on one brings it forward. The pointer on it pauses them
+// grey bar that counts down its 5 seconds; the others wait as strips above it, and a click on one brings it forward. The pointer on it pauses them
 // all, and shows more of a long message. Never during a game or Do not disturb. Only the
 // card takes clicks; the rest of the screen stays yours.
 Scope {
@@ -87,7 +87,7 @@ Scope {
     }
     // 3.11.0: each alert's time left (ms), counted down together; paused while
     // the pointer is on the card, or a panel is open over it.
-    readonly property int life: 15000
+    readonly property int life: 5000
     property var timeLeft: ({})
     property bool held: false
     property int tick: 0
@@ -207,7 +207,20 @@ Scope {
             anchors.bottomMargin: win.floor
             width: card.width
             height: card.height + queue.height
-            HoverHandler { id: over; onHoveredChanged: { root.held = hovered; if (!hovered) card.more = false; } }
+            // Pointing at them keeps them. A pointer that was just lying there when they came up, or
+            // that's been left there, doesn't: they'd never go (1.0.1).
+            HoverHandler {
+                id: over
+                property point at: Qt.point(-1, -1)
+                onHoveredChanged: { at = Qt.point(-1, -1); root.held = false; if (!hovered) card.more = false; }
+                onPointChanged: {
+                    if (!hovered) return;
+                    var p = point.scenePosition;
+                    if (at.x >= 0 && Math.abs(p.x - at.x) + Math.abs(p.y - at.y) > 3) { root.held = true; left.restart(); }
+                    if (at.x < 0 || root.held) at = Qt.point(p.x, p.y);
+                }
+            }
+            Timer { id: left; interval: 15000; onTriggered: root.held = false }
 
             // the ones waiting (up to five), as slim strips above it: click one to bring it forward
             Column {
@@ -291,7 +304,7 @@ Scope {
                 // more of a long message after a moment's pointing. Not while it's on the × (the card
                 // grows upwards, so the × would move out from under it).
                 property bool more: false
-                Timer { interval: 450; running: over.hovered && !card.more && !closeBtn.hovered; onTriggered: card.more = true }
+                Timer { interval: 450; running: root.held && !card.more && !closeBtn.hovered; onTriggered: card.more = true }
                 Connections {
                     target: root
                     function onShownChanged() { if (root.shown && !Theme.reduceMotion) arrive.restart(); }
@@ -446,7 +459,7 @@ Scope {
                         }
                     }
                 }
-                // its 15 seconds, running out: a plain grey bar
+                // its 5 seconds, running out: a plain grey bar
                 Rectangle {
                     x: card.plateW
                     anchors.bottom: parent.bottom
@@ -467,6 +480,7 @@ Scope {
             Quickshell.execDetached(["notify-send", "-a", "Gmail", "-i", "mail", "New email · Gmail", "Home Depot — Your order is ready for pickup"]);
             Quickshell.execDetached(["notify-send", "-a", "Alloy", "-i", "camera-photo", "-A", "open=Open", "-A", "show=Show in Files", "Clip saved", "Last 30 seconds of Forza Horizon 5 → Videos › Clips"]);
         }
+        function count(): string { return String(root.cards.length); }
         function close(): void {
             var list = root.cards.slice();
             for (var i = 0; i < list.length; i++) list[i].dismiss();

@@ -112,13 +112,17 @@ step "taskbar styles (3.10.0)"
 for t in floating islands clear solid vertex; do echo $t > "$HOME/.local/state/facet/taskbar-style"; sleep 1; shot taskbar-$t 1; done
 echo halo > "$HOME/.local/state/facet/taskbar-style"; sleep 1
 $Q ipc call settings page taskbar >> $L 2>&1; shot settings-taskbar 3; $Q ipc call settings close >> $L 2>&1
-step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 3; $Q ipc call notify close >> $L 2>&1
+step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 2; $Q ipc call notify close >> $L 2>&1
+# 1.0.1: they go by themselves
+notify-send -a Gmail "One" "a" >> $L 2>&1; notify-send -u critical -t 0 -a Steam "Two" "b" >> $L 2>&1; sleep 1
+c1="$($Q ipc call notify count 2>/dev/null | tail -1)"; sleep 12; c2="$($Q ipc call notify count 2>/dev/null | tail -1)"
+[ "${c1:-0}" -ge 2 ] && [ "$c2" = 0 ] && echo "NOTIFY-LEAVES-OK" >> $L || echo "NOTIFY-LEAVES-WRONG $c1 then $c2" >> $L
 step "Rise with a thumbnail (5.4.0)"
 pic="$(ls /usr/share/wallpapers/*/contents/images/*.jpg 2>/dev/null | head -1)"
 notify-send -a YouTube -i "$pic" -A watch=Watch -A later=Later "Building a cabin in 30 days, start to finish" "Northwoods Builds · just uploaded" >> $L 2>&1 &
 sleep 1; notify-send -a Gmail "Home Depot: your order is ready" "Pick it up today" >> $L 2>&1
 notify-send -a YouTube -i "$pic" -A watch=Watch -A later=Later "Building a cabin in 30 days, start to finish" "Northwoods Builds · just uploaded" >> $L 2>&1 &
-shot notifications-rise 3; $Q ipc call notify close >> $L 2>&1
+shot notifications-rise 2; $Q ipc call notify close >> $L 2>&1
 step "volume"; $Q ipc call osd open >> $L 2>&1; shot volume 1; $Q ipc call osd close >> $L 2>&1
 step "storm warning (4.4.1)"
 $Q ipc call weather refresh >> $L 2>&1; sleep 4; facet-weather alerts | head -c 400 >> $L; echo >> $L
@@ -654,6 +658,7 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
 done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
+grep -q "^NOTIFY-LEAVES-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: pop-ups stay up: $(grep "^NOTIFY-LEAVES" /tmp/nout/steps.log)"; fail=1; }
 for ok in "START-SEARCH-OK" "START-KEYS-OK 1" "START-KEYS-OK 2"; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: Start's search box: $(grep -E '^START-(SEARCH|KEYS)' /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in OSK-OPENS-OK OSK-TYPES-OK OSK-CLOSES-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.3: $(grep "^${ok%OK}" /tmp/nout/steps.log || echo "$ok is missing")"; fail=1; }; done
 for ok in THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done
