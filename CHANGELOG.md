@@ -1,9 +1,9 @@
 # Alloy OS changelog
 
-Alloy starts from Vertex OS 6.3.0. Vertex's own history is in docs/vertex-changelog.md.
+Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
-## 0.0.1 — December 27, 2026
-**The start of Alloy**
+## 1.0.0 — December 27, 2026
+**The first Alloy**
 - A layout of its own, light brushed metal with a dark version for night. Everything is cut on the same slant.
 - The taskbar shows your open apps by name on slanted plates, from the left. The clock is beside the Alloy mark.
 - Start is a dark sheet from the left with every app by what it's for, and your recent files and games beside it.
