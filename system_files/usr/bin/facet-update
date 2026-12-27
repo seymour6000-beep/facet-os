@@ -118,8 +118,8 @@ json_str() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1"; 
 moving_to() {
     local sr r
     sr="$(staged_root)"; [ -n "$sr" ] || return 0
-    r="$(tr -d '[:space:]' < "$sr/usr/share/facet/image-ref" 2>/dev/null)"
-    [ "${r%:*}" = "$(tr -d '[:space:]' < "$SHARE/image-ref" 2>/dev/null | sed 's/:[^:/]*$//')" ] && return 0
+    r="$(cat "$sr/usr/share/facet/image-ref" 2>/dev/null | tr -d '[:space:]')"
+    [ "${r%:*}" = "$(cat "$SHARE/image-ref" 2>/dev/null | tr -d '[:space:]' | sed 's/:[^:/]*$//')" ] && return 0
     case "$r" in */alloy-os:*) echo Alloy ;; */facet-os:*) echo Vertex ;; esac
 }
 
