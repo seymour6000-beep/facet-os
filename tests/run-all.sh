@@ -67,7 +67,7 @@ echo "== niri settings (3.0.1)"; python3 -W ignore tests/test_niri_config.py 2>&
 echo "== niri screens (3.0)"; python3 -W ignore tests/test_niri_display.py 2>&1 | tail -1
 echo "== scripts";        bash tests/test_scripts.sh | tail -1
 echo "== updates";        bash tests/test_update.sh | tail -1
-echo "== Vertex to Alloy (6.4.0)"; python3 -W ignore tests/test_switch.py 2>&1 | tail -1
+echo "== Vertex to Alloy (6.5.0)"; python3 -W ignore tests/test_switch.py 2>&1 | tail -1
 echo "== live updates (1.8.0)"; python3 -W ignore tests/test_live_update.py 2>&1 | tail -1
 echo "== bug reports";    python3 -W ignore tests/test_report.py 2>&1 | tail -1
 echo "== gaming (1.4.0)"; python3 -W ignore tests/test_gaming_140.py 2>&1 | tail -1

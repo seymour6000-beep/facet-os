@@ -157,7 +157,7 @@ available() {
     fi
 }
 
-# 6.4.0: Alloy, the system after Vertex. Only offered once 1.0.0 is out: the test
+# 6.5.0: Alloy, the system after Vertex. Only offered once 1.0.0 is out: the test
 # builds before it (0.x) are never shown.
 offer() {
     local ref v="" popup=false no='{"ok": true, "offer": false, "version": "", "popup": false}'

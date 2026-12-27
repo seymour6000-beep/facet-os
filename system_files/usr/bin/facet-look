@@ -187,7 +187,7 @@ case "${1:-}:${2:-}" in
         t="$(old theme)"; c="$(old corners)"; b="$(old taskbar)"; w="$(old wallpaper)"
         wear "${t:-dark}" "${c:-cut}" "${b:-vertex}" crystal "${w:-on}" ;;
     upgrade:)
-        # 6.4.0: back from Alloy: the look you had here before you left
+        # 6.5.0: back from Alloy: the look you had here before you left
         if [ -f "$FACET_STATE/look-alloy" ] && [ -f "$FACET_STATE/look-vertex" ]; then
             was() { sed -n "s/^$1=\([a-z0-9]\{1,32\}\)\$/\1/p" "$FACET_STATE/look-vertex" | head -1; }
             rm -f "$FACET_STATE/look-alloy"                      # first; Alloy puts its own look on again if you return

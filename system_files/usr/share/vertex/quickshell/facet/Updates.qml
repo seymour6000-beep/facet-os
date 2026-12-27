@@ -26,7 +26,7 @@ Singleton {
     property string notes: ""             // release notes being shown
     property string notesVersion: ""
 
-    property string offerVersion: ""      // 6.4.0: Alloy is out ("Upgrade to Alloy 1.0.0")
+    property string offerVersion: ""      // 6.5.0: Alloy is out ("Upgrade to Alloy 1.0.0")
     property bool offerPopup: false
     readonly property bool offered: offerVersion !== "" && moving === ""
 

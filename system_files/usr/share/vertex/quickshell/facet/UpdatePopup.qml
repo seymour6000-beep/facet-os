@@ -10,7 +10,7 @@ PanelWindow {
     id: pop
 
     readonly property bool normal: Updates.popup && (Updates.ready || Updates.canDownload)
-    readonly property bool alloy: !normal && Updates.offerPopup && Updates.offered && !Updates.ready     // 6.4.0
+    readonly property bool alloy: !normal && Updates.offerPopup && Updates.offered && !Updates.ready     // 6.5.0
     visible: (normal || alloy) && !Ui.updatesOpen && !Ui.powerOpen
     anchors {
         top: true
