@@ -9,9 +9,9 @@
 
 .anaconda {
     /* Brand palette */
-    --brand-default-light: #0047ab;
-    --brand-default: #8a2be2;
-    --brand-default-dark: #0047ab;
+    --brand-default-light: #2b7482;
+    --brand-default: #0e5561;
+    --brand-default-dark: #0a414b;
 
     .logo {
         background-image: url("logo.png");

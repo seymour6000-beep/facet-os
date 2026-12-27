@@ -73,7 +73,7 @@ if [[ "${FACET_NET_INSTALL:-false}" == true ]]; then
     while ! curl -fsS --max-time 15 -o /dev/null https://ghcr.io/v2/ 2>/dev/null &&
           ! curl -sS --max-time 15 -o /dev/null -w '%{http_code}' https://ghcr.io/v2/ 2>/dev/null | grep -q 401; do
         run0 --user=liveuser yad --on-top --timeout=0 \
-            --text="<span size='x-large'>No internet connection</span>\n\nFacet OS downloads itself (about 5 GB) while it installs.\nPlug in your Ethernet cable or connect to Wi-Fi, then press Try again." \
+            --text="<span size='x-large'>No internet connection</span>\n\nAlloy OS downloads itself (about 5 GB) while it installs.\nPlug in your Ethernet cable or connect to Wi-Fi, then press Try again." \
             --button="Try again":0 --button="Cancel installation":10
         [[ \$? -eq 10 ]] && { pkill liveinst; exit 1; }
     done

@@ -17,6 +17,9 @@ systemctl is-enabled --quiet uupd.timer 2>/dev/null || exit 0      # automatic u
 systemctl is-active --quiet uupd.service 2>/dev/null && exit 0     # the full update is running
 pgrep -f "bootc (upgrade|switch)|rpm-ostree (upgrade|rebase)" >/dev/null 2>&1 && exit 0
 
+# a downloaded switch between Vertex and Alloy waits for your restart: leave it be
+case "$("${FACET_UPDATE_CMD:-facet-update}" status 2>/dev/null)" in *'"moving": "Vertex"'*|*'"moving": "Alloy"'*) exit 0 ;; esac
+
 out="$(timeout 300 bootc upgrade --check 2>&1)" || exit 0                       # offline: try again in 5 min
 grep -qiE "no changes|no update" <<<"$out" && exit 0                # up to date
 

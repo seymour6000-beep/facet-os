@@ -1,10 +1,10 @@
-# Välkommen till Bazzite Live ISO 󰊴
+# Välkommen till Alloy OS Live ISO 󰊴
 
 󱋩 `%IMAGE_NAME%`
 
 󰋼 Live ISO-avbildningen är avsedd för installation och felsökning.
 Kommandon för `rpm-ostree` fungerar inte här. Starta *om datorn* om
-du har installerat Bazzite utan problem.
+du har installerat Alloy OS utan problem.
 
 |  Kommando | Beskrivning |
 | ------- | ----------- |

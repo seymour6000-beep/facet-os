@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
 Icon=tools-wizard-symbolic
-Name=Bazzite Bootloader Restoring Tool BETA
-Name[sv]=Bazzites verktyg för återställning av starthanteraren (beta)
-Name[uk]=Відновлювач завантажувача Bazzite (у розробці)
-Comment=Restore the bootloader of an installation if has been overriden by Windows
+Name=Repair the Boot Menu (beta)
+Name[sv]=Reparera startmenyn (beta)
+Name[uk]=Відновлювач завантажувача (у розробці)
+Comment=Restore the bootloader of an installation if Windows has overwritten it
 Comment[sv]=Återställ en installations starthanterare om den har skrivits över av Windows
 Comment[uk]=Відновити завантажувач, що був перезаписаний Windows
 Keywords=bootloader;fix;grub;windows

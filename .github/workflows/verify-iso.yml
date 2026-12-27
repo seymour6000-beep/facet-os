@@ -1,7 +1,7 @@
-name: Verify Facet OS ISO
+name: Verify Alloy OS ISO
 
-# Downloads an ISO built by "Build Facet OS installer ISO", checks its checksum,
-# opens it and reads EVERY file inside (incl. the installer's copy of Facet OS),
+# Downloads an ISO built by "Build Alloy OS installer ISO", checks its checksum,
+# opens it and reads EVERY file inside (incl. the installer's copy of Alloy OS),
 # so any damaged data inside the ISO shows up as a read error here.
 on:
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
       - name: Download ISO
         uses: actions/download-artifact@v4
         with:
-          name: Facet-OS-ISO
+          name: Alloy-OS-ISO
           run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
           path: iso
@@ -56,7 +56,7 @@ jobs:
           ls /mnt/root
           echo "ROOT=/mnt/root" >> "$GITHUB_ENV"
 
-      - name: Read every file in the installer's copy of Facet OS
+      - name: Read every file in the installer's copy of Alloy OS
         run: |
           S=$ROOT/var/lib/containers/storage
           sudo ls -la $S $S/overlay | head -20
@@ -79,7 +79,7 @@ jobs:
           sudo dmesg | grep -iE "squashfs|erofs|i/o error|decompress" | tail -20 || true
           [ "$errs" -eq 0 ]
 
-      - name: Copy the full Facet OS image out of the ISO (what the installer does)
+      - name: Copy the full Alloy OS image out of the ISO (what the installer does)
         run: |
           sudo skopeo copy "containers-storage:[overlay@$ROOT/var/lib/containers/storage+/tmp/runroot:overlay.mount_program=]ghcr.io/seymour6000-beep/alloy-os:stable" oci:/mnt/copy:facet 2>&1 | tail -15 \
             || sudo podman --root $ROOT/var/lib/containers/storage --runroot /tmp/runroot --storage-opt overlay.mount_program= images 2>&1 | tail

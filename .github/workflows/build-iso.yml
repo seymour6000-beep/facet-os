@@ -1,13 +1,13 @@
 name: Build Alloy OS installer ISO
 
-# Builds a Facet OS live USB image with the same tools Bazzite uses for its own
-# ISOs (Titanoboa). Run it by hand: Actions > "Build Facet OS installer ISO" >
+# Builds a Alloy OS live USB image with the same tools Bazzite uses for its own
+# ISOs (Titanoboa). Run it by hand: Actions > "Build Alloy OS installer ISO" >
 # Run workflow. Takes about 1-2 hours. Download from the run's Artifacts.
 on:
   workflow_dispatch:
     inputs:
       net_install:
-        description: "Network installer: download Facet OS while installing (small ISO, barely reads the USB stick)"
+        description: "Network installer: download Alloy OS while installing (small ISO, barely reads the USB stick)"
         type: boolean
         default: true
 
@@ -94,7 +94,7 @@ jobs:
       - name: Upload ISO
         uses: actions/upload-artifact@v4
         with:
-          name: Facet-OS-ISO
+          name: Alloy-OS-ISO
           path: upload/
           compression-level: 0
           retention-days: 90

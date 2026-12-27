@@ -12,6 +12,8 @@ Singleton {
 
     property string stagedVersion: ""     // downloaded, used after the next restart
     property string availableVersion: ""  // on the update server (when checked)
+    property string moving: ""            // "Alloy" or "Vertex": what's downloaded is the other system
+    readonly property string readyName: (moving || "Alloy") + " OS"
     property bool popup: false            // facet-update decides (once per version, not during games)
     property bool autoOn: true
     property bool busy: false             // a download is running (ours or the automatic one)
@@ -36,11 +38,12 @@ Singleton {
     function act(action) {
         if (actProc.running) return;
         working = true;
-        downloading = action === "download" || action === "everything";
+        downloading = action === "download" || action === "everything" || action === "vertex";
         progress = -1;
         progressText = "";
         message = action === "check" ? "Checking…"
                 : action === "download" || action === "everything" ? "Downloading… This can take a few minutes."
+                : action === "vertex" ? "Downloading Vertex… This can take a while: it's a whole system."
                 : action === "apps" ? "Updating apps…" : "One moment…";
         messageIsError = false;
         actProc.command = ["facet-update", action];
@@ -104,6 +107,7 @@ Singleton {
                 var r = Logic.parse(this.text, null);
                 if (!r) return;
                 upd.stagedVersion = r.staged || "";
+                upd.moving = r.moving || "";
                 upd.autoOn = r.auto === true;
                 upd.busy = r.busy === true;
                 upd.popup = r.popup === true;

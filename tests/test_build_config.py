@@ -22,10 +22,10 @@ class Build(unittest.TestCase):
     def test_installer_iso(self):
         iso = yaml.safe_load(read("installer", "iso.yaml"))
         label = iso["label"]
-        self.assertEqual(label, "Facet-OS-Live")
+        self.assertEqual(label, "Alloy-OS-Live")
         for e in iso["grub2"]["entries"]:
             self.assertIn("CDLABEL=" + label + " ", e["linux"] + " ")   # boot entries must find the USB
-            self.assertIn("Alloy OS", e["name"])   # 1.6.0: Alloy OS (the USB label stays the same)
+            self.assertIn("Alloy OS", e["name"])   
         for f in ("titanoboa_hook_preinitramfs.sh", "titanoboa_hook_postrootfs.sh"):
             self.assertIn("'alloy-os*'", read("installer", f))
             self.assertNotIn("'bazzite*'", read("installer", f))

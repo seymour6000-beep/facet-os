@@ -108,22 +108,24 @@ systemctl enable facet-update-watch.timer
 # ---------------------------------------------------------------- image signing policy
 # If you added keys/cosign.pub (and the SIGNING_SECRET repo secret), updates are
 # verified with it. Without a key, the image is accepted unsigned.
-REPO_REF="${IMAGE_REF%:*}"
+# Vertex and Alloy can switch to each other, so both addresses are accepted.
 POLICY=/etc/containers/policy.json
-if [ -f "$CTX/keys/cosign.pub" ]; then
-    install -Dm0644 "$CTX/keys/cosign.pub" /etc/pki/containers/facet-os.pub
-    jq --arg r "$REPO_REF" '.transports.docker[$r] = [{
-          "type": "sigstoreSigned",
-          "keyPath": "/etc/pki/containers/facet-os.pub",
-          "signedIdentity": {"type": "matchRepository"}}]' "$POLICY" > /tmp/policy.json
-    mkdir -p /etc/containers/registries.d
-    printf 'docker:\n  %s:\n    use-sigstore-attachments: true\n' "$REPO_REF" \
-        > /etc/containers/registries.d/facet-os.yaml
-else
-    jq --arg r "$REPO_REF" '.transports.docker[$r] = [{"type": "insecureAcceptAnything"}]' \
-        "$POLICY" > /tmp/policy.json
-fi
-mv /tmp/policy.json "$POLICY"
+for REPO_REF in "${IMAGE_REF%/*}/facet-os" "${IMAGE_REF%/*}/alloy-os"; do
+    if [ -f "$CTX/keys/cosign.pub" ]; then
+        install -Dm0644 "$CTX/keys/cosign.pub" /etc/pki/containers/facet-os.pub
+        jq --arg r "$REPO_REF" '.transports.docker[$r] = [{
+              "type": "sigstoreSigned",
+              "keyPath": "/etc/pki/containers/facet-os.pub",
+              "signedIdentity": {"type": "matchRepository"}}]' "$POLICY" > /tmp/policy.json
+        mkdir -p /etc/containers/registries.d
+        printf 'docker:\n  %s:\n    use-sigstore-attachments: true\n' "$REPO_REF" \
+            > "/etc/containers/registries.d/${REPO_REF##*/}.yaml"
+    else
+        jq --arg r "$REPO_REF" '.transports.docker[$r] = [{"type": "insecureAcceptAnything"}]' \
+            "$POLICY" > /tmp/policy.json
+    fi
+    mv /tmp/policy.json "$POLICY"
+done
 
 # ---------------------------------------------------------------- branding
 # Only the display name changes; ID/VARIANT stay Bazzite's so its tools keep working.

@@ -75,6 +75,12 @@ Singleton {
     }
     property bool welcomeOpen: Quickshell.env("FACET_WELCOME") === "1"
     property string version: ""
+    property bool cameFromVertex: false       // facet-look leaves this note when a Vertex PC becomes Alloy
+    property FileView vertexNote: FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/look-vertex"
+        printErrors: false
+        onLoaded: ui.cameFromVertex = true
+    }
     // Taskbar right-click menu (1.4.0)
     property bool menuOpen: false
     property var menuItems: []

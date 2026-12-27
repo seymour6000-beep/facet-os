@@ -36,7 +36,7 @@ else
 fi
 serve_docs
    if is_swedish_locale; then
-       text="Du behöver <b>minst 8 GB systemminne</b> för att installera Alloy OS.\n\nInstallationen misslyckas troligen med 4 GB minne eller mindre.\n\nIdentifierad mängd minne: $gb_memory\n\nLäs <a href=\"http://127.0.0.1:1290/Gaming/Hardware_compatibility_for_gaming/#minimum-system-requirements\">dokumentationen</a> om Bazzites lägsta systemkrav."
+       text="Du behöver <b>minst 8 GB systemminne</b> för att installera Alloy OS.\n\nInstallationen misslyckas troligen med 4 GB minne eller mindre.\n\nIdentifierad mängd minne: $gb_memory\n\nLäs <a href=\"http://127.0.0.1:1290/Gaming/Hardware_compatibility_for_gaming/#minimum-system-requirements\">dokumentationen</a> om lägsta systemkrav."
        title="För lite minne"
        shutdown_button="Stäng av"
    else
@@ -65,20 +65,17 @@ welcome_dialog() {
     _EXITLOCK=1
     _RETVAL=0
     local welcome_text="
-Welcome to the Live ISO for Alloy OS\\!
+<span size='x-large'>Welcome to Alloy OS</span>
 
-The Live ISO is designed for installation and troubleshooting.
-It does <b>not</b> have drivers and is <b>not capable of playing games.</b>
-
-Please <b>do not use it in benchmarks</b> as it
-does not represent the installed experience."
-    local welcome_title="Welcome"
+This is Alloy running from the USB stick. Look around, or install it.
+Games <b>don't run from the stick</b>: the graphics drivers come with the installed system."
+    local welcome_title="Alloy OS"
     local install_button="Install Alloy OS"
-    local restore_button="Launch Bootloader Restoring tool"
-    local close_button="Close dialog"
+    local restore_button="Repair the boot menu"
+    local close_button="Look around first"
     if is_swedish_locale; then
         welcome_text="
-Välkommen till Bazzites Live ISO!\n
+Välkommen till Alloy OS!\n
 Live ISO-avbildningen är avsedd för installation och felsökning.
 Den har <b>inte</b> drivrutiner och kan <b>inte köra spel.</b>
 
