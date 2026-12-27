@@ -52,6 +52,7 @@ Singleton {
     readonly property color hover: over(0.08)
     readonly property color pressed: over(0.14)
     readonly property color field: over(0.06)
+    readonly property color card: light ? "#ffffff" : over(0.07)      // Alloy: a card in an app's window
     readonly property color text: look.text
     readonly property color dim: look.dim
     readonly property color faint: look.faint

@@ -9,7 +9,7 @@ Rectangle {
     signal hit()
     height: 92
     radius: Theme.cornerR(14, 2)
-    color: m.containsMouse ? Theme.hover : Theme.field
+    color: m.containsMouse ? Qt.tint(Theme.card, Theme.hover) : Theme.card
     border.width: 1
     border.color: m.containsMouse ? Theme.lit(0.4) : Theme.edge
     clip: true
@@ -28,6 +28,6 @@ Rectangle {
         }
         Text { width: parent.width; text: card.job ? card.job.step + "… " + card.job.pct + "%" : card.app.summary; textFormat: Text.PlainText; color: card.job ? Theme.accentLight : Theme.dim; font.family: Theme.font; font.pixelSize: 13; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
     }
-    HaloLine { visible: card.job !== null && card.job !== undefined; anchors.bottom: parent.bottom; width: card.job ? parent.width * card.job.pct / 100 : 0; t1: card.job ? card.job.pct / 100 : 1 }
+    Rectangle { visible: card.job !== null && card.job !== undefined; anchors.bottom: parent.bottom; height: 4; color: Theme.accent; width: card.job ? parent.width * card.job.pct / 100 : 0 }
     MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.hit() }
 }

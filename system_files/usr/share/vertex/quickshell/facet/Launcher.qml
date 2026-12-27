@@ -5,9 +5,10 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "lib/logic.js" as Logic
 
-// Start menu. 5.0 "Halo" (Greg picked it from the 5.0 mock-ups; 3.12's was the wide
-// Horizon strip): a panel lifted out of the taskbar's line of light: search, pinned
-// apps with recent files beside them, your last Steam games, you and power. Typing
+// Start menu. Alloy: a drawer as wide as the screen that slides up out of the taskbar
+// (Greg's pick): search and your recent files on the left, your apps in the middle, your
+// last Steam games, then you and power on the right. On a narrower or upright screen it
+// is the compact panel: the same pieces, stacked. Typing
 // turns the apps into results (the games make room; matching files show on the right).
 // Enter opens the selected app, or searches the web in Chrome when nothing
 // matches. "All apps" shows everything. Esc or a click outside closes.
@@ -60,6 +61,7 @@ PanelWindow {
     // "All apps" pressed: the full list instead of pins (search always shows results).
     property bool showAll: false
     readonly property bool home: query === "" && !showAll
+    readonly property bool resting: query === "" && (home || wide)       // nothing typed: games and recent files show
     readonly property var results: Apps.search(query)
     readonly property var pins: Apps.pins
     readonly property var shown: home ? pins : results
@@ -72,7 +74,8 @@ PanelWindow {
     // From the helpers (facet-steam-recent, facet-recent-files); empty hides the section.
     property var games: []
     property var files: []
-    readonly property bool showGames: games.length > 0 && home && !typing
+    readonly property bool showGames: games.length > 0 && resting && !typing
+    readonly property bool wide: Theme.lifts && width >= 1880 && !Theme.tablet      // Alloy: the full-width drawer
     readonly property bool typing: Ui.oskHeight > 0      // 6.3: the on-screen keyboard is up: only the search and what it finds
 
     readonly property int tileRadius: Theme.cornerR(12, 4)
@@ -92,7 +95,7 @@ PanelWindow {
         if (visible) {
             query = "";
             input.text = "";
-            showAll = false;
+            showAll = wide;              // the drawer has room for every app
             selected = 0;
             input.forceActiveFocus();
             refresh();
@@ -162,6 +165,11 @@ PanelWindow {
             webSearch();
         }
     }
+    // lock and sleep happen at once; the rest go through the power menu and its countdown
+    function power(id) {
+        if (id === "lock" || id === "sleep") { Ui.launcherOpen = false; Ui.run(["facet-power", id]); }
+        else Ui.powerAction(id);
+    }
     function webSearch() {
         Ui.run(["facet-chrome", Logic.webSearchUrl(query)]);
         Ui.launcherOpen = false;
@@ -224,8 +232,8 @@ PanelWindow {
     LiftCard {
         id: card
         revealed: win.visible
-        x: Theme.lifts ? 34 : 16
-        width: Math.min(parent.width - x * 2, 1240)
+        x: win.wide ? 0 : Theme.lifts ? 34 : 16
+        width: win.wide ? parent.width : Math.min(parent.width - x * 2, 1240)
         readonly property int foot: Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap)
         height: Math.min(parent.height - foot - gap - 30, body.wants + 52)
         y: parent.height - foot - gap - height
@@ -233,19 +241,31 @@ PanelWindow {
         // Swallow clicks so they don't reach the backdrop.
         MouseArea { anchors.fill: parent }
 
-        ColumnLayout {
+        GridLayout {
             id: body
             anchors.fill: parent
             anchors.margins: 26
-            anchors.topMargin: 28
-            spacing: 18
+            anchors.topMargin: win.wide ? 34 : 28
+            anchors.leftMargin: win.wide ? 52 : 26
+            anchors.rightMargin: win.wide ? 52 : 26
+            columnSpacing: win.wide ? 64 : 26
+            rowSpacing: 18
+            columns: win.wide ? 4 : 2
+            readonly property real gamesW: win.wide ? Math.min(620, win.width * 0.19) : width
+            readonly property int gamesAcross: win.wide ? 2 : 4
+            readonly property real cardW: Math.floor((gamesW - 16 * (gamesAcross - 1)) / gamesAcross)
             // (fixed, so the panel doesn't jump about while you type)
             readonly property int gridH: win.typing ? Math.max(130, win.height - Ui.oskHeight - 200) : 2 * 122 + 24
-            readonly property real wants: 50 + 18 + gridH + 18 + (win.games.length > 0 && !win.typing ? 26 + (width - 48) / 4 * 0.467 + 46 + 18 : 0) + 42
+            readonly property real wants: win.wide ? Math.max(392, win.games.length > 0 ? 26 + (win.games.length > 2 ? 2 : 1) * (cardW * 0.467 + 46) + 16 : 0) : 50 + 18 + gridH + 18 + (win.games.length > 0 && !win.typing ? 26 + (width - 48) / 4 * 0.467 + 46 + 18 : 0) + 42
 
             // ------------------------------------------------ search
             Rectangle {
-                Layout.fillWidth: true
+                Layout.row: 0
+                Layout.column: 0
+                Layout.columnSpan: win.wide ? 1 : 2
+                Layout.fillWidth: !win.wide
+                Layout.preferredWidth: win.wide ? 420 : -1
+                Layout.alignment: Qt.AlignTop
                 implicitHeight: 50
                 radius: win.tileRadius
                 color: Theme.field
@@ -333,14 +353,13 @@ PanelWindow {
                 }
             }
             // ------------------------------------------------ apps, and files beside them
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.preferredHeight: body.gridH
-                spacing: 26
                 ColumnLayout {
+                    Layout.row: win.wide ? 0 : 1
+                    Layout.column: win.wide ? 1 : 0
+                    Layout.rowSpan: win.wide ? 2 : 1
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.preferredHeight: win.wide ? -1 : body.gridH
                     spacing: 10
                     Rectangle {
                         Layout.fillWidth: true
@@ -382,20 +401,19 @@ PanelWindow {
                     }
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 14
+                        Layout.preferredHeight: 18
                         Text {
                             Layout.fillWidth: true
-                            text: win.query !== "" ? (win.results.length + (win.results.length === 1 ? " RESULT" : " RESULTS"))
-                                  : (win.showAll ? "ALL APPS" : "PINNED")
+                            text: win.query !== "" ? (win.results.length + (win.results.length === 1 ? " result" : " results"))
+                                  : (win.showAll ? "All apps" : "Your apps")
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 11
+                            font.pixelSize: 14
                             font.weight: Font.DemiBold
-                            font.letterSpacing: 1.2
                         }
                         Text {
                             visible: win.query === ""
-                            text: win.showAll ? "‹ Back" : "All apps ›"
+                            text: win.showAll ? (win.wide ? "Pinned only" : "‹ Back") : "All apps ›"
                             color: allMouse.containsMouse ? Theme.text : Theme.dim
                             font.family: Theme.font
                             font.pixelSize: 12
@@ -468,20 +486,8 @@ PanelWindow {
                                     radius: parent.radius
                                     visible: cell.index === win.selected
                                     gradient: Gradient {
-                                        GradientStop { position: 0.0; color: Theme.acc(0.08) }
-                                        GradientStop { position: 1.0; color: Theme.acc(0.30) }
-                                    }
-                                    Rectangle {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        anchors.bottom: parent.bottom
-                                        width: parent.width * 0.5
-                                        height: 2
-                                        gradient: Gradient {
-                                            orientation: Gradient.Horizontal
-                                            GradientStop { position: 0.0; color: Theme.lit(0.0) }
-                                            GradientStop { position: 0.5; color: Theme.lit(0.95) }
-                                            GradientStop { position: 1.0; color: Theme.lit2(0.0) }
-                                        }
+                                        GradientStop { position: 0.0; color: Theme.acc(0.14) }
+                                        GradientStop { position: 1.0; color: Theme.acc(0.14) }
                                     }
                                 }
 
@@ -579,23 +585,24 @@ PanelWindow {
                     }
                 }
                 ColumnLayout {
-                    visible: win.home ? win.files.length > 0 : win.found.length > 0
-                    Layout.preferredWidth: 300
-                    Layout.maximumWidth: 300
+                    visible: win.wide || (win.resting ? win.files.length > 0 : win.found.length > 0)
+                    Layout.row: 1
+                    Layout.column: win.wide ? 0 : 1
+                    Layout.preferredWidth: win.wide ? 420 : 300
+                    Layout.maximumWidth: win.wide ? 420 : 300
                     Layout.fillHeight: true
                     spacing: 4
                     Text {
-                        visible: win.home ? win.files.length > 0 : win.found.length > 0
+                        visible: win.resting ? win.files.length > 0 : win.found.length > 0
                         Layout.bottomMargin: 6
-                        text: win.home ? "RECENT FILES" : "FILES"
+                        text: win.resting ? "Recent files" : "Files"
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 11
+                        font.pixelSize: 14
                         font.weight: Font.DemiBold
-                        font.letterSpacing: 1.2
                     }
                     Repeater {
-                        model: win.home ? win.files : win.found
+                        model: win.resting ? win.files : win.found
                         delegate: Rectangle {
                             id: fileRow
                             required property var modelData
@@ -650,24 +657,28 @@ PanelWindow {
                     }
                     Item { Layout.fillHeight: true }
                 }
-            }
 
             // ------------------------------------------------ games, as wide pictures
             ColumnLayout {
                 visible: win.showGames
-                Layout.fillWidth: true
+                Layout.row: win.wide ? 0 : 2
+                Layout.column: win.wide ? 2 : 0
+                Layout.rowSpan: win.wide ? 2 : 1
+                Layout.columnSpan: win.wide ? 1 : 2
+                Layout.fillWidth: !win.wide
+                Layout.preferredWidth: win.wide ? body.gamesW : -1
+                Layout.alignment: Qt.AlignTop
                 spacing: 12
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 14
+                    Layout.preferredHeight: 18
                     Text {
                         Layout.fillWidth: true
-                        text: "GAMES"
+                        text: "Games"
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 11
+                        font.pixelSize: 14
                         font.weight: Font.DemiBold
-                        font.letterSpacing: 1.2
                     }
                     Text {      // 4.1
                         text: "Big screen ›"
@@ -684,12 +695,14 @@ PanelWindow {
                         }
                     }
                 }
-                Row {
+                Grid {
                     id: gameRow
                     Layout.fillWidth: true
-                    Layout.preferredHeight: cardW * 0.467 + 46
+                    readonly property real cardH: cardW * 0.467 + 46
+                    Layout.preferredHeight: win.wide ? implicitHeight : cardH
+                    columns: body.gamesAcross
                     // 5.0: Steam's wide pictures, four across, the name underneath
-                    readonly property real cardW: Math.floor((width - spacing * 3) / 4)
+                    readonly property real cardW: win.wide ? body.cardW : Math.floor((width - spacing * 3) / 4)
                     spacing: 16
                     clip: true
                     Repeater {
@@ -702,7 +715,7 @@ PanelWindow {
                             readonly property bool windowsOnly: Apps.windowsOnly[String(gameCard.modelData.appid)] === true
                             readonly property bool hot: gameMouse.containsMouse || playMouse.containsMouse
                             width: gameRow.cardW
-                            height: gameRow.height
+                            height: gameRow.cardH
                             visible: index < 4
 
                             Rectangle {
@@ -819,7 +832,10 @@ PanelWindow {
 
             // ------------------------------------------------ you, and power
             RowLayout {
-                visible: !win.typing
+                visible: !win.typing && !win.wide
+                Layout.row: 3
+                Layout.column: 0
+                Layout.columnSpan: 2
                 Layout.fillWidth: true
                 Layout.preferredHeight: 42
                 Row {
@@ -879,6 +895,78 @@ PanelWindow {
                     PowerPill { label: "Sleep"; onClicked: { Ui.launcherOpen = false; Ui.run(["facet-power", "sleep"]); } facet: "sleep" }
                     PowerPill { label: "Restart"; onClicked: Ui.powerAction("restart"); facet: "restart" }
                     PowerPill { label: "Shut down"; danger: true; onClicked: Ui.powerAction("shutdown"); facet: "power" }
+                }
+            }
+            // Alloy: the drawer's right end
+            RowLayout {
+                visible: win.wide
+                Layout.row: 0
+                Layout.column: 3
+                Layout.rowSpan: 2
+                Layout.fillHeight: true
+                Layout.preferredWidth: 270
+                Layout.maximumWidth: 270
+                spacing: 34
+                Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Theme.edge }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 2
+                    Text {
+                        text: win.userName !== "" ? win.userName : "Alloy"
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
+                    }
+                    Text {
+                        Layout.bottomMargin: 14
+                        text: Qt.formatDateTime(todayClock.date, "dddd, MMMM d")
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 13
+                    }
+                    Repeater {
+                        model: [["Lock", "lock"], ["Sleep", "sleep"], ["Sign out", "logout"], ["Restart", "restart"], ["Restart into Windows", "windows"], ["Shut down", "shutdown"]]
+                        delegate: Rectangle {
+                            id: pw
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.leftMargin: -12
+                            implicitHeight: 44
+                            radius: win.tileRadius
+                            color: pwMouse.pressed ? Theme.pressed : pwMouse.containsMouse ? Theme.hover : "transparent"
+                            Icon {
+                                x: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                facet: ({ shutdown: "power", logout: "logout" })[pw.modelData[1]] || pw.modelData[1]
+                                size: 19
+                            }
+                            Text {
+                                x: 46
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: pw.modelData[0]
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: 15
+                            }
+                            MouseArea {
+                                id: pwMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: win.power(pw.modelData[1])
+                            }
+                        }
+                    }
+                    Item { Layout.fillHeight: true }
+                    Text {
+                        visible: Ui.version !== ""
+                        text: "Alloy OS " + Ui.version
+                        color: Theme.faint
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                    }
                 }
             }
         }

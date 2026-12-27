@@ -193,7 +193,8 @@ Scope {
         readonly property string look: {
             if (!front) return "";
             var t = ((front.appIcon || "") + " " + (front.image || "")).toLowerCase();
-            return urgent ? "warning" : /batter/.test(t) ? "battery" : /update/.test(t) ? "update" : "";
+            // (Environment Canada's warnings come from facet-weather, urgent or not)
+            return urgent || front.appName === "Weather" ? "warning" : /batter/.test(t) ? "battery" : /update/.test(t) ? "update" : "";
         }
         readonly property color plate: look === "warning" ? "#e8b72e" : look === "battery" ? "#a8431f" : look === "update" ? "#0e5561" : "#1c2328"
         readonly property color plateInk: look === "warning" ? "#1c2328" : "#ffffff"

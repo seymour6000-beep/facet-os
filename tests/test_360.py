@@ -32,7 +32,7 @@ class FindFiles(unittest.TestCase):
         self.assertEqual(json.loads(out), [])
         l = read(QML, "Launcher.qml")
         self.assertIn('"facet-find-files"', l)
-        self.assertIn("win.home ? win.files : win.found", l)
+        self.assertIn("win.resting ? win.files : win.found", l)
 
 
 class Accent(unittest.TestCase):

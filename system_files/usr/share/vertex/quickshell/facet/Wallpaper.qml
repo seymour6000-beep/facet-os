@@ -42,6 +42,8 @@ PanelWindow {
     }
 
     readonly property string shown: mode
+    // Alloy's light metal is pale: names and icons on it are dark (white on every other picture)
+    readonly property bool paleWall: shown === "alloy" && Theme.light
     readonly property string picture: shown === "own" && Theme.ownPicture !== "" ? Theme.ownPicture
         : shown === "own" ? Theme.wallpaperFile("alloy", width, height) : Theme.wallpaperFile(shown === "on" ? "glow" : shown === "alloy" && !Theme.light ? "alloynight" : shown, width, height)
 
@@ -270,7 +272,7 @@ PanelWindow {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.cornerR(12, 3)
-                color: tile.sel ? Theme.lit(0.22) : (hov.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                color: tile.sel ? Theme.lit(0.22) : (hov.hovered ? (root.paleWall ? Qt.rgba(0.1, 0.16, 0.2, 0.10) : Qt.rgba(1, 1, 1, 0.08)) : "transparent")
                 border.width: tile.sel ? 1 : 0
                 border.color: Theme.edgeLit
                 opacity: dragArea.drag.active ? 0.8 : 1
@@ -280,7 +282,7 @@ PanelWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 8
                 size: 52
-                overWall: true
+                overWall: !root.paleWall
                 names: [tile.modelData.icon, tile.modelData.dir ? "folder" : "text-x-generic", "application-x-executable"]
             }
             Text {
@@ -289,7 +291,7 @@ PanelWindow {
                 width: parent.width - 8
                 text: tile.modelData.name
                 textFormat: Text.PlainText
-                color: "#ffffff"
+                color: root.paleWall ? "#1c2328" : "#ffffff"
                 font.family: Theme.font
                 font.pixelSize: 13
                 horizontalAlignment: Text.AlignHCenter

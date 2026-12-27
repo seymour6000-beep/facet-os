@@ -258,11 +258,9 @@ FloatingWindow {
         Layout.fillWidth: true
         implicitHeight: 38
         radius: Theme.cornerR(10, 2)
-        color: on ? Theme.acc(0.2) : sm.containsMouse ? Theme.hover : "transparent"
-        border.width: on ? 1 : 0
-        border.color: Theme.lit(0.4)
-        Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; facet: si.facet; size: 17; tint: si.on ? Theme.accentLight : Theme.dim }
-        Text { x: 40; anchors.verticalCenter: parent.verticalCenter; text: si.label; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; font.weight: si.on ? Font.DemiBold : Font.Normal }
+        color: on ? Theme.accent : sm.containsMouse ? Theme.hover : "transparent"
+        Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; facet: si.facet; size: 17; tint: si.on ? "#ffffff" : Theme.dim }
+        Text { x: 40; anchors.verticalCenter: parent.verticalCenter; text: si.label; color: si.on ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 13; font.weight: si.on ? Font.DemiBold : Font.Normal }
         Rectangle { visible: si.badge > 0; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: Math.max(20, bt.implicitWidth + 12); height: 20; radius: 10; color: Theme.accent; Text { id: bt; anchors.centerIn: parent; text: si.badge; color: "#ffffff"; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold } }
         MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: si.hit() }
     }
@@ -376,9 +374,7 @@ FloatingWindow {
                             Layout.fillWidth: true
                             implicitHeight: 250
                             radius: Theme.cornerR(18, 3)
-                            color: Theme.field
-                            border.width: 1
-                            border.color: heroMouse.containsMouse ? Theme.lit(0.5) : Theme.edge
+                            gradient: Gradient { GradientStop { position: 0; color: Theme.plateTop } GradientStop { position: 1; color: Theme.plateBottom } }      // the taskbar's dark metal
                             clip: true
                             Image {
                                 anchors.right: parent.right
@@ -394,20 +390,18 @@ FloatingWindow {
                                 asynchronous: true
                                 smooth: true
                             }
-                            Rectangle { anchors.fill: parent; anchors.margins: 1; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.45; color: "transparent" } GradientStop { position: 1; color: Theme.acc(0.10) } } }
-                            HaloLine { visible: Theme.halo; width: parent.width }
                             Column {
                                 x: 30
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width * 0.42
                                 spacing: 10
-                                Text { text: "App of the day"; color: Theme.accentLight; font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                Text { text: "App of the day"; color: Theme.plateDim; font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold }
                                 Row {
                                     spacing: 16
                                     StoreIcon { size: 72; source: hero.a ? hero.a.icon : "" }
-                                    Text { anchors.verticalCenter: parent.verticalCenter; width: hero.width * 0.42 - 88; text: hero.a ? hero.a.name : ""; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 26; font.weight: Font.DemiBold; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+                                    Text { anchors.verticalCenter: parent.verticalCenter; width: hero.width * 0.42 - 88; text: hero.a ? hero.a.name : ""; textFormat: Text.PlainText; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 26; font.weight: Font.DemiBold; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
                                 }
-                                Text { width: parent.width; text: hero.a ? hero.a.summary : ""; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight }
+                                Text { width: parent.width; text: hero.a ? hero.a.summary : ""; textFormat: Text.PlainText; color: Theme.plateDim; font.family: Theme.font; font.pixelSize: 15; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight }
                             }
                             MouseArea { id: heroMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.showApp(hero.a.id) }
                         }
@@ -466,7 +460,7 @@ FloatingWindow {
                                         FButton { visible: own.job === null; text: "Open"; onClicked: win.launch(own.modelData.id) }
                                         FButton { visible: own.job === null; text: "Remove"; onClicked: win.askRemove(own.modelData) }
                                     }
-                                    HaloLine { visible: own.job !== null; anchors.bottom: parent.bottom; width: own.job ? parent.width * own.job.pct / 100 : 0; t1: own.job ? own.job.pct / 100 : 1 }
+                                    Rectangle { visible: own.job !== null; anchors.bottom: parent.bottom; height: 4; color: Theme.accent; width: own.job ? parent.width * own.job.pct / 100 : 0 }
                                 }
                             }
                             Text { visible: win.mine.length === 0 && win.loads === 0; text: "Nothing yet. Have a look around Discover."; color: Theme.faint; font.family: Theme.font; font.pixelSize: 15 }
@@ -535,7 +529,7 @@ FloatingWindow {
                                     Layout.preferredHeight: 46
                                     Text { anchors.horizontalCenter: parent.horizontalCenter; y: 6; text: appScroll.job ? appScroll.job.step + "… " + (appScroll.job.step === "Waiting" ? "" : appScroll.job.pct + "%") : ""; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
                                     Rectangle { y: 34; width: parent.width; height: 2; color: Theme.over(0.1) }
-                                    HaloLine { y: 34; width: appScroll.job ? parent.width * appScroll.job.pct / 100 : 0; t1: appScroll.job ? appScroll.job.pct / 100 : 1 }
+                                    Rectangle { y: 34; height: 4; color: Theme.accent; width: appScroll.job ? parent.width * appScroll.job.pct / 100 : 0 }
                                 }
                             }
                         }

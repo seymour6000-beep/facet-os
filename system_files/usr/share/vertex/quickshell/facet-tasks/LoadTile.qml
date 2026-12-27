@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 
 // 5.2: one thing the PC is doing (processor, graphics, memory…): its number, a line
-// about it, and the last two minutes as a line of light.
+// about it, and the last two minutes as a plain teal graph.
 Rectangle {
     id: tile
     property string label: ""
@@ -14,11 +14,12 @@ Rectangle {
     property var points: []                 // 0..1, newest last
     property var points2: []                // a second, fainter line (upload, writing)
     property int span: 60
+    function ink(a) { var c = Theme.light ? Theme.accent : Theme.accentLight; return Qt.rgba(c.r, c.g, c.b, a); }
     property real t0: 0                     // where this tile is along the line of light
     property real t1: 1
 
     radius: Theme.cornerR(14, 2)
-    color: Theme.field
+    color: Theme.card
     border.width: 1
     border.color: Theme.edge
     clip: true
@@ -33,7 +34,7 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: 62
+        height: Math.max(24, Math.min(62, tile.height - 94))
         Shape {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
@@ -42,27 +43,20 @@ Rectangle {
                 strokeColor: "transparent"
                 fillGradient: LinearGradient {
                     y1: 0; y2: graph.height
-                    GradientStop { position: 0; color: Theme.haloAt((tile.t0 + tile.t1) / 2, 0.34) }
-                    GradientStop { position: 1; color: Theme.haloAt((tile.t0 + tile.t1) / 2, 0.02) }
+                    GradientStop { position: 0; color: tile.ink(0.24) }
+                    GradientStop { position: 1; color: tile.ink(0.24) }
                 }
                 PathPolyline { path: tile.area(tile.points) }
             }
             ShapePath {
                 strokeWidth: tile.points2.length > 1 ? 1.5 : 0
-                strokeColor: tile.points2.length > 1 ? Theme.haloAt(tile.t1, 0.45) : "transparent"
+                strokeColor: tile.points2.length > 1 ? tile.ink(0.5) : "transparent"
                 fillColor: "transparent"
                 PathPolyline { path: tile.path(tile.points2) }
             }
             ShapePath {
-                strokeWidth: 5
-                strokeColor: Theme.haloAt((tile.t0 + tile.t1) / 2, 0.16)
-                fillColor: "transparent"
-                joinStyle: ShapePath.RoundJoin
-                PathPolyline { path: tile.path(tile.points) }
-            }
-            ShapePath {
                 strokeWidth: 2
-                strokeColor: Theme.haloAt((tile.t0 + tile.t1) / 2, 1)
+                strokeColor: tile.ink(1)
                 fillColor: "transparent"
                 joinStyle: ShapePath.RoundJoin
                 PathPolyline { path: tile.path(tile.points) }

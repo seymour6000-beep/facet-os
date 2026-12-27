@@ -143,10 +143,24 @@ class LeftOut(unittest.TestCase):
         self.assertNotIn("glow", read("build_files/vertex-qtdeco/vertexdeco.cpp").lower())
 
 
+class Readable(unittest.TestCase):
+    def test_names_on_light_metal_are_dark(self):
+        w = read(QML + "Wallpaper.qml")
+        self.assertIn("overWall: !root.paleWall", w)
+        self.assertIn('color: root.paleWall ? "#1c2328" : "#ffffff"', w)
+
+    def test_progress_can_be_seen(self):       # Vertex drew it with the line of light, which is a faint edge here
+        for f in ("facet-store/AppCard.qml", "facet-store/Store.qml"):
+            for line in read("system_files/usr/share/vertex/quickshell", f).splitlines():
+                if "pct / 100" in line:
+                    self.assertNotIn("HaloLine", line, f)
+        self.assertNotIn("haloAt", read("system_files/usr/share/vertex/quickshell/facet-tasks/LoadTile.qml"))
+
+
 class Alerts(unittest.TestCase):
     def test_kinds_and_quiet(self):
         n = read(QML + "Notifications.qml")
-        self.assertIn('urgent ? "warning"', n)
+        self.assertIn('urgent || front.appName === "Weather" ? "warning"', n)
         self.assertIn("readonly property bool shown: cards.length > 0 && !quiet && !waiting", n)
         self.assertIn("mask: Region { item: stack }", n)      # clicks beside it reach the desktop
         self.assertIn("root.full ? Theme.gap", n)             # over a full-screen video there's no taskbar

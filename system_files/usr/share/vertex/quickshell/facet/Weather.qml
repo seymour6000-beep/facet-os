@@ -16,10 +16,11 @@ Singleton {
     readonly property string unitMark: has && data.unit === "f" ? "°F" : "°C"
     readonly property string updatedText: has ? Qt.formatDateTime(new Date(data.updated * 1000), Theme.timeFormat) : ""
     // 4.0: each kind of weather in its own soft colour (sun amber, rain blue…)
-    function tintOf(icon) {
+    // (plate: on the taskbar's dark end, whatever the theme)
+    function tintOf(icon, plate) {
         var k = String(icon || "");
         var c = skyTint(k);
-        return Theme.light ? Theme.inked(Qt.darker(c, 1.0)) : c;
+        return Theme.light && !plate ? Theme.inked(Qt.darker(c, 1.0)) : c;
     }
     function skyTint(k) {
         if (k === "clear") return "#fcd34d";
@@ -37,9 +38,9 @@ Singleton {
     readonly property var storm: { for (var i = 0; i < alerts.length; i++) if (alerts[i].kind === "warning" || alerts[i].kind === "watch") return alerts[i]; return null; }
     // true when we should know but haven't been able to ask for an hour
     readonly property bool alertsUnknown: enabled && alertInfo !== null && alertInfo.covered === true && alertInfo.ok !== true
-    function alertColor(a) {
+    function alertColor(a, plate) {
         var c = a && a.colour === "red" ? "#f43f4e" : a && a.colour === "orange" ? "#fb923c" : "#facc15";
-        return Theme.light ? Theme.inked(Qt.darker(c, 1.0)) : c;
+        return Theme.light && !plate ? Theme.inked(Qt.darker(c, 1.0)) : c;
     }
     function checkAlerts() { if (enabled && !alertProc.running) alertProc.running = true; }
     Process {

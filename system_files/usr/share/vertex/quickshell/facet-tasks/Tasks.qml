@@ -30,7 +30,7 @@ FloatingWindow {
     property real diskTop: 2e7
 
     title: "Task Manager"
-    implicitWidth: 1120
+    implicitWidth: 1240
     implicitHeight: 780
     minimumSize: Qt.size(820, 560)
     color: Theme.win2
@@ -173,17 +173,29 @@ FloatingWindow {
     }
     Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: Theme.win } GradientStop { position: 1; color: Theme.win2 } } }
 
-    ColumnLayout {
+    readonly property bool beside: width >= 1000      // Alloy: the graphs down the left, the list beside them
+    GridLayout {
         anchors.fill: parent
         anchors.margins: 20
-        spacing: 14
+        rowSpacing: 14
+        columnSpacing: 24
+        columns: win.beside ? 2 : 1
 
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 150
-            Layout.maximumHeight: 150
-            spacing: 12
-            uniformCellSizes: true
+        GridLayout {
+            Layout.rowSpan: win.beside ? 3 : 1
+            Layout.fillWidth: !win.beside
+            Layout.fillHeight: win.beside
+            Layout.preferredWidth: win.beside ? 330 : -1
+            Layout.maximumWidth: win.beside ? 330 : 100000
+            Layout.preferredHeight: win.beside ? -1 : 150
+            Layout.maximumHeight: win.beside ? 100000 : 150
+            flow: win.beside ? GridLayout.TopToBottom : GridLayout.LeftToRight
+            columns: win.beside ? 1 : 5
+            rows: win.beside ? 5 : 1
+            rowSpacing: 12
+            columnSpacing: 12
+            uniformCellWidths: true
+            uniformCellHeights: true
             LoadTile {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -255,10 +267,10 @@ FloatingWindow {
                     implicitWidth: tabText.implicitWidth + 30
                     implicitHeight: 36
                     radius: Theme.cornerR(10, 2)
-                    color: on ? Theme.acc(0.22) : tabMouse.containsMouse ? Theme.hover : Theme.field
+                    color: on ? Theme.accent : tabMouse.containsMouse ? Theme.hover : Theme.field
                     border.width: 1
-                    border.color: on ? Theme.lit(0.45) : Theme.edge
-                    Text { id: tabText; anchors.centerIn: parent; text: tab.modelData.label; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; font.weight: tab.on ? Font.DemiBold : Font.Normal }
+                    border.color: on ? Theme.accent : Theme.edge
+                    Text { id: tabText; anchors.centerIn: parent; text: tab.modelData.label; color: tab.on ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 13; font.weight: tab.on ? Font.DemiBold : Font.Normal }
                     MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { search.text = ""; win.show = tab.modelData.id; keys.forceActiveFocus(); } }
                 }
             }
@@ -296,7 +308,7 @@ FloatingWindow {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Theme.cornerR(14, 2)
-            color: Theme.over(0.025)
+            color: Theme.card
             border.width: 1
             border.color: Theme.edge
             clip: true

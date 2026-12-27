@@ -22,7 +22,7 @@ class Layout(unittest.TestCase):
         self.assertEqual(at, sorted(at))
 
     def test_search_makes_room(self):
-        self.assertIn("readonly property bool showGames: games.length > 0 && home", QML)
+        self.assertIn("readonly property bool showGames: games.length > 0 && resting && !typing", QML)
 
     def test_keeps_what_worked(self):
         for must in ("id: input", "id: grid", "win.launchIndex(win.selected)", "win.webSearch()", "win.togglePinAt(cell.modelData)",

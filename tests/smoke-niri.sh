@@ -387,7 +387,7 @@ bash -c 'sleep 12; :' SteamLaunch AppId=892970 & sleep 5; VERTEX_COMPOSITOR=niri
 for _ in $(seq 1 40); do sleep 1; /usr/libexec/facet/backup.py undo-list > /tmp/nout/undo.json 2>> $L; grep -q "Accent" /tmp/nout/undo.json && break; done
 cat /tmp/nout/undo.json >> $L
 /usr/libexec/facet/backup.py undo "$(python3 -c 'import json; print(json.load(open("/tmp/nout/undo.json"))[0]["id"])')" >> $L 2>&1
-[ "$(facet-look accent status)" = vertex ] && echo "CORE-UNDO-OK" >> $L
+[ "$(facet-look accent status)" = petrol ] && echo "CORE-UNDO-OK" >> $L
 for pg in core eachgame rules backup; do $Q ipc call settings page $pg >> $L 2>&1; shot settings-$pg 3; done; $Q ipc call settings close >> $L 2>&1
 $Q ipc call notify close >> $L 2>&1
 step "changing a password with the system's own passwd (4.5)"

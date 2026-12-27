@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import QtQuick.Layouts
 import Qt.labs.folderlistmodel
 import Quickshell
@@ -25,6 +26,10 @@ PanelWindow {
     property var starting: null               // the game that's starting
     readonly property var items: tab === 0 ? games : tab === 1 ? clipList : shotList
     readonly property var item: current >= 0 && current < items.length ? items[current] : null
+    // Alloy (Greg's mock-up): on a wide screen the game you're on fills the left, and all of
+    // them are in a plate of metal down the right. Upright and small screens keep the strip.
+    readonly property bool wide: width / Math.max(1, height) > 1.7
+    readonly property real panelW: wide ? Math.round(Math.min(1180 * s, width * 0.42)) : 0
     readonly property real s: Math.max(0.6, Math.min(1.6, height / 1440))
     readonly property string home: Quickshell.env("HOME") || "/"
 
@@ -105,6 +110,7 @@ PanelWindow {
             else if (word === "back" || word === "options") options = false;
             return;
         }
+        if (wide && (word === "up" || word === "down")) word = word === "up" ? "left" : "right";       // the list runs down the side
         if (word === "left") current = Math.max(0, current - 1);
         else if (word === "right") current = Math.max(0, Math.min(items.length - 1, current + 1));
         else if (word === "ok") play();
@@ -192,7 +198,8 @@ PanelWindow {
     }
     Image {
         id: hero
-        anchors.fill: parent
+        width: win.width - win.panelW
+        height: win.height
         source: !win.visible || !win.item ? "" : win.tab === 0 ? win.fileUrl(win.item.hero || win.item.art || "") : win.tab === 2 ? win.fileUrl(win.item.path) : ""
         sourceSize.width: Math.min(3840, win.width)
         fillMode: Image.PreserveAspectCrop
@@ -237,10 +244,8 @@ PanelWindow {
         color: Theme.dim
         textFormat: Text.PlainText
         font.family: Theme.font
-        font.pixelSize: 19 * win.s
+        font.pixelSize: 26 * win.s
         font.weight: Font.DemiBold
-        font.letterSpacing: 2.2 * win.s
-        font.capitalization: Font.AllUppercase
     }
     component Divider: Rectangle { width: 1; color: Theme.edge }
 
@@ -248,10 +253,11 @@ PanelWindow {
     SystemClock { id: clock; precision: SystemClock.Minutes }
     Card {
         id: topBar
-        x: win.side
-        y: win.side
-        width: win.width - 2 * win.side
-        height: 88 * win.s
+        x: win.wide ? win.width - win.panelW : win.side
+        y: win.wide ? 0 : win.side
+        z: 2
+        width: win.wide ? win.panelW : win.width - 2 * win.side
+        height: (win.wide ? 116 : 88) * win.s
 
         FacetLogo { id: mark; x: 34 * win.s; anchors.verticalCenter: parent.verticalCenter; width: 42 * win.s; height: 42 * win.s }
         Divider { id: d1; anchors.left: mark.right; anchors.leftMargin: 30 * win.s; anchors.verticalCenter: parent.verticalCenter; height: 40 * win.s }
@@ -270,7 +276,7 @@ PanelWindow {
                     width: tabRow.implicitWidth + 48 * win.s
                     height: 60 * win.s
                     radius: Theme.cornerR(12, 5) * win.s
-                    color: on ? Theme.lit(0.16) : tabMouse.containsMouse ? Theme.hover : "transparent"
+                    color: on ? Theme.acc(0.18) : tabMouse.containsMouse ? Theme.hover : "transparent"
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                     Row {
                         id: tabRow
@@ -278,15 +284,6 @@ PanelWindow {
                         spacing: 14 * win.s
                         Icon { anchors.verticalCenter: parent.verticalCenter; facet: ["controller", "video", "photo"][tabName.index]; size: Math.round(28 * win.s); tint: tabName.on ? Theme.text : Theme.dim }
                         Text { anchors.verticalCenter: parent.verticalCenter; text: tabName.modelData; color: tabName.on ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 27 * win.s; font.weight: Font.DemiBold }
-                    }
-                    Rectangle {      // the taskbar's underline
-                        anchors.bottom: parent.bottom
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: tabName.on ? parent.width * 0.5 : 0
-                        height: 4 * win.s
-                        radius: height / 2
-                        Behavior on width { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
-                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentLight } GradientStop { position: 1; color: Theme.accent2 } }
                     }
                     MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.tab = tabName.index }
                 }
@@ -299,7 +296,7 @@ PanelWindow {
             spacing: 26 * win.s
             Icon { visible: win.pad; anchors.verticalCenter: parent.verticalCenter; facet: "controller"; size: Math.round(32 * win.s); tint: Theme.good }
             Row {
-                visible: Weather.enabled && Weather.has
+                visible: Weather.enabled && Weather.has && !win.wide
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 10 * win.s
                 Icon { anchors.verticalCenter: parent.verticalCenter; facet: Weather.has ? "weather-" + Weather.data.current.icon : "weather-cloudy"; size: Math.round(32 * win.s); tint: Weather.has ? Weather.tintOf(Weather.data.current.icon) : Theme.text }
@@ -321,13 +318,14 @@ PanelWindow {
         property string facet: ""
         property bool primary: false
         property bool lit: false
+        property bool dark: win.wide        // on the dark plate, whatever the theme
         signal hit()
         implicitWidth: bbRow.implicitWidth + 72 * win.s
         implicitHeight: 78 * win.s
         radius: Theme.cornerR(14, 5) * win.s
-        color: primary ? "transparent" : lit ? Theme.acc(0.24) : bbMouse.containsMouse ? Theme.hover : Theme.field
+        color: primary ? "transparent" : lit ? Theme.accent : dark ? Qt.rgba(1, 1, 1, bbMouse.containsMouse ? 0.20 : 0.12) : bbMouse.containsMouse ? Theme.hover : Theme.field
         border.width: lit ? 2 : primary ? 0 : 1
-        border.color: lit ? Theme.lit(0.7) : Theme.edge
+        border.color: lit ? Theme.accent : dark ? Qt.rgba(1, 1, 1, 0.16) : Theme.edge
         scale: bbMouse.pressed ? 0.97 : 1
         Behavior on scale { NumberAnimation { duration: 90 } }
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
@@ -342,33 +340,51 @@ PanelWindow {
             id: bbRow
             anchors.centerIn: parent
             spacing: 16 * win.s
-            Icon { visible: bb.facet !== ""; anchors.verticalCenter: parent.verticalCenter; facet: bb.facet; size: Math.round(30 * win.s); tint: bb.primary ? "#ffffff" : Theme.text }
-            Text { anchors.verticalCenter: parent.verticalCenter; text: bb.text; color: bb.primary ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 29 * win.s; font.weight: Font.DemiBold }
+            Icon { visible: bb.facet !== ""; anchors.verticalCenter: parent.verticalCenter; facet: bb.facet; size: Math.round(30 * win.s); tint: bb.primary || bb.lit || bb.dark ? "#ffffff" : Theme.text}
+            Text { anchors.verticalCenter: parent.verticalCenter; text: bb.text; color: bb.primary || bb.lit || bb.dark ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 29 * win.s; font.weight: Font.DemiBold }
         }
         MouseArea { id: bbMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bb.hit() }
     }
 
     // ── the one you're on ──
-    Card {
+    Item {
         id: info
         visible: win.item !== null
-        x: win.side
-        width: Math.min(win.width - 2 * win.side, 1080 * win.s)
+        x: win.wide ? 0 : win.side
+        width: win.wide ? Math.min(win.width - win.panelW - 40 * win.s, 1400 * win.s) : Math.min(win.width - 2 * win.side, 1080 * win.s)
         height: infoCol.implicitHeight + 88 * win.s
-        anchors.bottom: strip.top
-        anchors.bottomMargin: win.side
+        y: win.wide ? win.height - height : win.height - (strip.visible ? 574 * win.s + win.side : 0) - win.side - height
+        Card { anchors.fill: parent; visible: !win.wide }
+        // the taskbar's dark end, made tall, with the logo's slant
+        Shape {
+            visible: win.wide
+            anchors.fill: parent
+            antialiasing: true
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: 0
+                strokeColor: "transparent"
+                fillGradient: LinearGradient {
+                    y1: 0
+                    y2: info.height
+                    GradientStop { position: 0; color: Theme.plateTop }
+                    GradientStop { position: 1; color: Theme.plateBottom }
+                }
+                PathPolyline { path: [Qt.point(0, 0), Qt.point(info.width, 0), Qt.point(info.width - info.height * 0.55, info.height), Qt.point(0, info.height), Qt.point(0, 0)] }
+            }
+        }
         Column {
             id: infoCol
-            x: 48 * win.s
+            x: (win.wide ? 96 : 48) * win.s
             y: 42 * win.s
-            width: parent.width - 96 * win.s
+            width: win.wide ? parent.width - parent.height * 0.55 - 110 * win.s : parent.width - 96 * win.s
             spacing: 20 * win.s
-            Caption { text: win.options ? "Options" : win.tab === 0 ? (win.current === 0 && win.item && win.item.when ? "Jump back in" : "Game") : win.tab === 1 ? "Clip" : "Screenshot" }
+            Caption { color: win.wide ? Theme.plateDim : Theme.dim; text: win.options ? "Options" : win.tab === 0 ? (win.current === 0 && win.item && win.item.when ? "Jump back in" : "Game") : win.tab === 1 ? "Clip" : "Screenshot" }
             Text {
                 width: parent.width
                 text: win.item ? win.item.name : ""
                 textFormat: Text.PlainText
-                color: Theme.text
+                color: win.wide ? Theme.plateText : Theme.text
                 font.family: Theme.font
                 font.pixelSize: (win.options ? 44 : win.tab === 0 ? 76 : 46) * win.s
                 font.weight: Font.Bold
@@ -383,7 +399,7 @@ PanelWindow {
                 width: parent.width
                 text: win.about(win.item)
                 textFormat: Text.PlainText
-                color: win.tab === 0 && win.needsWindows(win.item) ? Theme.warn : Theme.dim
+                color: win.tab === 0 && win.needsWindows(win.item) ? (win.wide ? "#fbbf24" : Theme.warn) : win.wide ? Theme.plateDim : Theme.dim
                 font.family: Theme.font
                 font.pixelSize: 28 * win.s
                 elide: Text.ElideRight
@@ -419,18 +435,95 @@ PanelWindow {
     // ── all of them, in a strip along the bottom like the start menu's ──
     Card {
         id: strip
-        visible: win.items.length > 0
-        x: win.side
-        width: win.width - 2 * win.side
-        height: 574 * win.s
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: win.side
+        visible: win.items.length > 0 || win.wide
+        x: win.wide ? win.width - win.panelW : win.side
+        width: win.wide ? win.panelW : win.width - 2 * win.side
+        height: win.wide ? win.height - topBar.height : 574 * win.s
+        y: win.height - height - (win.wide ? 0 : win.side)
 
         Caption { id: stripName; x: 48 * win.s; y: 30 * win.s; text: ["Your games", "Your clips", "Your screenshots"][win.tab] }
         Caption { anchors.left: stripName.right; anchors.leftMargin: 18 * win.s; y: stripName.y; color: Theme.faint; text: (win.current + 1) + " of " + win.items.length }
 
+        // Alloy: down the side, each with its wide picture
+        ListView {
+            id: side
+            visible: win.wide
+            x: 48 * win.s
+            y: 82 * win.s
+            width: parent.width - 96 * win.s
+            height: parent.height - y - 96 * win.s
+            clip: true
+            spacing: 14 * win.s
+            model: win.wide ? win.items : []
+            currentIndex: win.current
+            highlightMoveDuration: Theme.motionNormal
+            highlightRangeMode: ListView.ApplyRange
+            preferredHighlightBegin: 0
+            preferredHighlightEnd: height * 0.7
+            boundsBehavior: Flickable.StopAtBounds
+            opacity: win.options ? 0.4 : 1
+            Behavior on opacity { NumberAnimation { duration: Theme.motionNormal } }
+            delegate: Rectangle {
+                id: line
+                required property var modelData
+                required property int index
+                readonly property bool on: win.current === index
+                width: side.width
+                height: 176 * win.s
+                radius: Theme.cornerR(10, 3)
+                clip: true
+                color: on ? Theme.accent : lineMouse.containsMouse ? Theme.hover : Theme.field
+                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                Rectangle {
+                    id: thumb
+                    width: Math.round(height * 1.9)
+                    height: parent.height
+                    clip: true
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: win.tab === 0 ? Qt.hsla(win.hue(line.modelData), 0.30, 0.22, 1) : Theme.plateTop }
+                        GradientStop { position: 1.0; color: win.tab === 0 ? Qt.hsla(win.hue(line.modelData), 0.34, 0.38, 1) : Theme.plateBottom }
+                    }
+                    Image {
+                        anchors.fill: parent
+                        source: !win.visible ? "" : win.tab === 0 ? win.fileUrl(line.modelData.art || line.modelData.hero || line.modelData.poster || "") : win.tab === 2 ? win.fileUrl(line.modelData.path) : ""
+                        sourceSize.width: 640
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
+                    Icon { anchors.centerIn: parent; visible: win.tab === 1; facet: "video"; size: Math.round(56 * win.s); tint: "#ffffff" }
+                }
+                Column {
+                    anchors.left: thumb.right
+                    anchors.leftMargin: 30 * win.s
+                    anchors.right: parent.right
+                    anchors.rightMargin: 24 * win.s
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6 * win.s
+                    Text { width: parent.width; text: line.modelData.name; textFormat: Text.PlainText; color: line.on ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 32 * win.s; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Text { width: parent.width; visible: text !== ""; text: win.needsWindows(line.modelData) ? "Needs Windows" : line.modelData.when || ""; textFormat: Text.PlainText; color: line.on ? Qt.rgba(1, 1, 1, 0.85) : win.needsWindows(line.modelData) ? Theme.warn : Theme.dim; font.family: Theme.font; font.pixelSize: 25 * win.s; elide: Text.ElideRight }
+                }
+                MouseArea {
+                    id: lineMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: mouse => {
+                        win.busyHands();
+                        if (win.starting) return;
+                        var was = line.on && !win.options;
+                        win.options = false;
+                        win.current = line.index;
+                        if (mouse.button === Qt.RightButton) win.act("options");
+                        else if (was) win.play();
+                    }
+                }
+            }
+        }
         ListView {
             id: row
+            visible: !win.wide
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.leftMargin: 2
@@ -442,7 +535,7 @@ PanelWindow {
             spacing: 22 * win.s
             leftMargin: 46 * win.s
             rightMargin: 46 * win.s
-            model: win.items
+            model: win.wide ? [] : win.items
             currentIndex: win.current
             highlightMoveDuration: Theme.motionNormal
             highlightRangeMode: ListView.ApplyRange
@@ -511,16 +604,6 @@ PanelWindow {
                         border.color: cell.on ? Theme.accentLight : Theme.edge
                     }
                 }
-                // the taskbar's lit underline, under the one you're on
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    width: cell.on ? parent.width * 0.4 : 0
-                    height: 5 * win.s
-                    radius: height / 2
-                    Behavior on width { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
-                    gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accentLight } GradientStop { position: 1; color: Theme.accent2 } }
-                }
                 MouseArea {
                     id: cellMouse
                     anchors.fill: poster
@@ -542,6 +625,7 @@ PanelWindow {
         // the wheel goes along the row
         MouseArea {
             anchors.fill: row
+            enabled: !win.wide
             acceptedButtons: Qt.NoButton
             onWheel: wheel => win.act(wheel.angleDelta.y > 0 || wheel.angleDelta.x > 0 ? "left" : "right")
         }
@@ -555,7 +639,7 @@ PanelWindow {
             Repeater {
                 model: win.starting ? [[win.pad ? "B" : "Esc", "Back to the desktop"]]
                      : win.pad ? [["A", win.options ? "Choose" : win.tab === 2 ? "Open" : "Play"]].concat(win.tab === 0 && !win.options ? [["X", "Options"]] : []).concat([["LB RB", "Tabs"], ["B", win.options ? "Back" : "Back to the desktop"]])
-                     : [[win.options ? "↑ ↓" : "← →", "Choose"], ["Enter", win.options ? "OK" : win.tab === 2 ? "Open" : "Play"]].concat(win.tab === 0 && !win.options ? [["O", "Options"]] : []).concat([["Tab", "Next page"], ["Esc", win.options ? "Back" : "Back to the desktop"]])
+                     : [[win.options || win.wide ? "↑ ↓" : "← →", "Choose"], ["Enter", win.options ? "OK" : win.tab === 2 ? "Open" : "Play"]].concat(win.tab === 0 && !win.options ? [["O", "Options"]] : []).concat([["Tab", "Next page"], ["Esc", win.options ? "Back" : "Back to the desktop"]])
                 delegate: Row {
                     required property var modelData
                     spacing: 12 * win.s
@@ -577,7 +661,8 @@ PanelWindow {
 
     // ── nothing here yet ──
     Card {
-        anchors.centerIn: parent
+        x: (win.width - win.panelW - width) / 2
+        anchors.verticalCenter: parent.verticalCenter
         visible: win.items.length === 0 && (win.tab !== 0 || win.looked)
         width: emptyCol.implicitWidth + 160 * win.s
         height: emptyCol.implicitHeight + 120 * win.s

@@ -126,10 +126,8 @@ PanelWindow {
                     readonly property bool sweeping: win.visible && win.downloadingNow && !win.progressKnown
                     readonly property real fill: win.progressKnown ? Updates.progress
                                                : Updates.ready ? 1 : 0
-                    function chevron(w, h) {
-                        return [Qt.point(w * 0.16, h * 0.50), Qt.point(w * 0.5, h * 0.14), Qt.point(w * 0.84, h * 0.50),
-                                Qt.point(w * 0.84, h * 0.68), Qt.point(w * 0.5, h * 0.32), Qt.point(w * 0.16, h * 0.68),
-                                Qt.point(w * 0.16, h * 0.50)];
+                    function chevron(w, h) {       // the slanted bar of the Alloy mark
+                        return [Qt.point(w * 0.22, h * 0.76), Qt.point(w * 0.52, h * 0.24), Qt.point(w * 0.78, h * 0.24), Qt.point(w * 0.48, h * 0.76), Qt.point(w * 0.22, h * 0.76)];
                     }
 
                     NumberAnimation on sweep {

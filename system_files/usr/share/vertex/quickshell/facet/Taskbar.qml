@@ -82,6 +82,8 @@ PanelWindow {
     // Alloy: the ends of the Cut bar are dark on every theme
     readonly property color endText: halo ? Theme.plateText : Theme.text
     readonly property color endDim: halo ? Theme.plateDim : Theme.dim
+    readonly property color endWarn: halo ? "#fbbf24" : Theme.warn
+    readonly property color endBad: halo ? "#f87171" : Theme.bad
     readonly property color endEdge: halo ? Qt.rgba(1, 1, 1, 0.18) : Theme.edge
     readonly property color endHover: halo ? Qt.rgba(1, 1, 1, 0.12) : Theme.hover
     readonly property color endPressed: halo ? Qt.rgba(1, 1, 1, 0.20) : Theme.pressed
@@ -764,7 +766,7 @@ PanelWindow {
                         Rectangle {
                             id: stormTag
                             visible: Weather.storm !== null
-                            readonly property color ink: Weather.alertColor(Weather.storm)
+                            readonly property color ink: Weather.alertColor(Weather.storm, bar.halo)
                             anchors.verticalCenter: parent.verticalCenter
                             width: stormRow.implicitWidth + 16
                             height: 28
@@ -795,7 +797,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             facet: Weather.has ? "weather-" + Weather.data.current.icon : "weather-cloudy"
                             size: 22
-                            tint: Weather.has ? Weather.tintOf(Weather.data.current.icon) : bar.endText
+                            tint: Weather.has ? Weather.tintOf(Weather.data.current.icon, bar.halo) : bar.endText
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -912,7 +914,7 @@ PanelWindow {
                             names: ["network-wireless", "network-wired"]
                             facet: bar.netIcon
                             size: 18
-                            tint: Net.online || Net.wired || Net.activeSsid !== "" ? bar.endText : Theme.warn
+                            tint: Net.online || Net.wired || Net.activeSsid !== "" ? bar.endText : bar.endWarn
                         }
                         Row {
                             anchors.verticalCenter: parent.verticalCenter
@@ -943,7 +945,7 @@ PanelWindow {
                                 name: Battery.icon
                                 names: ["battery"]
                                 size: 17
-                                tint: Battery.percent <= 15 && !Battery.charging ? Theme.bad : bar.endText
+                                tint: Battery.percent <= 15 && !Battery.charging ? bar.endBad : bar.endText
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -960,7 +962,7 @@ PanelWindow {
                             names: ["security-medium-symbolic", "security-medium"]
                             facet: "shield-warn"
                             size: 18
-                            tint: Theme.warn
+                            tint: bar.endWarn
                         }
                     }
                 }
@@ -982,7 +984,7 @@ PanelWindow {
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 9; height: 9; radius: 4.5
-                            color: Theme.bad
+                            color: bar.endBad
                             SequentialAnimation on opacity {
                                 running: recBtn.visible && !Theme.reduceMotion
                                 loops: Animation.Infinite

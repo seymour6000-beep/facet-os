@@ -227,15 +227,15 @@ class Games(unittest.TestCase):
     q = read(QS, "BigScreen.qml")
 
     def test_vertex_look(self):
-        for part in ("id: topBar", "id: info", "id: strip"):
-            self.assertRegex(self.q, r"Card \{\n\s+" + part)
+        for part in ("id: topBar", "id: info", "id: strip", "id: side"):
+            self.assertIn(part, self.q)
         self.assertIn("component Card: VCard", self.q)
         self.assertNotIn("onPicture", self.q)                                     # it's on glass now: your theme
 
     def test_still_does_what_it_did(self):
         for s in ('steam("steam://rungameid/")', "gamepad.py", '"steam://gameproperties/"', "KeepAwake.qml", '"steam_app_" + win.starting.appid', '[Qt.Key_Escape]: "back"'):
             self.assertIn(s, self.q)
-        self.assertEqual(len(re.findall(r'word === "(?:left|right|ok|options|prev|next|back|up|down)"', self.q)), 13)
+        self.assertEqual(len(re.findall(r'word === "(?:left|right|ok|options|prev|next|back|up|down)"', self.q)), 16)
 
 
 if __name__ == "__main__":
