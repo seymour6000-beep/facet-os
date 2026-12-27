@@ -2,10 +2,12 @@ import QtQuick
 
 // Alloy's right-click menu: slanted plates side by side, each with its icon over its
 // name, in rows. `menu` is TaskbarMenu.qml, which has the items and the keys. (A tray
-// app's own menu, which has no icons and can be any length, stays a list.)
+// app's own menu, which has no icons and can be any length, stays a list.) Alloy's apps
+// use it too: anything with rows, current, width and activate() will do as `menu`.
 Item {
     id: strip
     required property var menu
+    property string title: ""
     readonly property var items: menu.rows.filter(r => !r.sep)
     readonly property int plateH: 96
     readonly property int slant: Math.round(plateH * 0.55)
@@ -21,18 +23,18 @@ Item {
 
     SlantBox {
         id: heading
-        visible: Ui.menuTitle !== ""
+        visible: strip.title !== ""
         x: strip.slant * strip.lines
-        width: title.width + 60
+        width: titleText.width + 60
         height: 36
         flatLeft: false
         color: Theme.plateTop
         color2: Theme.plateBottom
         Text {
-            id: title
+            id: titleText
             anchors.centerIn: parent
             width: Math.min(implicitWidth, 420)
-            text: Ui.menuTitle
+            text: strip.title
             textFormat: Text.PlainText
             color: Theme.plateText
             font.family: Theme.font

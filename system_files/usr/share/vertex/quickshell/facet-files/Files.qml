@@ -1,12 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 
-// Alloy Files (4.0): the file manager in Alloy's glass look. Your places
-// (Desktop, Documents, Downloads, Pictures, Music, Videos) and drives on the
-// left; big icons or a detailed list; search; copy, cut, paste, rename and
+// Alloy Files (4.0; Alloy's own layout since 0.0.1): where you are is a row of plates
+// across the top; your places and drives, the folder this one is in, and this folder sit
+// side by side; what you pick shows big on the right. A list or big icons; search; copy, cut, paste, rename and
 // Move to Trash (nothing is ever deleted for good here), from the right-click
 // menu or the usual keys. Folders open here; files open in their own app.
 // Dolphin stays installed: "Open in Dolphin" in the menu.
@@ -19,7 +20,7 @@ FloatingWindow {
     property string path: home
     property var backStack: []
     property var fwdStack: []
-    property bool grid: true
+    property bool grid: false                // the list; pictures have the pane on the right
     property bool showHidden: false
     onShowHiddenChanged: { selected = {}; anchorIndex = -1; }      // never act on files you can't see
     property string sortBy: "name"           // name / modified / size / kind
@@ -70,7 +71,7 @@ FloatingWindow {
     title: folderName + " — Alloy Files"
     implicitWidth: 1440
     implicitHeight: 900
-    color: Theme.win2
+    color: Theme.paper
 
     // Closing the window ends the program (each window is its own), once anything
     // still being copied or moved is done.
@@ -425,56 +426,127 @@ FloatingWindow {
         }
     }
 
-    // soft Alloy glow behind everything
+    Rectangle { anchors.fill: parent; color: Theme.paper }
+
+    // ── across the top: where you are, as plates; then find, and the buttons ──
     Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.win }
-            GradientStop { position: 1.0; color: Theme.win2 }
+        id: band
+        width: parent.width
+        height: 58
+        color: Theme.band
+        Item {
+            id: crumbBox
+            height: parent.height
+            width: parent.width - tools.width - 20
+            clip: true
+            Row {
+                id: crumbs
+                x: Math.min(0, parent.width - width)
+                spacing: -27
+                Repeater {
+                    model: {
+                        if (win.results) return [{ label: "Found “" + win.query + "” in " + win.folderName, path: "" }];
+                        return FileInfo.crumbs(win.path);
+                    }
+                    delegate: Item {
+                        id: crumb
+                        required property var modelData
+                        required property int index
+                        readonly property bool here: modelData.path === win.path || modelData.path === ""
+                        width: ct.width + 78
+                        height: 58
+                        SlantBox { anchors.fill: parent; flatLeft: crumb.index === 0; color: crumb.here ? Theme.accent : cm.containsMouse ? Theme.plateHover : Theme.bandTab }
+                        Text {
+                            id: ct
+                            anchors.centerIn: parent
+                            anchors.horizontalCenterOffset: crumb.index === 0 ? -8 : 0
+                            width: Math.min(implicitWidth, 260)
+                            text: crumb.modelData.label
+                            textFormat: Text.PlainText
+                            color: crumb.here ? "#ffffff" : Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 19
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+                        MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (crumb.modelData.path !== "") win.go(crumb.modelData.path) }
+                    }
+                }
+            }
+        }
+        Row {
+            id: tools
+            anchors.right: parent.right
+            anchors.rightMargin: 16
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+            Item {
+                width: 230
+                height: 40
+                anchors.verticalCenter: parent.verticalCenter
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: searchField.activeFocus ? Theme.accent : Theme.faint }
+                Icon { x: 4; anchors.verticalCenter: parent.verticalCenter; facet: "search"; size: 17; tint: Theme.dim }
+                TextInput {
+                    id: searchField
+                    x: 32
+                    width: parent.width - 40
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: 18
+                    clip: true
+                    selectByMouse: true
+                    selectionColor: Theme.accent
+                    onAccepted: { win.query = text; win.runSearch(); keys.forceActiveFocus(); }
+                    Keys.onEscapePressed: { text = ""; win.go(win.path, false); keys.forceActiveFocus(); }
+                    Text { visible: searchField.text === ""; width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: "Find in " + win.folderName; color: Theme.dim; font: searchField.font }
+                }
+            }
+            Item { width: 8; height: 1 }
+            IconButton { facet: "back"; iconSize: 18; opacity: win.backStack.length ? 1 : 0.35; onClicked: win.back() }
+            IconButton { facet: "next"; iconSize: 18; opacity: win.fwdStack.length ? 1 : 0.35; onClicked: win.forward() }
+            IconButton { facet: "up"; iconSize: 18; opacity: win.path !== "/" ? 1 : 0.35; onClicked: win.up() }
+            IconButton { facet: win.grid ? "list" : "grid"; iconSize: 19; onClicked: win.grid = !win.grid }
+            IconButton { facet: "newfolder"; iconSize: 20; onClicked: win.dialog = "newfolder" }
+            IconButton { facet: "more"; iconSize: 19; onClicked: { var p = mapToItem(win.contentItem, width / 2, height); win.menuFor = { x: p.x - 480, y: p.y + 40, path: "" }; } }
         }
     }
 
     RowLayout {
         anchors.fill: parent
+        anchors.topMargin: band.height
         spacing: 0
 
-        // ── sidebar ──
-        Rectangle {
+        // ── your places and drives ──
+        Item {
             Layout.fillHeight: true
-            Layout.preferredWidth: 232
-            color: Theme.over(0.025)
-            Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.edge }
+            Layout.preferredWidth: win.width < 900 ? 200 : 256
+            Rectangle { anchors.right: parent.right; width: 2; height: parent.height; color: Theme.rule }
             Flickable {
                 anchors.fill: parent
-                anchors.margins: 12
-                contentHeight: side.implicitHeight
+                anchors.topMargin: 14
+                anchors.rightMargin: 2
+                contentHeight: side.implicitHeight + 14
                 clip: true
+                boundsBehavior: Flickable.StopAtBounds
                 ColumnLayout {
                     id: side
                     width: parent.width
-                    spacing: 2
-                    Row {
-                        Layout.bottomMargin: 14
-                        Layout.topMargin: 6
-                        Layout.leftMargin: 6
-                        spacing: 10
-                        Icon { names: ["system-file-manager", "folder"]; size: 26; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: "Files"; color: Theme.text; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
-                    }
-                    Text { text: "Places"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold; Layout.leftMargin: 8; Layout.bottomMargin: 4 }
+                    spacing: 0
                     Repeater {
                         model: win.places
                         delegate: SideRow {
                             required property var modelData
                             label: modelData.name
                             icons: modelData.icons
-                            on: win.path === modelData.path && !win.results
+                            // the place you're in, or somewhere inside it
+                            on: !win.results && (win.path === modelData.path || (modelData.path !== win.home && win.path.indexOf(modelData.path + "/") === 0))
                             onHit: win.go(modelData.path)
                             files: win
                             dropPath: modelData.path
                         }
                     }
-                    Text { text: "Drives"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold; Layout.leftMargin: 8; Layout.topMargin: 14; Layout.bottomMargin: 4 }
+                    Rectangle { Layout.fillWidth: true; Layout.topMargin: 10; Layout.bottomMargin: 10; Layout.leftMargin: 22; Layout.rightMargin: 22; implicitHeight: 2; color: Theme.rule }
                     Repeater {
                         model: win.drives
                         delegate: SideRow {
@@ -483,7 +555,7 @@ FloatingWindow {
                             icons: [modelData.icon, "drive-harddisk"]
                             on: modelData.path !== "" && win.path === modelData.path && modelData.path !== win.home && !win.results      // (Home lights up under Places)
                             meter: modelData.path !== "" && modelData.size > 0 ? 1 - modelData.free / modelData.size : -1
-                            detail: modelData.path === "" ? win.human(modelData.size) + " · click to open" : win.ejecting === modelData.path ? "Ejecting…" : modelData.size > 0 ? win.human(modelData.free) + " free of " + win.human(modelData.size) + (modelData.readonly ? " · read-only" : "") : ""
+                            detail: modelData.path === "" ? win.human(modelData.size) + ", click to open" : win.ejecting === modelData.path ? "Ejecting…" : modelData.size > 0 ? win.human(modelData.free) + " free" : ""
                             onHit: win.openDrive(modelData)
                             files: win
                             dropPath: modelData.path
@@ -495,122 +567,55 @@ FloatingWindow {
             }
         }
 
+        // ── the folder this one is in, beside it ──
+        Item {
+            id: beside
+            visible: win.width >= 1240 && !win.results && win.path !== win.home && win.path !== "/" && win.path.substring(0, win.path.lastIndexOf("/")) !== win.home       // (your places are that list already)
+            Layout.fillHeight: true
+            Layout.preferredWidth: 270
+            Rectangle { anchors.right: parent.right; width: 2; height: parent.height; color: Theme.rule }
+            FolderListModel {
+                id: parentFolder
+                folder: win.fileUrl(beside.visible ? win.path.substring(0, win.path.lastIndexOf("/")) || "/" : win.home)
+                showDirsFirst: true
+                showDotAndDotDot: false
+                showHidden: win.showHidden
+                sortCaseSensitive: false
+            }
+            ListView {
+                anchors.fill: parent
+                anchors.topMargin: 14
+                anchors.rightMargin: 2
+                clip: true
+                model: parentFolder
+                boundsBehavior: Flickable.StopAtBounds
+                delegate: Item {
+                    id: near
+                    required property string fileName
+                    required property string filePath
+                    required property bool fileIsDir
+                    readonly property bool here: filePath === win.path
+                    width: ListView.view.width
+                    height: 48
+                    SlantBox { visible: near.here || nearHit.containsMouse; anchors.fill: parent; flatLeft: true; color: near.here ? Theme.picked : Theme.over(0.05) }
+                    Icon { id: nearIcon; x: 22; anchors.verticalCenter: parent.verticalCenter; names: win.iconsFor(near.fileName, near.fileIsDir, near.filePath); size: 26 }
+                    Text { x: 60; width: parent.width - x - 34; anchors.verticalCenter: parent.verticalCenter; text: near.fileName; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 18; font.weight: near.here ? Font.DemiBold : Font.Medium; elide: Text.ElideMiddle }
+                    MouseArea { id: nearHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (near.fileIsDir) win.go(near.filePath); onDoubleClicked: if (!near.fileIsDir) win.open(near.filePath, false) }
+                }
+            }
+        }
+
         // ── main ──
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 0
 
-            // toolbar
-            Item {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 60
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 14
-                    spacing: 6
-                    IconButton { implicitWidth: 36; implicitHeight: 36; facet: "back"; iconSize: 17; tint: Theme.text; opacity: win.backStack.length ? 1 : 0.35; onClicked: win.back() }
-                    IconButton { implicitWidth: 36; implicitHeight: 36; facet: "next"; iconSize: 17; tint: Theme.text; opacity: win.fwdStack.length ? 1 : 0.35; onClicked: win.forward() }
-                    IconButton { implicitWidth: 36; implicitHeight: 36; facet: "up"; iconSize: 17; tint: Theme.text; opacity: win.path !== "/" ? 1 : 0.35; onClicked: win.up() }
-                    // where you are: click a part to go there
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 38
-                        Layout.leftMargin: 6
-                        radius: Theme.cornerR(10, 2)
-                        color: Theme.field
-                        border.width: 1
-                        border.color: Theme.edge
-                        clip: true
-                        Row {
-                            id: crumbs
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: Math.min(10, parent.width - width - 10)
-                            spacing: 2
-                            Repeater {
-                                model: {
-                                    if (win.results) return [{ label: "Search results for “" + win.query + "” in " + win.folderName, path: "" }];
-                                    return FileInfo.crumbs(win.path);
-                                }
-                                delegate: Row {
-                                    id: crumb
-                                    required property var modelData
-                                    required property int index
-                                    spacing: 2
-                                    Icon { visible: crumb.index > 0; facet: "chevron-right"; size: 12; tint: Theme.faint; anchors.verticalCenter: parent.verticalCenter }
-                                    Rectangle {
-                                        width: ct.implicitWidth + 14
-                                        height: 28
-                                        radius: Theme.cornerR(8, 2)
-                                        color: cm.containsMouse && crumb.modelData.path !== "" ? Theme.hover : "transparent"
-                                        Text {
-                                            id: ct
-                                            anchors.centerIn: parent
-                                            text: crumb.modelData.label
-                                            textFormat: Text.PlainText
-                                            color: crumb.modelData.path === win.path ? Theme.text : Theme.dim
-                                            font.family: Theme.font
-                                            font.pixelSize: 15
-                                            font.weight: crumb.modelData.path === win.path ? Font.DemiBold : Font.Normal
-                                        }
-                                        MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: if (crumb.modelData.path !== "") win.go(crumb.modelData.path) }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    // search
-                    Rectangle {
-                        Layout.preferredWidth: 280
-                        Layout.preferredHeight: 38
-                        radius: Theme.cornerR(10, 2)
-                        color: Theme.field
-                        border.width: 1
-                        border.color: searchField.activeFocus ? Theme.acc(0.6) : Theme.edge
-                        Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; facet: "search"; size: 15; tint: Theme.dim }
-                        TextInput {
-                            id: searchField
-                            x: 36
-                            width: parent.width - 48
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.text
-                            font.family: Theme.font
-                            font.pixelSize: 15
-                            clip: true
-                            selectByMouse: true
-                            selectionColor: Theme.accent
-                            onAccepted: { win.query = text; win.runSearch(); keys.forceActiveFocus(); }
-                            Keys.onEscapePressed: { text = ""; win.go(win.path, false); keys.forceActiveFocus(); }
-                            Text {
-                                visible: searchField.text === ""
-                                textFormat: Text.PlainText
-                                text: "Search " + win.folderName
-                                color: Theme.faint
-                                font: searchField.font
-                            }
-                        }
-                    }
-                    IconButton {
-                        implicitWidth: 36; implicitHeight: 36
-                        facet: win.grid ? "list" : "grid"
-                        iconSize: 17; tint: Theme.text
-                        onClicked: win.grid = !win.grid
-                    }
-                    IconButton { implicitWidth: 36; implicitHeight: 36; facet: "newfolder"; iconSize: 17; tint: Theme.text; onClicked: win.dialog = "newfolder" }
-                    IconButton {
-                        implicitWidth: 36; implicitHeight: 36; facet: "more"; iconSize: 17; tint: Theme.text
-                        onClicked: { var p = mapToItem(win.contentItem, width / 2, height); win.menuFor = { x: p.x - 200, y: p.y + 4, path: "" }; }
-                    }
-                }
-                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.edge }
-            }
-
             // list header (list view)
             Item {
-                visible: !win.grid
+                visible: !win.grid && listView.width > 820
                 Layout.fillWidth: true
-                Layout.preferredHeight: 34
+                Layout.preferredHeight: 40
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 26
@@ -672,12 +677,12 @@ FloatingWindow {
                     id: listView
                     visible: !win.grid
                     anchors.fill: parent
-                    anchors.margins: 12
+                    anchors.topMargin: 14
                     model: win.results ? win.results : folder
                     boundsBehavior: Flickable.StopAtBounds
                     delegate: FileTile {
                         width: listView.width
-                        height: 40
+                        height: 48
                         files: win
                         gridMode: false
                     }
@@ -727,8 +732,8 @@ FloatingWindow {
                 Text {
                     x: 18
                     anchors.verticalCenter: parent.verticalCenter
-                    text: (win.count() === 1 ? "1 item" : win.count() + " items") + (win.selCount ? " · " + win.selCount + " selected" : "")
-                          + (win.busy ? " · working…" : "") + (win.clip.paths.length ? " · " + win.clip.paths.length + (win.clip.cut ? " to move" : " to paste") : "")
+                    text: (win.count() === 1 ? "1 item" : win.count() + " items") + (win.selCount ? ", " + win.selCount + " selected" : "")
+                          + (win.busy ? ", working…" : "") + (win.clip.paths.length ? ", " + win.clip.paths.length + (win.clip.cut ? " to move" : " to paste") : "")
                     color: Theme.dim
                     font.family: Theme.font
                     font.pixelSize: 14
@@ -759,6 +764,75 @@ FloatingWindow {
                 }
             }
         }
+
+        // ── what you picked: a big look at it, and what to do with it ──
+        Item {
+            id: pane
+            visible: win.width >= 1040
+            Layout.fillHeight: true
+            Layout.preferredWidth: Math.min(430, win.width * 0.29)
+            readonly property int row: { var ps = win.selected; if (win.selCount === 1) for (var i = 0; i < win.count(); i++) if (ps[win.pathAt(i)]) return i; return -1; }
+            readonly property string at: row >= 0 ? win.pathAt(row) : ""
+            readonly property string name: row >= 0 ? win.nameAt(row) || "" : ""
+            readonly property bool dir: row >= 0 && win.isDirAt(row)
+            readonly property bool picture: row >= 0 && !dir && win.isPicture(name)
+            readonly property var when: row < 0 ? null : win.results ? new Date(win.results[row].mtime * 1000) : folder.get(row, "fileModified")
+            readonly property real size: row < 0 ? 0 : win.results ? win.results[row].size : folder.get(row, "fileSize") || 0
+            Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: Theme.light ? "#323e45" : "#1a2126" } GradientStop { position: 1; color: Theme.light ? "#1a2126" : "#0d1114" } } }
+            Item {
+                id: look
+                width: parent.width
+                height: Math.min(parent.height * 0.44, width * 0.72)
+                clip: true
+                Image { id: big; anchors.fill: parent; visible: pane.picture && status === Image.Ready; source: pane.picture && pane.visible ? win.fileUrl(pane.at) : ""; sourceSize.width: 900; fillMode: Image.PreserveAspectCrop; autoTransform: true; asynchronous: true }
+                Icon { visible: !big.visible; anchors.centerIn: parent; anchors.verticalCenterOffset: -16; names: pane.row >= 0 ? win.iconsFor(pane.name, pane.dir, pane.at) : win.selCount > 1 ? ["folder-documents"] : win.iconsFor(win.folderName, true, win.path); size: 132; ownInk: Theme.plateText }
+                // its foot is cut on a slant
+                Shape {
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 58
+                    antialiasing: true
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath { strokeWidth: 0; strokeColor: "transparent"; fillColor: Theme.light ? "#293338" : "#151b1f"; PathPolyline { path: [Qt.point(0, 58), Qt.point(look.width, 0), Qt.point(look.width, 59), Qt.point(0, 59)] } }
+                }
+            }
+            Rectangle { y: look.height; width: parent.width; height: parent.height - y; gradient: Gradient { GradientStop { position: 0; color: Theme.light ? "#293338" : "#151b1f" } GradientStop { position: 1; color: Theme.light ? "#1a2126" : "#0d1114" } } }
+            Column {
+                x: 26
+                y: look.height + 8
+                width: parent.width - 52
+                spacing: 4
+                Text { width: parent.width; text: pane.row >= 0 ? pane.name : win.selCount > 1 ? win.selCount + " picked" : win.results ? "Search" : win.folderName; textFormat: Text.PlainText; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 29; font.weight: Font.DemiBold; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: 2; elide: Text.ElideRight }
+                Text { width: parent.width; text: pane.row < 0 ? (win.selCount > 1 ? "" : win.count() === 1 ? "1 item" : win.count() + " items") : win.kindOf(pane.name, pane.dir) + (pane.dir ? "" : ", " + win.human(pane.size)); color: Theme.plateDim; font.family: Theme.font; font.pixelSize: 18; elide: Text.ElideRight }
+                Text { visible: pane.row >= 0; width: parent.width; text: pane.when ? "Changed " + win.when(pane.when) : ""; color: Theme.plateDim; font.family: Theme.font; font.pixelSize: 18; elide: Text.ElideRight }
+                Item { width: 1; height: 12 }
+                Flow {
+                    visible: win.selCount > 0
+                    x: -12
+                    width: parent.width + 24
+                    spacing: 6
+                    Repeater {
+                        model: [
+                            { label: "Open", show: win.selCount === 1, main: true, act: () => win.openSel() },
+                            { label: "Copy", show: true, act: () => win.copySel(false) },
+                            { label: "Cut", show: !win.inTrash, act: () => win.copySel(true) },
+                            { label: "Rename", show: win.selCount === 1 && !win.inTrash, act: () => { win.dialogPath = win.selPaths()[0]; win.dialog = "rename"; } },
+                            { label: "Trash", show: !win.inTrash, act: () => win.trashSel() },
+                            { label: "Details", show: win.selCount === 1, act: () => win.showInfo(win.selPaths()[0]) }
+                        ].filter(a => a.show)
+                        delegate: Item {
+                            id: doIt
+                            required property var modelData
+                            width: doText.implicitWidth + 56
+                            height: 46
+                            SlantBox { anchors.fill: parent; color: doHit.containsMouse ? (doIt.modelData.main ? Qt.lighter(Theme.accentOnDark, 1.15) : "#5a6a73") : doIt.modelData.main ? Theme.accentOnDark : "#435159" }
+                            Text { id: doText; anchors.centerIn: parent; text: doIt.modelData.label; color: "#ffffff"; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold }
+                            MouseArea { id: doHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { doIt.modelData.act(); if (win.dialog === "") keys.forceActiveFocus(); } }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // the mouse's back and forward buttons, anywhere in the window
@@ -775,18 +849,24 @@ FloatingWindow {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: win.menuFor = null
     }
-    VCard {
-        id: menu
+    MenuStrip {
+        id: strip
         visible: win.menuFor !== null
-        strong: true
-        cut: Theme.cutFor(Theme.cornerStyle, true) > 0 ? 9 : 0
-        radius: 12
-        width: 230
-        height: menuCol.implicitHeight + 12
-        x: win.menuFor ? Math.min(win.menuFor.x, win.width - width - 8) : 0
-        y: win.menuFor ? Math.min(win.menuFor.y, win.height - height - 8) : 0
+        menu: menu
+        title: menu.forItem ? (win.selCount > 1 ? win.selCount + " items" : win.menuFor.path.substring(win.menuFor.path.lastIndexOf("/") + 1)) : win.folderName
+        x: win.menuFor ? Math.max(8, Math.min(win.menuFor.x - 40, win.width - width - 8)) : 0
+        y: win.menuFor ? Math.max(8, Math.min(win.menuFor.y - 30, win.height - height - 8)) : 0
+    }
+    QtObject {
+        id: menu
+        readonly property real width: win.width
+        property int current: -1
+        readonly property var rows: win.menuFor === null ? [] : choices.filter(r => !r.hide && !r.sep).map(r => Object.assign({ facet: pics[r.label] || (r.label.indexOf("Undo") === 0 ? "undo" : r.label.indexOf("Sort") === 0 ? "list" : r.label.indexOf("Dolphin") >= 0 ? "external" : "") }, r))
+        readonly property var pics: ({ "Open": "folder-open", "Cut": "cut", "Copy": "copy", "Paste": "paste", "Paste into folder": "paste", "Rename": "pen", "Copy path": "clipboard", "Properties": "doc", "Move to Trash": "trash",
+                                       "New folder": "newfolder", "Select all": "apps", "Hide hidden files": "eye-off", "Show hidden files": "eye", "Open terminal here": "terminal" })
+        function activate(r) { var m = win.menuFor; win.menuFor = null; keys.forceActiveFocus(); if (r && r.act) r.act(m); }
         readonly property bool forItem: win.menuFor !== null && win.menuFor.path !== ""
-        readonly property var rows: forItem ? [
+        readonly property var choices: forItem ? [
             { label: "Open", act: m => { if (win.selCount === 1) win.open(m.path, m.dir === true); else { var ps = win.selPaths(); for (var i = 0; i < ps.length; i++) win.open(ps[i], false); } } },
             { sep: true },
             { label: "Cut", key: "Ctrl+X", act: () => win.copySel(true) },
@@ -814,51 +894,6 @@ FloatingWindow {
             { label: "Open in Dolphin", act: () => Quickshell.execDetached(["dolphin", "--new-window", win.path]) },
             { label: "Properties", act: () => win.showInfo(win.path) }
         ]
-        Column {
-            id: menuCol
-            x: 6
-            y: 6
-            width: parent.width - 12
-            Repeater {
-                model: menu.rows.filter(r => !r.hide)
-                delegate: Item {
-                    id: mi
-                    required property var modelData
-                    width: menuCol.width
-                    height: modelData.sep ? 9 : 34
-                    Rectangle { visible: mi.modelData.sep === true; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Theme.edge }
-                    Rectangle {
-                        visible: !mi.modelData.sep
-                        anchors.fill: parent
-                        radius: Theme.cornerR(8, 2)
-                        color: mm.containsMouse ? (mi.modelData.danger ? Qt.rgba(0.97, 0.44, 0.44, 0.18) : Theme.acc(0.18)) : "transparent"
-                        Text {
-                            x: 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: mi.modelData.label || ""
-                            color: mi.modelData.danger ? Theme.bad : Theme.text
-                            font.family: Theme.font
-                            font.pixelSize: 15
-                        }
-                        Text {
-                            anchors.right: parent.right
-                            anchors.rightMargin: 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: mi.modelData.key || ""
-                            color: Theme.faint
-                            font.family: Theme.font
-                            font.pixelSize: 12
-                        }
-                        MouseArea {
-                            id: mm
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            onClicked: { var a = mi.modelData.act, m = win.menuFor; win.menuFor = null; keys.forceActiveFocus(); if (a) a(m); }
-                        }
-                    }
-                }
-            }
-        }
     }
 
     // ── dropped: move or copy? ──

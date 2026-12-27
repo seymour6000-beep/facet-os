@@ -42,6 +42,8 @@ if ! command -v qs >/dev/null; then ln -s "$(command -v quickshell)" /usr/bin/qs
 
 # Fonts used by the shell (optional: the shell falls back to the default font).
 dnf5 -y install --skip-unavailable rsms-inter-fonts jetbrains-mono-fonts-all || true
+# Alloy's own lettering, Barlow, is in /usr/share/fonts/barlow (SIL Open Font License)
+fc-cache -s /usr/share/fonts/barlow && fc-list | grep -q Barlow
 
 # ---------------------------------------------------------------- security
 # Virus scanner (ClamAV) with automatic definition updates.
@@ -191,6 +193,10 @@ done
 for f in Theme Prism HaloLine VCard Icon FButton; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-tasks/$f.qml
 done
+# Alloy's own shapes, plates and menus: every one of its apps uses them.
+for d in facet-media facet-mail facet-write facet-files facet-store facet-tasks facet-bandbox; do
+    cp /usr/share/vertex/quickshell/facet/Shapes.js /usr/share/vertex/quickshell/facet/{SlantBox,MenuStrip}.qml /usr/share/vertex/quickshell/$d/
+done
 # Pictures open in Facet Photos, videos and music in Facet Player. Merged into the
 # image's own default-apps lists so nothing else the base image sets is lost.
 python3 -I - /usr/share/facet/mimeapps-facet.list /etc/xdg/mimeapps.list /etc/xdg/kde-mimeapps.list <<'PY'
@@ -330,9 +336,10 @@ chmod 0755 /usr/bin/vertex-niri-session /usr/bin/vertex-niri-display /usr/libexe
 niri validate -c /usr/share/vertex/niri/config.kdl
 niri validate -c /usr/share/vertex/greeter/niri.kdl
 # The sign-in screen shares the shell's look.
-for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView BarCut Osk; do
+for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView BarCut Osk SlantBox; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/greeter/$f.qml
 done
+cp /usr/share/vertex/quickshell/facet/Shapes.js /usr/share/vertex/greeter/Shapes.js
 # greetd's account for the sign-in screen (the package makes "greetd" or "greeter").
 GREETER="$(getent passwd greetd >/dev/null && echo greetd || echo greeter)"
 getent passwd "$GREETER" >/dev/null

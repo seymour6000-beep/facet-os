@@ -17,37 +17,21 @@ Rectangle {
     readonly property bool lit: files !== null && dropPath !== "" && files.dropOn === dropPath && over.containsDrag
 
     Layout.fillWidth: true
-    implicitHeight: detail !== "" ? 54 : 38
-    radius: Theme.cornerR(10, 2)
-    color: lit ? Theme.acc(0.3) : on ? Theme.acc(0.18) : (m.containsMouse ? Theme.hover : "transparent")
-    border.width: on || lit ? 1 : 0
-    border.color: Theme.lit(0.4)
-    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+    implicitHeight: detail !== "" ? 66 : 48
+    color: "transparent"
+    SlantBox { visible: row.on || row.lit || m.containsMouse; anchors.fill: parent; flatLeft: true; color: row.lit ? Theme.accentLight : row.on ? Theme.picked : Theme.over(0.05) }
 
-    // the lit edge on the left of the place you're in
-    Rectangle {
-        visible: row.on
-        x: 0
-        anchors.verticalCenter: parent.verticalCenter
-        width: 3
-        height: parent.height - 14
-        radius: 1.5
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.accentLight }
-            GradientStop { position: 1; color: Theme.accent2 }
-        }
-    }
     Icon {
         id: ic
-        x: 12
+        x: 22
         y: row.detail !== "" ? 9 : (row.height - height) / 2
         names: row.icons
-        size: 20
+        size: 26
     }
     Column {
-        x: 42
+        x: 60
         y: row.detail !== "" ? 7 : (row.height - height) / 2
-        width: row.width - 54 - (row.canEject ? 30 : 0)
+        width: row.width - 96 - (row.canEject ? 30 : 0)
         spacing: 3
         Text {
             width: parent.width
@@ -55,21 +39,19 @@ Rectangle {
             text: row.label
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 15
-            font.weight: row.on ? Font.DemiBold : Font.Normal
+            font.pixelSize: 18
+            font.weight: row.on ? Font.DemiBold : Font.Medium
             elide: Text.ElideRight
         }
         Rectangle {
             visible: row.meter >= 0
             width: parent.width
             height: 4
-            radius: 2
             color: Theme.over(0.1)
             Rectangle {
                 width: parent.width * Math.max(0, Math.min(1, row.meter))
                 height: parent.height
-                radius: 2
-                color: row.meter > 0.9 ? Theme.bad : Theme.accent
+                    color: row.meter > 0.9 ? Theme.bad : Theme.accent
             }
         }
         Text {

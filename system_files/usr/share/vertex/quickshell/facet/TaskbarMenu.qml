@@ -109,6 +109,7 @@ PanelWindow {
         id: strip
         visible: win.plates
         menu: win
+        title: Ui.menuTitle
         readonly property bool atPointer: Ui.menuY >= 0
         x: Math.max(12, Math.min(win.width - width - 12, atPointer ? Ui.menuX - 40 : Ui.menuX - width / 2))
         y: atPointer ? Math.max(12, Math.min(win.height - Theme.barHeight - Theme.gap - height - 12, Ui.menuY - 30)) : win.height - Theme.barHeight - Theme.gap - height - 8

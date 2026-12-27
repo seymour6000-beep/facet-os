@@ -22,8 +22,16 @@ Item {
     readonly property bool lit: files !== null && isDir && path !== "" && files.dropOn === path && over.containsDrag
     readonly property bool hidden: name.charAt(0) === "."
 
+    readonly property bool roomy: width > 820          // the list's other columns fit
+    SlantBox {          // the list: a plate behind the row
+        visible: !tile.gridMode && (tile.sel || tile.lit || m.containsMouse)
+        anchors.fill: parent
+        flatLeft: true
+        color: tile.lit ? Theme.accentLight : tile.sel ? Theme.picked : Theme.over(0.05)
+    }
     Rectangle {
         id: bg
+        visible: tile.gridMode
         anchors.fill: parent
         anchors.margins: tile.gridMode ? 4 : 1
         radius: Theme.cornerR(tile.gridMode ? 12 : 8, 2)
@@ -82,25 +90,26 @@ Item {
     Row {
         visible: !tile.gridMode
         anchors.fill: parent
-        anchors.leftMargin: 14
+        anchors.leftMargin: 24
         anchors.rightMargin: 14
-        spacing: 12
+        spacing: 14
         opacity: tile.cutOut || tile.hidden ? 0.5 : 1
         Icon {
             anchors.verticalCenter: parent.verticalCenter
             names: tile.files ? tile.files.iconsFor(tile.name, tile.isDir, tile.path) : []
-            size: 22
+            size: 26
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 22 - 12 * 4 - 170 - 160 - 100
+            width: tile.roomy ? parent.width - 26 - 12 * 4 - 170 - 160 - 100 : parent.width - 26 - 12 - 20
             Text {
                 width: parent.width
                 text: tile.name
                 textFormat: Text.PlainText
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 15
+                font.pixelSize: 18
+                font.weight: tile.sel ? Font.DemiBold : Font.Medium
                 elide: Text.ElideMiddle
             }
             Text {
@@ -113,9 +122,9 @@ Item {
                 elide: Text.ElideMiddle
             }
         }
-        Text { anchors.verticalCenter: parent.verticalCenter; width: 170; text: tile.files && tile.modified ? tile.files.when(tile.modified) : ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
-        Text { anchors.verticalCenter: parent.verticalCenter; width: 160; text: tile.files ? tile.files.kindOf(tile.name, tile.isDir) : ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14; elide: Text.ElideRight }
-        Text { anchors.verticalCenter: parent.verticalCenter; width: 100; horizontalAlignment: Text.AlignRight; text: tile.isDir || !tile.files ? "" : tile.files.human(tile.size); color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
+        Text { visible: tile.roomy; anchors.verticalCenter: parent.verticalCenter; width: 170; text: tile.files && tile.modified ? tile.files.when(tile.modified) : ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
+        Text { visible: tile.roomy; anchors.verticalCenter: parent.verticalCenter; width: 160; text: tile.files ? tile.files.kindOf(tile.name, tile.isDir) : ""; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14; elide: Text.ElideRight }
+        Text { visible: tile.roomy; anchors.verticalCenter: parent.verticalCenter; width: 100; horizontalAlignment: Text.AlignRight; text: tile.isDir || !tile.files ? "" : tile.files.human(tile.size); color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
     }
 
     // 4.2: drag the selected files to a folder, a place in the sidebar, another Files

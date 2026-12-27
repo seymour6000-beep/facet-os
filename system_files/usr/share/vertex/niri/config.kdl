@@ -35,9 +35,9 @@ layout {
     border { off; }
     shadow {
         on
-        softness 40
-        spread 4
-        offset x=0 y=8
+        softness 34
+        spread 0
+        offset x=0 y=22      // from below: a window's top strip is see-through beside its tab
         color "#00000070"
     }
     background-color "#070a16"          // Theme.ink, only seen for a moment while the wallpaper loads

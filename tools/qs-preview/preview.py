@@ -32,13 +32,13 @@ W = int(os.environ.get("VP_W", "3440"))
 H = int(os.environ.get("VP_H", "1440"))
 
 
-SHARED = {"facet-files": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox"],
-          "facet-store": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox"],
-          "facet-tasks": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "FButton", "SlantBox"],
-          "facet-write": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "SlantBox"],
-          "facet-mail": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "SlantBox"],
-          "facet-media": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider", "SlantBox"],
-          "facet-bandbox": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "FSlider", "FSwitch", "SlantBox"]}
+SHARED = {"facet-files": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip"],
+          "facet-store": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip"],
+          "facet-tasks": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "FButton", "SlantBox", "MenuStrip"],
+          "facet-write": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip"],
+          "facet-mail": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "SlantBox", "MenuStrip"],
+          "facet-media": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider", "SlantBox", "MenuStrip"],
+          "facet-bandbox": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "FSlider", "FSwitch", "SlantBox", "MenuStrip"]}
 
 
 def preprocess(src_dir, dst_dir):
