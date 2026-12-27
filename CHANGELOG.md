@@ -3,6 +3,19 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 6.4.0 — December 27, 2026
+**A new boot screen**
+- The two halves of the Vertex mark close up, the gem drops into place, and a line of light opens underneath and grows as your PC starts. The sign-in screen's line is at the same height, so one leads into the other.
+- It's sized for your screen now, and it says when it's restarting, shutting down or updating.
+
+**A sharper logo**
+- The same split chevron, now cut like a gem, everywhere Vertex shows it. It still follows your accent colour.
+
+**Night Drive: the weather changes as you drive**
+- It starts with your real weather, then moves on: clear, cloud, showers, rain, a storm with lightning, or flurries, snow and heavy snow when it's cold out. And fog.
+- Yellow signs say what's ahead before it comes. Snow builds up on the ground and melts away, and the road stays wet for a while after rain.
+- With "Reduce motion" on there's no lightning.
+
 ## 6.3.0 — December 26, 2026
 **Touch screens and tablets** (Settings → Devices → Touch & tablet)
 On a PC without a touch screen none of this changes anything.

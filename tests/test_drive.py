@@ -12,7 +12,7 @@ SF = os.path.join(ROOT, "system_files")
 QML = os.path.join(SF, "usr/share/vertex/quickshell/facet")
 # road.frag.qsb is made from road.frag with pyside6-qsb (the first lines of road.frag say how).
 # After making it again, put road.frag's new sha256 here.
-MADE_FROM = "3c0a7192fafba6d666e89651939860f588ede75781e3f8bb0461364c0ef75bd0"
+MADE_FROM = "c58d3cd2d3109227be1d590a906591d71abf9d8652952e665dc5c1f585ff3d22"
 
 
 def read(*p):
