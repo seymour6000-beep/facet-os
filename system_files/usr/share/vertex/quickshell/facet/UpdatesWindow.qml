@@ -217,7 +217,7 @@ PanelWindow {
                     Row {
                         spacing: 10
                         Text {
-                            text: "Vertex OS"
+                            text: Updates.ready ? Updates.readyName : "Vertex OS"
                             color: Theme.text
                             font.family: Theme.font
                             font.pixelSize: 30
@@ -280,6 +280,21 @@ PanelWindow {
                     enabled2: !Updates.working && !Updates.busy
                     text: "Download"
                     onClicked: Updates.act("download")
+                }
+                FButton {
+                    visible: Updates.moving !== ""
+                    implicitHeight: 40
+                    enabled2: !Updates.working
+                    text: "Stay on Vertex"
+                    onClicked: Updates.act("stay")
+                }
+                FButton {
+                    visible: Updates.offered && !Updates.ready
+                    primary: true
+                    implicitHeight: 40
+                    enabled2: !Updates.working && !Updates.busy
+                    text: "Upgrade to Alloy " + Updates.offerVersion
+                    onClicked: Updates.act("alloy")
                 }
                 FButton {
                     visible: !Updates.ready

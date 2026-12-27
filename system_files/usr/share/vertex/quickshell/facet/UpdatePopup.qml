@@ -9,8 +9,9 @@ import Quickshell.Wayland
 PanelWindow {
     id: pop
 
-    visible: Updates.popup && !Ui.updatesOpen && !Ui.powerOpen
-             && (Updates.ready || Updates.canDownload)
+    readonly property bool normal: Updates.popup && (Updates.ready || Updates.canDownload)
+    readonly property bool alloy: !normal && Updates.offerPopup && Updates.offered && !Updates.ready     // 6.4.0
+    visible: (normal || alloy) && !Ui.updatesOpen && !Ui.powerOpen
     anchors {
         top: true
         right: true
@@ -60,7 +61,7 @@ PanelWindow {
             implicitHeight: 28
             facet: "close"
             iconSize: 14
-            onClicked: Updates.later()
+            onClicked: pop.alloy ? Updates.offerLater() : Updates.later()
         }
 
         ColumnLayout {
@@ -98,7 +99,7 @@ PanelWindow {
                     spacing: 2
                     Text {
                         Layout.fillWidth: true
-                        text: "Vertex OS " + pop.version + (Updates.ready ? " is ready" : " is available")
+                        text: pop.alloy ? "Upgrade to Alloy " + Updates.offerVersion : (Updates.ready ? Updates.readyName : "Vertex OS") + " " + pop.version + (Updates.ready ? " is ready" : " is available")
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 16
@@ -107,7 +108,7 @@ PanelWindow {
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: Updates.ready ? "Restart your PC to install it." : "Download it now, or press Later for a reminder."
+                        text: pop.alloy ? "The system after Vertex. Your files, apps and settings come along." : Updates.ready ? "Restart your PC to install it." : "Download it now, or press Later for a reminder."
                         wrapMode: Text.WordWrap
                         color: Theme.dim
                         font.family: Theme.font
@@ -122,8 +123,9 @@ PanelWindow {
                 FButton {
                     Layout.fillWidth: true
                     primary: true
-                    text: Updates.ready ? "Restart now" : "Download"
+                    text: pop.alloy ? "Upgrade" : Updates.ready ? "Restart now" : "Download"
                     onClicked: {
+                        if (pop.alloy) { Updates.offerPopup = false; Updates.act("alloy"); Ui.openUpdates(); return; }
                         if (Updates.ready) Ui.restartForUpdate();
                         else { Updates.act("download"); Ui.openUpdates(); }
                     }
@@ -131,12 +133,12 @@ PanelWindow {
                 FButton {
                     Layout.fillWidth: true
                     text: "What's new"
-                    onClicked: { Updates.showWhatsNew(); Ui.openUpdates(); }
+                    onClicked: { Ui.openUpdates(); if (pop.alloy) Updates.showAlloy(); else Updates.showWhatsNew(); }
                 }
                 FButton {
                     Layout.fillWidth: true
                     text: "Later"
-                    onClicked: Updates.later()
+                    onClicked: pop.alloy ? Updates.offerLater() : Updates.later()
                 }
             }
         }
