@@ -203,11 +203,24 @@ IconButton {
                                                     tb.myIndex + Math.round(translation.x / tb.slot)))
     }
 
-    // Quick feedback (1.2.3): the icon grows a touch and a soft ring breathes
-    // behind it the instant you click, until the app is up.
-    scale: starting ? 1.1 : 1
-    Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutBack } }
+    // Alloy: a light plate runs across from left to right the instant you click, until
+    // the app is up. (Other taskbar styles: a soft ring.)
+    Item {
+        anchors.fill: parent
+        clip: true
+        visible: tb.halo && tb.starting
+        SlantBox {
+            id: runner
+            property real t: Theme.reduceMotion ? 0.5 : 0
+            width: 54
+            height: parent.height
+            x: -width + t * (parent.width + width)
+            color: Theme.acc(0.32)
+            NumberAnimation on t { running: tb.halo && tb.starting && !Theme.reduceMotion; from: 0; to: 1; duration: 620; loops: Animation.Infinite; easing.type: Easing.InOutQuad }
+        }
+    }
     Rectangle {
+        visible: !tb.halo
         property real pulse: 0.4
         anchors.fill: parent
         anchors.margins: 1
@@ -220,7 +233,7 @@ IconButton {
             GradientStop { position: 1.0; color: Theme.lit2(0.08) }
         }
         SequentialAnimation on pulse {
-            running: tb.starting && !Theme.reduceMotion
+            running: tb.starting && !tb.halo && !Theme.reduceMotion
             loops: Animation.Infinite
             NumberAnimation { from: 0.4; to: 1; duration: 420; easing.type: Easing.InOutSine }
             NumberAnimation { from: 1; to: 0.4; duration: 420; easing.type: Easing.InOutSine }

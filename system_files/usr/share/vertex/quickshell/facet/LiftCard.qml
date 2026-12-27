@@ -36,8 +36,11 @@ Item {
         NumberAnimation { target: card; property: "rise"; from: Theme.reduceMotion ? 1 : 0.15; to: 1; duration: Theme.reduceMotion ? 0 : 280; easing.type: Easing.OutQuint }
         SequentialAnimation {
             PropertyAction { target: holder; property: "opacity"; value: Theme.reduceMotion ? 1 : 0 }
-            PauseAnimation { duration: Theme.reduceMotion ? 0 : 70 }
-            NumberAnimation { target: holder; property: "opacity"; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: Theme.reduceMotion ? 0 : 60 }
+            ParallelAnimation {      // what's in it follows along the slant
+                NumberAnimation { target: holder; property: "opacity"; to: 1; duration: Theme.motionFast }
+                NumberAnimation { target: follow; property: "y"; from: Theme.reduceMotion ? 0 : 50; to: 0; duration: Theme.reduceMotion ? 0 : 240; easing.type: Easing.OutQuint }
+            }
         }
     }
 
@@ -85,5 +88,5 @@ Item {
         }
     }
 
-    Item { id: holder; anchors.fill: parent }
+    Item { id: holder; anchors.fill: parent; transform: Translate { id: follow; x: -y * Theme.leanBy } }
 }

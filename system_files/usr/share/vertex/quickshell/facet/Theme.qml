@@ -497,4 +497,7 @@ Singleton {
     readonly property int motionFast: reduceMotion ? 0 : 120
     readonly property int motionNormal: reduceMotion ? 0 : 220
     readonly property int motionSlow: reduceMotion ? 0 : 460
+    // Alloy: everything arrives along the taskbar's slant. How far something `d` pixels
+    // below its place is to the side of it (0.55 across for each one down).
+    readonly property real leanBy: 0.55
 }

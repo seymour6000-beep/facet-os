@@ -193,5 +193,36 @@ class Alerts(unittest.TestCase):
         self.assertIn("root.full ? Theme.gap", n)             # over a full-screen video there's no taskbar
 
 
+class Motion(unittest.TestCase):
+    """Alloy moves in its own way, along the taskbar's slant."""
+    def test_windows_open_and_close_with_our_sweep(self):
+        k = read("system_files/usr/share/vertex/niri/config.kdl")
+        import re
+        sh = re.findall(r'custom-shader r"(.*?)"', k, re.S)
+        self.assertEqual(len(sh), 2)
+        self.assertIn("vec4 open_color(vec3 coords_geo, vec3 size_geo)", sh[0])
+        self.assertIn("vec4 close_color(vec3 coords_geo, vec3 size_geo)", sh[1])
+        for s in sh:
+            self.assertEqual(s.count("{"), s.count("}"))
+            self.assertIn("0.55 * px.y", s)
+
+    def test_reduce_motion_reaches_app_windows(self):
+        import subprocess, tempfile, shutil
+        with tempfile.TemporaryDirectory() as t:
+            src = read("system_files/usr/libexec/facet/niri-config").replace("/usr/share/vertex/niri/config.kdl", os.path.join(ROOT, "system_files/usr/share/vertex/niri/config.kdl"))
+            f = os.path.join(t, "nc"); open(f, "w").write(src)
+            env = dict(os.environ, HOME=t, XDG_CONFIG_HOME=t + "/c", XDG_STATE_HOME=t + "/s", VERTEX_NIRI="true")
+            out = os.path.join(t, "c/vertex/niri.kdl")
+            subprocess.run(["bash", f], env=env, check=True)
+            self.assertNotIn("animations {\n    off", open(out).read())
+            open(t + "/s/facet/reduce-motion", "w").close()
+            subprocess.run(["bash", f], env=env, check=True)
+            self.assertIn("animations {\n    off", open(out).read())
+
+    def test_panels_lean_as_they_arrive(self):
+        for n in ("Prism", "Glass", "LiftCard", "BarPopup", "VolumeOsd", "Notifications"):
+            self.assertIn("Theme.leanBy", read("system_files/usr/share/vertex/quickshell/facet/%s.qml" % n), n)
+
+
 if __name__ == "__main__":
     unittest.main()

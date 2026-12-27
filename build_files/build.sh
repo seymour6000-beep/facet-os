@@ -43,7 +43,7 @@ if ! command -v qs >/dev/null; then ln -s "$(command -v quickshell)" /usr/bin/qs
 # Fonts used by the shell (optional: the shell falls back to the default font).
 dnf5 -y install --skip-unavailable rsms-inter-fonts jetbrains-mono-fonts-all || true
 # Alloy's own lettering, Barlow, is in /usr/share/fonts/barlow (SIL Open Font License)
-fc-cache -s /usr/share/fonts/barlow && fc-list | grep -q Barlow
+fc-cache -s /usr/share/fonts/barlow && [ -n "$(fc-list | grep Barlow)" ]          # (grep -q stops early, and pipefail then fails the build)
 
 # ---------------------------------------------------------------- security
 # Virus scanner (ClamAV) with automatic definition updates.

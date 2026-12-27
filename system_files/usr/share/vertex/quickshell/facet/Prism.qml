@@ -18,15 +18,14 @@ Item {
     transformOrigin: revealOrigin
     onRevealedChanged: if (revealed) revealAnim.restart()
 
-    // Alloy 2 motion: panels rise a few pixels and "unfold" from the cut corner.
+    // Alloy: panels slide up along the slant
     ParallelAnimation {
         id: revealAnim
         NumberAnimation { target: prism; property: "opacity"; from: 0; to: 1; duration: Theme.motionFast; easing.type: Easing.OutCubic }
-        NumberAnimation { target: lift; property: "y"; from: 14; to: 0; duration: Theme.motionNormal; easing.type: Easing.OutQuint }
-        NumberAnimation { target: prism; property: "unfold"; from: 0; to: 1; duration: Theme.motionSlow; easing.type: Easing.OutCubic }
+        NumberAnimation { target: lift; property: "y"; from: Theme.reduceMotion ? 0 : 44; to: 0; duration: Theme.reduceMotion ? 0 : 280; easing.type: Easing.OutQuint }
     }
     property real unfold: 1
-    transform: Translate { id: lift; y: 0 }
+    transform: Translate { id: lift; y: 0; x: -y * Theme.leanBy }
 
     function outline(c, w, h) {
         // 3.8.0: follows the corner style. Cut: top-left and bottom-right cut;

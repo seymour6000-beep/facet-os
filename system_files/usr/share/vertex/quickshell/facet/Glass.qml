@@ -8,8 +8,7 @@ import QtQuick.Shapes
 Rectangle {
     id: glass
     property bool strong: false
-    // Facet reveal (1.2.0): when `revealed` turns on, the panel springs in from
-    // slightly smaller and a band of light sweeps across the glass.
+    // when `revealed` turns on, the panel slides up along the slant (Alloy)
     property bool revealed: true
     property int revealOrigin: Item.Center
     property real sweepX: -1
@@ -18,9 +17,10 @@ Rectangle {
     clip: true
     onRevealedChanged: if (revealed) revealAnim.restart()
 
+    transform: Translate { id: lift; y: 0; x: -y * Theme.leanBy }
     ParallelAnimation {
         id: revealAnim
-        NumberAnimation { target: glass; property: "scale"; from: 0.94; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutBack; easing.overshoot: 1.3 }
+        NumberAnimation { target: lift; property: "y"; from: Theme.reduceMotion ? 0 : 44; to: 0; duration: Theme.reduceMotion ? 0 : 280; easing.type: Easing.OutQuint }
         NumberAnimation { target: glass; property: "opacity"; from: 0; to: 1; duration: Theme.motionFast; easing.type: Easing.OutCubic }
     }
 

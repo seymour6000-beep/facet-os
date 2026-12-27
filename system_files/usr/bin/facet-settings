@@ -76,10 +76,12 @@ case "${1:-}" in
                 balooctl6 disable >/dev/null 2>&1 || true ;;
             motion:reduced)
                 touch "$FACET_STATE/reduce-motion"
-                kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 0 ;;
+                kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 0
+                /usr/libexec/facet/niri-config ;;
             motion:full)
                 rm -f "$FACET_STATE/reduce-motion"
-                kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --delete ;;
+                kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --delete
+                /usr/libexec/facet/niri-config ;;
             warm:on)  rm -f "$FACET_STATE/no-warm" ;;
             warm:off) touch "$FACET_STATE/no-warm" ;;
             clips:on|clips:off)        exec facet-clips "$val" ;;

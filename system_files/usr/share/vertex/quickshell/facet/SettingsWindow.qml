@@ -491,11 +491,11 @@ PanelWindow {
                 width: flick.width - 14
                 spacing: 16
 
-                // Pages slide up a little and fade in when you switch.
+                // Alloy: pages come in from the side when you switch.
                 ParallelAnimation {
                     id: pageIn
-                    NumberAnimation { target: page; property: "opacity"; from: 0; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
-                    NumberAnimation { target: page; property: "y"; from: 14; to: 0; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: page; property: "opacity"; from: 0; to: 1; duration: Theme.motionFast }
+                    NumberAnimation { target: page; property: "x"; from: Theme.reduceMotion ? 0 : 70; to: 0; duration: Theme.reduceMotion ? 0 : 280; easing.type: Easing.OutQuint }
                 }
 
                 // Theme & colours (2.0.0 as "Look & feel"; 4.5 split it up)

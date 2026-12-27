@@ -43,6 +43,9 @@ PanelWindow {
         anchors.fill: parent
         opacity: osd.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+        property real drop: osd.shown || Theme.reduceMotion ? 0 : 26
+        Behavior on drop { NumberAnimation { duration: 240; easing.type: Easing.OutQuint } }
+        transform: Translate { y: face.drop; x: -face.drop * Theme.leanBy }
         readonly property int steps: 14
         readonly property real level: Audio.muted ? 0 : Math.min(1, Audio.volume)
 

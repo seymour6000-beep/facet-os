@@ -100,6 +100,11 @@ base() {
         -e "s/^        xkb { }\$/        xkb { $(kb_layout) }/" \
         -e "s|^        numlock\$|        $numlock|" \
         -e "s/xcursor-size 24/xcursor-size $(cursor_size)/" "$SYS" |
+    if [ -f "$STATE/reduce-motion" ]; then      # Alloy: "Reduce motion" is for app windows too
+        sed -e 's/^animations {$/&\n    off/'
+    else
+        cat
+    fi |
     if tablet_mode; then      # apps fill the screen; small windows (questions, tools) still float
         sed -e 's/^    open-floating true$/    \/\/ tablet mode: not floating/'
     else

@@ -285,7 +285,7 @@ Scope {
                 height: Math.max(150, words.implicitHeight + (win.acts.length > 0 ? 62 : 0) + 44)
                 anchors.bottom: parent.bottom
                 anchors.right: parent.right
-                transform: Translate { id: slide }
+                transform: Translate { id: slide; y: -x / 4 * Theme.leanBy }      // Alloy: in from the side, dropping a little as it comes
                 Behavior on height { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
 
                 // more of a long message after a moment's pointing. Not while it's on the × (the card
@@ -302,7 +302,7 @@ Scope {
                 }
                 ParallelAnimation {
                     id: arrive
-                    NumberAnimation { target: slide; property: "y"; from: 40; to: 0; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: slide; property: "x"; from: 420; to: 0; duration: 340; easing.type: Easing.OutQuint }
                     NumberAnimation { target: card; property: "opacity"; from: 0; to: 1; duration: Theme.motionFast; easing.type: Easing.OutCubic }
                 }
 

@@ -60,11 +60,15 @@ Item {
             height: strip.plateH
             // they drop in one after the other
             opacity: 0
+            transform: Translate { id: come; x: -y * 0.55 }
             Component.onCompleted: arrive.start()
             SequentialAnimation {
                 id: arrive
                 PauseAnimation { duration: Theme.reduceMotion ? 0 : plate.index * 16 }
-                NumberAnimation { target: plate; property: "opacity"; to: 1; duration: Theme.motionFast }
+                ParallelAnimation {
+                    NumberAnimation { target: plate; property: "opacity"; to: 1; duration: Theme.motionFast }
+                    NumberAnimation { target: come; property: "y"; from: Theme.reduceMotion ? 0 : -36; to: 0; duration: Theme.reduceMotion ? 0 : 220; easing.type: Easing.OutQuint }
+                }
             }
             SlantBox { anchors.fill: parent; y: 3; color: Qt.rgba(0.08, 0.12, 0.15, 0.14); anchors.topMargin: 5; anchors.bottomMargin: -5; anchors.leftMargin: -3; anchors.rightMargin: 3 }
             SlantBox { anchors.fill: parent; color: plate.lit ? Theme.accent : plate.ticked ? Theme.picked : Theme.light ? "#f7f9fa" : "#3c4a52" }

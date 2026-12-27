@@ -543,6 +543,7 @@ for f in /etc/xdg/autostart/*.desktop /etc/skel/.config/autostart/*.desktop; do
     echo "AUTOSTART $f | $(grep -m1 '^Exec=' "$f") | $(grep -m1 -E '^(X-KDE-autostart-condition|TryExec|X-GNOME-Autostart-enabled)=' "$f")"
 done
 echo "== niri smoke steps"; cat /tmp/nout/steps.log 2>/dev/null
+grep -iE "custom.*shader|shader.*(error|fail)" /tmp/nout/niri.log && { echo "SMOKE FAIL: Niri did not take the window sweep"; exit 1; }
 echo "== niri log (tail)"; grep -vE "login1|locale1|os error 2|^$|Caused by" /tmp/nout/niri.log 2>/dev/null | tail -40
 echo "== snap"; python3 - <<'PY' 2>&1
 import json

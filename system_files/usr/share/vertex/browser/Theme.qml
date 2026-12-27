@@ -184,6 +184,7 @@ QtObject {
 
     property bool reduceMotion: Host.env("FACET_REDUCE_MOTION") === "1"
     readonly property int anim: reduceMotion ? 0 : 160
+    readonly property real leanBy: 0.55      // Prism, from the shell
     readonly property int motionFast: reduceMotion ? 0 : 120
     readonly property int motionNormal: reduceMotion ? 0 : 220
     readonly property int motionSlow: reduceMotion ? 0 : 460

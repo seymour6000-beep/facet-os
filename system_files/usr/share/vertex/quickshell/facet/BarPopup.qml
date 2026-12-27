@@ -61,9 +61,10 @@ PanelWindow {
         width: holder.childrenRect.width
         height: holder.childrenRect.height
         opacity: pop.want ? 1 : 0
-        y: pop.want || Theme.reduceMotion ? 0 : 6
+        y: pop.want || Theme.reduceMotion ? 0 : 24
+        transform: Translate { x: -holder.y * Theme.leanBy }      // Alloy: up along the slant
         Behavior on opacity { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: Theme.motionFast + 40; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Theme.motionFast + 60; easing.type: Easing.OutQuint } }
         HoverHandler { id: popHover }
     }
 }

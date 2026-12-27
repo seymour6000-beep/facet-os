@@ -83,26 +83,59 @@ workspace "vertex-hidden"
 
 // Alloy motion (Theme.qml): quick ease-out, nothing bouncy, nothing like Windows.
 animations {
+    // Alloy: a window is uncovered from the left along the taskbar's slant while it
+    // slides the last few pixels into place, with a light edge leading. (If the shader
+    // ever fails to load, Niri uses its own plain animation.)
     window-open {
-        duration-ms 220
+        duration-ms 300
         curve "ease-out-cubic"
+        custom-shader r"
+            vec4 open_color(vec3 coords_geo, vec3 size_geo) {
+                float p = niri_clamped_progress;
+                vec2 px = coords_geo.xy * size_geo.xy;
+                float along = px.x + 0.55 * px.y;
+                float edge = mix(-60.0, size_geo.x + 0.55 * size_geo.y + 200.0, p);
+                float seen = 1.0 - smoothstep(edge - 2.0, edge, along);
+                vec2 from = px + (1.0 - p) * vec2(26.0, -47.0) * 0.6;
+                vec3 at = vec3(from / size_geo.xy, 1.0);
+                vec3 tex = niri_geo_to_tex * at;
+                vec4 color = texture2D(niri_tex, tex.st);
+                float lead = smoothstep(edge - 70.0, edge - 68.0, along);
+                color = mix(color, vec4(0.87, 0.90, 0.91, 1.0) * color.a, lead * 0.55 * (1.0 - p));
+                return color * seen;
+            }
+        "
     }
+    // closing is the same the other way, and quicker
     window-close {
-        duration-ms 120
+        duration-ms 180
         curve "ease-out-quad"
+        custom-shader r"
+            vec4 close_color(vec3 coords_geo, vec3 size_geo) {
+                float p = niri_clamped_progress;
+                vec2 px = coords_geo.xy * size_geo.xy;
+                float along = px.x + 0.55 * px.y;
+                float edge = mix(size_geo.x + 0.55 * size_geo.y + 200.0, -60.0, p);
+                float seen = 1.0 - smoothstep(edge - 2.0, edge, along);
+                vec3 tex = niri_geo_to_tex * coords_geo;
+                vec4 color = texture2D(niri_tex, tex.st);
+                return color * seen;
+            }
+        "
     }
+    // heavier than before: they glide to a stop
     window-movement {
-        spring damping-ratio=1.0 stiffness=900 epsilon=0.0001
+        spring damping-ratio=1.0 stiffness=560 epsilon=0.0001
     }
     window-resize {
-        spring damping-ratio=1.0 stiffness=900 epsilon=0.0001
+        spring damping-ratio=1.0 stiffness=560 epsilon=0.0001
     }
     horizontal-view-movement {
         spring damping-ratio=1.0 stiffness=900 epsilon=0.0001
     }
     // 4.0: switching desktops slides quickly, with no bounce
     workspace-switch {
-        spring damping-ratio=1.0 stiffness=1100 epsilon=0.0001
+        spring damping-ratio=1.0 stiffness=640 epsilon=0.0001
     }
     overview-open-close {
         duration-ms 220
