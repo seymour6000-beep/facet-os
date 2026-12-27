@@ -7,7 +7,7 @@ SF = os.path.join(HERE, "system_files")
 ALLOY = os.path.exists(os.path.join(HERE, "tests/test_alloy.py"))
 ME, OTHER, ACT = ("Alloy", "Vertex", "vertex") if ALLOY else ("Vertex", "Alloy", "alloy")
 REPO = {"Vertex": "x.io/me/facet-os", "Alloy": "x.io/me/alloy-os"}
-MINE, THEIRS = ("1.0.0", "6.4.0") if ALLOY else ("6.4.0", "1.0.0")
+MINE, THEIRS = ("1.0.0", "6.5.0") if ALLOY else ("6.4.0", "1.0.0")
 
 
 class Switch(unittest.TestCase):
@@ -92,7 +92,7 @@ class Switch(unittest.TestCase):
         self.assertEqual(self.log().strip(), "rpm-ostree cleanup --pending")
 
     def test_ordinary_updates_as_before(self):
-        n = "1.0.1" if ALLOY else "6.4.1"
+        n = "1.0.1" if ALLOY else "6.5.1"
         self.deps((REPO[ME], n))
         s = self.fu("status")
         self.assertEqual((s["staged"], s["moving"], s["popup"]), (n, "", True))
