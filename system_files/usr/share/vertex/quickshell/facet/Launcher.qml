@@ -101,7 +101,11 @@ PanelWindow {
             refresh();
         }
     }
-    onSheetChanged: if (visible) {      // a window only gets its width just after it opens
+    // A window only gets its width just after it opens, so the search box can change under
+    // you. On `box`, not `sheet`: when `sheet` changes, `box` is still the old one.
+    onBoxChanged: if (visible) Qt.callLater(takeOver)
+    function takeOver() {
+        if (!visible) return;
         var said = query;               // anything typed (or searched for) before that comes along
         showAll = sheet && said === "";
         if (box.text !== said) box.text = said;

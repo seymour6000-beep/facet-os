@@ -15,6 +15,7 @@ Singleton {
 
     property string launcherSearch: ""     // 3.6.0: text to put in Start's search box when it opens
     property bool launcherOpen: false
+    property string launcherShown: ""        // what the search box on screen says (the test asks)
     property string launcherTyped: ""        // 6.3: what's in Start's search box (the test asks)
     property int oskHeight: 0        // 6.3: how much of the bottom the on-screen keyboard covers
     property bool oskWanted: false   // opened by hand, from the taskbar or the control deck
@@ -252,6 +253,7 @@ Singleton {
         // 3.6.0: open Start with this already typed in the search box
         function search(text: string): void { ui.closeAll(); ui.launcherOpen = true; ui.launcherSearch = text; }
         function typed(): string { return ui.launcherTyped; }
+        function shown(): string { return ui.launcherShown; }
     }
 
 

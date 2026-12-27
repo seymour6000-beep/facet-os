@@ -142,7 +142,7 @@ Item {
             font.family: Theme.font
             font.pixelSize: 28
             clip: true
-            onTextChanged: sheet.start.typed(text)
+            onTextChanged: { Ui.launcherShown = text; sheet.start.typed(text); }
             Keys.onPressed: event => sheet.start.keys(event, text)
             Text {
                 anchors.verticalCenter: parent.verticalCenter

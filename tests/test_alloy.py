@@ -159,7 +159,7 @@ class Readable(unittest.TestCase):
 
 class Drawer(unittest.TestCase):
     def test_every_app_once_the_width_is_known(self):
-        self.assertIn('onSheetChanged: if (visible && query === "") { showAll = sheet;', read(QML + "Launcher.qml"))
+        self.assertIn("onBoxChanged: if (visible) Qt.callLater(takeOver)", read(QML + "Launcher.qml"))      # not onSheetChanged: box is still the old one then
 
 
 class Own(unittest.TestCase):
