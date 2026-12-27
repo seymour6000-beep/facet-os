@@ -215,7 +215,7 @@ Scope {
                 onHoveredChanged: { at = Qt.point(-1, -1); root.held = false; if (!hovered) card.more = false; }
                 onPointChanged: {
                     if (!hovered) return;
-                    var p = point.scenePosition;
+                    var p = over.point.scenePosition;
                     if (at.x >= 0 && Math.abs(p.x - at.x) + Math.abs(p.y - at.y) > 3) { root.held = true; left.restart(); }
                     if (at.x < 0 || root.held) at = Qt.point(p.x, p.y);
                 }
