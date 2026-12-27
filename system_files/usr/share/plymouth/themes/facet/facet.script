@@ -1,71 +1,132 @@
-// Facet OS Plymouth theme: logo that gently pulses, a progress bar,
-// and a password prompt for encrypted disks.
+// Alloy's boot screen. The mark's bar slides in along its own slant, the peak comes up
+// beside it, and a row of slanted plates fills in as the PC starts. Flat colours, no
+// glow. Pictures: tools/make_alloy_boot.py, drawn for a 1440-line screen.
 
-Window.SetBackgroundTopColor(0.027, 0.039, 0.078);
-Window.SetBackgroundBottomColor(0.043, 0.063, 0.141);
+W = Window.GetWidth();
+H = Window.GetHeight();
+X = Window.GetX();
+Y = Window.GetY();
+CX = X + W / 2;
+S = H / 1440;
+if (S < 0.5) S = 0.5;
 
-logo.image = Image("logo.png");
-logo.sprite = Sprite(logo.image);
-logo.x = Window.GetX() + Window.GetWidth() / 2 - logo.image.GetWidth() / 2;
-logo.y = Window.GetY() + Window.GetHeight() / 2 - logo.image.GetHeight() / 2 - 40;
-logo.sprite.SetPosition(logo.x, logo.y, 10);
+Window.SetBackgroundTopColor(0.149, 0.188, 0.212);
+Window.SetBackgroundBottomColor(0.067, 0.086, 0.098);
 
-title.image = Image.Text("Alloy OS", 0.93, 0.95, 1.0, 1, "Sans 22");
-title.sprite = Sprite(title.image);
-title.sprite.SetPosition(Window.GetX() + Window.GetWidth() / 2 - title.image.GetWidth() / 2,
-                         logo.y + logo.image.GetHeight() + 24, 10);
+fun pic(name) {
+    img = Image(name);
+    if (S == 1) return img;
+    return img.Scale(Math.Int(img.GetWidth() * S), Math.Int(img.GetHeight() * S));
+}
+fun ease(v) {            // 0..1, slowing down at the end
+    if (v < 0) v = 0;
+    if (v > 1) v = 1;
+    v = 1 - v;
+    return 1 - v * v * v;
+}
 
-bar.image = Image("bar.png");
-bar.width = bar.image.GetWidth();
-bar.x = Window.GetX() + Window.GetWidth() / 2 - bar.width / 2;
-bar.y = logo.y + logo.image.GetHeight() + 74;
-bar.sprite = Sprite();
-bar.sprite.SetPosition(bar.x, bar.y, 10);
+mode = Plymouth.GetMode();
+starting = 1;
+note.image = 0;
+if (mode == "shutdown") { starting = 0; note.image = pic("off.png"); }
+if (mode == "reboot") { starting = 0; note.image = pic("restart.png"); }
+if (mode == "updates" || mode == "system-upgrade") note.image = pic("update.png");
+
+bar.image = pic("bar.png");
+peak.image = pic("peak.png");
+word.image = pic("word.png");
+mx = CX - bar.image.GetWidth() / 2;
+my = Y + H * 0.36 - bar.image.GetHeight() / 2;
+bar.sprite = Sprite(bar.image);
+peak.sprite = Sprite(peak.image);
+word.sprite = Sprite(word.image);
+word.sprite.SetPosition(CX - word.image.GetWidth() / 2, my + bar.image.GetHeight() + 26 * S, 10);
+
+// the plates
+COUNT = 22;
+off.image = pic("plate.png");
+on.image = pic("plate-on.png");
+STEP = Math.Int(32 * S);
+ROWX = CX - (COUNT * STEP) / 2 - 4 * S;
+ROWY = Y + Math.Int(1000 * S);
+for (i = 0; i < COUNT; i++) {
+    plate[i] = Sprite(off.image);
+    plate[i].SetPosition(ROWX + i * STEP, ROWY, 5);
+    plate[i].SetOpacity(0);
+}
+filled = 0;
+now = 0;                 // how far along, 0..1, and where it's going
+goal = 0.04;
+if (note.image) {
+    note.sprite = Sprite(note.image);
+    note.sprite.SetPosition(CX - note.image.GetWidth() / 2, ROWY + 52 * S, 10);
+}
 
 t = 0;
 fun refresh_callback() {
     t++;
-    logo.sprite.SetOpacity(0.75 + 0.25 * Math.Sin(t / 20));
+    s = t / 50;                                   // seconds
+    if (s < 3) {
+        a = ease(s / 0.8);
+        bar.sprite.SetPosition(mx + (1 - a) * 50 * S, my - (1 - a) * 90 * S, 10);      // down its own slant
+        bar.sprite.SetOpacity(a);
+        g = ease((s - 0.35) / 0.7);
+        peak.sprite.SetPosition(mx, my + (1 - g) * 40 * S, 10);
+        peak.sprite.SetOpacity(g);
+        word.sprite.SetOpacity(ease((s - 0.7) / 0.8));
+        if (note.image) note.sprite.SetOpacity(ease((s - 0.4) / 0.6));
+        for (i = 0; i < COUNT; i++) plate[i].SetOpacity(ease((s - 0.5 - i * 0.02) / 0.4));
+    }
+    if (starting == 0) goal = 1 - ease(s / 2.6);       // going off: they empty again
+    now = now + (goal - now) * 0.06;
+    want = Math.Int(COUNT * now + 0.5);
+    if (starting == 0 && t == 1) want = COUNT;
+    while (filled < want) { plate[filled].SetImage(on.image); filled++; }
+    while (filled > want) { filled--; plate[filled].SetImage(off.image); }
 }
 Plymouth.SetRefreshFunction(refresh_callback);
+if (starting == 0) now = 1;
 
 fun progress_callback(duration, progress) {
-    w = Math.Int(bar.width * progress);
-    if (w < 1) w = 1;
-    img = bar.image.Scale(w, 4);
-    bar.sprite.SetImage(img);
+    if (starting == 1 && progress > goal) goal = progress;
 }
 Plymouth.SetBootProgressFunction(progress_callback);
 
-// ---- password prompt (disk encryption) ----
+fun update_callback(percent) {
+    if (percent / 100 > goal) goal = percent / 100;
+}
+Plymouth.SetSystemUpdateFunction(update_callback);
+
+// ---- a password for an encrypted disk ----
 prompt.sprite = Sprite();
 bullets.sprite = Sprite();
-
 fun display_password_callback(text, count) {
-    prompt.image = Image.Text(text, 0.8, 0.85, 1.0, 1, "Sans 14");
+    prompt.image = Image.Text(text, 0.75, 0.80, 0.82, 1, "Barlow 15");
     prompt.sprite.SetImage(prompt.image);
-    prompt.sprite.SetPosition(Window.GetX() + Window.GetWidth() / 2 - prompt.image.GetWidth() / 2, bar.y + 30, 20);
-    s = "";
-    for (i = 0; i < count; i++) s += "•";
-    if (count == 0) s = " ";
-    bullets.image = Image.Text(s, 1, 1, 1, 1, "Sans 18");
+    prompt.sprite.SetPosition(CX - prompt.image.GetWidth() / 2, ROWY - 92 * S, 20);
+    dots = "";
+    for (i = 0; i < count; i++) dots += "• ";
+    if (count == 0) dots = " ";
+    bullets.image = Image.Text(dots, 0.96, 0.96, 0.97, 1, "Barlow 18");
     bullets.sprite.SetImage(bullets.image);
-    bullets.sprite.SetPosition(Window.GetX() + Window.GetWidth() / 2 - bullets.image.GetWidth() / 2, bar.y + 60, 20);
+    bullets.sprite.SetPosition(CX - bullets.image.GetWidth() / 2, ROWY - 44 * S, 20);
     prompt.sprite.SetOpacity(1);
     bullets.sprite.SetOpacity(1);
 }
 Plymouth.SetDisplayPasswordFunction(display_password_callback);
-
 fun display_normal_callback() {
     prompt.sprite.SetOpacity(0);
     bullets.sprite.SetOpacity(0);
 }
 Plymouth.SetDisplayNormalFunction(display_normal_callback);
 
+msg.sprite = Sprite();
 fun message_callback(text) {
-    msg.image = Image.Text(text, 0.6, 0.65, 0.8, 1, "Sans 11");
-    msg.sprite = Sprite(msg.image);
-    msg.sprite.SetPosition(Window.GetX() + Window.GetWidth() / 2 - msg.image.GetWidth() / 2,
-                           Window.GetY() + Window.GetHeight() - 60, 20);
+    msg.image = Image.Text(text, 0.70, 0.75, 0.77, 1, "Barlow 11");
+    msg.sprite.SetImage(msg.image);
+    msg.sprite.SetPosition(CX - msg.image.GetWidth() / 2, Y + H - 60 * S, 20);
+    msg.sprite.SetOpacity(1);
 }
 Plymouth.SetMessageFunction(message_callback);
+fun hide_message_callback(text) { msg.sprite.SetOpacity(0); }
+Plymouth.SetHideMessageFunction(hide_message_callback);

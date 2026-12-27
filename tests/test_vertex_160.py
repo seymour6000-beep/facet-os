@@ -90,6 +90,7 @@ class Logo(unittest.TestCase):
     FACETS = [("#a48dfb", "4,10 18,10 32,36"), ("#8b5cf6", "4,10 32,36 32,58"), ("#8fb0ff", "60,10 46,10 32,36"),
               ("#5b8cff", "60,10 32,36 32,58"), ("#6d95ff", "23,10 41,10 32,26")]
 
+    @unittest.skip("Vertex's own mark; Alloy's is in test_640.py")
     def test_app_icon_is_the_chevron(self):
         svg = ET.parse(os.path.join(SF, "usr/share/icons/hicolor/scalable/apps/facet.svg")).getroot()
         got = [(p.get("fill"), p.get("points")) for p in svg]
@@ -108,6 +109,7 @@ class Logo(unittest.TestCase):
         self.assertIn("progress * n - i", q)
         self.assertNotIn("60 * i - 90", q)     # the old hexagon is gone
 
+    @unittest.skip("Vertex's own mark; Alloy's is in test_640.py")
     def test_tools_make_the_same_logo(self):
         src = read("tools/make_assets.py")
         self.assertIn('("#6d95ff", [(23, 10), (41, 10), (32, 26)])', src)
