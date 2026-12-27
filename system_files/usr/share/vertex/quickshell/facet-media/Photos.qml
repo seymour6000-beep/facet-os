@@ -37,7 +37,7 @@ FloatingWindow {
     title: viewing ? currentName + " — Alloy Photos" : "Alloy Photos"
     implicitWidth: 1400
     implicitHeight: 860
-    color: "#0a0d17"
+    color: "#12181c"
 
     // Closing the window ends the app (checked twice: on the signal and by a timer).
     onVisibleChanged: if (!visible && !fullscreen) Qt.quit()
@@ -202,8 +202,8 @@ FloatingWindow {
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0; color: "#111830" }
-                GradientStop { position: 1; color: "#0a0d17" }
+                GradientStop { position: 0; color: "#263138" }
+                GradientStop { position: 1; color: "#12181c" }
             }
         }
 
@@ -230,22 +230,13 @@ FloatingWindow {
 
             Repeater {
                 model: win.places
-                Rectangle {
+                SlantBox {
                     required property var modelData
+                    flatLeft: true
                     readonly property bool here: win.placeRoot === modelData.path
                     width: side.width
                     height: 40
-                    radius: Theme.cornerR(12, 4)
-                    color: here ? Theme.pressed : (placeMouse.containsMouse ? Theme.hover : "transparent")
-                    Behavior on color { ColorAnimation { duration: Theme.anim } }
-                    Rectangle {
-                        visible: parent.here
-                        width: 3
-                        height: 18
-                        radius: 2
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: Theme.accent
-                    }
+                    color: here ? Theme.accentMid : (placeMouse.containsMouse ? Theme.hover : "transparent")
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
                         x: 14
@@ -519,7 +510,7 @@ FloatingWindow {
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: 52
             implicitHeight: 52
-            color: Qt.rgba(0.05, 0.07, 0.12, hovered ? 0.85 : 0.5)      // seen on bright pictures too
+            color: Qt.rgba(0.07, 0.09, 0.10, hovered ? 0.85 : 0.5)      // seen on bright pictures too
             facet: "back"
             iconSize: 24
             onClicked: win.step(-1)
@@ -530,7 +521,7 @@ FloatingWindow {
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: 52
             implicitHeight: 52
-            color: Qt.rgba(0.05, 0.07, 0.12, hovered ? 0.85 : 0.5)
+            color: Qt.rgba(0.07, 0.09, 0.10, hovered ? 0.85 : 0.5)
             facet: "next"
             iconSize: 24
             onClicked: win.step(1)
@@ -554,7 +545,7 @@ FloatingWindow {
             anchors.right: parent.right
             anchors.rightMargin: 16
             y: 12
-            color: Qt.rgba(0.05, 0.07, 0.12, hovered ? 0.85 : 0.5)
+            color: Qt.rgba(0.07, 0.09, 0.10, hovered ? 0.85 : 0.5)
             facet: "close"
             onClicked: win.closeViewer()
         }

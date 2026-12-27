@@ -32,7 +32,7 @@ Item {
             textFormat: Text.PlainText
             elide: Text.ElideMiddle
             color: row.item.state === "cancelled" || row.item.state === "failed" ? Theme.faint : Theme.text
-            font.family: Theme.font; font.pixelSize: 13
+            font.family: Theme.font; font.pixelSize: 15
             font.strikeout: row.item.state === "cancelled"
         }
         Rectangle {
@@ -49,7 +49,7 @@ Item {
             text: row.live ? (row.size(row.d.receivedBytes) + (row.d.totalBytes > 0 ? " of " + row.size(row.d.totalBytes) : "") + (row.d.isPaused ? " · paused" : ""))
                  : row.item.state === "done" ? "Done" + (row.item.time ? " · " + new Date(row.item.time).toLocaleDateString(Qt.locale(), "MMM d") : "")
                  : row.item.state === "cancelled" ? "Cancelled" : row.item.state === "failed" ? "Didn't finish" : ""
-            color: Theme.faint; font.family: Theme.font; font.pixelSize: 11
+            color: Theme.faint; font.family: Theme.font; font.pixelSize: 12
         }
     }
     Row {

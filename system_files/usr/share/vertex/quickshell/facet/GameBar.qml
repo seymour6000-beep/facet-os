@@ -152,23 +152,22 @@ PanelWindow {
         font.pixelSize: 15
     }
 
-    Prism {
+    // Alloy: a dark slanted plate, the buttons leaning the same way
+    Item {
         id: bar
-        strong: true
-        revealed: gb.visible
-        revealOrigin: Item.Bottom
-        width: Math.min(gb.width - 32, 860)
+        width: Math.min(gb.width - 32, 1000)
         height: 112
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 56
 
+        SlantBox { anchors.fill: parent; slant: 62; color: Theme.plateTop; color2: Theme.plateBottom }
         MouseArea { anchors.fill: parent }   // keep clicks inside
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 22
-            anchors.rightMargin: 16
+            anchors.leftMargin: 66
+            anchors.rightMargin: 60
             anchors.topMargin: 14
             anchors.bottomMargin: 14
             spacing: 10
@@ -176,15 +175,16 @@ PanelWindow {
             FacetLogo {
                 implicitWidth: 34
                 implicitHeight: 34
+                ink: Theme.plateText
             }
             ColumnLayout {
-                Layout.preferredWidth: 170
-                Layout.maximumWidth: 170
+                Layout.preferredWidth: 150
+                Layout.maximumWidth: 150
                 spacing: 2
                 Text {
                     Layout.fillWidth: true
                     text: "Game mode"
-                    color: Theme.text
+                    color: Theme.plateText
                     font.family: Theme.font
                     font.pixelSize: 18
                     font.weight: Font.DemiBold
@@ -193,7 +193,7 @@ PanelWindow {
                 Text {
                     Layout.fillWidth: true
                     text: gb.gameName !== "" ? gb.gameName : "No game in front"
-                    color: Theme.dim
+                    color: Theme.plateDim
                     font.family: Theme.font
                     font.pixelSize: 14
                     elide: Text.ElideRight
@@ -205,7 +205,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: !gb.confirmQuit
-                spacing: 8
+                spacing: -8
 
                 Repeater {
                     model: [
@@ -215,7 +215,7 @@ PanelWindow {
                         { id: "sound", label: "Sound", icons: [], facet: "" },
                         { id: "quit", label: "Quit game", icons: ["window-close-symbolic", "window-close"], facet: "close" }
                     ]
-                    delegate: Rectangle {
+                    delegate: Item {
                         id: tile
                         required property var modelData
                         required property int index
@@ -228,34 +228,33 @@ PanelWindow {
                         readonly property bool isSound: modelData.id === "sound"
                         Layout.fillWidth: !isSound
                         Layout.fillHeight: true
-                        Layout.preferredWidth: isSound ? 170 : 100
-                        Layout.maximumWidth: isSound ? 170 : 120
-                        radius: Theme.cornerR(12, 4)
+                        Layout.preferredWidth: isSound ? 190 : 100
+                        Layout.maximumWidth: isSound ? 190 : 140
                         opacity: off ? 0.45 : 1
-                        color: isSound ? Theme.field : tm.pressed ? Theme.pressed
-                             : (lit ? Theme.acc(0.22) : (tm.containsMouse ? Theme.hover : Theme.field))
-                        border.width: 1
-                        border.color: lit ? Theme.acc(0.6) : Theme.edge
-                        Behavior on color { ColorAnimation { duration: Theme.anim } }
+                        SlantBox {
+                            anchors.fill: parent
+                            slant: 26
+                            color: tile.lit ? Theme.accentMid : tile.isSound ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, tm.pressed ? 0.26 : tm.containsMouse ? 0.20 : 0.11)
+                        }
 
                         Column {
                             visible: !tile.isSound
                             anchors.centerIn: parent
-                            width: parent.width - 10
+                            width: parent.width - 34
                             spacing: 4
                             Icon {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 names: tile.modelData.icons
                                 facet: tile.modelData.facet
                                 size: 20
-                                tint: Theme.text
+                                tint: Theme.plateText
                             }
                             Text {
                                 width: parent.width
                                 horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideRight
                                 text: tile.modelData.label
-                                color: Theme.text
+                                color: Theme.plateText
                                 font.family: Theme.font
                                 font.pixelSize: 14
                                 font.weight: Font.DemiBold
@@ -266,7 +265,7 @@ PanelWindow {
                                 horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideRight
                                 text: tile.sub
-                                color: Theme.faint
+                                color: Theme.plateDim
                                 font.family: Theme.font
                                 font.pixelSize: 11
                             }
@@ -276,6 +275,8 @@ PanelWindow {
                             visible: tile.isSound
                             anchors.fill: parent
                             anchors.margins: 10
+                            anchors.leftMargin: 28
+                            anchors.rightMargin: 28
                             spacing: 4
                             RowLayout {
                                 Layout.fillWidth: true
@@ -285,12 +286,12 @@ PanelWindow {
                                     name: Audio.icon
                                     names: ["audio-volume-high"]
                                     size: 16
-                                    tint: Audio.muted ? Theme.bad : Theme.text
+                                    tint: Audio.muted ? Theme.bad : Theme.plateText
                                 }
                                 Text {
                                     Layout.fillWidth: true
                                     text: "Sound"
-                                    color: Theme.text
+                                    color: Theme.plateText
                                     font.family: Theme.font
                                     font.pixelSize: 14
                                     font.weight: Font.DemiBold
@@ -298,7 +299,7 @@ PanelWindow {
                                 }
                                 Text {
                                     text: Audio.ready ? Math.round(Audio.volume * 100) + "%" : "–"
-                                    color: Theme.dim
+                                    color: Theme.plateDim
                                     font.family: Theme.font
                                     font.pixelSize: 12
                                 }
@@ -340,7 +341,7 @@ PanelWindow {
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
-                    color: Theme.text
+                    color: Theme.plateText
                     font.family: Theme.font
                     font.pixelSize: 16
                 }

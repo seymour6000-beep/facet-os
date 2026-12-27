@@ -13,6 +13,8 @@ Alloy starts from Vertex OS 6.3.0. Vertex's own history is in docs/vertex-change
 - Settings has tabs across the top and a small picture of your desktop as it will look.
 - Files shows folders side by side, with a big look at what you picked.
 - The games screen, Store, Task Manager, calendar, weather and updates in the same style.
+- The start-up screen, sign-in screen, lock screen, welcome tour and Alloy Browser are Alloy's own too.
 - New lettering and new icons, drawn for Alloy.
+- Night Drive's weather changes as you drive, from Vertex 6.4.
 - Came from Vertex? Updates has "Go back to Vertex", and your old look comes back with it.
 - Every Vertex feature comes along, minus the holiday themes and the accent lighting.

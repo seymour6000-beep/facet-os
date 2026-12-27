@@ -16,7 +16,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         color: Theme.text
         font.family: Theme.font
-        font.pixelSize: 14
+        font.pixelSize: 16
         clip: true
         selectByMouse: true
         onTextEdited: sf.edited()

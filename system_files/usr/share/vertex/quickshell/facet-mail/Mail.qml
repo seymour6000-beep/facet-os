@@ -192,7 +192,7 @@ FloatingWindow {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0; color: Theme.themeName === "dark" ? "#111830" : Theme.win }
+            GradientStop { position: 0; color: Theme.themeName === "dark" ? "#1c2328" : Theme.win }
             GradientStop { position: 1; color: Theme.room }
         }
     }
@@ -239,13 +239,10 @@ FloatingWindow {
                 }
                 RowLayout {
                     spacing: 10
-                    Rectangle {
-                        implicitWidth: googleText.implicitWidth + 32
+                    SlantBox {
+                        implicitWidth: googleText.implicitWidth + 60
                         implicitHeight: 40
-                        radius: Theme.cornerR(20, 5)
-                        color: googleMouse.containsMouse ? Theme.hover : Theme.over(0.08)
-                        border.width: 1
-                        border.color: Theme.edge
+                        color: googleMouse.containsMouse ? Theme.pressed : Theme.hover
                         Text {
                             id: googleText
                             anchors.centerIn: parent
@@ -296,7 +293,7 @@ FloatingWindow {
                         Text { anchors.centerIn: parent; text: "Cancel"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16 }
                         MouseArea { id: cancelMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { win.adding = false; win.status = ""; } }
                     }
-                    Rectangle {
+                    SlantBox {
                         id: addBtn
                         property bool busy: false
                         function go() {
@@ -309,15 +306,10 @@ FloatingWindow {
                                 if (r.ok) { addPass.text = ""; win.adding = false; win.status = ""; win.loadAccounts(addEmail.text.trim().toLowerCase()); addEmail.text = ""; }
                             });
                         }
-                        implicitWidth: 150
+                        implicitWidth: 170
                         implicitHeight: 42
-                        radius: Theme.cornerR(21, 6)
+                        color: Theme.accent
                         opacity: busy ? 0.6 : 1
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0; color: Theme.accent }
-                            GradientStop { position: 1; color: Theme.accent2 }
-                        }
                         Text { anchors.centerIn: parent; text: "Add account"; color: "white"; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: addBtn.go() }
                     }
@@ -351,19 +343,14 @@ FloatingWindow {
                 }
             }
             Item { width: 1; height: 6 }
-            Rectangle {
+            SlantBox {
                 width: rail.width
                 height: 44
-                radius: Theme.cornerR(22, 6)
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: Theme.accent }
-                    GradientStop { position: 1; color: Theme.accent2 }
-                }
+                color: Theme.accent
                 Row {
                     anchors.centerIn: parent
                     spacing: 8
-                    Icon { facet: "compose"; size: 18; anchors.verticalCenter: parent.verticalCenter }
+                    Icon { facet: "compose"; size: 18; tint: "#ffffff"; anchors.verticalCenter: parent.verticalCenter }
                     Text { text: "New message"; color: "white"; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.compose("", "", "", "") }
@@ -371,21 +358,13 @@ FloatingWindow {
             Item { width: 1; height: 8 }
             Repeater {
                 model: win.folders
-                Rectangle {
+                SlantBox {
                     required property var modelData
+                    flatLeft: true
                     readonly property bool here: win.folder === modelData.id
                     width: rail.width
                     height: 38
-                    radius: Theme.cornerR(12, 4)
-                    color: here ? Theme.pressed : (fMouse.containsMouse ? Theme.hover : "transparent")
-                    Rectangle {
-                        visible: parent.here
-                        width: 3
-                        height: 16
-                        radius: 2
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: Theme.accent
-                    }
+                    color: here ? Theme.picked : (fMouse.containsMouse ? Theme.hover : "transparent")
                     Text {
                         x: 16
                         anchors.verticalCenter: parent.verticalCenter
@@ -741,7 +720,7 @@ FloatingWindow {
         visible: win.composing
         z: 20
 
-        Rectangle { anchors.fill: parent; color: Qt.rgba(0.02, 0.03, 0.06, 0.55) }
+        Rectangle { anchors.fill: parent; color: Qt.rgba(0.04, 0.06, 0.07, 0.5) }
         MouseArea { anchors.fill: parent }
 
         Glass {
@@ -783,20 +762,15 @@ FloatingWindow {
                         font.pixelSize: 15
                         elide: Text.ElideRight
                     }
-                    Rectangle {
+                    SlantBox {
                         implicitWidth: 130
                         implicitHeight: 44
-                        radius: Theme.cornerR(22, 6)
                         opacity: win.sending ? 0.6 : 1
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0; color: Theme.accent }
-                            GradientStop { position: 1; color: Theme.accent2 }
-                        }
+                        color: Theme.accent
                         Row {
                             anchors.centerIn: parent
                             spacing: 8
-                            Icon { facet: "send"; size: 18; anchors.verticalCenter: parent.verticalCenter }
+                            Icon { facet: "send"; size: 18; tint: "#ffffff"; anchors.verticalCenter: parent.verticalCenter }
                             Text { text: "Send"; color: "white"; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: !win.sending; onClicked: win.send() }

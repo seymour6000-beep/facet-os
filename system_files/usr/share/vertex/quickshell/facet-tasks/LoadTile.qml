@@ -67,7 +67,7 @@ Rectangle {
         }
     }
     Text { x: 16; y: 12; text: tile.label; color: tile.quiet; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
-    Text { visible: text !== ""; anchors.right: parent.right; anchors.rightMargin: 16; y: 12; text: tile.corner; color: tile.cornerColor; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+    Text { visible: text !== ""; anchors.right: parent.right; anchors.rightMargin: 16; y: 12; text: tile.corner; color: Qt.colorEqual(tile.cornerColor, Theme.dim) ? tile.quiet : tile.dark ? Qt.lighter(tile.cornerColor, 1.5) : tile.cornerColor; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
     Row {
         x: 15
         y: 30

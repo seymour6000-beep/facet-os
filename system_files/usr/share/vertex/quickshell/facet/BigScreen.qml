@@ -268,22 +268,24 @@ PanelWindow {
             spacing: 8 * win.s
             Repeater {
                 model: win.tabs
-                delegate: Rectangle {
+                delegate: Item {
                     id: tabName
                     required property string modelData
                     required property int index
                     readonly property bool on: win.tab === index
-                    width: tabRow.implicitWidth + 48 * win.s
+                    width: tabRow.implicitWidth + 72 * win.s
                     height: 60 * win.s
-                    radius: Theme.cornerR(12, 5) * win.s
-                    color: on ? Theme.acc(0.18) : tabMouse.containsMouse ? Theme.hover : "transparent"
-                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                    SlantBox {
+                        anchors.fill: parent
+                        color: tabName.on ? Theme.plateTop : tabMouse.containsMouse ? Theme.hover : "transparent"
+                        color2: tabName.on ? Theme.plateBottom : color
+                    }
                     Row {
                         id: tabRow
                         anchors.centerIn: parent
                         spacing: 14 * win.s
-                        Icon { anchors.verticalCenter: parent.verticalCenter; facet: ["controller", "video", "photo"][tabName.index]; size: Math.round(28 * win.s); tint: tabName.on ? Theme.text : Theme.dim }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: tabName.modelData; color: tabName.on ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 27 * win.s; font.weight: Font.DemiBold }
+                        Icon { anchors.verticalCenter: parent.verticalCenter; facet: ["controller", "video", "photo"][tabName.index]; size: Math.round(28 * win.s); tint: tabName.on ? Theme.plateText : Theme.dim }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: tabName.modelData; color: tabName.on ? Theme.plateText : Theme.dim; font.family: Theme.font; font.pixelSize: 27 * win.s; font.weight: Font.DemiBold }
                     }
                     MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.tab = tabName.index }
                 }
@@ -312,7 +314,7 @@ PanelWindow {
     }
 
     // a big button, like the ones in Alloy's windows
-    component BigButton: Rectangle {
+    component BigButton: Item {
         id: bb
         property string text: ""
         property string facet: ""
@@ -320,21 +322,14 @@ PanelWindow {
         property bool lit: false
         property bool dark: win.wide        // on the dark plate, whatever the theme
         signal hit()
-        implicitWidth: bbRow.implicitWidth + 72 * win.s
+        implicitWidth: bbRow.implicitWidth + 104 * win.s
         implicitHeight: 78 * win.s
-        radius: Theme.cornerR(14, 5) * win.s
-        color: primary ? "transparent" : lit ? Theme.accent : dark ? Qt.rgba(1, 1, 1, bbMouse.containsMouse ? 0.20 : 0.12) : bbMouse.containsMouse ? Theme.hover : Theme.field
-        border.width: lit ? 2 : primary ? 0 : 1
-        border.color: lit ? Theme.accent : dark ? Qt.rgba(1, 1, 1, 0.16) : Theme.edge
         scale: bbMouse.pressed ? 0.97 : 1
         Behavior on scale { NumberAnimation { duration: 90 } }
-        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-        Rectangle {
+        SlantBox {
             anchors.fill: parent
-            visible: bb.primary
-            radius: parent.radius
-            opacity: bbMouse.containsMouse ? 1 : 0.93
-            gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accent } GradientStop { position: 1; color: Theme.accent2 } }
+            color: bb.primary || bb.lit ? (bbMouse.containsMouse ? Qt.lighter(Theme.accentMid, 1.12) : Theme.accentMid)
+                 : bb.dark ? Qt.rgba(1, 1, 1, bbMouse.containsMouse ? 0.22 : 0.13) : bbMouse.containsMouse ? Theme.pressed : Theme.hover
         }
         Row {
             id: bbRow

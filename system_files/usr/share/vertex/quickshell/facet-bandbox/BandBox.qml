@@ -592,15 +592,10 @@ FloatingWindow {
                         spacing: 10
 
                         // Play / Stop
-                        Rectangle {
+                        SlantBox {
                             implicitWidth: 112
                             implicitHeight: 40
-                            radius: Theme.cornerR(12, 4)
-                            gradient: Gradient {
-                                orientation: Gradient.Horizontal
-                                GradientStop { position: 0; color: win.wantPlay ? "#ef5a5a" : Theme.accent }
-                                GradientStop { position: 1; color: win.wantPlay ? "#d9466e" : Theme.accent2 }
-                            }
+                            color: win.wantPlay ? "#a63a2b" : Theme.accent
                             Row {
                                 anchors.centerIn: parent
                                 spacing: 8

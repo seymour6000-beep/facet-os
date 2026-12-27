@@ -28,7 +28,7 @@ FloatingWindow {
     title: loaded ? currentName + " — Alloy Player" : "Alloy Player"
     implicitWidth: 1280
     implicitHeight: 760
-    color: "#05070d"
+    color: "#0b0f11"
 
     onVisibleChanged: if (!visible && !fullscreen) Qt.quit()
     Timer {
@@ -183,8 +183,8 @@ FloatingWindow {
             Rectangle {
                 anchors.fill: parent
                 gradient: Gradient {
-                    GradientStop { position: 0; color: "#111830" }
-                    GradientStop { position: 1; color: "#0a0d17" }
+                    GradientStop { position: 0; color: "#263138" }
+                    GradientStop { position: 1; color: "#12181c" }
                 }
             }
 
@@ -209,16 +209,13 @@ FloatingWindow {
                         { label: "Music",  path: win.home + "/Music",  facet: "music" },
                         { label: "Clips",  path: win.home + "/Videos/Clips", facet: "screenshot" }
                     ]
-                    Rectangle {
+                    SlantBox {
                         required property var modelData
                         readonly property bool here: win.libRoot === modelData.path
                         anchors.verticalCenter: parent.verticalCenter
-                        width: tabRow.implicitWidth + 28
+                        width: tabRow.implicitWidth + 56
                         height: 36
-                        radius: Theme.cornerR(18, 5)
-                        color: here ? Theme.pressed : (tabMouse.containsMouse ? Theme.hover : "transparent")
-                        border.width: here ? 1 : 0
-                        border.color: Theme.edge
+                        color: here ? Theme.accentMid : (tabMouse.containsMouse ? Theme.hover : "transparent")
                         Row {
                             id: tabRow
                             anchors.centerIn: parent

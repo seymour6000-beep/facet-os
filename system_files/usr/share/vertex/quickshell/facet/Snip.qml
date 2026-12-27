@@ -111,7 +111,7 @@ PanelWindow {
         anchors.fill: parent
         visible: win.phase === "pick"
         readonly property rect r: win.mode === "window" ? win.hoverWin : win.sel
-        readonly property color dim: Qt.rgba(0.02, 0.03, 0.08, 0.55)
+        readonly property color dim: Qt.rgba(0.05, 0.07, 0.08, 0.55)
         Rectangle { x: 0; y: 0; width: parent.width; height: parent.r.y; color: parent.dim }
         Rectangle { x: 0; y: parent.r.y + parent.r.height; width: parent.width; height: parent.height - y; color: parent.dim }
         Rectangle { x: 0; y: parent.r.y; width: parent.r.x; height: parent.r.height; color: parent.dim }
@@ -196,17 +196,13 @@ PanelWindow {
                         { id: "window", label: "Window", icon: "window-shot" },
                         { id: "full", label: "Full screen", icon: "fullscreen" }
                     ]
-                    delegate: Rectangle {
+                    delegate: SlantBox {
                         id: modeBtn
                         required property var modelData
                         readonly property bool on: win.mode === modelData.id
-                        width: modeRow.implicitWidth + 24
+                        width: modeRow.implicitWidth + 50
                         height: 38
-                        radius: Theme.cornerR(10, 2)
-                        color: on ? Theme.acc(0.22) : (mm.containsMouse ? Theme.hover : "transparent")
-                        border.width: on ? 1 : 0
-                        border.color: Theme.lit(0.5)
-                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                        color: on ? Theme.picked : (mm.containsMouse ? Theme.hover : "transparent")
                         Row {
                             id: modeRow
                             anchors.centerIn: parent
@@ -263,7 +259,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         visible: win.phase === "edit"
-        color: Qt.rgba(0.02, 0.03, 0.08, 0.72)
+        color: Qt.rgba(0.05, 0.07, 0.08, 0.72)
         MouseArea { anchors.fill: parent }    // clicks around the editor do nothing
     }
     SnipEditor {

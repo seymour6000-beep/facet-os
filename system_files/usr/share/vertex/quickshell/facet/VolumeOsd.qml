@@ -4,7 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 
 // Alloy 3.0 (Niri): the volume pop-up when you press the volume keys (Plasma
-// showed one on KDE). A small Prism bar above the taskbar, in the middle of the
+// showed one on KDE). A small bar above the taskbar, in the middle of the
 // screen, that fades away after a moment. Not shown during the splash.
 PanelWindow {
     id: osd
@@ -15,7 +15,7 @@ PanelWindow {
     visible: shown
     anchors.bottom: true
     margins.bottom: Theme.barHeight2 + 40
-    implicitWidth: 380
+    implicitWidth: 430
     implicitHeight: 64
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -37,49 +37,52 @@ PanelWindow {
     Timer { interval: 3000; running: true; onTriggered: osd.armed = true }
     Timer { id: hide; interval: Quickshell.env("FACET_SMOKE") === "1" ? 8000 : 1600; onTriggered: osd.shown = false }
 
-    Prism {
+    // Alloy: a dark slanted plate, and the volume as a row of plates that fill in
+    Item {
+        id: face
         anchors.fill: parent
-        strong: true
-        cut: Theme.cutSmall
-        revealed: osd.shown
-        revealOrigin: Item.Bottom
+        opacity: osd.shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+        readonly property int steps: 14
+        readonly property real level: Audio.muted ? 0 : Math.min(1, Audio.volume)
 
+        SlantBox {
+            anchors.fill: parent
+            color: Theme.plateTop
+            color2: Theme.plateBottom
+        }
+        Icon {
+            id: osdIcon
+            x: 52
+            anchors.verticalCenter: parent.verticalCenter
+            facet: Audio.muted || Audio.volume <= 0.001 ? "vol-muted" : Audio.volume < 0.34 ? "vol-0" : Audio.volume < 0.67 ? "vol-1" : "vol-2"
+            size: 24
+            tint: Theme.plateText
+        }
         Row {
-            anchors.centerIn: parent
-            spacing: 16
-            Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                facet: Audio.muted || Audio.volume <= 0.001 ? "vol-muted" : Audio.volume < 0.34 ? "vol-0" : Audio.volume < 0.67 ? "vol-1" : "vol-2"
-                size: 22
-            }
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 240
-                height: 6
-                radius: Theme.cornerR(3, 1)
-                color: Theme.over(0.1)
-                Rectangle {
-                    width: parent.width * (Audio.muted ? 0 : Math.min(1, Audio.volume))
-                    height: parent.height
-                    radius: parent.radius
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: Theme.accent }
-                        GradientStop { position: 1; color: Theme.accent2 }
-                    }
-                    Behavior on width { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
+            anchors.left: osdIcon.right
+            anchors.leftMargin: 18
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: -7
+            Repeater {
+                model: face.steps
+                delegate: SlantBox {
+                    required property int index
+                    width: 24
+                    height: 20
+                    color: face.level * face.steps > index + 0.25 ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.16)
                 }
             }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 40
-                text: Audio.muted ? "Off" : Math.round(Audio.volume * 100)
-                color: Theme.text
-                font.family: Theme.font
-                font.pixelSize: 17
-                font.weight: Font.DemiBold
-                horizontalAlignment: Text.AlignRight
-            }
+        }
+        Text {
+            anchors.right: parent.right
+            anchors.rightMargin: 46
+            anchors.verticalCenter: parent.verticalCenter
+            text: Audio.muted ? "Off" : Math.round(Audio.volume * 100)
+            color: Theme.plateText
+            font.family: Theme.font
+            font.pixelSize: 20
+            font.weight: Font.DemiBold
         }
     }
 

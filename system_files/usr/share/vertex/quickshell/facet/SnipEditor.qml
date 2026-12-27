@@ -89,7 +89,7 @@ VCard {
     radius: 18
 
     // a toolbar button
-    component ToolBtn: Rectangle {
+    component ToolBtn: SlantBox {
         id: tbtn
         property string toolId: ""
         property string icon: ""
@@ -98,11 +98,8 @@ VCard {
         signal hit()
         implicitWidth: 38
         implicitHeight: 38
-        radius: Theme.cornerR(10, 2)
-        color: on ? Theme.acc(0.24) : (tm.containsMouse ? Theme.hover : "transparent")
-        border.width: on ? 1 : 0
-        border.color: Theme.lit(0.5)
-        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+        slant: 12
+        color: on ? Theme.picked : (tm.containsMouse ? Theme.hover : "transparent")
         Icon { anchors.centerIn: parent; facet: tbtn.icon; size: 18; tint: Theme.text }
         MouseArea {
             id: tm

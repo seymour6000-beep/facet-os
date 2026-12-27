@@ -2,7 +2,7 @@ import QtQuick
 
 // A toolbar button for Alloy Write: an icon, or a letter (B, I, U, S), with a
 // small label that appears when you hover.
-Rectangle {
+SlantBox {
     id: t
     property string facet: ""
     property string letter: ""
@@ -16,11 +16,8 @@ Rectangle {
 
     implicitWidth: 36
     implicitHeight: 36
-    radius: Theme.cornerR(10, 3)
-    color: m.pressed ? Theme.pressed : (active ? Theme.acc(0.26) : (m.containsMouse ? Theme.hover : "transparent"))
-    border.width: active ? 1 : 0
-    border.color: Theme.acc(0.5)
-    Behavior on color { ColorAnimation { duration: Theme.anim } }
+    slant: 12
+    color: m.pressed ? Theme.pressed : (active ? Theme.picked : (m.containsMouse ? Theme.hover : "transparent"))
 
     Icon {
         anchors.centerIn: parent

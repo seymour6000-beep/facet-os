@@ -100,13 +100,12 @@ FocusScope {
             bottomPadding: 8
             Text {
                 visible: m.heading !== ""
-                text: m.heading.toUpperCase()
+                text: m.heading
                 textFormat: Text.PlainText
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 10
+                font.pixelSize: 11
                 font.weight: Font.DemiBold
-                font.letterSpacing: 1.2
                 leftPadding: 18
                 topPadding: 4
                 bottomPadding: 6
@@ -171,7 +170,7 @@ FocusScope {
                         anchors.verticalCenter: parent.verticalCenter
                         color: row.modelData.on === false ? Theme.faint : Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                     }
                     Text {
                         id: sc
@@ -195,7 +194,7 @@ FocusScope {
                             width: 48; height: 28
                             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                             text: Math.round(m.zoomValue * 100) + "%"
-                            color: Theme.text; font.family: Theme.font; font.pixelSize: 12
+                            color: Theme.text; font.family: Theme.font; font.pixelSize: 14
                         }
                         IconBtn { width: 30; height: 28; icon: "zoom-in"; iconSize: 15; onClicked: m.zoomStep(1) }
                         IconBtn { width: 30; height: 28; icon: "fullscreen"; iconSize: 15; tip: "Full screen (F11)"; onClicked: { m.close(); m.zoomStep(0); } }

@@ -58,8 +58,8 @@ Item {
                 spacing: 2
                 anchors.verticalCenter: parent.verticalCenter
                 Text {
-                    text: "BRING EVERYTHING FROM CHROME"
-                    color: Theme.faint; font.family: Theme.font; font.pixelSize: 10; font.weight: Font.DemiBold; font.letterSpacing: 1.3
+                    text: "Bring everything from Chrome"
+                    color: Theme.faint; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold
                 }
                 Text {
                     text: ip.stage === "done" ? "You're all set" : ip.stage === "working" ? "Bringing it over…" : "Move in from Chrome"
@@ -71,14 +71,14 @@ Item {
         Text {
             visible: ip.stage === "look"
             text: "Looking for Chrome…"
-            color: Theme.dim; font.family: Theme.font; font.pixelSize: 14
+            color: Theme.dim; font.family: Theme.font; font.pixelSize: 16
         }
         Text {
             visible: ip.stage === "none"
             width: parent.width
             wrapMode: Text.Wrap
             text: "Chrome isn't on this PC yet, or it has never been opened. Open Chrome once, then come back here."
-            color: Theme.dim; font.family: Theme.font; font.pixelSize: 14
+            color: Theme.dim; font.family: Theme.font; font.pixelSize: 16
         }
 
         // what comes over
@@ -90,7 +90,7 @@ Item {
                 width: parent.width
                 wrapMode: Text.Wrap
                 text: "Everything you use in Chrome comes across, and Chrome keeps its own copy, so nothing is taken away from it."
-                color: Theme.dim; font.family: Theme.font; font.pixelSize: 14
+                color: Theme.dim; font.family: Theme.font; font.pixelSize: 16
             }
             Grid {
                 columns: 2
@@ -117,8 +117,8 @@ Item {
                         Column {
                             x: 44
                             anchors.verticalCenter: parent.verticalCenter
-                            Text { text: modelData[1]; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; font.weight: Font.DemiBold }
-                            Text { text: modelData[2]; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
+                            Text { text: modelData[1]; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+                            Text { text: modelData[2]; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
                         }
                     }
                 }
@@ -127,7 +127,7 @@ Item {
             Row {
                 visible: !!ip.found && !!ip.found.profiles && ip.found.profiles.length > 1
                 spacing: 8
-                Text { text: "From"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "From"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
                 Repeater {
                     model: ip.found && ip.found.profiles ? ip.found.profiles : []
                     delegate: VButton {
@@ -142,7 +142,7 @@ Item {
             Row {
                 spacing: 12
                 VSwitch { checked: ip.openTabs; onToggled: v => ip.openTabs = v; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: "Open the tabs I had in Chrome"; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "Open the tabs I had in Chrome"; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
             }
             Row {
                 visible: !!ip.found && ip.found.running
@@ -152,14 +152,14 @@ Item {
                     width: col.width - 30
                     wrapMode: Text.Wrap
                     text: "Chrome is open. Close it first so the last few minutes come across too."
-                    color: Theme.warn; font.family: Theme.font; font.pixelSize: 12
+                    color: Theme.warn; font.family: Theme.font; font.pixelSize: 14
                 }
             }
             Text {
                 width: parent.width
                 wrapMode: Text.Wrap
                 text: "Your PC may ask once to let Alloy Browser open Chrome's key in KDE Wallet. That's how the passwords and sign-ins are unlocked."
-                color: Theme.faint; font.family: Theme.font; font.pixelSize: 12
+                color: Theme.faint; font.family: Theme.font; font.pixelSize: 14
             }
         }
 
@@ -192,7 +192,7 @@ Item {
                 width: parent.width
                 wrapMode: Text.Wrap
                 text: ip.result ? ip.result.message || "" : ""
-                color: Theme.bad; font.family: Theme.font; font.pixelSize: 14
+                color: Theme.bad; font.family: Theme.font; font.pixelSize: 16
             }
             Flow {
                 visible: ip.stage === "done"
@@ -211,7 +211,7 @@ Item {
                         Column {
                             x: 14; anchors.verticalCenter: parent.verticalCenter
                             Text { text: Number(modelData[0]).toLocaleString(Qt.locale(), "f", 0); color: Theme.text; font.family: Theme.font; font.pixelSize: 22; font.weight: Font.Bold }
-                            Text { text: modelData[1]; color: Theme.dim; font.family: Theme.font; font.pixelSize: 11 }
+                            Text { text: modelData[1]; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
                         }
                     }
                 }
@@ -223,7 +223,7 @@ Item {
                     width: col.width
                     wrapMode: Text.Wrap
                     text: "•  " + modelData
-                    color: Theme.dim; font.family: Theme.font; font.pixelSize: 12
+                    color: Theme.dim; font.family: Theme.font; font.pixelSize: 14
                 }
             }
         }

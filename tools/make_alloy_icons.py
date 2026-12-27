@@ -140,6 +140,7 @@ G = {
     "play": ("M5 2l16 10L5 22z", ""),
     "pause": ("M4 3h6v18H4zM14 3h6v18h-6z", ""),
     "next": ("M7 2h6l6 10-6 10H7l6-10z", ""),
+    "prev": ("M17 2h-6L5 12l6 10h6l-6-10z", ""),
     "back": ("M17 2h-6L5 12l6 10h6l-6-10z", ""),
     "chevron-right": ("M7 2h6l6 10-6 10H7l6-10z", ""),
     "chevron-down": ("M2 7v6l10 6 10-6V7l-10 6z", ""),

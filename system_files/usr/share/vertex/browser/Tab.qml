@@ -207,7 +207,7 @@ Item {
             Text {
                 width: parent.width
                 wrapMode: Text.Wrap
-                color: Theme.dim; font.family: Theme.font; font.pixelSize: 14
+                color: Theme.dim; font.family: Theme.font; font.pixelSize: 16
                 text: tab.crashed ? "Something on the page made it close. Reloading usually brings it back."
                                   : (Store.hostOf(tab.certError ? tab.certError.url.toString() : tab.url) + " didn't prove it's the real site (" + (tab.certError ? tab.certError.description : "") +
                                      "). Someone could be trying to read what you send it, like passwords or card numbers.")

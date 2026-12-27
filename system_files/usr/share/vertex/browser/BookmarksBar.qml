@@ -74,7 +74,7 @@ Item {
                         elide: Text.ElideRight
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                     }
                     onClicked: {
                         if (modelData.folder) {
@@ -121,7 +121,7 @@ Item {
             visible: hidden.length > 0
             width: 30; height: 28
             tip: "More bookmarks"
-            Text { anchors.centerIn: parent; text: "»"; color: Theme.dim; font.pixelSize: 16 }
+            Text { anchors.centerIn: parent; text: "»"; color: Theme.dim; font.pixelSize: 17 }
             onClicked: {
                 var p = more.mapToItem(bb.win.contentItem, 0, more.height + 4);
                 bb.win.menu.open(more.hidden.map(k => bb.entry(k)), "More", p.x - 200, p.y);
@@ -133,7 +133,7 @@ Item {
             visible: bb.other.length > 0
             width: ol.implicitWidth + 40; height: 28
             VIcon { x: 9; name: "folder"; size: 16; anchors.verticalCenter: parent.verticalCenter }
-            Text { id: ol; x: 31; anchors.verticalCenter: parent.verticalCenter; text: "Other bookmarks"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
+            Text { id: ol; x: 31; anchors.verticalCenter: parent.verticalCenter; text: "Other bookmarks"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
             onClicked: {
                 var p = otherBtn.mapToItem(bb.win.contentItem, 0, otherBtn.height + 4);
                 bb.win.menu.open(bb.folderItems(2), "Other bookmarks", p.x + otherBtn.width - 300, p.y);
@@ -148,6 +148,6 @@ Item {
         text: "Your bookmarks show up here. Press ☆ in the address bar, or bring yours over from Chrome."
         color: Theme.faint
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: 14
     }
 }

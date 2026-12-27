@@ -22,7 +22,7 @@ PageShell {
             visible: false
             width: parent.width; height: 64
             CutRect { anchors.fill: parent; cut: 12; fill: Qt.rgba(0.97, 0.44, 0.44, 0.10); stroke: Qt.rgba(0.97, 0.44, 0.44, 0.4) }
-            Text { x: 20; anchors.verticalCenter: parent.verticalCenter; text: "Clear all browsing history? Bookmarks, passwords and sign-ins stay."; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
+            Text { x: 20; anchors.verticalCenter: parent.verticalCenter; text: "Clear all browsing history? Bookmarks, passwords and sign-ins stay."; color: Theme.text; font.family: Theme.font; font.pixelSize: 16 }
             Row {
                 anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                 VButton { text: "Cancel"; onClicked: confirm.visible = false }
@@ -32,7 +32,7 @@ PageShell {
         Text {
             visible: hp.rows.length === 0
             text: search.text ? "Nothing in your history matches that." : "Nothing here yet."
-            color: Theme.faint; font.family: Theme.font; font.pixelSize: 14
+            color: Theme.faint; font.family: Theme.font; font.pixelSize: 16
             topPadding: 20
         }
         Repeater {
@@ -51,16 +51,16 @@ PageShell {
                     text: {
                         var d = new Date(entry.modelData.last), now = new Date();
                         var y = new Date(); y.setDate(now.getDate() - 1);
-                        if (d.toDateString() === now.toDateString()) return "TODAY";
-                        if (d.toDateString() === y.toDateString()) return "YESTERDAY";
-                        return d.toLocaleDateString(Qt.locale(), "dddd, MMMM d").toUpperCase();
+                        if (d.toDateString() === now.toDateString()) return "Today";
+                        if (d.toDateString() === y.toDateString()) return "Yesterday";
+                        return d.toLocaleDateString(Qt.locale(), "dddd, MMMM d");
                     }
-                    color: Theme.faint; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2
+                    color: Theme.faint; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold
                 }
                 Item {
                     width: parent.width; height: 44
                     CutRect { anchors.fill: parent; cut: 9; fill: hm.containsMouse ? Theme.hover : "transparent" }
-                    Text { x: 14; width: 70; anchors.verticalCenter: parent.verticalCenter; text: new Date(entry.modelData.last).toLocaleTimeString(Qt.locale(), "h:mm AP"); color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
+                    Text { x: 14; width: 70; anchors.verticalCenter: parent.verticalCenter; text: new Date(entry.modelData.last).toLocaleTimeString(Qt.locale(), "h:mm AP"); color: Theme.faint; font.family: Theme.font; font.pixelSize: 14 }
                     Favicon { x: 92; anchors.verticalCenter: parent.verticalCenter; url: entry.modelData.url; title: entry.modelData.title; size: 16 }
                     Text {
                         x: 120
@@ -68,7 +68,7 @@ PageShell {
                         anchors.verticalCenter: parent.verticalCenter
                         textFormat: Text.StyledText
                         elide: Text.ElideRight
-                        font.family: Theme.font; font.pixelSize: 14; color: Theme.text
+                        font.family: Theme.font; font.pixelSize: 16; color: Theme.text
                         text: String(entry.modelData.title || Store.prettyUrl(entry.modelData.url)).replace(/&/g, "&amp;").replace(/</g, "&lt;") +
                               "<font color='" + Theme.faint + "'>   " + Store.hostOf(entry.modelData.url).replace(/^www\./, "") + "</font>"
                     }

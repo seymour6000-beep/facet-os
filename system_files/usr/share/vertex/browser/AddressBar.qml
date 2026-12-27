@@ -28,7 +28,7 @@ Item {
     }
     function displayText() {
         if (!tab || tab.page === "newtab" && tab.lazyUrl === "") return "";
-        return tab.url;
+        return tab.url.replace(/^vertex:/, "alloy:");
     }
     function focusAndSelect() {
         field.forceActiveFocus();
@@ -83,8 +83,8 @@ Item {
 
     CutRect {
         anchors.fill: parent
-        cut: 10
-        fill: field.activeFocus ? Qt.rgba(0.02, 0.03, 0.08, 0.9) : (hov.containsMouse ? Qt.rgba(1, 1, 1, 0.085) : Theme.field)
+        cut: 0
+        fill: field.activeFocus ? Qt.rgba(0.05, 0.07, 0.08, 0.92) : (hov.containsMouse ? Qt.rgba(1, 1, 1, 0.085) : Theme.field)
         stroke: field.activeFocus ? Theme.acc(0.65) : Theme.edge
         lit: field.activeFocus
         litAlpha: 0.9
@@ -115,7 +115,7 @@ Item {
             text: "Not secure"
             color: Theme.warn
             font.family: Theme.font
-            font.pixelSize: 12
+            font.pixelSize: 14
             anchors.right: parent.right
             anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
@@ -133,7 +133,7 @@ Item {
         selectionColor: Theme.acc(0.55)
         selectedTextColor: "white"
         font.family: Theme.font
-        font.pixelSize: 14
+        font.pixelSize: 16
         clip: true
         selectByMouse: true
         persistentSelection: false
@@ -193,7 +193,7 @@ Item {
         text: "Search " + bar.engineName + " or type an address"
         color: Theme.faint
         font.family: Theme.font
-        font.pixelSize: 14
+        font.pixelSize: 16
     }
 
     Row {
@@ -207,7 +207,7 @@ Item {
             width: zt.implicitWidth + 16; height: 30
             tip: "Zoom (Ctrl+0 to reset)"
             onClicked: bar.tab.setZoom(1)
-            Text { id: zt; anchors.centerIn: parent; text: Math.round((bar.tab ? bar.tab.zoom : 1) * 100) + "%"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 11 }
+            Text { id: zt; anchors.centerIn: parent; text: Math.round((bar.tab ? bar.tab.zoom : 1) * 100) + "%"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
         }
         IconBtn {
             id: keyBtn
@@ -288,7 +288,7 @@ Item {
                         textFormat: Text.StyledText
                         elide: Text.ElideRight
                         font.family: Theme.font
-                        font.pixelSize: 14
+                        font.pixelSize: 16
                         color: Theme.text
                         text: {
                             var esc = function (s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;"); };

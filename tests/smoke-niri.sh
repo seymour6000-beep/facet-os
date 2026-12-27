@@ -426,6 +426,7 @@ notify-send -a Steam "Download complete" "Forza Horizon 5 is ready to play" >> $
 notify-send -a Alloy "Update ready" "Alloy OS 3.3.0 is ready. Restart when you like." >> $L 2>&1
 sleep 8
 $Q ipc call calendar open >> $L 2>&1; shot notification-history 2; $Q ipc call calendar close >> $L 2>&1
+step "welcome, game bar and phone (Alloy)"; for w in welcome gamebar phone; do $Q ipc call $w open >> $L 2>&1; shot $w 3; $Q ipc call $w close >> $L 2>&1; sleep 1; done
 step "night drive"
 $Q ipc call drive open >> $L 2>&1; sleep 9; [ "$($Q ipc call drive shown 2>/dev/null | tail -1)" = true ] && echo "DRIVE-OPENS-OK" >> $L
 wtype -k Escape >> $L 2>&1; sleep 6; [ "$($Q ipc call drive shown 2>/dev/null | tail -1)" = false ] && echo "DRIVE-ESC-OK" >> $L

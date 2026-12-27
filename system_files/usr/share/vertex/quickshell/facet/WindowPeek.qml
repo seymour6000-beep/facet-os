@@ -61,11 +61,18 @@ BarPopup {
                     Rectangle {
                         id: bg
                         anchors.fill: parent
-                        radius: Theme.cornerR(12, 3)
                         color: cardMouse.pressed ? Theme.pressed : cardMouse.containsMouse ? Theme.hover : "transparent"
-                        border.width: card.w.active && !card.w.min ? 1 : 0
-                        border.color: Theme.lit(0.55)
                         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                    }
+                    // the name sits on a slanted plate, dark for the window you're in
+                    SlantBox {
+                        x: 8
+                        y: 4
+                        width: parent.width - 16
+                        height: 30
+                        flatLeft: true
+                        color: card.w.active && !card.w.min ? Theme.plateTop : "transparent"
+                        color2: card.w.active && !card.w.min ? Theme.plateBottom : "transparent"
                     }
 
                     // title row: icon, title, close
@@ -85,7 +92,7 @@ BarPopup {
                             width: head.width - 16 - 26 - 16
                             textFormat: Text.PlainText
                             text: card.w.title !== "" ? card.w.title : peek.appName
-                            color: Theme.text
+                            color: card.w.active && !card.w.min ? Theme.plateText : Theme.text
                             font.family: Theme.font
                             font.pixelSize: 14
                             font.weight: card.w.active ? Font.DemiBold : Font.Normal

@@ -155,7 +155,6 @@ class Shell(unittest.TestCase):
     @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_pictures_keep_white_writing(self):
         self.assertIn("Theme.onPicture = true", read(QS, "facet/LockScreen.qml"))
-        self.assertIn("onWelcomeOpenChanged: Theme.onPicture", read(QS, "facet/Ui.qml"))
         self.assertIn("Theme.onPicture = true", read(QS, "facet-media/shell.qml"))
 
     @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")

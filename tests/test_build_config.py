@@ -402,7 +402,7 @@ class FacetIcons(unittest.TestCase):
             qdir = os.path.join(SF, "usr/share/vertex/quickshell", app)
             for f in os.listdir(qdir):
                 if f.endswith(".qml"):
-                    used |= set(re.findall(r'"([a-z]+(?:-[a-z0-9]+)*)"', " ".join(re.findall(r"facet:(?:(?!group:)[^\n])*", open(os.path.join(qdir, f)).read()))))
+                    used |= set(re.findall(r'"([a-z]+(?:-[a-z0-9]+)*)"', " ".join(re.findall(r"facet:(?:(?!group:|on[A-Z]\w*:)[^\n])*", open(os.path.join(qdir, f)).read()))))
         used |= {"wifi-0", "wifi-1", "wifi-2", "wifi-3", "wifi-off", "vol-0", "vol-1", "vol-2", "vol-muted"}
         shapes = open(os.path.join(SF, "usr/share/vertex/quickshell/facet/Shapes.js")).read()
         for name in used:
@@ -551,7 +551,7 @@ class Release201(unittest.TestCase):
 
     def test_phone_link_window(self):
         q = read("system_files", "usr", "share", "vertex", "quickshell", "facet", "PhoneWindow.qml")
-        self.assertIn("Prism {", q)
+        self.assertIn("WinFrame {", q)
         self.assertIn("Latest from your phone", q)
         for label in ("Texts", "Phone files", "Send a file", "Ring it", "Clipboard", "Recent photos"):
             self.assertIn('"' + label + '"', q)

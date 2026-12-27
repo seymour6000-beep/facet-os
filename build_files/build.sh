@@ -244,6 +244,7 @@ rm -rf "$BB_HOME"
 dnf5 -y install qt6-qtwebengine qt6-qtwebchannel
 cp /usr/share/vertex/quickshell/facet/Prism.qml /usr/share/vertex/browser/Prism.qml
 cp /usr/share/vertex/quickshell/facet/HaloLine.qml /usr/share/vertex/browser/HaloLine.qml          # 5.0
+cp /usr/share/vertex/quickshell/facet/Shapes.js /usr/share/vertex/quickshell/facet/SlantBox.qml /usr/share/vertex/browser/          # Alloy's icons and plates
 # 2.2.3: the ad blocker's list (StevenBlack's hosts, fetched by CI; built-in fallback)
 ab=-; [ -s "$CTX/build_files/adblock-hosts.txt" ] && ab="$CTX/build_files/adblock-hosts.txt"
 python3 -I "$CTX/build_files/make-adblock-list.py" "$ab" "$CTX/build_files/adblock-builtin.txt" /usr/share/vertex/browser/adblock-domains.txt

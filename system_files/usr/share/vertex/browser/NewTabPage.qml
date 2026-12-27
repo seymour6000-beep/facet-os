@@ -74,7 +74,7 @@ Item {
                 text: "Pages you visit here aren't kept in your history, and their cookies and sign-ins are thrown away when you close this window. Downloads and bookmarks you make are kept. Websites, your internet provider and your work or school can still see what you do."
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
                 lineHeight: 1.2
             }
         }
@@ -98,7 +98,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 17
+                font.pixelSize: 18
                 clip: true
                 selectByMouse: true
                 onAccepted: { var u = Store.resolve(text); if (u) nt.tab.load(u, true); }
@@ -121,7 +121,7 @@ Item {
                     CutRect {
                         anchors.fill: parent
                         cut: 14
-                        fill: tm.containsMouse ? Qt.rgba(0.10, 0.13, 0.25, 0.92) : Qt.rgba(0.06, 0.08, 0.16, 0.78)
+                        fill: tm.containsMouse ? Qt.rgba(0.17, 0.22, 0.25, 0.94) : Qt.rgba(0.11, 0.14, 0.16, 0.84)
                         stroke: Theme.edge
                         lit: tm.containsMouse
                         litAlpha: 0.8
@@ -143,7 +143,7 @@ Item {
                         elide: Text.ElideRight
                         color: Theme.text
                         font.family: Theme.font
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                     }
                     MouseArea {
                         id: tm
@@ -173,12 +173,12 @@ Item {
             width: parent.width - x - importBtn.width - 40
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
-            Text { text: "Bring everything from Chrome"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
+            Text { text: "Bring everything from Chrome"; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
             Text {
                 width: parent.width
                 wrapMode: Text.Wrap
                 text: "Bookmarks, saved passwords, sign-ins, history, open tabs, search engine and extensions, in one go."
-                color: Theme.dim; font.family: Theme.font; font.pixelSize: 12
+                color: Theme.dim; font.family: Theme.font; font.pixelSize: 14
             }
         }
         VButton {

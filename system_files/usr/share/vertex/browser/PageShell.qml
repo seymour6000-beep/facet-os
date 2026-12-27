@@ -1,9 +1,8 @@
 import QtQuick
-import QtQuick.Shapes
 
 // The browser's own pages (history, bookmarks, passwords, downloads, settings)
-// share the Alloy Settings layout: a picture header with a small eyebrow,
-// a big title and a line under it, then the page.
+// share the Alloy Settings layout: a big title on a slanted plate and a line
+// under it, then the page.
 Rectangle {
     id: ps
     property var tab
@@ -32,37 +31,17 @@ Rectangle {
             Item {
                 id: hero
                 width: parent.width
-                height: 190
-                CutRect { anchors.fill: parent; cut: 22; fill: "#111833"; stroke: Theme.edge; lit: true; litAlpha: 0.55 }
-                // faceted ridges, like the Settings headers
-                Shape {
-                    anchors.fill: parent
-                    opacity: 0.85
-                    preferredRendererType: Shape.CurveRenderer
-                    ShapePath {
-                        strokeWidth: -1
-                        fillGradient: LinearGradient { x1: 0; y1: 0; x2: hero.width; y2: 0; GradientStop { position: 0; color: Theme.acc(0.2) } GradientStop { position: 1; color: Theme.acc2(0.35) } }
-                        PathPolyline { path: [Qt.point(hero.width * 0.35, hero.height), Qt.point(hero.width * 0.45, hero.height * 0.42), Qt.point(hero.width * 0.52, hero.height * 0.62),
-                                              Qt.point(hero.width * 0.63, hero.height * 0.22), Qt.point(hero.width * 0.72, hero.height * 0.5), Qt.point(hero.width * 0.82, hero.height * 0.3),
-                                              Qt.point(hero.width, hero.height * 0.55), Qt.point(hero.width, hero.height - 22), Qt.point(hero.width - 22, hero.height), Qt.point(hero.width * 0.35, hero.height)] }
-                    }
-                    ShapePath {
-                        strokeWidth: -1
-                        fillColor: Theme.acc(0.10)
-                        PathPolyline { path: [Qt.point(hero.width * 0.52, hero.height), Qt.point(hero.width * 0.63, hero.height * 0.22), Qt.point(hero.width * 0.68, hero.height), Qt.point(hero.width * 0.52, hero.height)] }
-                    }
-                    ShapePath {
-                        strokeWidth: -1
-                        fillColor: Theme.lit2(0.12)
-                        PathPolyline { path: [Qt.point(hero.width * 0.82, hero.height * 0.3), Qt.point(hero.width * 0.9, hero.height), Qt.point(hero.width * 0.74, hero.height), Qt.point(hero.width * 0.82, hero.height * 0.3)] }
-                    }
-                }
+                height: 150
+                // Alloy: the name on a slanted plate in your accent, the tools beside it
+                SlantBox { anchors.fill: parent; slant: 80; flatLeft: true; flatRight: true; color: Theme.bar }
+                SlantBox { width: Math.max(heroText.width + 34 + 130, parent.width * 0.58); height: parent.height; slant: 80; flatLeft: true; color: Theme.accent }
                 Column {
-                    x: 34; y: 40
+                    id: heroText
+                    x: 34
+                    anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
-                    Text { text: ps.eyebrow.toUpperCase(); color: Theme.dim; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.6 }
-                    Text { text: ps.heading; color: Theme.text; font.family: Theme.font; font.pixelSize: 34; font.weight: Font.Bold }
-                    Text { text: ps.sub; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
+                    Text { text: ps.heading; color: "#ffffff"; font.family: Theme.font; font.pixelSize: 34; font.weight: Font.Bold }
+                    Text { text: ps.sub; color: Qt.rgba(1, 1, 1, 0.85); font.family: Theme.font; font.pixelSize: 16 }
                 }
                 Row {
                     id: toolRow

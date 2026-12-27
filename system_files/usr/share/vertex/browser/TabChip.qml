@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 
 // One tab in the strip at the top: icon (or a spinning facet while loading),
-// title and ×. The tab you're on is the toolbar's navy with a lit cut corner.
+// title and ×. The tab you're on is in your accent colour.
 Item {
     id: chip
     property var tab
@@ -17,38 +17,18 @@ Item {
     height: 38
     Behavior on x { enabled: !dragArea.drag.active; NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
 
-    CutRect {
-        anchors.fill: parent
-        cut: 11
-        cutBottomRight: false
-        fill: chip.active ? (chip.win.isPrivate ? Theme.barPrivate : Theme.bar) : (dragArea.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
-        lit: chip.active
-        litEnd: false
-        litAlpha: 0.75
-    }
-    // a thin blue-to-violet line along the top of the tab you're on
-    Rectangle {
-        visible: chip.active
-        readonly property var cuts: Theme.cutsFor(Theme.cornerStyle, 11)
-        x: cuts[0]; y: 0; height: 2; width: parent.width - cuts[0] - cuts[1]
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Theme.acc(0.9) }
-            GradientStop { position: 1; color: Theme.acc2(0.25) }
-        }
-    }
-    Rectangle {
-        visible: !chip.active && !chip.compact
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        width: 1; height: 16
-        color: Theme.edge
+    // Alloy: every tab is a plate on the taskbar's slant
+    SlantBox {
+        id: plate
+        width: parent.width + slant - 5
+        height: parent.height
+        color: chip.active ? (chip.win.isPrivate ? Theme.barPrivate : Theme.accent) : (dragArea.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
     }
 
     Item {
         id: iconBox
         width: 16; height: 16
-        x: chip.compact ? (parent.width - 16) / 2 : 14
+        x: chip.compact ? (plate.width - 16) / 2 : 30
         anchors.verticalCenter: parent.verticalCenter
         Favicon {
             anchors.fill: parent
@@ -71,7 +51,7 @@ Item {
             RotationAnimation on rotation { from: 0; to: 360; duration: 900; loops: Animation.Infinite; running: chip.tab.loading }
             ShapePath {
                 strokeWidth: 2
-                strokeColor: Theme.accent
+                strokeColor: chip.active ? "#ffffff" : Theme.accentLight
                 fillColor: "transparent"
                 capStyle: ShapePath.FlatCap
                 PathAngleArc { centerX: 8; centerY: 8; radiusX: 6.5; radiusY: 6.5; startAngle: 0; sweepAngle: 250 }
@@ -87,9 +67,9 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         text: chip.tab.title
         textFormat: Text.PlainText
-        color: chip.active ? Theme.text : Theme.dim
+        color: chip.active ? "#ffffff" : Theme.dim
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: 14
         elide: Text.ElideRight
     }
     IconBtn {
@@ -131,7 +111,7 @@ Item {
         id: closeBtn
         visible: !chip.compact && (chip.active || dragArea.containsMouse || hovered)
         anchors.right: parent.right
-        anchors.rightMargin: 6
+        anchors.rightMargin: 2
         anchors.verticalCenter: parent.verticalCenter
         width: 24; height: 24
         icon: "close"

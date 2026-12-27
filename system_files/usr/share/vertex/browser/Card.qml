@@ -35,7 +35,7 @@ Item {
                 textFormat: Text.PlainText
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 15
+                font.pixelSize: 17
                 font.weight: Font.DemiBold
                 wrapMode: Text.Wrap
                 anchors.verticalCenter: parent.verticalCenter
@@ -48,7 +48,7 @@ Item {
             textFormat: Text.PlainText          // partly written by the page
             color: Theme.dim
             font.family: Theme.font
-            font.pixelSize: 12
+            font.pixelSize: 14
             wrapMode: Text.Wrap
             lineHeight: 1.15
         }

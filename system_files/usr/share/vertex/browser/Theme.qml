@@ -105,9 +105,10 @@ QtObject {
     readonly property color frame: "#161c20"
     readonly property color bar: "#263138"
     readonly property color barPrivate: "#1a1233"
+    readonly property color card: Qt.rgba(1, 1, 1, 0.07)       // (SlantBox, from the shell)
     readonly property color page: "#1c2328"
 
-    readonly property string font: "Inter"
+    readonly property string font: "Barlow"
     readonly property string mono: "JetBrains Mono"
 
     // Settings > Look & feel > Corner style, as in the shell's Theme (Prism.qml is

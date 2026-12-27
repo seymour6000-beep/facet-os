@@ -550,7 +550,7 @@ Window {
                 width: privText.implicitWidth + 16; height: 22
                 color: Qt.rgba(0.55, 0.36, 0.96, 0.25)
                 border.color: Qt.rgba(0.64, 0.55, 0.98, 0.5)
-                Text { id: privText; anchors.centerIn: parent; text: "Private"; color: "#d9ccff"; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold }
+                Text { id: privText; anchors.centerIn: parent; text: "Private"; color: "#d9ccff"; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold }
             }
 
             Item {
@@ -704,7 +704,7 @@ Window {
                         anchors.top: parent.top; anchors.topMargin: 2
                         width: Math.max(16, adCount.implicitWidth + 8); height: 15; radius: 3
                         gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Theme.accent } GradientStop { position: 1; color: Theme.accent2 } }
-                        Text { id: adCount; anchors.centerIn: parent; text: adBtn.count > 99 ? "99+" : adBtn.count; color: "white"; font.family: Theme.font; font.pixelSize: 9; font.weight: Font.DemiBold }
+                        Text { id: adCount; anchors.centerIn: parent; text: adBtn.count > 99 ? "99+" : adBtn.count; color: "white"; font.family: Theme.font; font.pixelSize: 10; font.weight: Font.DemiBold }
                     }
                     onClicked: {
                         var p = adBtn.mapToItem(bw.contentItem, adBtn.width - 300, adBtn.height + 6);
@@ -822,7 +822,7 @@ Window {
                 elide: Text.ElideMiddle
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
             }
         }
 
@@ -843,7 +843,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 14
+                font.pixelSize: 16
                 selectByMouse: true
                 clip: true
                 onTextEdited: bw.findNext(false)
@@ -860,7 +860,7 @@ Window {
                 text: bw.findResult && findField.text !== "" ? (bw.findResult.numberOfMatches ? bw.findResult.activeMatch + " of " + bw.findResult.numberOfMatches : "No matches") : ""
                 color: bw.findResult && !bw.findResult.numberOfMatches ? Theme.bad : Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
             }
             Row {
                 id: findBtns
@@ -900,8 +900,8 @@ Window {
                         VIcon { x: 12; name: "key"; size: 15; anchors.verticalCenter: parent.verticalCenter; opacity: 0.7 }
                         Column {
                             x: 38; anchors.verticalCenter: parent.verticalCenter
-                            Text { text: modelData.username || "(no user name)"; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
-                            Text { text: "••••••••  ·  " + modelData.host; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
+                            Text { text: modelData.username || "(no user name)"; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15 }
+                            Text { text: "••••••••  ·  " + modelData.host; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
                         }
                         MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bw.fillLogin(bw.tab, modelData) }
                     }
@@ -922,7 +922,7 @@ Window {
                 Item {
                     width: parent.width; height: 38
                     CutRect { anchors.fill: parent; cut: 8; fill: Theme.field; stroke: Theme.edge }
-                    Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: saveCard.cred ? (saveCard.cred.username || "(no user name)") : ""; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; width: parent.width - 24; elide: Text.ElideRight }
+                    Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: saveCard.cred ? (saveCard.cred.username || "(no user name)") : ""; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; width: parent.width - 24; elide: Text.ElideRight }
                 }
                 Item {
                     width: parent.width; height: 38
@@ -932,7 +932,7 @@ Window {
                         width: parent.width - 60; elide: Text.ElideRight
                         text: saveCard.cred ? (saveCard.reveal ? saveCard.cred.password : "•".repeat(Math.min(16, saveCard.cred.password.length))) : ""
                         textFormat: Text.PlainText
-                        color: Theme.text; font.family: saveCard.reveal ? Theme.mono : Theme.font; font.pixelSize: 13
+                        color: Theme.text; font.family: saveCard.reveal ? Theme.mono : Theme.font; font.pixelSize: 15
                     }
                     IconBtn { anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; width: 30; height: 30; iconSize: 15; icon: saveCard.reveal ? "eye-off" : "eye"; onClicked: saveCard.reveal = !saveCard.reveal }
                 }
@@ -985,7 +985,7 @@ Window {
                         id: jsInput
                         x: 12; width: parent.width - 24
                         anchors.verticalCenter: parent.verticalCenter
-                        color: Theme.text; font.family: Theme.font; font.pixelSize: 13; clip: true
+                        color: Theme.text; font.family: Theme.font; font.pixelSize: 15; clip: true
                         onAccepted: bw.jsAnswer(true)
                     }
                 }
@@ -1009,13 +1009,13 @@ Window {
                 Item {
                     width: parent.width; height: 38
                     CutRect { anchors.fill: parent; cut: 8; fill: Theme.field; stroke: bmName.activeFocus ? Theme.edgeLit : Theme.edge }
-                    TextInput { id: bmName; x: 12; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; color: Theme.text; font.family: Theme.font; font.pixelSize: 13; clip: true; selectByMouse: true }
+                    TextInput { id: bmName; x: 12; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; clip: true; selectByMouse: true }
                 }
                 Item {
                     width: parent.width; height: 38
                     visible: !!bmCard.bm && !bmCard.bm.folder
                     CutRect { anchors.fill: parent; cut: 8; fill: Theme.field; stroke: bmUrl.activeFocus ? Theme.edgeLit : Theme.edge }
-                    TextInput { id: bmUrl; x: 12; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; color: Theme.dim; font.family: Theme.font; font.pixelSize: 12; clip: true; selectByMouse: true }
+                    TextInput { id: bmUrl; x: 12; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14; clip: true; selectByMouse: true }
                 }
                 Flow {
                     width: parent.width
@@ -1073,7 +1073,7 @@ Window {
                 spacing: 4
                 Row {
                     width: parent.width
-                    Text { text: "DOWNLOADS"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 10; font.weight: Font.DemiBold; font.letterSpacing: 1.2; width: parent.width - 90; topPadding: 6; leftPadding: 6 }
+                    Text { text: "Downloads"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold; width: parent.width - 90; topPadding: 6; leftPadding: 6 }
                     VButton { height: 26; fontSize: 11; text: "See all"; onClicked: { dlFlyout.hide(); bw.openPage("downloads"); } }
                 }
                 Repeater {
@@ -1123,7 +1123,7 @@ Window {
                 wrapMode: Text.Wrap
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 12
+                font.pixelSize: 14
             }
         }
 

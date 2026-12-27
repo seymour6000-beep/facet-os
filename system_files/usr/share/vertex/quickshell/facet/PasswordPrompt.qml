@@ -109,7 +109,7 @@ Scope {
         onVisibleChanged: { pw.text = ""; root.wrong = false; root.more = false; if (visible) focusSoon.restart(); }
 
         // clicks outside do nothing: a password question isn't closed by accident
-        Rectangle { anchors.fill: parent; color: Qt.rgba(0.01, 0.015, 0.04, 0.45); MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: pw.forceActiveFocus() } }
+        Rectangle { anchors.fill: parent; color: Qt.rgba(0.04, 0.05, 0.06, 0.45); MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: pw.forceActiveFocus() } }
 
         VCard {
             id: card

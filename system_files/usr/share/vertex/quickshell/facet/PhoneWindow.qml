@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 
-// Phone link, Alloy 2 (2.0.1): a Prism window in the middle of the screen with
+// Phone link, Alloy 2 (2.0.1): a window in the middle of the screen with
 // your phone on the left (its lock screen with the latest notifications) and,
 // on the right, its name and battery, six big actions and "Latest from your
 // phone". One per paired phone; opened from the phone's island on the taskbar
@@ -60,57 +60,23 @@ PanelWindow {
         Keys.onEscapePressed: Phone.toggle(win.ph.id)
     }
 
-    Prism {
+    WinFrame {
         id: frame
         anchors.fill: parent
         anchors.margins: 4
-        strong: true
-        facets: true
-        revealOrigin: Item.TopLeft
-
-        // ---- title bar
-        Item {
-            id: titleBar
-            x: Theme.cut
-            width: parent.width - Theme.cut - 14
-            height: 54
-            RowLayout {
-                anchors.fill: parent
-                spacing: 10
-                Icon { facet: "phone"; size: 18 }
-                Text {
-                    text: "Phone link"
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: 17
-                    font.weight: Font.DemiBold
-                }
-                Item { Layout.fillWidth: true }
-                IconButton {
-                    facet: "close"
-                    iconSize: 16
-                    implicitWidth: 36
-                    implicitHeight: 36
-                    onClicked: Phone.toggle(win.ph.id)
-                }
-            }
-        }
-        Rectangle {
-            y: titleBar.height
-            x: 1
-            width: parent.width - 2
-            height: 1
-            color: Theme.edge
-        }
+        title: "Phone link"
+        facet: "phone"
+        onClosed: Phone.toggle(win.ph.id)
 
         // ---- left: the phone itself
         Rectangle {
             id: side
-            y: titleBar.height + 1
-            x: 1
             width: Math.round(parent.width * 0.26)
-            height: parent.height - y - Theme.cut
-            color: Qt.rgba(0, 0, 0, 0.18)
+            height: parent.height
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.plateTop }
+                GradientStop { position: 1; color: Theme.plateBottom }
+            }
 
             Rectangle {
                 id: body
@@ -120,7 +86,7 @@ PanelWindow {
                 radius: 36
                 color: "#05070d"
                 border.width: 6
-                border.color: "#1c2233"
+                border.color: "#46545d"
 
                 Rectangle {
                     id: screenArea
@@ -129,9 +95,9 @@ PanelWindow {
                     radius: 28
                     clip: true
                     gradient: Gradient {
-                        GradientStop { position: 0; color: "#1a2150" }
-                        GradientStop { position: 0.55; color: "#2a2266" }
-                        GradientStop { position: 1; color: "#0b0e1c" }
+                        GradientStop { position: 0; color: "#36424a" }
+                        GradientStop { position: 0.55; color: "#263138" }
+                        GradientStop { position: 1; color: "#12181c" }
                     }
                     // the sign-in picture's shore, small (3.7.0)
                     Image {
@@ -151,15 +117,15 @@ PanelWindow {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: (Theme.clock24 ? sysclock.date.getHours() : (sysclock.date.getHours() + 11) % 12 + 1) + ":" + ("0" + sysclock.date.getMinutes()).slice(-2)
-                            color: Theme.text
+                            color: Theme.plateText
                             font.family: Theme.font
                             font.pixelSize: Math.round(screenArea.width * 0.25)
-                            font.weight: Font.Light
+                            font.weight: Font.DemiBold
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: Qt.formatDateTime(sysclock.date, "ddd, MMM d")
-                            color: Theme.dim
+                            color: Theme.plateDim
                             font.family: Theme.font
                             font.pixelSize: 15
                         }
@@ -176,7 +142,7 @@ PanelWindow {
                                 width: parent.width
                                 height: noteText.implicitHeight + 16
                                 radius: 10
-                                color: Qt.rgba(0.04, 0.05, 0.10, 0.82)
+                                color: Qt.rgba(0.07, 0.09, 0.10, 0.86)
                                 Text {
                                     id: noteText
                                     x: 8
@@ -184,7 +150,7 @@ PanelWindow {
                                     width: parent.width - 16
                                     text: modelData.app + " · " + modelData.text
                                     textFormat: Text.PlainText
-                                    color: Theme.text
+                                    color: Theme.plateText
                                     font.family: Theme.font
                                     font.pixelSize: 12
                                     wrapMode: Text.Wrap
@@ -197,18 +163,10 @@ PanelWindow {
                 }
             }
         }
-        Rectangle {
-            x: side.width + 1
-            y: side.y
-            width: 1
-            height: side.height
-            color: Theme.edge
-        }
-
         // ---- right: name, actions, latest
         ColumnLayout {
             x: side.width + 48
-            y: titleBar.height + 34
+            y: 34
             width: parent.width - x - 48
             height: parent.height - y - 34
             spacing: 0
@@ -275,7 +233,7 @@ PanelWindow {
             GridLayout {
                 Layout.fillWidth: true
                 columns: 3
-                columnSpacing: 14
+                columnSpacing: -30
                 rowSpacing: 14
                 Repeater {
                     model: [
@@ -286,29 +244,19 @@ PanelWindow {
                         { label: "Clipboard",     cmd: "clipboard", facet: "clipboard" },
                         { label: "Recent photos", cmd: "browse",    facet: "photo" }
                     ]
-                    Prism {
+                    SlantBox {
                         id: tile
                         required property var modelData
                         Layout.fillWidth: true
-                        implicitHeight: 86
-                        cut: Theme.cutSmall
-                        fill: tileMouse.pressed ? Theme.pressed
-                              : (tileMouse.containsMouse ? Theme.over(0.10) : Theme.over(0.05))
+                        implicitHeight: 76
+                        color: tileMouse.pressed ? Theme.pressed : tileMouse.containsMouse ? Theme.picked : Theme.band
                         opacity: win.ph.reachable ? 1 : 0.4
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 20
-                            anchors.rightMargin: 16
-                            spacing: 14
-                            Rectangle {
-                                implicitWidth: 40
-                                implicitHeight: 40
-                                radius: Theme.cornerR(10, 4)
-                                color: Theme.acc(0.14)
-                                border.width: 1
-                                border.color: Theme.lit(0.25)
-                                Icon { anchors.centerIn: parent; facet: tile.modelData.facet; size: 20 }
-                            }
+                            anchors.leftMargin: 58
+                            anchors.rightMargin: 40
+                            spacing: 16
+                            Icon { facet: tile.modelData.facet; size: 26 }
                             Text {
                                 Layout.fillWidth: true
                                 text: tile.modelData.label
@@ -356,15 +304,7 @@ PanelWindow {
                         anchors.fill: parent
                         anchors.leftMargin: 4
                         spacing: 16
-                        Rectangle {
-                            implicitWidth: 32
-                            implicitHeight: 32
-                            radius: Theme.cornerR(10, 4)
-                            color: Theme.over(0.05)
-                            border.width: 1
-                            border.color: Theme.edge
-                            Icon { anchors.centerIn: parent; facet: win.appFacet(modelData.app); size: 16 }
-                        }
+                        Icon { facet: win.appFacet(modelData.app); size: 22 }
                         Text {
                             textFormat: Text.PlainText
                             text: modelData.app

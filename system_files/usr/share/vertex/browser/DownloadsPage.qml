@@ -33,7 +33,7 @@ PageShell {
         Text {
             visible: dp.past.length === 0 && (!dp.win || dp.win.browser.downloads.length === 0)
             text: "Nothing downloaded yet."
-            color: Theme.faint; font.family: Theme.font; font.pixelSize: 14; topPadding: 12
+            color: Theme.faint; font.family: Theme.font; font.pixelSize: 16; topPadding: 12
         }
     }
 }

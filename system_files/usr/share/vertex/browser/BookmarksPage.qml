@@ -36,7 +36,7 @@ PageShell {
                         gradient: Gradient { GradientStop { position: 0; color: Theme.accent } GradientStop { position: 1; color: Theme.accent2 } }
                     }
                     VIcon { x: 14 + modelData.depth * 16; name: "folder"; size: 16; anchors.verticalCenter: parent.verticalCenter }
-                    Text { x: 40 + modelData.depth * 16; width: parent.width - x - 10; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.title; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
+                    Text { x: 40 + modelData.depth * 16; width: parent.width - x - 10; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.title; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15 }
                     MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { search.text = ""; bp.folder = modelData.id; bp.reload(); } }
                 }
             }
@@ -48,7 +48,7 @@ PageShell {
             Text {
                 visible: bp.rows.length === 0
                 text: search.text ? "No bookmarks match that." : "This folder is empty."
-                color: Theme.faint; font.family: Theme.font; font.pixelSize: 14; topPadding: 16
+                color: Theme.faint; font.family: Theme.font; font.pixelSize: 16; topPadding: 16
             }
             Repeater {
                 model: bp.rows
@@ -64,8 +64,8 @@ PageShell {
                     }
                     Column {
                         x: 46; width: parent.width - x - 60; anchors.verticalCenter: parent.verticalCenter
-                        Text { width: parent.width; elide: Text.ElideRight; text: br.modelData.title || Store.prettyUrl(br.modelData.url); textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
-                        Text { visible: br.modelData.folder !== 1; width: parent.width; elide: Text.ElideRight; text: Store.prettyUrl(br.modelData.url); color: Theme.faint; font.family: Theme.font; font.pixelSize: 11 }
+                        Text { width: parent.width; elide: Text.ElideRight; text: br.modelData.title || Store.prettyUrl(br.modelData.url); textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 16 }
+                        Text { visible: br.modelData.folder !== 1; width: parent.width; elide: Text.ElideRight; text: Store.prettyUrl(br.modelData.url); color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
                     }
                     MouseArea {
                         id: bm

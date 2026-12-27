@@ -83,7 +83,7 @@ PageShell {
                 VButton { text: "Manage passwords"; icon: "key"; onClicked: sp.win.openPage("passwords") }
             }
 
-            Text { topPadding: 34; bottomPadding: 4; text: "PRIVACY"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.3 }
+            Text { topPadding: 34; bottomPadding: 4; text: "Privacy"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold }
             SettingRow {
                 title: "Block ads and trackers"
                 sub: sp.win ? (Host.adblockListSize() + " known ad and tracker sites are blocked. Turn it off for one site with the shield next to the address bar.") : ""
@@ -111,7 +111,7 @@ PageShell {
                 Text {
                     x: 20; anchors.verticalCenter: parent.verticalCenter
                     text: sp.confirmWhat === "cookies" ? "Sign out of every website and clear their data?" : "Clear all browsing history?"
-                    color: Theme.text; font.family: Theme.font; font.pixelSize: 14
+                    color: Theme.text; font.family: Theme.font; font.pixelSize: 16
                 }
                 Row {
                     anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 8
@@ -130,14 +130,14 @@ PageShell {
         }
 
         // ---- extensions
-        Text { visible: sp.tab && sp.tab.page !== "extensions"; topPadding: 34; bottomPadding: 4; text: "EXTENSIONS"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.3 }
+        Text { visible: sp.tab && sp.tab.page !== "extensions"; topPadding: 34; bottomPadding: 4; text: "Extensions"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold }
         Text {
             visible: !!sp.win && !sp.win.browser.extensionsSupported
             width: parent.width
             wrapMode: Text.Wrap
             topPadding: 12
             text: "Extensions need a newer web engine (Qt WebEngine 6.10) than this PC has right now. They'll switch on by themselves after a Bazzite update brings it."
-            color: Theme.dim; font.family: Theme.font; font.pixelSize: 13
+            color: Theme.dim; font.family: Theme.font; font.pixelSize: 15
         }
         Text {
             visible: !!sp.win && sp.win.browser.extensionsSupported && sp.win.browser.extensions.length === 0
@@ -145,7 +145,7 @@ PageShell {
             wrapMode: Text.Wrap
             topPadding: 12
             text: "No extensions yet. Bring them over from Chrome in one go with \"Bring everything from Chrome\"."
-            color: Theme.dim; font.family: Theme.font; font.pixelSize: 13
+            color: Theme.dim; font.family: Theme.font; font.pixelSize: 15
         }
         Repeater {
             model: sp.win ? sp.win.browser.extensions : []
@@ -170,14 +170,14 @@ PageShell {
             wrapMode: Text.Wrap
             topPadding: 14
             text: "Extensions here run on the same engine as Chrome, but a few of Chrome's extension features aren't there yet, so the odd one may only partly work."
-            color: Theme.faint; font.family: Theme.font; font.pixelSize: 12
+            color: Theme.faint; font.family: Theme.font; font.pixelSize: 14
         }
 
-        Text { visible: sp.tab && sp.tab.page !== "extensions"; topPadding: 34; bottomPadding: 8; text: "ABOUT"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.3 }
+        Text { visible: sp.tab && sp.tab.page !== "extensions"; topPadding: 34; bottomPadding: 8; text: "About"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold }
         Text {
             visible: sp.tab && sp.tab.page !== "extensions"
             text: "Alloy Browser " + (sp.win ? sp.win.browser.version : "") + "  ·  Chromium " + sp.chromium + " (Qt WebEngine)"
-            color: Theme.dim; font.family: Theme.font; font.pixelSize: 13
+            color: Theme.dim; font.family: Theme.font; font.pixelSize: 15
         }
     }
 }

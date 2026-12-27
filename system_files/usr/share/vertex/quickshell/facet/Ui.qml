@@ -41,7 +41,7 @@ Singleton {
     property bool driveOpen: false      // Night Drive, over the whole screen
     property bool driveMine: false      // … opened by hand (you drive), not because the PC was idle
     property bool bigOpen: false        // 4.1: Big screen (your games, for a controller)
-    onWelcomeOpenChanged: Theme.onPicture = welcomeOpen
+     
     // 4.3: the taskbar's pieces for the snow on top: { screen name: [{x, y, w}] }
     // 5.0: where Halo's line of light peaks on each screen, so the snow lies over it
     function reportProblem() { closeAll(); settingsOpen = false; run(["facet-report", "quick"]); }

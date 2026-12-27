@@ -1,30 +1,25 @@
 import QtQuick
 
 // A labelled on/off switch for BandBox's toolbar (Count-in, Click, Intro, Ending, Loop).
-Rectangle {
+SlantBox {
     id: t
     property string text: ""
     property bool checked: false
     property string tip: ""
     signal toggled(bool checked)
 
-    implicitWidth: row.implicitWidth + 20
+    implicitWidth: row.implicitWidth + 42
     implicitHeight: 34
-    radius: Theme.cornerR(10, 3)
-    color: checked ? Theme.acc(0.20) : (m.containsMouse ? Theme.over(0.10) : Theme.field)
-    border.width: 1
-    border.color: checked ? Theme.acc(0.5) : Theme.edge
-    Behavior on color { ColorAnimation { duration: Theme.anim } }
+    color: checked ? Theme.picked : (m.containsMouse ? Theme.pressed : Theme.hover)
 
     Row {
         id: row
         anchors.centerIn: parent
         spacing: 8
-        Rectangle {
+        SlantBox {
             anchors.verticalCenter: parent.verticalCenter
-            width: 8
-            height: 8
-            radius: 4
+            width: 14
+            height: 10
             color: t.checked ? Theme.accent : Theme.faint
         }
         Text {

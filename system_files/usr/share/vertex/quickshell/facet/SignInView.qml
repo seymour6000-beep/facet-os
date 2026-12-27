@@ -1,12 +1,11 @@
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 
-// Alloy 5.0 "Halo": the sign-in screen's layout, shared by the sign-in screen
-// (/usr/share/vertex/greeter) and the lock screen (LockScreen.qml).
-// Big clock with date and weather, your name, the password in the line of light, the Alloy mark and version bottom-left, and network, power and
-// "Restart into Windows" bottom-right.
+// Alloy's sign-in screen, shared by the sign-in screen (/usr/share/vertex/greeter) and
+// the lock screen (LockScreen.qml). A dark sheet from the left, like Start's: the time,
+// the date and the weather at the top, your name and password under them, the Alloy mark
+// at the bottom. The rest is your picture, with the power plates at the bottom right.
 Item {
     id: view
 
@@ -37,7 +36,7 @@ Item {
     property bool keysOpen: false
     onNeedsKeysChanged: keysOpen = needsKeys
     readonly property real keysH: keysOpen && main ? Math.max(220, Math.min(380, height * (height > width ? 0.3 : 0.42))) : 0
-    readonly property real lift: Math.max(0, halo.restY + 70 * s - (height - keysH))
+    readonly property real lift: Math.max(0, fieldY + 150 * s - (height - keysH))
     Process {
         running: true
         command: ["/usr/libexec/facet/tablet.py", "look"]
@@ -47,10 +46,14 @@ Item {
     function focusPassword() { pw.forceActiveFocus(); }
 
     readonly property real s: Math.max(0.5, height / 1440)
-    // Alloy: the dark ends of the strip, when the screen is wide enough for them
-    readonly property bool ends: main && width >= 1500 * s
-    readonly property color endText: ends ? Theme.plateText : Theme.text
-    readonly property color endDim: ends ? Theme.plateDim : Theme.dim
+    readonly property bool wide: width >= 1500 * s          // (a narrow or upright screen: the sheet covers it)
+    readonly property real sheetW: wide ? 1280 * s : width
+    readonly property real lean: wide ? 400 * s : 0          // how far the sheet's edge leans over its height
+    readonly property real pad: Math.min(120 * s, width * 0.08)
+    readonly property real fieldY: 900 * s
+    readonly property real fieldW: Math.min(620 * s, width - 2 * pad)
+    readonly property color said: main ? Theme.plateText : Theme.text
+    readonly property color quiet: main ? Theme.plateDim : Theme.dim
 
     Rectangle { anchors.fill: parent; color: Theme.light ? "#c9ced2" : "#1d252a" }
     Image {
@@ -67,75 +70,73 @@ Item {
     }
 
     SystemClock { id: now; precision: SystemClock.Minutes }
+    // the light edge, then the sheet itself
+    SlantBox {
+        visible: view.main && view.wide
+        width: view.sheetW + 46 * view.s
+        height: view.height
+        slant: view.lean
+        flatLeft: true
+        color: Theme.light ? "#dfe4e7" : "#46545d"
+    }
+    SlantBox {
+        visible: view.main
+        width: view.sheetW
+        height: view.height
+        slant: view.lean
+        flatLeft: true
+        flatRight: !view.wide
+        color: Theme.plateTop
+        color2: Theme.plateBottom
+    }
+
     Text {
         id: clock
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: 250 * view.s - Math.min(view.lift, 190 * view.s)
-        opacity: view.lift > 330 * view.s ? 0 : 1
+        x: view.pad - 6 * view.s
+        y: 170 * view.s
+        opacity: view.lift > 60 * view.s ? 0 : 1
         // 12-hour clock without AM/PM, as in the design ("3:48")
         text: (view.clock24 ? now.date.getHours() : (now.date.getHours() + 11) % 12 + 1) + ":" + ("0" + now.date.getMinutes()).slice(-2)
-        color: Theme.text
+        color: view.said
         font.family: Theme.font
-        font.weight: Font.ExtraLight
-        font.pixelSize: 222 * view.s
+        font.weight: Font.Bold
+        font.pixelSize: 250 * view.s
     }
-    Row {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: clock.y + clock.height + 6 * view.s
-        spacing: 10 * view.s
+    Column {
+        x: view.pad
+        y: clock.y + clock.height - 4 * view.s
+        opacity: clock.opacity
+        spacing: 6 * view.s
         Text {
             text: Qt.formatDate(now.date, "dddd, MMMM d")
-            color: Theme.dim
+            color: view.said
             font.family: Theme.font
-            font.pixelSize: 31 * view.s
+            font.weight: Font.DemiBold
+            font.pixelSize: 40 * view.s
         }
         Text {
             visible: view.weather !== null
-            text: "·"
-            color: Theme.dim
+            text: view.weather ? (view.weather.current.temp + "° in " + view.weather.place) : ""
+            color: view.quiet
             font.family: Theme.font
-            font.pixelSize: 31 * view.s
-        }
-        Text {
-            visible: view.weather !== null
-            text: view.weather ? (view.weather.current.temp + "° " + view.weather.place) : ""
-            color: Theme.text
-            font.family: Theme.font
-            font.pixelSize: 31 * view.s
+            font.pixelSize: 30 * view.s
         }
     }
 
-    // Alloy: the taskbar's cut metal, made tall: dark ends, your name and password in the middle
-    Item {
-        id: halo
-        readonly property real restY: Math.round(1240 * view.s)
-        readonly property real lineY: Math.round(restY - view.lift)
-        readonly property real w: Math.round(Math.min(1000 * view.s, view.width - 60 * view.s))
-        readonly property real h: Math.round(104 * view.s)
-        readonly property real l: Math.round((view.width - w) / 2)
-        anchors.fill: parent
-        BarCut {
-            visible: view.main
-            readonly property real tall: Math.round(468 * view.s)
-            y: Math.round(view.height - tall - view.lift)
-            width: view.width
-            height: tall
-            // (a narrow or upright screen has no room for the dark ends)
-            readonly property real side: Math.max(0, halo.l - 60 * view.s)
-            leftEnd: !view.ends ? -20 : Math.min(1000 * view.s, side)
-            rightStart: !view.ends ? width + slant + 20 : width - Math.min(740 * view.s, side)
-        }
-    }
     // your name (click it to sign in as someone else, when there is someone else)
     Text {
+        id: who
         visible: view.main
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: halo.lineY - halo.h - 62 * view.s
+        x: view.pad
+        y: view.fieldY - view.lift - height - 22 * view.s
+        width: view.fieldW
+        elide: Text.ElideRight
         text: view.userName
-        color: Theme.text
+        textFormat: Text.PlainText
+        color: view.said
         font.family: Theme.font
         font.weight: Font.DemiBold
-        font.pixelSize: 32 * view.s
+        font.pixelSize: 40 * view.s
         MouseArea {
             anchors.fill: parent
             anchors.margins: -12
@@ -147,17 +148,14 @@ Item {
     Item {
         id: card
         visible: view.main
-        x: halo.l
-        y: halo.lineY - halo.h
-        width: halo.w
-        height: halo.h
-        Rectangle {
-            anchors.centerIn: parent
-            width: parent.width - 36 * view.s
-            height: 60 * view.s
+        x: view.pad
+        y: view.fieldY - view.lift
+        width: view.fieldW
+        height: 76 * view.s
+        Item {
             id: field
-            color: Theme.light ? "#ffffff" : Qt.rgba(1, 1, 1, 0.08)
-            radius: 4
+            anchors.fill: parent
+            SlantBox { anchors.fill: parent; flatLeft: true; color: view.failed ? "#f6d9d4" : "#f4f6f7" }
             // a wrong password gives the field a small shake
             transform: Translate { id: nudge }
             SequentialAnimation {
@@ -171,9 +169,6 @@ Item {
                 target: view
                 function onFailedChanged() { if (view.failed && !Theme.reduceMotion) shake.restart(); }
             }
-            border.width: view.failed ? 2 : 1
-            border.color: view.failed ? Theme.bad : Theme.over(0.35)
-
             TextInput {
                 id: pw
                 anchors.left: parent.left
@@ -183,9 +178,9 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 echoMode: eyeMouse.pressed ? TextInput.Normal : TextInput.Password
                 passwordCharacter: "•"
-                color: Theme.text
+                color: "#1b2227"
                 font.family: Theme.font
-                font.pixelSize: 22 * view.s
+                font.pixelSize: 26 * view.s
                 font.letterSpacing: 6 * view.s
                 focus: view.main
                 enabled: !view.busy
@@ -197,9 +192,9 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: pw.text === "" && !view.busy
                 text: "Password"
-                color: Theme.dim
+                color: "#56646c"
                 font.family: Theme.font
-                font.pixelSize: 20 * view.s
+                font.pixelSize: 25 * view.s
             }
             // hold to see what you typed
             Item {
@@ -214,7 +209,7 @@ Item {
                     anchors.centerIn: parent
                     facet: eyeMouse.pressed ? "eye" : "eye-off"
                     size: 20 * view.s
-                    tint: eyeMouse.containsMouse ? Theme.text : Theme.dim
+                    tint: eyeMouse.containsMouse ? "#1b2227" : "#56646c"
                 }
                 MouseArea {
                     id: eyeMouse
@@ -223,30 +218,22 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                 }
             }
-            Rectangle {
+            SlantBox {
                 id: go
-                radius: Theme.cornerR(9, 3)
-                scale: goMouse.pressed ? 0.94 : 1
-                Behavior on scale { NumberAnimation { duration: 90 } }
+                width: 116 * view.s
+                height: parent.height
                 anchors.right: parent.right
-                anchors.rightMargin: 10 * view.s
-                anchors.verticalCenter: parent.verticalCenter
-                width: 44 * view.s
-                height: 44 * view.s
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: Theme.accent }
-                    GradientStop { position: 1; color: Theme.accent2 }
-                }
+                color: goMouse.pressed ? Qt.darker(Theme.accentMid, 1.2) : goMouse.containsMouse ? Qt.lighter(Theme.accentMid, 1.12) : Theme.accentMid
                 opacity: view.busy ? 0.5 : 1
                 Icon {
                     anchors.centerIn: parent
                     facet: "chevron-right"
-                    size: 20 * view.s
-                    tint: Theme.plateText
+                    size: 26 * view.s
+                    tint: "#ffffff"
                 }
                 MouseArea {
                     id: goMouse
+                    hoverEnabled: true
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: { view.submit(pw.text); pw.text = ""; }
@@ -256,12 +243,14 @@ Item {
     }
     Text {
         visible: view.main
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: halo.lineY + 26 * view.s
+        x: view.pad
+        y: card.y + card.height + 20 * view.s
+        width: view.fieldW
+        wrapMode: Text.WordWrap
         text: view.busy ? view.busyText : view.message
-        color: view.failed ? Theme.bad : Theme.dim
+        color: view.failed ? "#ffb4a6" : view.quiet
         font.family: Theme.font
-        font.pixelSize: 19 * view.s
+        font.pixelSize: 25 * view.s
     }
 
     // bottom-left: the Alloy mark and version
@@ -269,19 +258,19 @@ Item {
         visible: view.main && !view.keysOpen
         anchors.left: parent.left
         anchors.bottom: parent.bottom
-        anchors.leftMargin: 62 * view.s
-        anchors.bottomMargin: 50 * view.s
+        anchors.leftMargin: view.pad
+        anchors.bottomMargin: 60 * view.s
         spacing: 14 * view.s
         FacetLogo {
             width: 38 * view.s
             height: 38 * view.s
-            ink: view.endText
+            ink: view.said
             anchors.verticalCenter: parent.verticalCenter
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: "Alloy"
-            color: view.endText
+            color: view.said
             font.family: Theme.font
             font.weight: Font.DemiBold
             font.pixelSize: 24 * view.s
@@ -289,7 +278,7 @@ Item {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: view.version + (view.desktopNote !== "" ? "  ·  " + view.desktopNote : "")
-            color: view.desktopNote !== "" ? "#f0c33c" : view.endDim
+            color: view.desktopNote !== "" ? "#f0c33c" : view.quiet
             font.family: Theme.font
             font.pixelSize: 19 * view.s
             MouseArea {
@@ -307,7 +296,6 @@ Item {
         width: parent.width
         height: view.keysH
         color: Theme.solid
-        HaloLine { y: 0; width: parent.width }
         Osk {
             anchors.fill: parent
             anchors.margins: 6
@@ -322,103 +310,42 @@ Item {
         }
     }
 
-    // bottom-right: network, power, Restart into Windows
-    Row {
+    // bottom right, on the picture: plates for the keyboard, Windows and the power
+    component Plate: Item {
+        id: pl
+        property string text: ""
+        property string facet: ""
+        signal hit()
+        width: plRow.implicitWidth + 84 * view.s
+        height: 64 * view.s
+        SlantBox {
+            anchors.fill: parent
+            color: plMouse.containsMouse ? Theme.accentMid : Theme.plateTop
+            color2: plMouse.containsMouse ? Theme.accentMid : Theme.plateBottom
+        }
+        Row {
+            id: plRow
+            anchors.centerIn: parent
+            spacing: 14 * view.s
+            Icon { anchors.verticalCenter: parent.verticalCenter; facet: pl.facet; size: 26 * view.s; ownInk: Theme.plateText }
+            Text { visible: pl.text !== ""; anchors.verticalCenter: parent.verticalCenter; text: pl.text; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 24 * view.s; font.weight: Font.DemiBold }
+        }
+        MouseArea { id: plMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pl.hit() }
+    }
+    property bool powerOpen: false
+    Flow {
         visible: view.main && !view.keysOpen
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.rightMargin: 60 * view.s
-        anchors.bottomMargin: 50 * view.s
-        spacing: 30 * view.s
-
-        Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            facet: "net-wired"
-            size: 22 * view.s
-            tint: view.endDim
-        }
-        Item {
-            visible: view.hasTouch
-            width: 24 * view.s
-            height: 24 * view.s
-            anchors.verticalCenter: parent.verticalCenter
-            Icon { anchors.centerIn: parent; facet: "keyboard"; size: 22 * view.s; tint: view.endDim }
-            MouseArea { anchors.fill: parent; anchors.margins: -14; onClicked: view.keysOpen = true }
-        }
-        Item {
-            visible: view.showPower
-            width: 24 * view.s
-            height: 24 * view.s
-            anchors.verticalCenter: parent.verticalCenter
-            Icon { anchors.centerIn: parent; facet: "power"; size: 22 * view.s; tint: view.endDim }
-            MouseArea {
-                anchors.fill: parent
-                anchors.margins: -10
-                cursorShape: Qt.PointingHandCursor
-                onClicked: powerMenu.visible = !powerMenu.visible
-            }
-            Prism {
-                id: powerMenu
-                visible: false
-                strong: true
-                cut: 10 * view.s
-                width: 220 * view.s
-                height: 112 * view.s
-                anchors.bottom: parent.top
-                anchors.bottomMargin: 18 * view.s
-                anchors.right: parent.right
-                Column {
-                    anchors.fill: parent
-                    anchors.margins: 8 * view.s
-                    Repeater {
-                        model: [["Shut down", "power"], ["Restart", "restart"]]
-                        delegate: Rectangle {
-                            required property var modelData
-                            width: parent.width
-                            height: 48 * view.s
-                            color: ma.containsMouse ? Theme.hover : "transparent"
-                            Row {
-                                anchors.verticalCenter: parent.verticalCenter
-                                x: 14 * view.s
-                                spacing: 12 * view.s
-                                Icon { facet: modelData[1]; size: 18 * view.s; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: modelData[0]; color: Theme.text; font.family: Theme.font; font.pixelSize: 19 * view.s; anchors.verticalCenter: parent.verticalCenter }
-                            }
-                            MouseArea {
-                                id: ma
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                onClicked: { powerMenu.visible = false; if (modelData[1] === "power") view.shutDown(); else view.restart(); }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        Item {
-            anchors.verticalCenter: parent.verticalCenter
-            width: wrow.width
-            height: wrow.height
-            Row {
-                id: wrow
-                spacing: 10 * view.s
-                Icon { facet: "windows"; size: 20 * view.s; tint: view.endDim; anchors.verticalCenter: parent.verticalCenter }
-                Text {
-                    text: "Restart into Windows"
-                    color: wma.containsMouse ? view.endText : view.endDim
-                    font.family: Theme.font
-                    font.pixelSize: 19 * view.s
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
-            MouseArea {
-                id: wma
-                anchors.fill: parent
-                anchors.margins: -8
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: view.restartWindows()
-            }
-        }
+        anchors.rightMargin: view.wide ? 48 * view.s : view.pad
+        anchors.bottomMargin: view.wide ? 48 * view.s : 130 * view.s
+        layoutDirection: Qt.RightToLeft
+        width: view.wide ? view.width - view.sheetW : view.width - 2 * view.pad
+        spacing: -26 * view.s
+        Plate { visible: view.showPower; facet: view.powerOpen ? "close" : "power"; onHit: view.powerOpen = !view.powerOpen }
+        Plate { visible: view.powerOpen; facet: "power"; text: "Shut down"; onHit: { view.powerOpen = false; view.shutDown(); } }
+        Plate { visible: view.powerOpen; facet: "restart"; text: "Restart"; onHit: { view.powerOpen = false; view.restart(); } }
+        Plate { visible: !view.powerOpen; facet: "windows"; text: "Restart into Windows"; onHit: view.restartWindows() }
+        Plate { visible: view.hasTouch && !view.powerOpen; facet: "keyboard"; onHit: view.keysOpen = true }
     }
 }

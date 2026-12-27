@@ -246,7 +246,7 @@ function looksLikeUrl(t) {
 function resolve(text) {
     var t = text.trim();
     if (t === "") return "";
-    if (/^vertex:\/\//i.test(t)) return t.toLowerCase();
+    if (/^(vertex|alloy):\/\//i.test(t)) return t.toLowerCase().replace(/^alloy:/, "vertex:");       // shown as alloy:, kept as vertex: in saved tabs
     if (/^javascript:/i.test(t)) return "";        // never run code typed into the address bar
     if (looksLikeUrl(t)) return /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : "https://" + t;
     return engine().url.replace("%s", encodeURIComponent(t));

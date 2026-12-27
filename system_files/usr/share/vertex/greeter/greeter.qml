@@ -62,9 +62,9 @@ ShellRoot {
         path: shell.current ? (Quickshell.env("VERTEX_GREETER_ACCENTS") || "/var/lib/vertex/accent") + "/" + shell.current.user : ""
         onLoaded: {
             var n = text().trim();
-            Theme.accentOverride = Theme.accentOrder.indexOf(n) >= 0 ? n : "vertex";
+            Theme.accentOverride = Theme.accentOrder.indexOf(n) >= 0 ? n : "petrol";
         }
-        onLoadFailed: Theme.accentOverride = "vertex"
+        onLoadFailed: Theme.accentOverride = "petrol"
     }
     FileView {
         path: "/usr/share/facet/version"
