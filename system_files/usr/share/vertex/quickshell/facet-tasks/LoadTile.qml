@@ -14,14 +14,17 @@ Rectangle {
     property var points: []                 // 0..1, newest last
     property var points2: []                // a second, fainter line (upload, writing)
     property int span: 60
-    function ink(a) { var c = Theme.light ? Theme.accent : Theme.accentLight; return Qt.rgba(c.r, c.g, c.b, a); }
+    property bool dark: false              // on the dark side
+    readonly property color said: dark ? Theme.plateText : Theme.text
+    readonly property color quiet: dark ? Theme.plateDim : Theme.dim
+    function ink(a) { var c = Theme.light && !dark ? Theme.accent : Theme.pal.light; c = Qt.lighter(c, 1); return Qt.rgba(c.r, c.g, c.b, a); }
     property real t0: 0                     // where this tile is along the line of light
     property real t1: 1
 
     radius: Theme.cornerR(14, 2)
-    color: Theme.card
+    color: dark ? "transparent" : Theme.card
     border.width: 1
-    border.color: Theme.edge
+    border.color: dark ? "transparent" : Theme.edge
     clip: true
 
     function px(i, n) { return tile.width * (1 - (n - 1 - i) / Math.max(1, tile.span - 1)); }
@@ -63,14 +66,14 @@ Rectangle {
             }
         }
     }
-    Text { x: 16; y: 12; text: tile.label; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+    Text { x: 16; y: 12; text: tile.label; color: tile.quiet; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
     Text { visible: text !== ""; anchors.right: parent.right; anchors.rightMargin: 16; y: 12; text: tile.corner; color: tile.cornerColor; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
     Row {
         x: 15
         y: 30
         spacing: 3
-        Text { id: big; text: tile.value; color: Theme.text; font.family: Theme.font; font.pixelSize: 32; font.weight: Font.Light }
-        Text { text: tile.unit; color: Theme.dim; font.family: Theme.font; font.pixelSize: 17; anchors.baseline: big.baseline }
+        Text { id: big; text: tile.value; color: tile.said; font.family: Theme.font; font.pixelSize: 32; font.weight: Font.Light }
+        Text { text: tile.unit; color: tile.quiet; font.family: Theme.font; font.pixelSize: 17; anchors.baseline: big.baseline }
     }
-    Text { x: 16; y: 72; width: parent.width - 32; text: tile.detail; textFormat: Text.PlainText; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14; elide: Text.ElideRight }
+    Text { x: 16; y: 72; width: parent.width - 32; text: tile.detail; textFormat: Text.PlainText; color: tile.quiet; font.family: Theme.font; font.pixelSize: 14; elide: Text.ElideRight }
 }

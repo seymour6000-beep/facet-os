@@ -36,9 +36,28 @@ Rectangle {
     border.width: prism ? 0 : 1
     border.color: Theme.edge
 
+    // Alloy: plain paper with its bottom right corner cut, and a thin edge so it stands
+    // out from what's behind it
+    property bool bare: false            // nothing drawn (it's on another sheet already)
+    Shape {
+        visible: Theme.halo && !glass.bare
+        anchors.fill: parent
+        antialiasing: true
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            strokeWidth: 1
+            strokeColor: Theme.edge
+            fillColor: Theme.paper
+            PathPolyline {
+                readonly property real c: Math.min(30, glass.height / 4)
+                path: [Qt.point(0.5, 0.5), Qt.point(glass.width - 0.5, 0.5), Qt.point(glass.width - 0.5, glass.height - c), Qt.point(glass.width - c * 0.55, glass.height - 0.5), Qt.point(0.5, glass.height - 0.5), Qt.point(0.5, 0.5)]
+            }
+        }
+    }
+
     // Alloy 2 cut-corner glass
     Shape {
-        visible: glass.prism
+        visible: glass.prism && !Theme.halo
         anchors.fill: parent
         antialiasing: true
         ShapePath {
@@ -69,17 +88,6 @@ Rectangle {
             }
             PathPolyline { path: Theme.cutOutline(Theme.cornerStyle, glass.cutSize, glass.width, glass.height * 0.45) }
         }
-    }
-
-    // 5.0 Halo: the line of light along the top, dying away to the right (this panel
-    // clips, so its glow falls inside)
-    HaloLine {
-        visible: Theme.halo
-        x: glass.cutSize
-        y: 0
-        width: glass.width - glass.cutSize * 2
-        glow: glass.width > 260
-        fade: true
     }
 
     Rectangle {

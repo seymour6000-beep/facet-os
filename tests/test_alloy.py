@@ -144,10 +144,10 @@ class LeftOut(unittest.TestCase):
 
 
 class Readable(unittest.TestCase):
-    def test_names_on_light_metal_are_dark(self):
+    def test_desktop_names_are_on_plates(self):
         w = read(QML + "Wallpaper.qml")
-        self.assertIn("overWall: !root.paleWall", w)
-        self.assertIn('color: root.paleWall ? "#1c2328" : "#ffffff"', w)
+        self.assertIn("plateInk", w)
+        self.assertIn("desktop-strip.json", w)          # Vertex's own places for them are left alone
 
     def test_progress_can_be_seen(self):       # Vertex drew it with the line of light, which is a faint edge here
         for f in ("facet-store/AppCard.qml", "facet-store/Store.qml"):
@@ -159,7 +159,29 @@ class Readable(unittest.TestCase):
 
 class Drawer(unittest.TestCase):
     def test_every_app_once_the_width_is_known(self):
-        self.assertIn('onWideChanged: if (visible && query === "") showAll = wide', read(QML + "Launcher.qml"))
+        self.assertIn('onSheetChanged: if (visible && query === "") { showAll = sheet;', read(QML + "Launcher.qml"))
+
+
+class Own(unittest.TestCase):
+    """Greg, Dec 27: nothing that looks like Windows 11 or Vertex."""
+    def test_lettering(self):
+        self.assertIn('font: "Barlow"', read(QML + "Theme.qml"))
+        d = os.path.join(ROOT, "system_files/usr/share/fonts/barlow")
+        for w in ("Regular", "Medium", "SemiBold", "Bold"):
+            self.assertTrue(os.path.getsize(os.path.join(d, "Barlow-%s.ttf" % w)) > 50000)
+        self.assertIn("SIL Open Font License", open(os.path.join(d, "LICENSE.txt")).read())
+
+    def test_every_app_gets_the_shapes(self):
+        b = read("build_files/build.sh")
+        self.assertIn("Shapes.js /usr/share/vertex/quickshell/facet/{SlantBox,MenuStrip}.qml", b)
+        self.assertIn("facet/Shapes.js /usr/share/vertex/greeter/Shapes.js", b)
+
+    def test_apps_start_from_the_left(self):
+        self.assertIn('apps: ["left", "center"]', read(QML + "Theme.qml"))
+
+    def test_window_tab_on_the_left(self):
+        d = read("build_files/vertex-qtdeco/vertexdeco.cpp")
+        self.assertIn("frameRect().left() + tabWidth()", d)
 
 
 class Alerts(unittest.TestCase):

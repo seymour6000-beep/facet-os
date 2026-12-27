@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
 
-// Alloy: a flat panel that slides up out of the taskbar: start menu, control deck,
-// calendar, weather…
+// Alloy: a flat sheet that slides up out of the taskbar: calendar, weather, power,
+// clipboard…
 // With another taskbar style or corner style it is the plain Glass panel, `gap`
 // above the taskbar, as before 5.0.
 //   Put its bottom at `barTop` (LiftCard knows the gap), inside a window as wide as
@@ -58,26 +58,30 @@ Item {
         readonly property real h: height
         readonly property real y0: card.peak
 
-        // Alloy: a flat plate that slides up out of the taskbar, with a soft shadow
-        Repeater {
-            model: 5
-            Rectangle {
-                required property int index
-                readonly property int d: 3 + index * 4
-                x: -d
-                y: lift.y0 - d
-                width: lift.w + d * 2
-                height: lift.h - lift.y0 + d
-                radius: d
-                color: Qt.rgba(0.08, 0.12, 0.15, 0.035)
-            }
+        // Alloy: a flat sheet that slides up out of the taskbar, its left side leaning
+        // like the taskbar's ends
+        readonly property real lean: Math.min(96, h * 0.2)
+        readonly property bool onLeft: card.x < 160          // at the left end of the screen its right side leans
+        SlantBox {
+            x: lift.onLeft ? -4 : -lift.lean - 5
+            y: lift.y0 - 5
+            width: lift.w + lift.lean + 8
+            height: lift.h - lift.y0 + 5
+            slant: lift.lean
+            flatRight: !lift.onLeft
+            flatLeft: lift.onLeft
+            color: Qt.rgba(0.08, 0.12, 0.15, 0.10)
         }
-        Rectangle {
+        SlantBox {
+            x: lift.onLeft ? 0 : -lift.lean
             y: lift.y0
-            width: lift.w
+            width: lift.w + lift.lean
             height: lift.h - lift.y0
-            color: card.strong ? Theme.panelStrong : Theme.panel
-            Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, Theme.light ? 0.9 : 0.12) }
+            slant: lift.lean
+            flatRight: !lift.onLeft
+            flatLeft: lift.onLeft
+            color: Theme.light ? "#fafbfc" : "#2b363c"
+            color2: Theme.light ? "#dde3e6" : "#1d252a"
         }
     }
 

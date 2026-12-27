@@ -150,12 +150,11 @@ PanelWindow {
                 Layout.leftMargin: 14
                 Layout.topMargin: 6
                 Layout.bottomMargin: 4
-                text: Ui.menuTitle.toUpperCase()
+                text: Ui.menuTitle
                 color: Theme.faint
                 font.family: Theme.font
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
-                font.letterSpacing: 1.3
                 elide: Text.ElideRight
             }
 

@@ -33,7 +33,7 @@ FloatingWindow {
     implicitWidth: 1240
     implicitHeight: 780
     minimumSize: Qt.size(820, 560)
-    color: Theme.win2
+    color: Theme.paper
     onVisibleChanged: if (!visible) Qt.quit()
     Component.onCompleted: keys.forceActiveFocus()
 
@@ -171,14 +171,22 @@ FloatingWindow {
             event.accepted = true;
         }
     }
-    Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: Theme.win } GradientStop { position: 1; color: Theme.win2 } } }
+    SlantBox {        // the graphs' dark side
+        visible: win.beside
+        width: 420
+        height: parent.height
+        flatLeft: true
+        slant: 64
+        color: Theme.light ? "#323e45" : "#1a2126"
+        color2: Theme.light ? "#1a2126" : "#0d1114"
+    }
 
     readonly property bool beside: width >= 1000      // Alloy: the graphs down the left, the list beside them
     GridLayout {
         anchors.fill: parent
         anchors.margins: 20
         rowSpacing: 14
-        columnSpacing: 24
+        columnSpacing: win.beside ? 84 : 24
         columns: win.beside ? 2 : 1
 
         GridLayout {
@@ -196,7 +204,7 @@ FloatingWindow {
             columnSpacing: 12
             uniformCellWidths: true
             uniformCellHeights: true
-            LoadTile {
+            LoadTile { dark: win.beside;
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 label: "Processor"
@@ -208,7 +216,7 @@ FloatingWindow {
                 points: win.hist.cpu
                 t0: 0; t1: 0.25
             }
-            LoadTile {
+            LoadTile { dark: win.beside;
                 visible: win.now !== null && win.now.gpu !== null && win.now.gpu !== undefined
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -221,7 +229,7 @@ FloatingWindow {
                 points: win.hist.gpu
                 t0: 0.25; t1: 0.5
             }
-            LoadTile {
+            LoadTile { dark: win.beside;
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 label: "Memory"
@@ -231,7 +239,7 @@ FloatingWindow {
                 points: win.hist.mem
                 t0: 0.5; t1: 0.7
             }
-            LoadTile {
+            LoadTile { dark: win.beside;
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 label: "Internet"
@@ -242,7 +250,7 @@ FloatingWindow {
                 points2: win.hist.up.map(v => v / win.netTop)
                 t0: 0.7; t1: 0.85
             }
-            LoadTile {
+            LoadTile { dark: win.beside;
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 label: "Drives"
@@ -264,12 +272,10 @@ FloatingWindow {
                     id: tab
                     required property var modelData
                     readonly property bool on: win.show === modelData.id && win.query === ""
-                    implicitWidth: tabText.implicitWidth + 30
+                    implicitWidth: tabText.implicitWidth + 60
                     implicitHeight: 36
-                    radius: Theme.cornerR(10, 2)
-                    color: on ? Theme.accent : tabMouse.containsMouse ? Theme.hover : Theme.field
-                    border.width: 1
-                    border.color: on ? Theme.accent : Theme.edge
+                    color: "transparent"
+                    SlantBox { anchors.fill: parent; color: tab.on ? Theme.accent : tabMouse.containsMouse ? Theme.plateHover : Theme.band }
                     Text { id: tabText; anchors.centerIn: parent; text: tab.modelData.label; color: tab.on ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: tab.on ? Font.DemiBold : Font.Normal }
                     MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { search.text = ""; win.show = tab.modelData.id; keys.forceActiveFocus(); } }
                 }

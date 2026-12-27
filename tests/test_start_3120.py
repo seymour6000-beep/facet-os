@@ -25,7 +25,7 @@ class Layout(unittest.TestCase):
         self.assertIn("readonly property bool showGames: games.length > 0 && resting && !typing", QML)
 
     def test_keeps_what_worked(self):
-        for must in ("id: input", "id: grid", "win.launchIndex(win.selected)", "win.webSearch()", "win.togglePinAt(cell.modelData)",
+        for must in ("id: input", "id: grid", "launchIndex(selected)", "win.webSearch()", "win.togglePinAt(cell.modelData)",
                      'Ui.powerAction("restart")', 'Ui.powerAction("shutdown")', "win.play(gameCard.modelData)",
                      "win.openFile(fileRow.modelData)", 'Ui.run(["facet-power", "lock"])'):
             self.assertIn(must, QML)

@@ -14,7 +14,7 @@
 # facet-look theme NAME|status — 4.3.0: dark (default), black, slate, plum, pine, cocoa,
 #   light or cream. Alloy follows it straight away; other apps get "prefer light" or
 #   "prefer dark", and KDE apps a matching colour set.
-# facet-look bar KEY VALUE — 4.3.0: size, apps, search, date, weather, desktops, overview.
+# facet-look bar KEY VALUE — 4.3.0: size, apps, search, date, weather, desktops, overview, names.
 #   snow settles on the taskbar and windows; a Christmas picture ("skip": not this year).
 # facet-look icons lines|crystal|status — 5.0: Alloy's app icons as bare lines (default)
 #   or 4.x's crystal tiles.
@@ -103,7 +103,7 @@ old() { sed -n "s/^$1=\([a-z0-9]\{1,16\}\)\$/\1/p" "$FACET_STATE/look-4" 2>/dev/
 bar_ok() {
     case "$1=$2" in
         size=small|size=normal|size=large|apps=left|apps=center|search=box|search=icon|search=off|date=on|date=off|\
-        weather=full|weather=short|desktops=on|desktops=off|overview=on|overview=off) return 0 ;;
+        weather=full|weather=short|desktops=on|desktops=off|overview=on|overview=off|names=on|names=off) return 0 ;;
     esac
     return 1
 }

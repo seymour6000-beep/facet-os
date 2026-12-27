@@ -284,7 +284,7 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 visible: pm.pending === null
-                spacing: 8
+                spacing: Theme.halo ? -28 : 8
                 Repeater {
                     model: pm.actions
                     delegate: Item {
@@ -304,10 +304,19 @@ PanelWindow {
                         scale: bm.pressed ? 0.97 : 1
                         Behavior on scale { NumberAnimation { duration: 90 } }
 
+                        // Alloy: slanted plates; Shut down is the dark one
+                        SlantBox {
+                            visible: Theme.halo
+                            anchors.fill: parent
+                            anchors.leftMargin: 2
+                            anchors.rightMargin: 2
+                            slant: 36
+                            color: bm.containsMouse || big.sel ? Theme.accent : big.isHold ? Theme.plateTop : Theme.over(0.10)
+                        }
                         Shape {
                             anchors.fill: parent
                             antialiasing: true
-                            visible: big.cutSize > 0
+                            visible: big.cutSize > 0 && !Theme.halo
                             ShapePath {
                                 strokeWidth: big.sel ? 2 : 1
                                 strokeColor: big.edgeColor
@@ -319,7 +328,7 @@ PanelWindow {
                         }
                         Rectangle {
                             anchors.fill: parent
-                            visible: big.cutSize === 0
+                            visible: big.cutSize === 0 && !Theme.halo
                             radius: Theme.cornerR(16, 2)
                             color: big.fillColor
                             border.width: big.sel ? 2 : 1
@@ -355,13 +364,13 @@ PanelWindow {
                                 names: big.modelData.icons
                                 facet: big.modelData.facet
                                 size: 24
-                                tint: Theme.text
+                                tint: Theme.halo && (big.isHold || big.sel || bm.containsMouse) ? "#ffffff" : Theme.text
                             }
                             Text {
                                 width: parent.width
                                 horizontalAlignment: Text.AlignHCenter
                                 text: big.modelData.label
-                                color: Theme.text
+                                color: Theme.halo && (big.isHold || big.sel || bm.containsMouse) ? "#ffffff" : Theme.text
                                 font.family: Theme.font
                                 font.pixelSize: 15
                                 font.weight: Font.DemiBold

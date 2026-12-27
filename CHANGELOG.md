@@ -4,11 +4,15 @@ Alloy starts from Vertex OS 6.3.0. Vertex's own history is in docs/vertex-change
 
 ## 0.0.1 — December 27, 2026
 **The start of Alloy**
-- A new look: light brushed metal, with a dark version for night.
-- The Cut taskbar: slanted ends, your apps in the middle, and a solid block on the app you're using.
-- The Start drawer is as wide as the screen: your apps, recent files, games and power in one place.
-- The games screen has your games down the side and the one you picked big beside it.
-- The Store and Task Manager in the new look.
-- Alerts slide out of the taskbar with the same slanted cut.
+- A layout of its own, light brushed metal with a dark version for night. Everything is cut on the same slant.
+- The taskbar shows your open apps by name on slanted plates, from the left. The clock is beside the Alloy mark.
+- Start is a dark sheet from the left with every app by what it's for, and your recent files and games beside it.
+- Quick controls has levers for sound, the microphone, the screen and the apps that are playing.
+- Your desktop files are a strip along the top. Right-click brings up plates to pick from.
+- Windows have their name and buttons on a tab at the top left.
+- Settings has tabs across the top and a small picture of your desktop as it will look.
+- Files shows folders side by side, with a big look at what you picked.
+- The games screen, Store, Task Manager, calendar, weather and updates in the same style.
+- New lettering and new icons, drawn for Alloy.
 - Came from Vertex? Updates has "Go back to Vertex", and your old look comes back with it.
 - Every Vertex feature comes along, minus the holiday themes and the accent lighting.

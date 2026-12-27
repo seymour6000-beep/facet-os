@@ -30,14 +30,16 @@ Item {
         return 3;
     }
     readonly property var groups: {
-        var g = [[], [], [], []], all = start.results;
+        var g = [[], [], [], []];
+        var all = start.results;
         for (var i = 0; i < all.length; i++) g[groupOf(all[i])].push({ app: all[i], index: i });
         return g;
     }
     // [{ head } or { app, index }, with x, y] and the row height that makes them fit
     readonly property var plan: {
         if (searching || height < 100) return { rows: [], h: 48, left: 0 };
-        var sizes = [62, 56, 50, 45, 41, 37], best = null;
+        var sizes = [62, 56, 50, 45, 41, 37];
+        var best = null;
         for (var s = 0; s < sizes.length; s++) {
             // a column for each group if there's room, else one under the other
             best = lay(sizes[s], false);
@@ -78,7 +80,8 @@ Item {
         for (var i = 0; i < apps.length; i++) if (apps[i].index === start.selected) at = i;
         if (at < 0) { start.selected = first(); return; }
         if (dy !== 0) { start.selected = apps[Math.max(0, Math.min(apps.length - 1, at + dy))].index; return; }
-        var me = apps[at], best = null;
+        var me = apps[at];
+        var best = null;
         for (i = 0; i < apps.length; i++)
             if (apps[i].col === me.col + dx && (best === null || Math.abs(apps[i].y - me.y) < Math.abs(best.y - me.y))) best = apps[i];
         if (best) start.selected = best.index;
@@ -280,7 +283,9 @@ Item {
 
         // ---- on the light strip: files, then games
         readonly property var side: {
-            var out = [], files = sheet.searching ? sheet.start.found : sheet.start.files, games = sheet.searching ? [] : sheet.start.games.slice(0, 4);
+            var out = [];
+            var files = sheet.searching ? sheet.start.found : sheet.start.files;
+            var games = sheet.searching ? [] : sheet.start.games.slice(0, 4);
             if (files.length > 0) { out.push({ head: sheet.searching ? "Files" : "Pick up where you left off", h: 40 }); files.forEach(f => out.push({ file: f, h: 60 })); }
             if (games.length > 0) { out.push({ head: "Games", h: files.length > 0 ? 66 : 40, big: true }); games.forEach(g => out.push({ game: g, h: 68 })); }
             var total = out.reduce((n, r) => n + r.h, 0), y = Math.max(40, sheet.height - 36 - total);

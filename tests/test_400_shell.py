@@ -90,8 +90,8 @@ class VertexFiles(unittest.TestCase):
 
     def test_menu_works_after_it_closes(self):
         # the menu forgets what was clicked as it closes: actions get it handed over
-        self.assertRegex(self.q, r"m = win\.menuFor; win\.menuFor = null;.*a\(m\)")
-        rows = self.q[self.q.index("readonly property var rows: forItem"):self.q.index("id: menuCol")]
+        self.assertRegex(self.q, r"m = win\.menuFor; win\.menuFor = null;.*r\.act\(m\)")
+        rows = self.q[self.q.index("readonly property var choices: forItem"):self.q.index("dropped: move or copy?")]
         for act in re.findall(r"act: (.*?)(?:, hide:|, danger:|\}\s*,?\n)", rows):
             self.assertNotIn("menuFor", act)
 

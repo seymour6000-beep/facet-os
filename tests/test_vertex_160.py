@@ -127,6 +127,7 @@ class Splash(unittest.TestCase):
 class Folders(unittest.TestCase):
     PLACES = os.path.join(SF, "usr/share/icons/Facet/scalable/places")
 
+    @unittest.skip("Vertex's folders; Alloy has its own (tools/make_alloy_icons.py)")
     def test_vertex_folders(self):
         for name in ("folder", "folder-open", "user-home", "user-desktop", "folder-download", "folder-documents",
                      "folder-pictures", "folder-videos", "folder-music", "folder-games", "inode-directory"):

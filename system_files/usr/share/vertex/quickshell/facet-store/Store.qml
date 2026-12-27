@@ -237,7 +237,7 @@ FloatingWindow {
             event.accepted = true;
         }
     }
-    Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: Theme.win } GradientStop { position: 1; color: Theme.win2 } } }
+    Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: Theme.paper } GradientStop { position: 1; color: Theme.paper } } }
 
     component Heading: Text { Layout.fillWidth: true; Layout.topMargin: 10; color: Theme.text; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.DemiBold }
     component Fact: Column {
@@ -256,12 +256,12 @@ FloatingWindow {
         property int badge: 0
         signal hit()
         Layout.fillWidth: true
-        implicitHeight: 38
-        radius: Theme.cornerR(10, 2)
-        color: on ? Theme.accent : sm.containsMouse ? Theme.hover : "transparent"
-        Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; facet: si.facet; size: 17; tint: si.on ? "#ffffff" : Theme.dim }
-        Text { x: 40; anchors.verticalCenter: parent.verticalCenter; text: si.label; color: si.on ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: si.on ? Font.DemiBold : Font.Normal }
-        Rectangle { visible: si.badge > 0; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: Math.max(20, bt.implicitWidth + 12); height: 20; radius: 10; color: Theme.accent; Text { id: bt; anchors.centerIn: parent; text: si.badge; color: "#ffffff"; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold } }
+        implicitHeight: 42
+        color: "transparent"
+        SlantBox { visible: si.on || sm.containsMouse; anchors.fill: parent; flatLeft: true; color: si.on ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.10) }
+        Icon { x: 24; anchors.verticalCenter: parent.verticalCenter; facet: si.facet; size: 21; ownInk: si.on ? "#ffffff" : Theme.plateText }
+        Text { x: 58; anchors.verticalCenter: parent.verticalCenter; text: si.label; color: si.on ? "#ffffff" : Theme.plateText; font.family: Theme.font; font.pixelSize: 18; font.weight: si.on ? Font.DemiBold : Font.Normal }
+        Rectangle { visible: si.badge > 0; anchors.right: parent.right; anchors.rightMargin: 34; anchors.verticalCenter: parent.verticalCenter; width: Math.max(20, bt.implicitWidth + 12); height: 20; radius: 10; color: Theme.accent; Text { id: bt; anchors.centerIn: parent; text: si.badge; color: "#ffffff"; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold } }
         MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: si.hit() }
     }
 
@@ -272,31 +272,26 @@ FloatingWindow {
         // ── sidebar ──
         Rectangle {
             Layout.fillHeight: true
-            Layout.preferredWidth: 220
-            color: Theme.over(0.025)
-            Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.edge }
+            Layout.preferredWidth: 300
+            color: "transparent"
+            SlantBox { anchors.fill: parent; flatLeft: true; slant: 52; color: Theme.light ? "#323e45" : "#1a2126"; color2: Theme.light ? "#1a2126" : "#0d1114" }
             Flickable {
                 anchors.fill: parent
-                anchors.margins: 12
+                anchors.topMargin: 18
+                anchors.bottomMargin: 8
+                anchors.rightMargin: 56
                 contentHeight: side.implicitHeight
                 clip: true
                 ColumnLayout {
                     id: side
                     width: parent.width
                     spacing: 2
-                    Row {
-                        Layout.topMargin: 6
-                        Layout.bottomMargin: 14
-                        Layout.leftMargin: 6
-                        spacing: 10
-                        Icon { names: ["software-store"]; size: 26; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: "Store"; color: Theme.text; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
-                    }
+                    Text { Layout.leftMargin: 24; Layout.bottomMargin: 10; text: "Store"; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 34; font.weight: Font.DemiBold }
                     Repeater {
                         model: win.sections
                         delegate: SideItem { required property var modelData; label: modelData.label; facet: modelData.facet; on: win.page === modelData.id; badge: modelData.id === "installed" ? win.news.length : 0; onHit: win.go(modelData.id) }
                     }
-                    Text { text: "Kinds of app"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold; Layout.leftMargin: 8; Layout.topMargin: 14; Layout.bottomMargin: 4 }
+                    Text { text: "Kinds of app"; color: Theme.pal.light; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold; Layout.leftMargin: 24; Layout.topMargin: 14; Layout.bottomMargin: 4 }
                     Repeater {
                         model: win.kinds
                         delegate: SideItem { required property var modelData; label: modelData.label; facet: modelData.facet; on: win.page === modelData.id; onHit: win.go(modelData.id) }

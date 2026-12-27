@@ -170,7 +170,7 @@ class Look(unittest.TestCase):
         self.assertIn("bar.implicitHeight + 2 + (bar.halo ? 16 : 0)", b)       # auto-hide: nothing left showing
 
     def test_desktop_icons_stay_white_on_a_light_theme(self):
-        self.assertIn("overWall: !root.paleWall", read(QS, "Wallpaper.qml"))      # dark only on Alloy's own light metal
+        self.assertIn("root.plateInk", read(QS, "Wallpaper.qml"))      # Alloy: on plates of their own, readable over any picture
         self.assertIn("Theme.light && !overWall", read(QS, "Icon.qml"))
 
     @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")

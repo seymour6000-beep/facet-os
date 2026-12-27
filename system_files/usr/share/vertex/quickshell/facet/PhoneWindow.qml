@@ -334,12 +334,11 @@ PanelWindow {
             Item { implicitHeight: 34 }
 
             Text {
-                text: "LATEST FROM YOUR PHONE"
+                text: "Latest from your phone"
                 color: Theme.faint
                 font.family: Theme.font
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
-                font.letterSpacing: 1.4
             }
             Item { implicitHeight: 10 }
 

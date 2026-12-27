@@ -57,11 +57,14 @@ PanelWindow {
     MouseArea { anchors.fill: parent; onClicked: Ui.reportsOpen = false }
     Item { id: keys; anchors.fill: parent; focus: true; Keys.onEscapePressed: Ui.reportsOpen = false }
 
-    Glass {
+    WinFrame {
         id: card
-        strong: true
+        title: "Your reports"
+        facet: "bug"
         revealed: win.visible
+        onClosed: Ui.reportsOpen = false
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: -24
         width: Math.min(win.width - 40, 860)
         height: Math.min(win.height - 60, 640)
 
@@ -74,10 +77,8 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 14
-                Icon { facet: "bug"; size: 28; tint: Theme.text }
                 Text { Layout.fillWidth: true; text: "Your reports"; color: Theme.text; font.family: Theme.font; font.pixelSize: 26; font.weight: Font.DemiBold }
                 FButton { implicitHeight: 42; primary: true; text: "Report a problem"; onClicked: { Ui.reportsOpen = false; Ui.reportProblem(); } }
-                IconButton { implicitWidth: 40; implicitHeight: 40; facet: "close"; iconSize: 17; tint: Theme.text; onClicked: Ui.reportsOpen = false }
             }
             Text {
                 Layout.fillWidth: true

@@ -72,9 +72,10 @@ PanelWindow {
         revealed: win.visible
         revealOrigin: Item.BottomRight
         radius: Theme.radius
-        width: 360
+        readonly property bool both: lifted && notes.visible          // Alloy: the calendar with your notifications beside it
+        width: both ? 780 : 360
         height: body.implicitHeight + 40
-        x: Math.max(Theme.gap, Math.min(win.width - width - (lifted ? 34 : Theme.gap), (Ui.calendarRight > 0 ? Ui.calendarRight : win.width) - width + 8))
+        x: lifted ? 0 : Math.max(Theme.gap, Math.min(win.width - width - (lifted ? 34 : Theme.gap), (Ui.calendarRight > 0 ? Ui.calendarRight : win.width) - width + 8))
         y: win.height - Theme.barHeight - Theme.gap - height - gap
 
         MouseArea {
@@ -86,9 +87,9 @@ PanelWindow {
         ColumnLayout {
             id: body
             anchors.left: parent.left
-            anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: 20
+            width: 320
             spacing: 14
 
             // Today, big
@@ -162,7 +163,7 @@ PanelWindow {
                     model: ["S", "M", "T", "W", "T", "F", "S"]
                     delegate: Text {
                         required property string modelData
-                        width: (card.width - 40) / 7
+                        width: body.width / 7
                         horizontalAlignment: Text.AlignHCenter
                         text: modelData
                         color: Theme.faint
@@ -180,7 +181,7 @@ PanelWindow {
                     model: win.cells
                     delegate: Item {
                         required property var modelData
-                        width: (card.width - 40) / 7
+                        width: body.width / 7
                         height: 36
                         Rectangle {
                             anchors.centerIn: parent
@@ -216,12 +217,13 @@ PanelWindow {
         visible: Quickshell.env("VERTEX_COMPOSITOR") === "niri"
         strong: true
         revealed: win.visible
+        bare: card.both
         revealOrigin: Item.BottomRight
         radius: Theme.radius
-        width: card.width
-        height: Math.min(head.height + 40 + (Ui.notifyHistory.length > 0 ? list.contentHeight : 44), win.height - Theme.barHeight - card.height - 80)
-        x: card.x
-        y: card.y - height - 12
+        width: card.both ? card.width - 360 : card.width
+        height: card.both ? card.height - 10 : Math.min(head.height + 40 + (Ui.notifyHistory.length > 0 ? list.contentHeight : 44), win.height - Theme.barHeight - card.height - 80)
+        x: card.both ? card.x + 360 : card.x
+        y: card.both ? card.y + 10 : card.y - height - 12
 
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton }
 

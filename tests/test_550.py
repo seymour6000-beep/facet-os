@@ -53,9 +53,9 @@ class Pages(unittest.TestCase):
 
 class Lift(unittest.TestCase):
     def test_rises_from_the_line(self):
-        self.assertIn("    LiftCard {\n        id: card", S)
+        self.assertIn("    WinFrame {\n        id: card", S)          # Alloy: a window of its own, not out of the taskbar
         self.assertIn("exclusionMode: ExclusionMode.Ignore", S)
-        self.assertIn("y: win.height - Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap) - gap - height", S)
+        self.assertIn("win.height - Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap)", S)
 
     def test_the_taskbar_still_takes_clicks(self):
         self.assertIn("mask: Region { item: catcher }", S)

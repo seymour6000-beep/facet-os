@@ -67,14 +67,16 @@ PanelWindow {
     readonly property string shownVersion: Updates.ready ? Updates.stagedVersion
                                          : Updates.canDownload ? Updates.availableVersion : Ui.version
 
-    Glass {
+    WinFrame {
         id: card
-        strong: true
+        title: "Updates"
+        facet: "update"
         revealed: win.visible
+        onClosed: Ui.updatesOpen = false
         width: Math.min(win.width - 40, 860)
-        height: Math.min(win.height - 60, 760)
+        height: Math.min(win.height - 110, 800)
         anchors.centerIn: parent
-        radius: 26
+        anchors.verticalCenterOffset: -24
 
         MouseArea { anchors.fill: parent }   // keep clicks inside
 
@@ -82,35 +84,6 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: 28
             spacing: 16
-
-            // Title bar
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-                Icon {
-                    names: ["system-software-update-symbolic", "system-software-update"]
-                    size: 18
-                    facet: "update"
-                    tint: Theme.text
-                }
-                Text {
-                    Layout.fillWidth: true
-                    text: "Alloy Updates"
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: 17
-                    font.weight: Font.DemiBold
-                }
-                IconButton {
-                    implicitWidth: 36
-                    implicitHeight: 36
-                    icons: ["window-close-symbolic", "window-close"]
-                    facet: "close"
-                    iconSize: 18
-                    tint: Theme.text
-                    onClicked: Ui.updatesOpen = false
-                }
-            }
 
             // Status: the progress chevron, then the version and what's happening.
             RowLayout {
@@ -202,16 +175,15 @@ PanelWindow {
                     spacing: 4
                     Text {
                         Layout.fillWidth: true
-                        text: win.downloadingNow ? "DOWNLOADING"
-                            : Updates.ready ? "READY TO INSTALL"
-                            : Updates.canDownload ? "UPDATE AVAILABLE"
-                            : Updates.working ? "ONE MOMENT"
-                            : "YOU'RE ON"
+                        text: win.downloadingNow ? "Downloading"
+                            : Updates.ready ? "Ready to install"
+                            : Updates.canDownload ? "There's an update"
+                            : Updates.working ? "One moment"
+                            : "You're on"
                         color: Updates.ready ? Theme.good : Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
-                        font.letterSpacing: 1.6
                         elide: Text.ElideRight
                     }
                     Row {
@@ -309,12 +281,11 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.topMargin: 4
                 text: (Updates.whatsNewOpen ? "What's in " + Updates.notesVersion + " (everything since " + Ui.version + ")"
-                                            : "What's new" + (Updates.notesVersion !== "" ? " in " + Updates.notesVersion : "")).toUpperCase()
+                                            : "What's new" + (Updates.notesVersion !== "" ? " in " + Updates.notesVersion : ""))
                 color: Theme.dim
                 font.family: Theme.font
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
-                font.letterSpacing: 1.6
                 elide: Text.ElideRight
             }
             Item {

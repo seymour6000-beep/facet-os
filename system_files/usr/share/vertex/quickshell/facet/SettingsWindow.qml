@@ -991,14 +991,22 @@ PanelWindow {
                     }
                     SettingRow {
                         title: "Apps on the taskbar"
-                        detail: Theme.taskbarStyle === "dock" ? "The Dock style always has them in the middle." : "Next to the search box, or in the middle of the screen."
+                        detail: Theme.taskbarStyle === "dock" ? "The Dock style always has them in the middle." : "From the left, or in the middle of the screen."
                         action: Theme.taskbarStyle === "dock" ? "" : Theme.barOption("apps") === "center" ? "Middle" : "Left"
                         onActivated: win.nextBar("apps", ["left", "center"])
                     }
                     SettingRow {
+                        visible: Theme.taskbarStyle === "halo"
+                        title: "Names of open apps"
+                        detail: "Each open app shows its name, while there's room. Off: just icons."
+                        switchable: true
+                        checked: Theme.barOption("names") === "on"
+                        onToggled: on => win.setBar("names", on ? "on" : "off")
+                    }
+                    SettingRow {
                         title: "Search on the taskbar"
-                        detail: "The Alloy button opens search too, so you can hide this one."
-                        action: ({ box: "Search box", icon: "Just the icon", off: "Hidden" })[Theme.barOption("search")]
+                        detail: Theme.taskbarStyle === "halo" ? "Start searches as you type, so this is extra." : "The Alloy button opens search too, so you can hide this one."
+                        action: ({ box: "Search box", icon: "Just the icon", off: "Hidden" })[Theme.taskbarStyle === "halo" && Theme.barOptions.search === undefined ? "off" : Theme.barOption("search")]
                         onActivated: win.nextBar("search", ["box", "icon", "off"])
                     }
                     SettingRow {
