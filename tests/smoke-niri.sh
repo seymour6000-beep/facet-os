@@ -278,15 +278,21 @@ wtype -M ctrl v -m ctrl; for _ in $(seq 1 16); do sleep 0.5; [ -z "$(ls -A "$B")
 ls -R "$HOME/Documents/from" "$HOME/Documents/to" >> $L; cat "$XDG_RUNTIME_DIR/facet/files-clip.json" >> $L
 # an emoji, typed into a real text field: rename one.txt
 printf 'what I copied' | wl-copy > /dev/null 2>&1; sleep 0.5
-wtype -k Escape; wtype -k Home; sleep 0.3; wtype -k F2; sleep 1
-/usr/libexec/facet/emoji.py type "🚚" >> $L 2>&1; echo "emoji rc=$?" >> $L; sleep 0.5; wtype -k Return; sleep 1.5
+for try in 1 2 3; do          # (6.4: a slow test machine needs a moment before the rename box takes the keys)
+    wtype -k Escape; sleep 0.5; wtype -k Home; sleep 0.5; wtype -k F2; sleep $((try + 1))
+    /usr/libexec/facet/emoji.py type "🚚" >> $L 2>&1; echo "emoji rc=$?" >> $L; sleep 1; wtype -k Return; sleep 2
+    ls "$A" | grep -q "🚚" && break; echo "emoji: once more" >> $L
+done
 ls "$A" >> $L; ls "$A" | grep -q "🚚" && echo "EMOJI-OK" >> $L
 [ "$(timeout 5 wl-paste --no-newline)" = "what I copied" ] && echo "CLIPBOARD-KEPT" >> $L
 # 4.5: Ctrl+Z puts the old name back, then Delete and Ctrl+Z bring a file back from the Trash
-wtype -M ctrl z -m ctrl; sleep 1.5
+wtype -M ctrl z -m ctrl; for _ in $(seq 1 12); do sleep 0.5; ls "$A" | grep -q "🚚" || break; done
 ls "$A" | grep -q "🚚" || { [ "$(ls "$A" | wc -l)" = 4 ] && echo "UNDO-RENAME-OK" >> $L; }
-wtype -k Escape; wtype -k Home; sleep 0.3; wtype -k Delete; sleep 2; ls "$A" >> $L
-if [ "$(ls "$A" | wc -l)" = 3 ]; then shot files-undo 0; wtype -M ctrl z -m ctrl; sleep 2; [ "$(ls "$A" | wc -l)" = 4 ] && echo "UNDO-TRASH-OK" >> $L; fi
+wtype -k Escape; sleep 0.5; wtype -k Home; sleep 0.5; wtype -k Delete; for _ in $(seq 1 12); do sleep 0.5; [ "$(ls "$A" | wc -l)" = 3 ] && break; done; sleep 1; ls "$A" >> $L
+if [ "$(ls "$A" | wc -l)" = 3 ]; then
+    shot files-undo 0; wtype -M ctrl z -m ctrl; for _ in $(seq 1 12); do sleep 0.5; [ "$(ls "$A" | wc -l)" = 4 ] && break; done
+    [ "$(ls "$A" | wc -l)" = 4 ] && echo "UNDO-TRASH-OK" >> $L
+fi
 pkill -f quickshell/facet-files; sleep 1
 step "Open and Save windows (5.1): an app asks the desktop's own service"
 # The first key of a new made-up keyboard can arrive as Escape (its number is Escape's on the
