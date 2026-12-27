@@ -6,7 +6,7 @@ Rectangle {
     property alias text: input.text
     property string placeholder: ""
     property bool password: false
-    property string icon: ""            // 4.0: a Alloy icon in front of the text
+    property string icon: ""            // 4.0: an Alloy icon in front of the text
     property bool clearOnEsc: false     // Esc empties the field first
     property bool closesPanels: true    // Esc closes the open panel (4.1: or just says `escaped`)
     signal escaped()

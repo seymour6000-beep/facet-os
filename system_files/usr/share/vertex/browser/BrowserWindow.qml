@@ -4,7 +4,7 @@ import QtQuick.Shapes
 import QtWebEngine
 import "store.js" as Store
 
-// A Alloy Browser window: the Alloy 2 frame (cut top-left corner, lit
+// An Alloy Browser window: the Alloy 2 frame (cut top-left corner, lit
 // edges, flat window buttons) with the tabs in the title bar, the toolbar
 // and bookmarks bar under it, and the pages below.
 Window {
@@ -237,7 +237,7 @@ Window {
         var host = Store.hostOf(tab.url);
         var logins = Store.loginsFor(tab.url);
         var items = [
-            { text: tab.page !== "" ? "This is a Alloy Browser page" : tab.secure ? "Connection is secure" : "Connection is not secure", icon: tab.secure ? "lock" : "shield-warn", on: false },
+            { text: tab.page !== "" ? "This is an Alloy Browser page" : tab.secure ? "Connection is secure" : "Connection is not secure", icon: tab.secure ? "lock" : "shield-warn", on: false },
             { sep: true },
             { text: "Copy address", icon: "copy", action: function () { Host.copy(tab.url); } }
         ];

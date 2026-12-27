@@ -93,6 +93,30 @@ class SignIn(unittest.TestCase):
             self.assertTrue(os.path.isdir(os.path.join(SYS, "usr/share/wallpapers", w)), w)
 
 
+class Build(unittest.TestCase):
+    def test_cleaning_up_never_removes_our_own_backgrounds(self):
+        b = read("build_files/build.sh")
+        keep = re.search(r'case "\$n" in ([^)]*)\) continue', b).group(1).split("|")
+        for w in re.search(r"for w in (AlloyMetal [^;]*);", b).group(1).split():
+            self.assertTrue(any(k.endswith("*") and w.startswith(k[:-1]) for k in keep), w)
+
+
+class NothingLost(unittest.TestCase):
+    """What a PC had in Vertex is still there in Alloy."""
+
+    def test_browser_data_stays_where_it_was(self):
+        c = read("build_files/vertex-browser/main.cpp")
+        self.assertIn('setApplicationName("Vertex Browser")', c)
+        self.assertIn('setOrganizationName("Vertex")', c)
+        self.assertIn('storageName: \\"Vertex\\"', read("system_files/usr/share/vertex/browser/Browser.qml"))
+
+    def test_vertex_backups_are_found(self):
+        b = read("system_files/usr/libexec/facet/backup.py")
+        self.assertEqual(b.count("VERTEX_FOLDER)"), 2)
+        self.assertIn('EXT = ".vertexbackup"', b)
+        self.assertIn('("theme", "halo"): "alloy"', b)
+
+
 class LeftOut(unittest.TestCase):
     def files(self):
         for top in ("system_files/usr/share/vertex", "system_files/usr/bin", "system_files/usr/libexec", "build_files"):

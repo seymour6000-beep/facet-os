@@ -35,6 +35,10 @@ STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".lo
 LIB = os.environ.get("FACET_LIB", "/usr/libexec/facet")
 EXT = ".vertexbackup"
 FOLDER = "Alloy backups"
+VERTEX_FOLDER = "Vertex backups"       # backups made before the PC moved to Alloy still work
+# things Vertex had that Alloy doesn't, and what they become ("" = left out quietly)
+FROM_VERTEX = {("theme", "halo"): "alloy", ("taskbar", "glow"): "halo"}
+OLD_WALLS = ("cabin", "xmastree", "village", "winterhaul", "baubles", "candycane")
 MAX_JSON = 1_000_000
 MAX_PICTURE = 80_000_000
 PICTURES = ("jpg", "png", "webp", "bmp")
@@ -297,11 +301,11 @@ def read_backup(path):
         names = {i.filename: i for i in z.infolist()}
         info = names.get("settings.json")
         if info is None or info.file_size > MAX_JSON:
-            raise ValueError("not a Alloy backup")
+            raise ValueError("not an Alloy backup")
         with z.open(info) as f:
             data = json.loads(f.read(MAX_JSON + 1).decode("utf-8"))
         if not isinstance(data, dict) or data.get("format") != 1 or not isinstance(data.get("settings"), dict):
-            raise ValueError("not a Alloy backup")
+            raise ValueError("not an Alloy backup")
         pic = next(("background." + e for e in PICTURES if "background." + e in names
                     and names["background." + e].file_size <= MAX_PICTURE), "")
         return data, pic
@@ -309,10 +313,10 @@ def read_backup(path):
 
 def found():
     docs = documents()
-    where = [(os.path.join(docs, FOLDER), "Documents"), (docs, "Documents"), (os.path.join(HOME, "Downloads"), "Downloads"),
+    where = [(os.path.join(docs, FOLDER), "Documents"), (os.path.join(docs, VERTEX_FOLDER), "Documents"), (docs, "Documents"), (os.path.join(HOME, "Downloads"), "Downloads"),
              (os.path.join(HOME, "Desktop"), "Desktop")]
     for d in sticks():
-        where += [(os.path.join(d["path"], FOLDER), d["name"]), (d["path"], d["name"])]
+        where += [(os.path.join(d["path"], FOLDER), d["name"]), (os.path.join(d["path"], VERTEX_FOLDER), d["name"]), (d["path"], d["name"])]
     res = []
     for folder, label in where:
         try:
@@ -350,7 +354,7 @@ def restore(path, keep=True):
     try:
         data, pic = read_backup(path)
     except DAMAGED:
-        fail("That file isn't a Alloy backup, or it's damaged. Nothing was changed.")
+        fail("That file isn't an Alloy backup, or it's damaged. Nothing was changed.")
     s = data["settings"]
     try:
         undo = save(os.path.join(documents(), FOLDER), "Before restoring") if keep else ""
@@ -367,6 +371,7 @@ def restore(path, keep=True):
     look = dig(s, "look", dict)
     for k in LOOK:
         v = look.get(k)
+        v = FROM_VERTEX.get((k, v), v) if isinstance(v, str) else v
         if isinstance(v, str) and WORD.match(v) and v != "status":
             do({"accent": "Accent colour", "corners": "Corner style", "taskbar": "Taskbar style", "icons": "Icons"}.get(k, "Theme & colours"), "facet-look", k, v)
     for k, v in list(dig(s, "bar", dict).items())[:20]:
@@ -378,6 +383,8 @@ def restore(path, keep=True):
         do("Pinned apps", "facet-settings", "set", "pins", s["pins"])
     # background: your own picture is kept again even if another one is showing
     bg = s.get("background")
+    if bg in OLD_WALLS:
+        bg = "alloy"
     if pic:
         with tempfile.TemporaryDirectory() as t:
             target = os.path.join(t, pic)

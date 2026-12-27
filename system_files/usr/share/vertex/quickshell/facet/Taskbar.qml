@@ -691,7 +691,7 @@ PanelWindow {
                     Layout.rightMargin: 4
                 }
 
-                // Phone link (1.4.0): a chip per paired phone; click to open Phone link (2.0.1: a Alloy 2 window).
+                // Phone link (1.4.0): a chip per paired phone; click to open Phone link (2.0.1: an Alloy 2 window).
                 Repeater {
                     model: Phone.list
                     delegate: Rectangle {

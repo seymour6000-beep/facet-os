@@ -48,7 +48,7 @@ QtObject {
     // it has to come from a WebEngineProfilePrototype; older Qt takes the old way.
     property var profile: makeProfile()
     function makeProfile() {
-        var props = "storageName: \"Alloy\"; persistentStoragePath: " + JSON.stringify(Host.dataDir + "/engine") +
+        var props = "storageName: \"Vertex\"; persistentStoragePath: " + JSON.stringify(Host.dataDir + "/engine") +
                     "; cachePath: " + JSON.stringify(Host.cacheDir) +
                     "; httpCacheType: WebEngineProfile.DiskHttpCache; persistentCookiesPolicy: WebEngineProfile.ForcePersistentCookies";
         var p = null;

@@ -9,7 +9,7 @@ facet_log() { printf '[facet] %s\n' "$*" >&2; }
 # Wait (up to $1 seconds, default 30) for plasmashell to appear on the session bus.
 facet_wait_plasma() {
     local i limit="${1:-30}"
-    # 3.0: in a Alloy-on-Niri session there is no Plasma: don't wait for it.
+    # 3.0: in an Alloy-on-Niri session there is no Plasma: don't wait for it.
     [ "${VERTEX_COMPOSITOR:-}" = niri ] && return 1
     for ((i = 0; i < limit * 2; i++)); do
         if busctl --user status org.kde.plasmashell >/dev/null 2>&1; then return 0; fi

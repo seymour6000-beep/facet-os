@@ -77,7 +77,7 @@ done
 removed=0
 for w in /usr/share/wallpapers/*; do
     n="$(basename "$w")"
-    case "$n" in Alloy*|Default) continue ;; esac   # 3.7.0: the Alloy wallpaper set
+    case "$n" in Alloy*|Vertex*|Default) continue ;; esac   # our own backgrounds (Alloy's, and the ones from Vertex)
     stem="${n%.*}"
     rc=0
     # shellcheck disable=SC2086

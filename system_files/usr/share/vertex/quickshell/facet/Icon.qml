@@ -25,7 +25,7 @@ Item {
     readonly property bool own: (facet !== "" && facet !== failedFacet) || lined
     readonly property color paint: tint.a > 0 ? tint : ownInk.a > 0 && own ? ownInk : (Theme.light && !overWall && ((facet !== "" && facet !== failedFacet) || lined) ? Theme.text : "transparent")
     readonly property bool tinted: paint.a > 0
-    // 4.0: a Alloy icon that fails to load falls back to the theme icon without
+    // 4.0: an Alloy icon that fails to load falls back to the theme icon without
     // breaking the `facet` binding (3.x set facet to "", so an icon that changes,
     // like Wi-Fi strength, could stay stuck on the fallback for good).
     property string failedFacet: ""
