@@ -183,7 +183,7 @@ FloatingWindow {
             Rectangle {
                 anchors.fill: parent
                 gradient: Gradient {
-                    GradientStop { position: 0; color: "#263138" }
+                    GradientStop { position: 0; color: Theme.deepTop }
                     GradientStop { position: 1; color: "#12181c" }
                 }
             }

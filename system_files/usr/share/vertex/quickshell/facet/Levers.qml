@@ -54,8 +54,9 @@ Item {
             height: parent.height
             slant: sheet.slantW
             flatRight: true
-            color: Theme.light ? "#fafbfc" : "#2b363c"
-            color2: Theme.light ? "#dde3e6" : "#1a2126"
+            color: Theme.sheetTop
+            brushing: 0.6                // (you read on it)
+            color2: Theme.sheetBottom
         }
 
         // a page (Internet, Display, Security, More) uses the straight part on the right
@@ -99,7 +100,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 84
                     height: 32
-                    SlantBox { anchors.fill: parent; color: line.on ? Theme.accent : Theme.light ? "#b4bfc4" : "#4a5860" }
+                    SlantBox { anchors.fill: parent; color: line.on ? Theme.accent : Theme.plateLight2 }
                     SlantBox { x: line.on ? 34 : 4; y: 4; width: 46; height: 24; slant: 13; color: "#ffffff"; Behavior on x { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } } }
                     MouseArea { anchors.fill: parent; anchors.margins: -10; cursorShape: Qt.PointingHandCursor; onClicked: line.flipped() }
                 }

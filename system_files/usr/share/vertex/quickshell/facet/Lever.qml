@@ -21,7 +21,7 @@ Item {
         width: parent.width
         height: lever.slabH
         slant: height * lever.k
-        color: Theme.light ? "#c2ccd0" : "#3a474f"
+        color: Theme.plateLight2
     }
     Item {
         y: lever.slabH - height

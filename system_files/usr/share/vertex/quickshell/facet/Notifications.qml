@@ -196,7 +196,7 @@ Scope {
             // (Environment Canada's warnings come from facet-weather, urgent or not)
             return urgent || front.appName === "Weather" ? "warning" : /batter/.test(t) ? "battery" : /update/.test(t) ? "update" : "";
         }
-        readonly property color plate: look === "warning" ? "#e8b72e" : look === "battery" ? "#a8431f" : look === "update" ? "#0e5561" : "#1c2328"
+        readonly property color plate: look === "warning" ? "#e8b72e" : look === "battery" ? "#a8431f" : look === "update" ? "#0e5561" : Theme.deepTop
         readonly property color plateInk: look === "warning" ? "#1c2328" : "#ffffff"
         readonly property int floor: root.full ? Theme.gap : Theme.barHeight + Theme.gap
 
@@ -329,8 +329,8 @@ Scope {
                         fillGradient: LinearGradient {
                             y1: 0
                             y2: card.height
-                            GradientStop { position: 0; color: Theme.light ? Qt.lighter(Theme.panelStrong, 1.03) : Theme.metalTop }
-                            GradientStop { position: 1; color: Theme.light ? Qt.darker(Theme.panel, 1.09) : Theme.metalBottom }
+                            GradientStop { position: 0; color: Theme.light ? Qt.lighter(Theme.panelStrong, 1.03) : Qt.lighter(Theme.sheetTop, 1.12) }
+                            GradientStop { position: 1; color: Theme.light ? Qt.darker(Theme.panel, 1.09) : Theme.sheetBottom }
                         }
                         PathPolyline { path: [Qt.point(card.slant, 0), Qt.point(card.width + 2, 0), Qt.point(card.width + 2, card.height), Qt.point(0, card.height), Qt.point(card.slant, 0)] }
                     }
@@ -341,6 +341,7 @@ Scope {
                         PathPolyline { path: [Qt.point(card.slant, 0), Qt.point(card.slant + card.plateW, 0), Qt.point(card.plateW, card.height), Qt.point(0, card.height), Qt.point(card.slant, 0)] }
                     }
                 }
+                Grain { anchors.fill: parent; slantLeft: card.slant; strength: Theme.grainOn(Theme.panel) * 0.7; sheen: 0 }
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -465,7 +466,7 @@ Scope {
                     anchors.bottom: parent.bottom
                     height: 4
                     width: (card.width - x) * Math.max(0, Math.min(1, (root.tick, root.leftOf(win.front)) / root.life))
-                    color: Theme.light ? "#6b7880" : "#87949b"
+                    color: Theme.faint
                     Behavior on width { NumberAnimation { duration: 200 } }
                 }
             }

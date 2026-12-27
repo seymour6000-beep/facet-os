@@ -10,6 +10,7 @@ Item {
     property real rightStart: width - 340
     readonly property real slant: Math.round(height * 0.55)
 
+    readonly property bool soft: GraphicsInfo.api === GraphicsInfo.Software
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
@@ -17,6 +18,7 @@ Item {
             GradientStop { position: 1; color: Theme.metalBottom }
         }
     }
+    Grain { anchors.fill: parent; strength: Theme.grain * 0.85 }
     component Plate: ShapePath {
         strokeWidth: 0
         strokeColor: "transparent"
@@ -37,9 +39,11 @@ Item {
         Seam { startX: metal.leftEnd + 9; startY: 0; PathLine { x: metal.leftEnd + 9 - metal.slant; y: metal.height } }
         Seam { startX: metal.rightStart - 9; startY: 0; PathLine { x: metal.rightStart - 9 - metal.slant; y: metal.height } }
     }
-    // the brushing: very faint lines along the metal
+    // the brushing (without a graphics card: very faint lines along the metal)
+    Grain { x: 0; width: metal.leftEnd; height: metal.height; slantRight: metal.slant; strength: Theme.grainOn(Theme.plateTop); sheen: Theme.sheenOn(Theme.plateTop) }
+    Grain { x: metal.rightStart - metal.slant; width: metal.width - x; height: metal.height; slantLeft: metal.slant; strength: Theme.grainOn(Theme.plateTop); sheen: Theme.sheenOn(Theme.plateTop) }
     Repeater {
-        model: Math.floor(metal.height / 3)
+        model: metal.soft ? Math.floor(metal.height / 3) : 0
         Rectangle { required property int index; y: index * 3; width: metal.width; height: 1; color: Qt.rgba(1, 1, 1, Theme.light ? 0.05 : 0.02) }
     }
     Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, Theme.light ? 0.7 : 0.1) }

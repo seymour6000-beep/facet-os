@@ -9,3 +9,5 @@ system_files/usr/share/vertex/browser/HaloLine.qml
 build_files/adblock-hosts.txt
 system_files/usr/share/vertex/browser/Shapes.js
 system_files/usr/share/vertex/browser/SlantBox.qml
+system_files/usr/share/vertex/browser/Grain.qml
+system_files/usr/share/vertex/browser/grain.frag.qsb

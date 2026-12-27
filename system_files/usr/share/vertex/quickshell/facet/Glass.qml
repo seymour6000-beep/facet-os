@@ -47,13 +47,20 @@ Rectangle {
         ShapePath {
             strokeWidth: 1
             strokeColor: Theme.edge
-            fillColor: Theme.paper
+            fillGradient: LinearGradient {
+                y1: 0
+                y2: glass.height
+                GradientStop { position: 0; color: Theme.sheetTop }
+                GradientStop { position: 1; color: Theme.sheetBottom }
+            }
             PathPolyline {
                 readonly property real c: Math.min(30, glass.height / 4)
                 path: [Qt.point(0.5, 0.5), Qt.point(glass.width - 0.5, 0.5), Qt.point(glass.width - 0.5, glass.height - c), Qt.point(glass.width - c * 0.55, glass.height - 0.5), Qt.point(0.5, glass.height - 0.5), Qt.point(0.5, 0.5)]
             }
         }
     }
+
+    Grain { visible: Theme.halo && !glass.bare && GraphicsInfo.api !== GraphicsInfo.Software; anchors.fill: parent; anchors.margins: 1; corner: Math.min(30, glass.height / 4); strength: Theme.grainOn(Theme.sheetTop) * 0.55; sheen: Theme.sheenOn(Theme.sheetTop) * 0.5 }
 
     // Alloy 2 cut-corner glass
     Shape {

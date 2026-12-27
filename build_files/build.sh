@@ -92,7 +92,7 @@ for w in /usr/share/wallpapers/*; do
 done
 echo "facet: removed $removed unused stock wallpapers"
 set -x
-for w in AlloyMetal AlloyNight VertexHalo VertexHaloRise VertexPrism VertexLattice VertexHorizon VertexShards VertexShore VertexGlow VertexConstellation VertexNeon VertexEclipse VertexPeaks VertexWaves VertexDunes VertexRedRock VertexRockies VertexCoastHighway VertexMotherRoad; do test -f /usr/share/wallpapers/$w/contents/images/3440x1440.jpg; done
+for w in AlloyMetal AlloyNight AlloyCopper AlloySteel VertexHalo VertexHaloRise VertexPrism VertexLattice VertexHorizon VertexShards VertexShore VertexGlow VertexConstellation VertexNeon VertexEclipse VertexPeaks VertexWaves VertexDunes VertexRedRock VertexRockies VertexCoastHighway VertexMotherRoad; do test -f /usr/share/wallpapers/$w/contents/images/3440x1440.jpg; done
 
 # 1.0.3: don't pop up the "Bazzite Portal" welcome app for new accounts (Facet has
 # its own welcome). The app itself stays available in the launcher.
@@ -195,7 +195,7 @@ for f in Theme Prism HaloLine VCard Icon FButton; do
 done
 # Alloy's own shapes, plates and menus: every one of its apps uses them.
 for d in facet-media facet-mail facet-write facet-files facet-store facet-tasks facet-bandbox; do
-    cp /usr/share/vertex/quickshell/facet/Shapes.js /usr/share/vertex/quickshell/facet/{SlantBox,MenuStrip}.qml /usr/share/vertex/quickshell/$d/
+    cp /usr/share/vertex/quickshell/facet/{Shapes.js,grain.frag.qsb} /usr/share/vertex/quickshell/facet/{SlantBox,MenuStrip,Grain}.qml /usr/share/vertex/quickshell/$d/
 done
 # Pictures open in Facet Photos, videos and music in Facet Player. Merged into the
 # image's own default-apps lists so nothing else the base image sets is lost.
@@ -244,7 +244,7 @@ rm -rf "$BB_HOME"
 dnf5 -y install qt6-qtwebengine qt6-qtwebchannel
 cp /usr/share/vertex/quickshell/facet/Prism.qml /usr/share/vertex/browser/Prism.qml
 cp /usr/share/vertex/quickshell/facet/HaloLine.qml /usr/share/vertex/browser/HaloLine.qml          # 5.0
-cp /usr/share/vertex/quickshell/facet/Shapes.js /usr/share/vertex/quickshell/facet/SlantBox.qml /usr/share/vertex/browser/          # Alloy's icons and plates
+cp /usr/share/vertex/quickshell/facet/{Shapes.js,grain.frag.qsb,SlantBox.qml,Grain.qml} /usr/share/vertex/browser/          # Alloy's icons and plates
 # 2.2.3: the ad blocker's list (StevenBlack's hosts, fetched by CI; built-in fallback)
 ab=-; [ -s "$CTX/build_files/adblock-hosts.txt" ] && ab="$CTX/build_files/adblock-hosts.txt"
 python3 -I "$CTX/build_files/make-adblock-list.py" "$ab" "$CTX/build_files/adblock-builtin.txt" /usr/share/vertex/browser/adblock-domains.txt
@@ -337,10 +337,10 @@ chmod 0755 /usr/bin/vertex-niri-session /usr/bin/vertex-niri-display /usr/libexe
 niri validate -c /usr/share/vertex/niri/config.kdl
 niri validate -c /usr/share/vertex/greeter/niri.kdl
 # The sign-in screen shares the shell's look.
-for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView BarCut Osk SlantBox; do
+for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView BarCut Osk SlantBox Grain; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/greeter/$f.qml
 done
-cp /usr/share/vertex/quickshell/facet/Shapes.js /usr/share/vertex/greeter/Shapes.js
+cp /usr/share/vertex/quickshell/facet/{Shapes.js,grain.frag.qsb} /usr/share/vertex/greeter/
 # greetd's account for the sign-in screen (the package makes "greetd" or "greeter").
 GREETER="$(getent passwd greetd >/dev/null && echo greetd || echo greeter)"
 getent passwd "$GREETER" >/dev/null

@@ -274,7 +274,7 @@ FloatingWindow {
             Layout.fillHeight: true
             Layout.preferredWidth: 300
             color: "transparent"
-            SlantBox { anchors.fill: parent; flatLeft: true; slant: 52; color: Theme.light ? "#323e45" : "#1a2126"; color2: Theme.light ? "#1a2126" : "#0d1114" }
+            SlantBox { anchors.fill: parent; flatLeft: true; slant: 52; color: Theme.deepTop; color2: Theme.deepBottom }
             Flickable {
                 anchors.fill: parent
                 anchors.topMargin: 18

@@ -96,7 +96,7 @@ PanelWindow {
                     clip: true
                     gradient: Gradient {
                         GradientStop { position: 0; color: "#36424a" }
-                        GradientStop { position: 0.55; color: "#263138" }
+                        GradientStop { position: 0.55; color: Theme.deepTop }
                         GradientStop { position: 1; color: "#12181c" }
                     }
                     // the sign-in picture's shore, small (3.7.0)

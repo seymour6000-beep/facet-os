@@ -23,7 +23,7 @@ PanelWindow {
         left: true
         right: true
     }
-    color: Theme.light ? "#c9ced2" : "#1d252a"
+    color: Theme.metalMid
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "vertex-wallpaper"
@@ -42,9 +42,9 @@ PanelWindow {
     }
 
     readonly property string shown: mode
-    readonly property color plateInk: Theme.light ? "#f7f9fa" : "#27323a"        // the plates the names are on: readable over any picture
+    readonly property color plateInk: Theme.sheetTop        // the plates the names are on: readable over any picture
     readonly property string picture: shown === "own" && Theme.ownPicture !== "" ? Theme.ownPicture
-        : shown === "own" ? Theme.wallpaperFile("alloy", width, height) : Theme.wallpaperFile(shown === "on" ? "glow" : shown === "alloy" && !Theme.light ? "alloynight" : shown, width, height)
+        : shown === "own" ? Theme.wallpaperFile(Theme.metalWall, width, height) : Theme.wallpaperFile(shown === "on" ? "glow" : shown === "alloy" ? Theme.metalWall : shown, width, height)
 
     // Pause the animation while any window is maximised or full screen (games).
     readonly property bool hold: {
@@ -67,6 +67,12 @@ PanelWindow {
         sourceSize: Qt.size(root.width, root.height)
         asynchronous: true
         smooth: true
+    }
+    // 1.1: Alloy's own backgrounds are brushed metal, each sheet its own way
+    Loader {
+        anchors.fill: parent
+        active: /\/Alloy(Metal|Night|Copper|Steel)\//.test(root.picture)
+        sourceComponent: Grain { strength: Theme.grain * 0.8; sheen: Theme.sheen * 0.3; folds: Theme.wallFolds(root.width, root.height) }
     }
 
     readonly property string glowDir: "file:///usr/share/plasma/wallpapers/org.facet.aurora/contents/images/"

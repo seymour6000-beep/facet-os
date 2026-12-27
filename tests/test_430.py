@@ -24,7 +24,7 @@ THEME = read(QS, "facet/Theme.qml")
 
 
 def themes():
-    rows = re.findall(r'^        (\w+): +\{ label: "(\w+)".*?light: (true|false), panel: (\[.*?\]), strong: (\[.*?\]), win: "(#\w+)", win2: "(#\w+)", solid: "(#\w+)", text: "(#\w+)", dim: "(#\w+)", faint: "(#\w+)" \}', THEME, re.M)
+    rows = re.findall(r'^        (\w+): +\{ label: "(\w+)".*?light: (true|false), panel: (\[.*?\]), strong: (\[.*?\]), win: "(#\w+)", win2: "(#\w+)", solid: "(#\w+)", text: "(#\w+)", dim: "(#\w+)", faint: "(#\w+)"(?: \}|,)', THEME, re.M)
     return {r[0]: r[1:] for r in rows}
 
 
@@ -71,7 +71,7 @@ class Look(unittest.TestCase):
     def test_names_match_the_shell(self):
         order = re.findall(r'"(\w+)"', re.search(r"themeOrder: \[(.*?)\]", THEME).group(1))
         self.assertEqual(sorted(order), sorted(themes()))
-        self.assertEqual(len(order), 10)       # 5.0: + halo
+        self.assertEqual(len(order), 12)       # 1.1: + copper, steel
         for n in order:
             self.assertEqual(self.look("theme", n)[0], 0, n)
             self.assertEqual(self.look("theme", "status"), (0, n))

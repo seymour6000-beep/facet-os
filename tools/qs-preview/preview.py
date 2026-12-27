@@ -32,13 +32,13 @@ W = int(os.environ.get("VP_W", "3440"))
 H = int(os.environ.get("VP_H", "1440"))
 
 
-SHARED = {"facet-files": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip"],
-          "facet-store": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip"],
-          "facet-tasks": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "FButton", "SlantBox", "MenuStrip"],
-          "facet-write": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip"],
-          "facet-mail": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "SlantBox", "MenuStrip"],
-          "facet-media": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider", "SlantBox", "MenuStrip"],
-          "facet-bandbox": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "FSlider", "FSwitch", "SlantBox", "MenuStrip"]}
+SHARED = {"facet-files": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip", "Grain"],
+          "facet-store": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip", "Grain"],
+          "facet-tasks": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "FButton", "SlantBox", "MenuStrip", "Grain"],
+          "facet-write": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip", "Grain"],
+          "facet-mail": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "SlantBox", "MenuStrip", "Grain"],
+          "facet-media": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider", "SlantBox", "MenuStrip", "Grain"],
+          "facet-bandbox": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "FSlider", "FSwitch", "SlantBox", "MenuStrip", "Grain"]}
 
 
 def preprocess(src_dir, dst_dir):
@@ -48,6 +48,7 @@ def preprocess(src_dir, dst_dir):
         shutil.copy(os.path.join(os.path.dirname(src_dir), "facet", n + ".qml"), os.path.join(dst_dir, n + ".qml"))
     if os.path.basename(src_dir) in SHARED:
         shutil.copy(os.path.join(os.path.dirname(src_dir), "facet", "Shapes.js"), dst_dir)
+        shutil.copy(os.path.join(os.path.dirname(src_dir), "facet", "grain.frag.qsb"), dst_dir)
     own = os.listdir(src_dir)
     for f in own + [n + ".qml" for n in SHARED.get(os.path.basename(src_dir), []) if n + ".qml" not in own]:
         s = os.path.join(src_dir if f in own else dst_dir, f)
@@ -347,10 +348,10 @@ def fixtures(tmp):
         {"description": "OBS", "name": "obs", "isSink": False, "isStream": True, "volume": 1.0, "properties": {"media.class": "Stream/Input/Audio", "application.name": "OBS"}},
     ], open(os.path.join(tmp, "audio.json"), "w"))
     wp = os.path.join(ROOT, "system_files/usr/share/wallpapers")
-    pick = None
+    pick = os.environ.get("VP_BG")            # a picture of your own (the brushed background, say)
     for dirpath, _, files in os.walk(wp):
         for f in sorted(files):
-            if f.startswith("3440x1440") and os.environ.get("VP_WALL", "AlloyMetal/") in dirpath + "/":
+            if not os.environ.get("VP_BG") and f.startswith("3440x1440") and os.environ.get("VP_WALL", "AlloyMetal/") in dirpath + "/":
                 pick = os.path.join(dirpath, f)
     if not pick:
         for dirpath, _, files in os.walk(wp):

@@ -110,15 +110,15 @@ Item {
             height: parent.height
             slant: sheet.height * sheet.k
             color: Theme.metalTop
-            color2: Theme.light ? "#d3dade" : Theme.metalBottom
+            color2: Theme.light ? Theme.sheetBottom : Theme.metalBottom
         }
         SlantBox {
             width: sheet.topW
             height: parent.height
             slant: sheet.height * sheet.k
             flatLeft: true
-            color: Theme.light ? "#323e45" : "#1b2328"
-            color2: Theme.light ? "#1a2126" : "#0b0f12"
+            color: Theme.deepTop
+            color2: Theme.deepBottom
         }
 
         Text {
@@ -370,7 +370,7 @@ Item {
                     required property int index
                     width: label.implicitWidth + 74
                     height: 58
-                    SlantBox { anchors.fill: parent; flatLeft: pw.index === 0; color: pwHit.pressed ? Theme.accentOnDark : pwHit.containsMouse ? "#5a6a73" : "#435159" }
+                    SlantBox { anchors.fill: parent; flatLeft: pw.index === 0; color: pwHit.pressed ? Theme.accentOnDark : pwHit.containsMouse ? Qt.lighter(Theme.deepTop, 1.75) : Qt.lighter(Theme.deepTop, 1.35) }
                     Text { id: label; anchors.centerIn: parent; anchors.horizontalCenterOffset: pw.index === 0 ? -8 : 0; text: pw.modelData[0]; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.Medium }
                     MouseArea { id: pwHit; anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sheet.start.power(pw.modelData[1]) }
                 }

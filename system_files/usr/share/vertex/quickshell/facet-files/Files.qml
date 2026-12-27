@@ -778,7 +778,8 @@ FloatingWindow {
             readonly property bool picture: row >= 0 && !dir && win.isPicture(name)
             readonly property var when: row < 0 ? null : win.results ? new Date(win.results[row].mtime * 1000) : folder.get(row, "fileModified")
             readonly property real size: row < 0 ? 0 : win.results ? win.results[row].size : folder.get(row, "fileSize") || 0
-            Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: Theme.light ? "#323e45" : "#1a2126" } GradientStop { position: 1; color: Theme.light ? "#1a2126" : "#0d1114" } } }
+            Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: Theme.deepTop } GradientStop { position: 1; color: Theme.deepBottom } } }
+            Grain { anchors.fill: parent; visible: !pane.picture && GraphicsInfo.api !== GraphicsInfo.Software; strength: Theme.grainOn(Theme.deepTop); sheen: Theme.sheenOn(Theme.deepTop) }
             Item {
                 id: look
                 width: parent.width
@@ -788,15 +789,16 @@ FloatingWindow {
                 Icon { visible: !big.visible; anchors.centerIn: parent; anchors.verticalCenterOffset: -16; names: pane.row >= 0 ? win.iconsFor(pane.name, pane.dir, pane.at) : win.selCount > 1 ? ["folder-documents"] : win.iconsFor(win.folderName, true, win.path); size: 132; ownInk: Theme.plateText }
                 // its foot is cut on a slant
                 Shape {
+                    visible: pane.picture
                     anchors.bottom: parent.bottom
                     width: parent.width
                     height: 58
                     antialiasing: true
                     preferredRendererType: Shape.CurveRenderer
-                    ShapePath { strokeWidth: 0; strokeColor: "transparent"; fillColor: Theme.light ? "#293338" : "#151b1f"; PathPolyline { path: [Qt.point(0, 58), Qt.point(look.width, 0), Qt.point(look.width, 59), Qt.point(0, 59)] } }
+                    ShapePath { strokeWidth: 0; strokeColor: "transparent"; fillColor: Theme.deepMid; PathPolyline { path: [Qt.point(0, 58), Qt.point(look.width, 0), Qt.point(look.width, 59), Qt.point(0, 59)] } }
                 }
             }
-            Rectangle { y: look.height; width: parent.width; height: parent.height - y; gradient: Gradient { GradientStop { position: 0; color: Theme.light ? "#293338" : "#151b1f" } GradientStop { position: 1; color: Theme.light ? "#1a2126" : "#0d1114" } } }
+            Rectangle { visible: pane.picture; y: look.height; width: parent.width; height: parent.height - y; gradient: Gradient { GradientStop { position: 0; color: Theme.deepMid } GradientStop { position: 1; color: Theme.deepBottom } } }
             Column {
                 x: 26
                 y: look.height + 8

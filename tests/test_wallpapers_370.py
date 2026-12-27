@@ -51,11 +51,11 @@ class T(unittest.TestCase):
                          sorted(["VertexHalo", "VertexHaloRise", "VertexPrism", "VertexLattice", "VertexHorizon", "VertexShards", "VertexShore", "VertexGlow",
                                  "VertexConstellation", "VertexNeon", "VertexEclipse", "VertexPeaks", "VertexWaves", "VertexDunes",
                              "VertexRedRock", "VertexRockies", "VertexCoastHighway", "VertexMotherRoad",  # 3.9.1
-                             "AlloyMetal", "AlloyNight"]))  # 4.3.0
+                             "AlloyMetal", "AlloyNight", "AlloyCopper", "AlloySteel"]))  # 4.3.0
 
     def test_every_picture_every_size(self):
         walls, sizes, _ = theme_wallpapers()
-        self.assertEqual(len(walls), 20)
+        self.assertEqual(len(walls), 22)
         self.assertGreaterEqual(len(sizes), 8)
         for wid, label, d in walls:
             meta = json.load(open(os.path.join(WALLS, d, "metadata.json")))
@@ -81,7 +81,7 @@ class T(unittest.TestCase):
         build = read("build_files/build.sh")
         for _, _, d in walls:
             self.assertIn(d, build)
-        self.assertIn('signInWallpaper: light ? "alloy" : "alloynight"', t)
+        self.assertIn('signInWallpaper: metalWall', t)
 
     def test_nothing_points_at_old_pictures(self):
         bad = re.compile(r"wallpapers/(FacetAurora|FacetSignIn|VertexRidgeline)")

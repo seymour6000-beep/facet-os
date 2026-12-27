@@ -12,6 +12,7 @@ Item {
     property bool revealed: true
     property bool closable: true
     property color paper: Theme.paper
+    property bool metal: true              // the page is brushed too (lightly: you read on it)
     readonly property int tabH: 46
     readonly property int cutCorner: 34
     default property alias content: holder.data
@@ -74,5 +75,6 @@ Item {
             }
         }
     }
+    Grain { visible: frame.metal && GraphicsInfo.api !== GraphicsInfo.Software; y: frame.tabH; width: frame.width; height: frame.height - frame.tabH; corner: frame.cutCorner; strength: Theme.grainOn(frame.paper) * 0.36; sheen: 0 }
     Item { id: holder; y: frame.tabH; width: frame.width; height: frame.height - frame.tabH }
 }

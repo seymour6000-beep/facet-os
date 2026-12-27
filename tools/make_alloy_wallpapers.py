@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Alloy's two backgrounds: folded sheets of light metal, and the same in dark metal.
+"""Alloy's own backgrounds: folded sheets of light metal, dark metal, copper and steel. The brushing
+is laid over them on the screen (Grain.qml; Theme.wallFolds has these folds' places).
 Draws every screen shape Theme.qml lists. Needs Playwright's Chromium."""
 import json
 import os
+import sys
 
 from playwright.sync_api import sync_playwright
 
@@ -11,6 +13,8 @@ SIZES = [(3440, 1440), (5120, 1440), (2560, 1080), (3840, 2160), (2560, 1600), (
 SETS = {
     "AlloyMetal": ("Alloy", [("#eef1f3", "#b4bcc2"), ("#9ea8af", "#d5dadd", "#f3f5f6"), ("#dfe3e6", "#a5afb6")], "#ffffff"),
     "AlloyNight": ("Alloy Night", [("#39444b", "#1d252a"), ("#11181c", "#2f3a41", "#46535b"), ("#2a353b", "#141b1f")], "#2f3a41"),
+    "AlloyCopper": ("Alloy Copper", [("#f6d6bf", "#c08460"), ("#96593a", "#d9a07c", "#f8dcc7"), ("#e6b494", "#a5633f")], "#ffeadb"),
+    "AlloySteel": ("Alloy Steel", [("#8d9ba6", "#57646e"), ("#3c4750", "#7b8994", "#a3b0ba"), ("#6d7b86", "#3f4a53")], "#b9c5ce"),
 }
 
 
@@ -32,6 +36,8 @@ def svg(w, h, sheets, fold):
 with sync_playwright() as p:
     br = p.chromium.launch()
     for name, (label, sheets, fold) in SETS.items():
+        if sys.argv[1:] and name not in sys.argv[1:]:
+            continue
         img = os.path.join(OUT, name, "contents", "images")
         os.makedirs(img, exist_ok=True)
         for w, h in SIZES + [(640, 360)]:

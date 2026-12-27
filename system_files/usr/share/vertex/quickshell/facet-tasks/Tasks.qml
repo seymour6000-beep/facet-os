@@ -177,8 +177,8 @@ FloatingWindow {
         height: parent.height
         flatLeft: true
         slant: 64
-        color: Theme.light ? "#323e45" : "#1a2126"
-        color2: Theme.light ? "#1a2126" : "#0d1114"
+        color: Theme.deepTop
+        color2: Theme.deepBottom
     }
 
     readonly property bool beside: width >= 1000      // Alloy: the graphs down the left, the list beside them

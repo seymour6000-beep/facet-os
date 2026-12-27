@@ -39,7 +39,7 @@ IconButton {
         x: -slant / 2 + 2
         y: (tb.height - barH) / 2
         color: tb.inFront ? Theme.accent : tb.hovered ? Theme.plateHover : Theme.plateLight
-        color2: tb.inFront ? Theme.accent : tb.hovered ? Theme.plateHover : Theme.plateLight2
+        color2: tb.inFront ? Qt.darker(Theme.accent, 1.25) : tb.hovered ? Theme.plateHover : Theme.plateLight2
     }
     Text {
         visible: tb.named

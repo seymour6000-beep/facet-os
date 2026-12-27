@@ -6,7 +6,8 @@
 #             constellation, neon, eclipse, peaks, waves or dunes (3.7.0),
 #             redrock, rockies, coasthwy or motherroad (3.9.1, trucking scenes),
 #             halo or halorise (5.0),
-#             alloy or alloynight (Alloy's own; alloy turns dark with a dark theme)
+#             alloy or alloynight (Alloy's own; alloy goes with the theme),
+#             alloycopper or alloysteel (1.1)
 #   picture FILE  your own picture (Alloy Photos > Set as background; kept as a
 #             copy, so moving or deleting the original changes nothing) (4.0, Niri)
 #   own       your own picture again, after picking something else
@@ -20,11 +21,11 @@ source /usr/libexec/facet/common.sh
 
 ANIM=org.facet.aurora
 WALLS=/usr/share/wallpapers
-NAMES="alloy alloynight halo halorise prism lattice shards shore glow horizon constellation neon eclipse peaks waves dunes redrock rockies coasthwy motherroad"
+NAMES="alloy alloynight alloycopper alloysteel halo halorise prism lattice shards shore glow horizon constellation neon eclipse peaks waves dunes redrock rockies coasthwy motherroad"
 
 dir_of() {   # prism -> VertexPrism
     case "$1" in
-        alloy) echo AlloyMetal ;; alloynight) echo AlloyNight ;;
+        alloy) echo AlloyMetal ;; alloynight) echo AlloyNight ;; alloycopper) echo AlloyCopper ;; alloysteel) echo AlloySteel ;;
         halo) echo VertexHalo ;; halorise) echo VertexHaloRise ;;      # 5.0
         prism) echo VertexPrism ;; lattice) echo VertexLattice ;; shards) echo VertexShards ;;
         shore) echo VertexShore ;; glow) echo VertexGlow ;; horizon) echo VertexHorizon ;;

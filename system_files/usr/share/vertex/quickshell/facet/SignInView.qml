@@ -55,7 +55,7 @@ Item {
     readonly property color said: main ? Theme.plateText : Theme.text
     readonly property color quiet: main ? Theme.plateDim : Theme.dim
 
-    Rectangle { anchors.fill: parent; color: Theme.light ? "#c9ced2" : "#1d252a" }
+    Rectangle { anchors.fill: parent; color: Theme.metalMid }
     Image {
         id: pic
         width: parent.width
@@ -69,6 +69,8 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Theme.motionSlow; easing.type: Easing.OutCubic } }
     }
 
+    Grain { anchors.fill: parent; strength: Theme.grain * 0.8; sheen: Theme.sheen * 0.3; folds: Theme.wallFolds(view.width, view.height) }
+
     SystemClock { id: now; precision: SystemClock.Minutes }
     // the light edge, then the sheet itself
     SlantBox {
@@ -77,7 +79,7 @@ Item {
         height: view.height
         slant: view.lean
         flatLeft: true
-        color: Theme.light ? "#dfe4e7" : "#46545d"
+        color: Theme.bandTab
     }
     SlantBox {
         visible: view.main

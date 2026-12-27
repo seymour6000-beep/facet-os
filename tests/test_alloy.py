@@ -62,10 +62,10 @@ class Look(unittest.TestCase):
             self.assertIn("theme:%s" % n, sh)
 
     def test_backgrounds_can_be_picked(self):
-        for n in ("alloy", "alloynight"):
+        for n in ("alloy", "alloynight", "alloycopper", "alloysteel"):
             self.assertIn("wallpaper:" + n, read("system_files/usr/bin/facet-settings"))
             self.assertIn('id: "%s"' % n, read(QML + "Theme.qml"))
-        for d in ("AlloyMetal", "AlloyNight"):
+        for d in ("AlloyMetal", "AlloyNight", "AlloyCopper", "AlloySteel"):
             self.assertEqual(len(os.listdir(os.path.join(SYS, "usr/share/wallpapers", d, "contents/images"))), 8)
 
     def test_coming_from_vertex(self):
@@ -173,8 +173,8 @@ class Own(unittest.TestCase):
 
     def test_every_app_gets_the_shapes(self):
         b = read("build_files/build.sh")
-        self.assertIn("Shapes.js /usr/share/vertex/quickshell/facet/{SlantBox,MenuStrip}.qml", b)
-        self.assertIn("facet/Shapes.js /usr/share/vertex/greeter/Shapes.js", b)
+        self.assertIn("{Shapes.js,grain.frag.qsb} /usr/share/vertex/quickshell/facet/{SlantBox,MenuStrip,Grain}.qml", b)
+        self.assertIn("facet/{Shapes.js,grain.frag.qsb} /usr/share/vertex/greeter/", b)
 
     def test_apps_start_from_the_left(self):
         self.assertIn('apps: ["left", "center"]', read(QML + "Theme.qml"))
@@ -222,6 +222,36 @@ class Motion(unittest.TestCase):
     def test_panels_lean_as_they_arrive(self):
         for n in ("Prism", "Glass", "LiftCard", "BarPopup", "VolumeOsd", "Notifications"):
             self.assertIn("Theme.leanBy", read("system_files/usr/share/vertex/quickshell/facet/%s.qml" % n), n)
+
+
+class Brushed(unittest.TestCase):
+    """1.1: the metal is brushed (Grain.qml), and copper and steel are themes."""
+    # grain.frag.qsb is made from grain.frag (its first lines say how); then put its new sha256 here
+    MADE_FROM = "5c2d96a32a244fdd1f21cd8f6234d4de5acbd30c903699d3b7309bbd12fdf095"
+
+    def test_the_shader_is_the_one_in_the_source(self):
+        import hashlib
+        with open(os.path.join(ROOT, QML, "grain.frag"), "rb") as f:
+            self.assertEqual(hashlib.sha256(f.read()).hexdigest(), self.MADE_FROM)
+        self.assertGreater(os.path.getsize(os.path.join(ROOT, QML, "grain.frag.qsb")), 2000)
+
+    def test_everyone_who_draws_plates_gets_the_brushing(self):
+        b = read("build_files/build.sh")
+        for line in ("{Shapes.js,grain.frag.qsb} /usr/share/vertex/quickshell/facet/{SlantBox,MenuStrip,Grain}.qml",
+                     "{Shapes.js,grain.frag.qsb,SlantBox.qml,Grain.qml} /usr/share/vertex/browser/",
+                     "{Shapes.js,grain.frag.qsb} /usr/share/vertex/greeter/", "SlantBox Grain; do"):
+            self.assertIn(line, b)
+
+    def test_copper_and_steel(self):
+        t = read(QML + "Theme.qml")
+        for n, wall in (("copper", "alloycopper"), ("steel", "alloysteel")):
+            row = re.search(r"\n        %s: \{ label.*?\}," % n, t, re.S).group(0)
+            self.assertIn('wall: "%s"' % wall, row)
+            for part in ("metalTop", "plateTop", "plateLight", "paper", "band", "sheetTop", "deepTop"):
+                self.assertIn(part + ":", row)
+            self.assertIn('QLatin1String("%s")' % n, read("build_files/vertex-qtdeco/vertexdeco.cpp"))
+        # copper is a light theme: other apps go light with it
+        self.assertEqual(read("system_files/usr/bin/facet-look").count("alloy|copper|light|cream)"), 3)
 
 
 if __name__ == "__main__":

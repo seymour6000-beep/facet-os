@@ -83,8 +83,9 @@ Item {
             slant: lift.lean
             flatRight: !lift.onLeft
             flatLeft: lift.onLeft
-            color: Theme.light ? "#fafbfc" : "#2b363c"
-            color2: Theme.light ? "#dde3e6" : "#1d252a"
+            color: Theme.sheetTop
+            brushing: 0.6                // (you read on it)
+            color2: Theme.sheetBottom
         }
     }
 

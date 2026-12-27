@@ -22,6 +22,7 @@
 #include <QFontMetricsF>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QImage>
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPainterPath>
@@ -138,14 +139,59 @@ static Edge accentEdges()
     return edges.value(name, Edge{QColor(0x8f, 0xc3, 0xcd), QColor(0x8f, 0xc3, 0xcd)});
 }
 // Alloy: the frame is the theme's metal: light on Alloy, Light and Cream, dark on the others
-struct Metal { QColor ink, inkInactive, text, textInactive, line; bool light; };
+// (1.1: tab, strip and plate are what each theme in Theme.qml has as plateTop/plateBottom, metalTop/metalBottom, band)
+struct Metal { QColor ink, inkInactive, text, textInactive, line; bool light; QColor tabTop, tabBottom, stripTop, stripBottom, plateTop, plateBottom; };
 static Metal metalNow()
 {
     const QString t = readWord(QStringLiteral("theme"));
+    if (t == QLatin1String("copper"))
+        return {QColor(0xf0, 0xdc, 0xcf), QColor(0xf5, 0xe6, 0xdc), QColor(0x2b, 0x16, 0x0c), QColor(0x5f, 0x3d, 0x2b), QColor(0x4a, 0x1d, 0x08, 56), true,
+                QColor(0x5c, 0x34, 0x20), QColor(0x2a, 0x16, 0x0c), QColor(0xf3, 0xc9, 0xab), QColor(0xb6, 0x76, 0x50),
+                QColor(0xf0, 0xcd, 0xb4), QColor(0xcb, 0x92, 0x70)};
+    if (t == QLatin1String("steel"))
+        return {QColor(0x34, 0x3d, 0x44), QColor(0x2b, 0x33, 0x3a), QColor(0xf3, 0xf6, 0xf8), QColor(0x9a, 0xa7, 0xb1), QColor(255, 255, 255, 34), false,
+                QColor(0x20, 0x28, 0x2f), QColor(0x0d, 0x11, 0x14), QColor(0x86, 0x94, 0x9f), QColor(0x4a, 0x57, 0x61),
+                QColor(0x66, 0x74, 0x7f), QColor(0x41, 0x4c, 0x55)};
     const bool light = t.isEmpty() || t == QLatin1String("alloy") || t == QLatin1String("light") || t == QLatin1String("cream");
     if (light)
-        return {QColor(0xe3, 0xe7, 0xea), QColor(0xee, 0xf1, 0xf3), QColor(0x1c, 0x23, 0x28), QColor(0x4f, 0x5c, 0x64), QColor(0x1c, 0x2b, 0x35, 48), true};
-    return {QColor(0x26, 0x31, 0x38), QColor(0x1c, 0x23, 0x28), QColor(0xee, 0xf1, 0xf3), QColor(0x87, 0x94, 0x9b), QColor(255, 255, 255, 28), false};
+        return {QColor(0xe3, 0xe7, 0xea), QColor(0xee, 0xf1, 0xf3), QColor(0x1c, 0x23, 0x28), QColor(0x4f, 0x5c, 0x64), QColor(0x1c, 0x2b, 0x35, 48), true,
+                QColor(0x36, 0x42, 0x4a), QColor(0x16, 0x1c, 0x20), QColor(0xf1, 0xf4, 0xf5), QColor(0xcb, 0xd3, 0xd7),
+                QColor(0xe6, 0xeb, 0xed), QColor(0xb7, 0xc1, 0xc6)};
+    return {QColor(0x26, 0x31, 0x38), QColor(0x1c, 0x23, 0x28), QColor(0xee, 0xf1, 0xf3), QColor(0x87, 0x94, 0x9b), QColor(255, 255, 255, 28), false,
+            QColor(0x36, 0x42, 0x4a), QColor(0x16, 0x1c, 0x20), QColor(0x3a, 0x47, 0x4f), QColor(0x23, 0x2d, 0x33),
+            QColor(0x46, 0x54, 0x5c), QColor(0x32, 0x3e, 0x45)};
+}
+// 1.1: the brushing, as in the shell's grain.frag: fine streaks along the metal, light and
+// dark, on a strip that repeats. Drawn once.
+static const QImage &grainStrip()
+{
+    static const QImage strip = [] {
+        QImage img(1024, TitleHeight, QImage::Format_ARGB32_Premultiplied);
+        img.fill(Qt::transparent);
+        quint32 seed = 0x9e3779b9u;
+        const auto next = [&seed] {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            return (seed & 0xffff) / 65535.0;
+        };
+        QPainter p(&img);
+        for (int y = 0; y < img.height(); ++y) {
+            for (int n = 0; n < 9; ++n) {
+                const qreal x = next() * img.width(), len = 40 + next() * 260;
+                const QColor c = next() > 0.5 ? QColor(255, 255, 255, int(6 + next() * 26)) : QColor(8, 12, 15, int(6 + next() * 24));
+                for (const qreal off : {0.0, qreal(-img.width())}) {      // (a streak over the end goes on at the start)
+                    QLinearGradient g(x + off, 0, x + off + len, 0);
+                    g.setColorAt(0, QColor(c.red(), c.green(), c.blue(), 0));
+                    g.setColorAt(0.5, c);
+                    g.setColorAt(1, QColor(c.red(), c.green(), c.blue(), 0));
+                    p.fillRect(QRectF(x + off, y, len, 1), g);
+                }
+            }
+        }
+        return img;
+    }();
+    return strip;
 }
 static const QColor Bad(0xc8, 0x1e, 0x2b);
 
@@ -199,17 +245,19 @@ protected:
         p.fillRect(QRectF(x0, yt, x1 - x0, y1 - yt), m_metal.ink);
         if (maxed) {
             QLinearGradient strip(0, y0, 0, yt);
-            strip.setColorAt(0, m_metal.light ? QColor(0xf1, 0xf4, 0xf5) : QColor(0x3a, 0x47, 0x4f));
-            strip.setColorAt(1, m_metal.light ? QColor(0xcb, 0xd3, 0xd7) : QColor(0x23, 0x2d, 0x33));
+            strip.setColorAt(0, m_metal.stripTop);
+            strip.setColorAt(1, m_metal.stripBottom);
             p.fillRect(QRectF(x0, y0, x1 - x0, TitleHeight), strip);
+            brush(p, QRectF(x0, y0, x1 - x0, TitleHeight), y0);
         }
 
         // the tab
         const qreal tabW = tabWidth();
         QLinearGradient dark(0, y0, 0, yt);
-        dark.setColorAt(0, active ? QColor(0x36, 0x42, 0x4a) : QColor(0x5a, 0x66, 0x6e));
-        dark.setColorAt(1, active ? QColor(0x16, 0x1c, 0x20) : QColor(0x46, 0x51, 0x58));
+        dark.setColorAt(0, active ? m_metal.tabTop : m_metal.tabTop.lighter(150));
+        dark.setColorAt(1, active ? m_metal.tabBottom : m_metal.tabTop.lighter(115));
         p.fillPath(plate(x0, tabW, y0, true), dark);
+        brush(p, plate(x0, tabW, y0, true), y0, 0.6);
 
         for (int t = Minimize; t <= Close; ++t)
             paintButton(p, Btn(t), active);
@@ -301,6 +349,20 @@ protected:
     }
 
 private:
+    static void brush(QPainter &p, const QPainterPath &shape, qreal top, qreal how = 1)
+    {
+        p.save();
+        p.setOpacity(how);
+        p.setBrushOrigin(QPointF(0, top));
+        p.fillPath(shape, QBrush(grainStrip()));
+        p.restore();
+    }
+    static void brush(QPainter &p, const QRectF &r, qreal top, qreal how = 1)
+    {
+        QPainterPath path;
+        path.addRect(r);
+        brush(p, path, top, how);
+    }
     bool isMaximized() const { return window()->windowStates() & (Qt::WindowMaximized | Qt::WindowFullScreen); }
 
     QRectF frameRect() const
@@ -393,12 +455,21 @@ private:
         const bool hov = m_hover == t;
         const bool prs = m_pressed == t;
         p.save();
-        QColor bg = m_metal.light ? QColor(0xdf, 0xe5, 0xe8) : QColor(0x3c, 0x4a, 0x52);
-        if (hov)
-            bg = t == Close ? QColor(0xa6, 0x3a, 0x2b) : m_metal.light ? QColor(0xf7, 0xf9, 0xfa) : QColor(0x56, 0x65, 0x6e);
-        if (prs)
-            bg = bg.darker(115);
-        p.fillPath(plate(plateX(t), ButtonW + Slant - 3, g.top(), false), bg);
+        QColor top = m_metal.plateTop, bottom = m_metal.plateBottom;
+        if (hov) {
+            top = t == Close ? QColor(0xb8, 0x44, 0x33) : top.lighter(m_metal.light ? 106 : 122);
+            bottom = t == Close ? QColor(0x8f, 0x2f, 0x22) : bottom.lighter(m_metal.light ? 112 : 122);
+        }
+        if (prs) {
+            top = top.darker(115);
+            bottom = bottom.darker(115);
+        }
+        QLinearGradient bg(0, g.top(), 0, g.top() + TitleHeight);
+        bg.setColorAt(0, top);
+        bg.setColorAt(1, bottom);
+        const QPainterPath shape = plate(plateX(t), ButtonW + Slant - 3, g.top(), false);
+        p.fillPath(shape, bg);
+        brush(p, shape, g.top());
         QColor ink = active ? m_metal.text : m_metal.textInactive;
         if (t == Close && hov)
             ink = Qt::white;

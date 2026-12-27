@@ -184,6 +184,11 @@ QtObject {
 
     property bool reduceMotion: Host.env("FACET_REDUCE_MOTION") === "1"
     readonly property int anim: reduceMotion ? 0 : 160
+    readonly property real grain: 0.10        // SlantBox and Grain, from the shell
+    readonly property real sheen: 0.08
+    readonly property color grainInk: "#0a1216"
+    function grainOn(c) { return 0.055 + 0.17 * (0.3 * c.r + 0.59 * c.g + 0.11 * c.b); }
+    function sheenOn(c) { return 0.075 + 0.24 * (0.3 * c.r + 0.59 * c.g + 0.11 * c.b); }
     readonly property real leanBy: 0.55      // Prism, from the shell
     readonly property int motionFast: reduceMotion ? 0 : 120
     readonly property int motionNormal: reduceMotion ? 0 : 220

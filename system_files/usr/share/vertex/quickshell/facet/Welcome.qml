@@ -153,7 +153,7 @@ PanelWindow {
                         visible: mini.art !== "windows" && mini.art !== "bar"
                         facet: mini.picture
                         size: 84
-                        ownInk: "#263138"
+                        ownInk: Theme.deepTop
                     }
                 }
             }
@@ -161,7 +161,7 @@ PanelWindow {
             SlantBox {
                 visible: mini.art === "start"
                 y: 0; width: 210; height: parent.height - 30; slant: 60; flatLeft: true
-                color: "#36424a"; color2: "#1c2328"
+                color: Theme.deepTop; color2: Theme.deepBottom
                 Column {
                     x: 16; y: 20; spacing: 10
                     Repeater {
@@ -178,7 +178,7 @@ PanelWindow {
             SlantBox {
                 visible: mini.art === "deck"
                 x: parent.width - width; y: 30; width: 220; height: parent.height - 60; slant: 70; flatRight: true
-                color: "#36424a"; color2: "#1c2328"
+                color: Theme.deepTop; color2: Theme.deepBottom
                 Row {
                     x: 66; y: 26; spacing: 16
                     Repeater {
@@ -196,7 +196,7 @@ PanelWindow {
             Item {
                 visible: mini.art === "games"
                 anchors.fill: parent
-                Rectangle { anchors.fill: parent; color: "#263138" }
+                Rectangle { anchors.fill: parent; color: Theme.deepTop }
                 SlantBox { y: parent.height - 78; width: parent.width * 0.55; height: 62; flatLeft: true; color: mini.on }
                 Column {
                     x: parent.width * 0.62; y: 18; spacing: 8

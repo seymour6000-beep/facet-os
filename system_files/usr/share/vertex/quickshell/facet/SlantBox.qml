@@ -12,6 +12,8 @@ Item {
     property bool flatLeft: false
     property bool flatRight: false
     property color edge: "transparent"
+    property bool metal: color.a > 0.9 && color2.a > 0.9 && !Qt.colorEqual(color, color2)      // brushed
+    property real brushing: 1                // how much of it
     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
     // Without a graphics card Qt draws a Shape even where it's scrolled out of sight, so
     // there it's a picture of the same plate.
@@ -46,5 +48,10 @@ Item {
                        Qt.point(box.flatLeft ? 0 : box.slant, 0)]
             }
         }
+    }
+    Loader {
+        anchors.fill: parent
+        active: box.metal && !box.soft && box.height >= 12
+        sourceComponent: Grain { strength: Theme.grainOn(box.color) * box.brushing; sheen: Theme.sheenOn(box.color) * box.brushing; slantLeft: box.flatLeft ? 0 : box.slant; slantRight: box.flatRight ? 0 : box.slant }
     }
 }

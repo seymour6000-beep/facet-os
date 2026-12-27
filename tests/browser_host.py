@@ -190,7 +190,7 @@ def main():
     if not os.path.exists(line):
         import shutil
         shutil.copyfile(os.path.join(ROOT, "system_files/usr/share/vertex/quickshell/facet/HaloLine.qml"), line)
-    for f in ("Shapes.js", "SlantBox.qml"):          # Alloy: its icons and plates
+    for f in ("Shapes.js", "SlantBox.qml", "Grain.qml", "grain.frag.qsb"):          # Alloy: its icons and plates
         import shutil
         shutil.copyfile(os.path.join(ROOT, "system_files/usr/share/vertex/quickshell/facet", f), os.path.join(ROOT, "system_files/usr/share/vertex/browser", f))
     qml = os.environ.get("VERTEX_BROWSER_QML", os.path.join(ROOT, "system_files/usr/share/vertex/browser/Browser.qml"))

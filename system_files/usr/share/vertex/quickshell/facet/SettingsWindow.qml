@@ -391,7 +391,7 @@ PanelWindow {
             width: win.listWidth + 96
             height: card.body.height - 58
             readonly property real lean: 84
-            SlantBox { width: parent.width; height: parent.height; slant: side.lean; flatLeft: true; color: Theme.light ? "#323e45" : "#1a2126"; color2: Theme.light ? "#1a2126" : "#0d1114" }
+            SlantBox { width: parent.width; height: parent.height; slant: side.lean; flatLeft: true; color: Theme.deepTop; color2: Theme.deepBottom }
             // your desktop, as it will look
             Item {
                 id: mini
@@ -401,7 +401,7 @@ PanelWindow {
                 width: win.listWidth - 10
                 height: visible ? Math.round(width * 0.5) : 0
                 clip: true
-                Image { anchors.fill: parent; source: visible ? Theme.wallpaperThumb(Theme.light ? "alloy" : "alloynight") : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                Image { anchors.fill: parent; source: visible ? Theme.wallpaperThumb(Theme.metalWall) : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                 Rectangle { x: parent.width * 0.2; y: parent.height * 0.26; width: parent.width * 0.52; height: parent.height * 0.42; color: Theme.paper }
                 SlantBox { x: parent.width * 0.2; y: parent.height * 0.26 - 11; width: 62; height: 11; flatLeft: true; color: Theme.plateTop }
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 18; gradient: Gradient { GradientStop { position: 0; color: Theme.metalTop } GradientStop { position: 1; color: Theme.metalBottom } } }
@@ -661,7 +661,7 @@ PanelWindow {
                                             width: 74
                                             height: sw.on ? 48 : 40
                                             color: sw.p.a
-                                            color2: sw.p.b
+                                            color2: sw.p.b; metal: false
                                             Icon {
                                                 anchors.centerIn: parent
                                                 visible: sw.on

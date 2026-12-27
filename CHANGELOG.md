@@ -2,6 +2,11 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 1.1.0 — December 27, 2026
+**Real brushed metal, copper and steel**
+- The metal looks brushed now: fine streaks and soft bands of light on the background, the taskbar, Start, the panels, the buttons and every window's name tab. It's lighter where you read.
+- Two new themes in Settings, Look: Copper (warm, bright) and Steel (blue-grey, dark). Each has its own background, and the whole desktop follows.
+
 ## 1.0.1 — December 27, 2026
 **Notifications leave sooner**
 - Pop-ups go away after 5 seconds (it was 15).

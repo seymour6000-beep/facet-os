@@ -9,7 +9,15 @@ Rectangle {
     property bool enabled2: true
     signal clicked()
 
-    SlantBox { visible: b.plate; anchors.fill: parent; slant: Math.round(height * 0.5); color: b.fill }
+    SlantBox {
+        visible: b.plate
+        anchors.fill: parent
+         slant: Math.round(height * 0.5)
+        // 1.1: brushed metal, or your accent in metal
+        readonly property bool plain: !b.primary && !b.danger
+        color: plain ? (m.containsMouse ? Theme.plateHover : Theme.plateLight) : b.fill
+        color2: plain ? (m.pressed ? Theme.plateLight : Theme.plateLight2) : Qt.darker(b.fill, 1.22)
+    }
 
     implicitWidth: label.implicitWidth + (plate ? 28 + implicitHeight * 0.55 : 28)
     implicitHeight: 34

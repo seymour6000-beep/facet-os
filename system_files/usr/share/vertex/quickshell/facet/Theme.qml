@@ -15,6 +15,13 @@ Singleton {
     readonly property var themes: ({
         alloy: { label: "Alloy", blurb: "Light brushed metal", light: true, panel: [0.914, 0.929, 0.937, 1], strong: [0.945, 0.953, 0.961, 1], win: "#f4f6f7", win2: "#e3e7ea", solid: "#e9edef", text: "#1c2328", dim: "#4f5c64", faint: "#6a777f" },
         night: { label: "Night", blurb: "Dark metal, easier in the evening", light: false, panel: [0.149, 0.192, 0.220, 1], strong: [0.129, 0.165, 0.188, 1], win: "#263138", win2: "#1c2328", solid: "#1c2328", text: "#eef1f3", dim: "#b3bec4", faint: "#87949b" },
+        // 1.1: copper and steel. A theme can bring its own metal (`wall` is its background)
+        copper: { label: "Copper", blurb: "Warm brushed copper", light: true, panel: [0.949, 0.871, 0.820, 1], strong: [0.965, 0.902, 0.859, 1], win: "#faf0e9", win2: "#f0dccf", solid: "#f3e0d3", text: "#2b160c", dim: "#5f3d2b", faint: "#84614d",
+                  wall: "alloycopper", ink: "#4a1d08", metalTop: "#f3c9ab", metalBottom: "#b67650", plateTop: "#5c3420", plateBottom: "#2a160c", plateDim: "#e6cdbf", plateLight: "#f0cdb4", plateLight2: "#cb9270", plateHover: "#f9dfcc",
+                  paper: "#fcf5f0", band: "#edd3c3", bandTab: "#f8e7dc", picked: "#f0d3c0", seam: "#8a5132", sheetTop: "#fdf0e7", sheetBottom: "#e6c5b0", deepTop: "#57301d", deepBottom: "#28140b" },
+        steel: { label: "Steel", blurb: "Blue-grey brushed steel", light: false, panel: [0.227, 0.263, 0.294, 1], strong: [0.200, 0.235, 0.265, 1], win: "#343d44", win2: "#2b333a", solid: "#29313a", text: "#f3f6f8", dim: "#d2dbe1", faint: "#b1bdc6",
+                  wall: "alloysteel", metalTop: "#74838e", metalBottom: "#4a5761", plateTop: "#20282f", plateBottom: "#0d1114", plateLight: "#66747f", plateLight2: "#414c55", plateHover: "#71808b",
+                  paper: "#2b333a", band: "#3f4a53", bandTab: "#4c5862", picked: "#4a5a66", seam: "#1b2126", sheetTop: "#4a5660", sheetBottom: "#2b343b", deepTop: "#273038", deepBottom: "#10151a" },
         dark:  { label: "Navy",  blurb: "Deep navy", light: false, panel: [0.07, 0.09, 0.16, 0.80], strong: [0.05, 0.07, 0.12, 0.94], win: "#0d1222", win2: "#080a14", solid: "#06080d", text: "#eef2ff", dim: "#9aa6c4", faint: "#64708f" },
         black: { label: "Black", blurb: "Pure black, easiest at night", light: false, panel: [0.0, 0.0, 0.0, 0.82], strong: [0.012, 0.012, 0.016, 0.96], win: "#050506", win2: "#000000", solid: "#000000", text: "#f4f5f7", dim: "#a2a6b0", faint: "#6c707a" },
         slate: { label: "Slate", blurb: "Neutral grey, no blue in it", light: false, panel: [0.14, 0.15, 0.165, 0.84], strong: [0.115, 0.122, 0.135, 0.95], win: "#202227", win2: "#17181c", solid: "#121316", text: "#f1f2f4", dim: "#abb0ba", faint: "#7a808c" },
@@ -24,7 +31,7 @@ Singleton {
         light: { label: "Light", blurb: "Bright frosted glass", light: true, panel: [0.955, 0.965, 0.99, 0.94], strong: [0.95, 0.96, 0.985, 0.97], win: "#f4f6fc", win2: "#e6eaf5", solid: "#ffffff", text: "#141a2c", dim: "#48526e", faint: "#737d98" },
         cream: { label: "Cream", blurb: "Bright and warm, like paper", light: true, panel: [0.98, 0.955, 0.915, 0.95], strong: [0.975, 0.95, 0.905, 0.97], win: "#fbf6ec", win2: "#f0e6d5", solid: "#fffaf0", text: "#2b2118", dim: "#64543f", faint: "#8d7b66" }
     })
-    readonly property var themeOrder: ["alloy", "night", "dark", "black", "slate", "plum", "pine", "cocoa", "light", "cream"]
+    readonly property var themeOrder: ["alloy", "night", "copper", "steel", "dark", "black", "slate", "plum", "pine", "cocoa", "light", "cream"]
     property string themeName: "alloy"
     // pictures fill these whole screens (lock, sign-in, Big screen, photos, videos), so the
     // writing on them stays white whatever theme you picked
@@ -213,23 +220,38 @@ Singleton {
     readonly property real glassLight: 0
     function glassTop(t) { return barInk; }
     // Alloy: the Cut taskbar's dark ends, and what's written on them (the same on every theme)
-    readonly property color plateTop: light ? "#36424a" : "#12181c"
-    readonly property color plateBottom: light ? "#161c20" : "#080b0d"
+    readonly property color plateTop: look.plateTop || (light ? "#36424a" : "#12181c")
+    readonly property color plateBottom: look.plateBottom || (light ? "#161c20" : "#080b0d")
     readonly property color plateText: "#f4f6f7"
-    readonly property color plateDim: "#c0cbd1"
-    readonly property color metalTop: themeName === "alloy" ? "#f1f4f5" : themeName === "night" ? "#3a474f" : Qt.lighter(solid, light ? 1.02 : 1.7)
-    readonly property color metalBottom: themeName === "alloy" ? "#bac3c9" : themeName === "night" ? "#232d33" : solid
+    readonly property color plateDim: look.plateDim || ("#c0cbd1")
+    readonly property color metalTop: look.metalTop || (themeName === "alloy" ? "#f1f4f5" : themeName === "night" ? "#3a474f" : Qt.lighter(solid, light ? 1.02 : 1.7))
+    readonly property color metalBottom: look.metalBottom || (themeName === "alloy" ? "#bac3c9" : themeName === "night" ? "#232d33" : solid)
     // your accent as a solid plate on the dark metal: a touch lighter so it stands out
     readonly property color accentOnDark: { var y = 0.299 * accent.r + 0.587 * accent.g + 0.114 * accent.b; return y < 0.32 ? Qt.lighter(accent, 1.3) : y > 0.5 ? Qt.darker(accent, y / 0.5) : accent; }
-    readonly property color plateLight: light ? "#e6ebed" : "#46545c"          // a plate on the metal, and under the pointer
-    readonly property color plateLight2: light ? "#b7c1c6" : "#323e45"
-    readonly property color plateHover: light ? "#f7f9fa" : "#56656e"
-    readonly property color paper: light ? "#f7f9fa" : "#20292e"               // what you read and work on
+    // a sheet that comes up (light), and Start's (dark), top to bottom
+    readonly property color sheetTop: look.sheetTop || (light ? "#f7f9fa" : "#2b363c")
+    readonly property color sheetBottom: look.sheetBottom || (light ? "#d0d8dc" : "#1d252a")
+    readonly property color deepTop: look.deepTop || (light ? "#323e45" : "#1b2328")
+    readonly property color deepBottom: look.deepBottom || (light ? "#1a2126" : "#0b0f12")
+    readonly property color deepMid: Qt.rgba((deepTop.r + deepBottom.r) / 2, (deepTop.g + deepBottom.g) / 2, (deepTop.b + deepBottom.b) / 2, 1)
+    readonly property color metalMid: Qt.rgba((metalTop.r + metalBottom.r) / 2, (metalTop.g + metalBottom.g) / 2, (metalTop.b + metalBottom.b) / 2, 1)
+    // 1.1: how strongly the metal is brushed (Grain.qml) and its bands of light, for a plate
+    // of this colour: the darker it is, the less it takes
+    function shine(c) { return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; }
+    function grainOn(c) { return 0.05 + 0.17 * shine(c); }
+    function sheenOn(c) { var y = shine(c); return 0.06 + 0.6 * y * (1 - y); }      // (nearly white metal can't get any lighter)
+    readonly property color grainInk: look.ink || "#0a1216"
+    readonly property real grain: grainOn(metalMid)
+    readonly property real sheen: sheenOn(metalMid)
+    readonly property color plateLight: look.plateLight || (light ? "#e6ebed" : "#46545c")          // a plate on the metal, and under the pointer
+    readonly property color plateLight2: look.plateLight2 || (light ? "#b7c1c6" : "#323e45")
+    readonly property color plateHover: look.plateHover || (light ? "#f7f9fa" : "#56656e")
+    readonly property color paper: look.paper || (light ? "#f7f9fa" : "#20292e")               // what you read and work on
     readonly property color rule: over(light ? 0.13 : 0.12)                     // the line under a setting
-    readonly property color band: light ? "#dfe5e8" : "#2b363c"                // the strip of tabs above it
-    readonly property color bandTab: light ? "#eef2f3" : "#36434a"
-    readonly property color picked: light ? "#d5e2e5" : "#3a4a52"
-    readonly property color seam: light ? "#8d9aa1" : "#0f1518"
+    readonly property color band: look.band || (light ? "#dfe5e8" : "#2b363c")                // the strip of tabs above it
+    readonly property color bandTab: look.bandTab || (light ? "#eef2f3" : "#36434a")
+    readonly property color picked: look.picked || (light ? "#d5e2e5" : "#3a4a52")
+    readonly property color seam: look.seam || (light ? "#8d9aa1" : "#0f1518")
     // 5.0: app icons as bare lines (like the rest of Halo), or 4.x's crystal tiles.
     // Kept in ~/.local/state/facet/icon-style (one word); "lines" if missing.
     property string iconStyle: "lines"
@@ -322,6 +344,8 @@ Singleton {
     readonly property var wallpapers: [
         { id: "alloy",   label: "Alloy",          dir: "AlloyMetal" },
         { id: "alloynight", label: "Alloy Night", dir: "AlloyNight" },
+        { id: "alloycopper", label: "Alloy Copper", dir: "AlloyCopper" },
+        { id: "alloysteel", label: "Alloy Steel", dir: "AlloySteel" },
         { id: "halo",    label: "Halo",           dir: "VertexHalo" },          // 5.0
         { id: "halorise", label: "Halo Rise",     dir: "VertexHaloRise" },
         { id: "prism",   label: "Alloy Prism",   dir: "VertexPrism" },
@@ -357,7 +381,17 @@ Singleton {
         onLoadFailed: ownPicture = ""
     }
     // the sign-in and lock screens' picture
-    readonly property string signInWallpaper: light ? "alloy" : "alloynight"
+    readonly property string signInWallpaper: metalWall
+    // the metal background that goes with the theme
+    readonly property string metalWall: (themes[themeName] || themes.alloy).wall || (light ? "alloy" : "alloynight")
+    // where its folds are, for Grain.qml (tools/make_alloy_wallpapers.py draws them; its pictures
+    // fit these shapes exactly, and on any other the brushing just runs straight across)
+    function wallFolds(w, h) {
+        var ok = wallpaperSizes.some(function (z) { return Math.abs((z[0] / z[1]) / (w / Math.max(1, h)) - 1) < 0.012; });
+        if (!ok || w < 1) return Qt.vector4d(0, 0, 0, 0);
+        var k = h / 720, wide = w > h, n = wide ? 1 : 0.5;
+        return Qt.vector4d(w * (wide ? 0.36 : 0.18), 560 * k * n, w * (wide ? 0.72 : 0.66), 560 * k * 0.46 * n);
+    }
     function wallpaperDir(id) {
         for (var i = 0; i < wallpapers.length; i++)
             if (wallpapers[i].id === id) return wallpapers[i].dir;

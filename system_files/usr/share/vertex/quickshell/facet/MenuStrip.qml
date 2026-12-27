@@ -71,7 +71,7 @@ Item {
                 }
             }
             SlantBox { anchors.fill: parent; y: 3; color: Qt.rgba(0.08, 0.12, 0.15, 0.14); anchors.topMargin: 5; anchors.bottomMargin: -5; anchors.leftMargin: -3; anchors.rightMargin: 3 }
-            SlantBox { anchors.fill: parent; color: plate.lit ? Theme.accent : plate.ticked ? Theme.picked : Theme.light ? "#f7f9fa" : "#3c4a52" }
+            SlantBox { anchors.fill: parent; color: plate.lit ? Theme.accent : plate.ticked ? Theme.picked : Theme.sheetTop; color2: plate.lit ? Qt.darker(Theme.accent, 1.2) : plate.ticked ? Theme.picked : Theme.sheetBottom }
             Column {
                 anchors.centerIn: parent
                 spacing: 7
