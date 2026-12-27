@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""6.3: does the lock screen's password check really work? pam_lock.py USER PASSWORD [FOLDER]
+"""6.2.2: does the lock screen's password check really work? pam_lock.py USER PASSWORD [FOLDER]
 Asks PAM exactly as Quickshell does (pam_start_confdir with Vertex's folder): the right
 password must be let in and a wrong one must not. Exit code 0 when both are so."""
 import ctypes

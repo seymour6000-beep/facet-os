@@ -409,7 +409,12 @@ notify-send -a Steam "Download complete" "Forza Horizon 5 is ready to play" >> $
 notify-send -a Vertex "Update ready" "Vertex OS 3.3.0 is ready. Restart when you like." >> $L 2>&1
 sleep 8
 $Q ipc call calendar open >> $L 2>&1; shot notification-history 2; $Q ipc call calendar close >> $L 2>&1
-# 6.3: the lock screen's check must let the right password in, and only that one
+step "night drive"
+$Q ipc call drive open >> $L 2>&1; sleep 9; [ "$($Q ipc call drive shown 2>/dev/null | tail -1)" = true ] && echo "DRIVE-OPENS-OK" >> $L
+wtype -k Escape >> $L 2>&1; sleep 6; [ "$($Q ipc call drive shown 2>/dev/null | tail -1)" = false ] && echo "DRIVE-ESC-OK" >> $L
+$Q ipc call drive idle >> $L 2>&1; sleep 6; wtype -k a >> $L 2>&1; sleep 6; [ "$($Q ipc call drive shown 2>/dev/null | tail -1)" = false ] && echo "DRIVE-ANYKEY-OK" >> $L
+$Q ipc call drive close >> $L 2>&1
+# 6.2.2: the lock screen's check must let the right password in, and only that one
 useradd -M locktest 2>/dev/null; echo "locktest:Prism-Halo-42" | chpasswd 2>/dev/null
 python3 /t/pam_lock.py locktest "Prism-Halo-42" >> $L 2>&1 && echo "LOCK-PASSWORD-OK" >> $L || echo "LOCK-PASSWORD-WRONG" >> $L
 step "lock"; $Q ipc call lock lock >> $L 2>&1; shot lock-screen 3
@@ -471,6 +476,10 @@ mv /tmp/steam-kept "$ST"
 facet-look theme light; sleep 1; $Q ipc call bigscreen open >> $L 2>&1; shot big-screen-light 5; $Q ipc call bigscreen close >> $L 2>&1; facet-look theme halo; sleep 1
 $Q ipc call bigscreen open >> $L 2>&1; shot gpu-big-screen 5; $Q ipc call bigscreen close >> $L 2>&1; sleep 1
 $Q ipc call report quick "" >> $L 2>&1; shot gpu-report-quick 2; $Q ipc call report close >> $L 2>&1
+# Night Drive's road needs a graphics chip (the first half of this test has none): is it really drawn?
+$Q ipc call drive open >> $L 2>&1; shot gpu-night-drive 20; timeout 20 $Q ipc call drive close >> $L 2>&1; sleep 3
+lum="$(ffmpeg -loglevel error -i /tmp/nshots/gpu-night-drive.png -vf "crop=in_w:in_h/4:0:in_h*0.6,scale=1:1" -frames:v 1 -f rawvideo -pix_fmt gray - 2>>$L | od -An -tu1 | tr -d ' ')"
+echo "DRIVE-ROAD=$lum" >> $L; [ "${lum:-0}" -ge 6 ] && echo "DRIVE-ROAD-OK" >> $L
 $Q ipc call lock lock >> $L 2>&1; shot gpu-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
 
 step "sign-in screen"
@@ -614,6 +623,7 @@ grep -qx ok /tmp/nout/min.txt || { echo "SMOKE FAIL: minimise/restore through th
 grep -q DESKTOPS-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: virtual desktops didn't switch"; fail=1; }
 grep -q SHOWDESK-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: Show desktop didn't hide and bring back the windows"; fail=1; }
 grep -q '"app_id":"vertex-files"' /tmp/nout/windows-vfiles.json || { echo "SMOKE FAIL: Vertex Files doesn't have its own taskbar name: $(head -c 400 /tmp/nout/windows-vfiles.json)"; fail=1; }
+for d in OPENS ESC ANYKEY ROAD; do grep -q "^DRIVE-$d-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: Night Drive ($d)"; fail=1; }; done
 grep -q "^LOCK-PASSWORD-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock screen's check refuses the right password (or lets a wrong one in)"; fail=1; }
 grep -q "^RELOCKED=true" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock screen didn't come back after the shell stopped while locked"; fail=1; }
 grep -q "^UNLOCKED=false note=gone" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock left its note behind"; fail=1; }

@@ -346,7 +346,7 @@ command -v socat >/dev/null || dnf5 -y install socat
 python3 -I "$(dirname "$0")/greetd-pam.py" "$f" > /tmp/greetd.pam
 install -m 0644 /tmp/greetd.pam /etc/pam.d/greetd && rm -f /tmp/greetd.pam
 echo "== /etc/pam.d/greetd"; cat /etc/pam.d/greetd
-# 6.3: the lock screen's check needs the system's own rules by their whole path.
+# 6.2.2: the lock screen's check needs the system's own rules by their whole path.
 for a in /etc/pam.d/system-auth /usr/lib/pam.d/system-auth; do [ -e "$a" ] && break; done
 [ -e "$a" ]
 sed -i "s#/etc/pam.d/system-auth#$a#" /usr/share/vertex/pam/vertex-lock

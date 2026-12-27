@@ -41,7 +41,7 @@ PICTURES = ("jpg", "png", "webp", "bmp")
 
 # from facet-settings, with the values it takes
 SWITCHES = ("mouse", "search", "motion", "warm", "clips", "cliplen", "overlay", "needswindows",
-            "screenoff", "sleep", "nightmode", "nightwarm")
+            "screenoff", "sleep", "drive", "nightmode", "nightwarm")
 # everything a damaged or made-up file can throw: one bad backup must not hide the good ones
 DAMAGED = (OSError, ValueError, OverflowError, RuntimeError, NotImplementedError, EOFError, zlib.error, zipfile.BadZipFile)
 LOOK = ("theme", "accent", "accent-animate", "corners", "taskbar", "icons", "holidays", "snow", "holiday-background")
@@ -197,7 +197,7 @@ LABELS = {"look": "Theme & colours", "bar": "Taskbar", "autohide": "Taskbar", "b
           "spots": "Desktop icons", "keyboard": "Keyboard", "mouse": "Mouse", "access": "Accessibility", "clock24": "Clock",
           "muted": "Notifications", "apps": "Default apps", "startup": "Startup apps", "weather": "Weather", "equalizer": "Equalizer", "corsair": "Corsair", "tablet": "Touch and tablet"}
 SWITCH_LABELS = {"mouse": "Mouse", "search": "File search", "motion": "Motion", "warm": "Startup apps", "screenoff": "Power & sleep",
-                 "sleep": "Power & sleep", "nightmode": "Night light", "nightwarm": "Night light"}
+                 "sleep": "Power & sleep", "drive": "Power & sleep", "nightmode": "Night light", "nightwarm": "Night light"}
 LOOK_LABELS = {"accent": "Accent colour", "corners": "Corner style", "taskbar": "Taskbar", "icons": "Icons"}
 
 

@@ -31,7 +31,7 @@ const errors = [];
 const err = (f, m) => errors.push(`${f}: ${m}`);
 
 const known = new Set(`Scale Shape ShapePath PathPolyline PathCubic PathLine PathMove LinearGradient RadialGradient IdleInhibitor Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
-Transition ListModel Behavior ColorAnimation NumberAnimation Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
+Transition ListModel Behavior ColorAnimation NumberAnimation FrameAnimation ShaderEffect Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect Component
 ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region QsMenuOpener
 PwObjectTracker QtObject Connections Flow SequentialAnimation FileView TextEdit HoverHandler TapHandler DragHandler MultiPointTouchArea Binding ParallelAnimation PropertyAction PauseAnimation ScriptAction
 FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader ListView Grid Shortcut Translate DragHandler NotificationServer LazyLoader PolkitAgent PamContext WlSessionLock WlSessionLockSurface Socket ParticleSystem ImageParticle Emitter AngleDirection Wander Gravity ScreencopyView`.split(/\s+/));

@@ -90,6 +90,11 @@ ShellRoot {
             Snip {}                 // 4.0: the screenshot tool (Print Screen, Super+Shift+S)
         }
     }
+    // Night Drive. By its file name, and only while it's shown: it costs nothing otherwise.
+    LazyLoader {
+        active: Ui.driveOpen
+        source: Qt.resolvedUrl("NightDrive.qml")
+    }
     // 5.1: asks for your password when something needs it. By its file name, so the shell still
     // starts if this can't load; KDE's helper takes over then (and if you choose it there).
     LazyLoader {

@@ -15,20 +15,26 @@ minutes() {   # minutes FILE DEFAULT -> a whole number 0..240 (0 = never)
     echo "$v"
 }
 
+SHELL_QML=/usr/share/vertex/quickshell/facet/shell.qml
 args() {
-    local screen sleep
+    local screen sleep drive
+    drive="$(minutes idle-drive 5)"
     screen="$(minutes idle-screen 15)"
     sleep="$(minutes idle-sleep 0)"
     printf '%s\n' -w
     if [ "$screen" -gt 0 ]; then
-        printf '%s\n' timeout "$((screen * 60))" "niri msg action power-off-monitors" resume "niri msg action power-on-monitors"
+        printf '%s\n' timeout "$((screen * 60))" "niri msg action power-off-monitors; qs -p $SHELL_QML ipc call drive close" resume "niri msg action power-on-monitors"
+    fi
+    # Night Drive, when it would come before the screen goes off (and not while locked)
+    if [ "$drive" -gt 0 ] && { [ "$screen" -eq 0 ] || [ "$drive" -lt "$screen" ]; }; then
+        printf '%s\n' timeout "$((drive * 60))" "[ -e \"\$XDG_RUNTIME_DIR/facet/locked\" ] || qs -p $SHELL_QML ipc call drive idle"
     fi
     if [ "$sleep" -gt 0 ]; then
         printf '%s\n' timeout "$((sleep * 60))" "systemctl suspend"
     fi
 }
 
-stamp() { stat -c %Y "$STATE/idle-screen" "$STATE/idle-sleep" 2>/dev/null | tr '\n' ' '; }
+stamp() { stat -c %Y "$STATE/idle-screen" "$STATE/idle-sleep" "$STATE/idle-drive" 2>/dev/null | tr '\n' ' '; }
 
 case "${1:-}" in
     args) args; exit 0 ;;

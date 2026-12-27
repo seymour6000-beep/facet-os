@@ -11,9 +11,20 @@ On a PC without a touch screen none of this changes anything.
 - Tablet mode: bigger buttons, and apps fill the screen. It switches on by itself when the keyboard comes off or is folded behind.
 - The screen turns with the tablet. You can lock it, or turn it by hand from the control deck.
 - Swipe in from the left for all your windows, from the right for the control deck, and up on the taskbar for Start.
-- Fixed: the lock screen refused your password even when it was right.
 - Fixed: the play, pause and next keys, and "what's playing" in the control deck, now work. A small part they need was missing.
 - Brightness keys on laptops and tablets.
+
+## 6.2.2 — December 26, 2026
+**The lock screen takes your password again**
+- Fixed: the lock screen refused your password even when it was right, so the only way back in was to restart.
+
+## 6.2.1 — December 26, 2026
+**Night Drive**
+- Leave the PC alone for 5 minutes and a quiet road at night takes over the screen, until it goes off as usual. Any key or the mouse brings you back.
+- It's your own weather out there: when it snows in your town it snows on the road, and the northern lights are in your accent colours when it's clear.
+- The signs show how far it is to your town, the time and the temperature. At Christmas some of the trees are lit.
+- Want to drive it yourself? Open Night Drive from Start: arrow keys, H for high beams, Esc to stop.
+- It stays away while a game or a video is on. The time, or never, is in Settings → Screen & sound → Power & sleep.
 
 ## 6.2.0 — December 25, 2026
 **Your Corsair mouse and keyboard, set up from Vertex** (Settings → Devices → Corsair)

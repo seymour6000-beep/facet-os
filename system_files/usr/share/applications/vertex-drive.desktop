@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Night Drive
+GenericName=A quiet road at night
+Comment=Drive a road that never ends, with your own weather and your town on the signs
+Exec=qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call drive open
+Icon=vertex-drive
+Categories=Game;
+Keywords=night;drive;road;screensaver;screen saver;truck;car;relax;idle;
