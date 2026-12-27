@@ -5,7 +5,7 @@ on:
   # names, so nothing built here can reach a PC that runs Vertex.
   push:
     branches: [alloy]
-    paths-ignore: ["**.md", "docs/**", ".github/workflows/inspect.yml"]
+    paths-ignore: ["RELEASE", ".github/workflows/release.yml", "**.md", "docs/**", ".github/workflows/inspect.yml"]
   workflow_dispatch:
 
 permissions:
@@ -153,11 +153,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      # Not to :stable. Vertex offers whatever :stable is, so a build waits as :review until
+      # its screenshots have been looked at; release.yml then makes it :stable.
       - name: Push to GitHub Container Registry
         if: github.event_name != 'pull_request'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
-          sudo podman push --digestfile /tmp/digest "${{ steps.meta.outputs.image }}:stable"
+          sudo podman push --digestfile /tmp/digest "${{ steps.meta.outputs.image }}:stable" "docker://${{ steps.meta.outputs.image }}:review"
           sudo podman push "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.date }}"
           sudo podman push "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}"
           echo "DIGEST=$(cat /tmp/digest)" >> "$GITHUB_ENV"

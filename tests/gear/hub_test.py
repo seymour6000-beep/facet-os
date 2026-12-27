@@ -209,7 +209,7 @@ try:
 
     print("== unplugged and plugged in; on its cable")
     plug("headset"); soon("nothing there", lambda: st()["plugged"] == [] and st()["mouse"] is None)
-    assert "recv1 000801030001" in " ".join(l[:18] for l in sent()), "it wasn't handed back to its own memory"
+    soon("handed back to its own memory", lambda: "recv1 000801030001" in " ".join(l[:18] for l in sent()))   # (a moment after)
     plug("mouse"); soon("the mouse on its cable", lambda: (st()["mouse"] or {}).get("wired") is True)
 
     print("== switched off again")

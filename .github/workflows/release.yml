@@ -1,0 +1,37 @@
+name: Release Alloy
+
+# Makes the build waiting as :review the one PCs get (:stable). Runs when the RELEASE file
+# on the alloy branch changes: its one line is the commit that was built and looked at.
+on:
+  push:
+    branches: [alloy]
+    paths: ["RELEASE"]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-alloy
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the reviewed build the stable one
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          want="$(tr -d '[:space:]' < VERSION)"
+          echo "$TOKEN" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for n in alloy-os alloy-os-live; do
+            got="$(skopeo inspect --format '{{index .Labels "org.opencontainers.image.version"}}' "docker://ghcr.io/$owner/$n:review")"
+            echo "$n: review is $got, VERSION is $want"
+            [ "$got" = "$want" ] || { echo "::error::$n:review is $got, not $want"; exit 1; }
+          done
+          for n in alloy-os-live alloy-os; do
+            skopeo copy --all --preserve-digests "docker://ghcr.io/$owner/$n:review" "docker://ghcr.io/$owner/$n:stable"
+          done
