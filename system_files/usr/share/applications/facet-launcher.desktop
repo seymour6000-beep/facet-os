@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Vertex Launcher
-Comment=Open the Vertex app launcher
+Name=Alloy Launcher
+Comment=Open the Alloy app launcher
 Exec=qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher toggle
 Icon=facet
 NoDisplay=true

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vertex OS 4.2.0: Settings > Mouse, Startup apps and Backup; the emoji picker;
+"""Alloy OS 4.2.0: Settings > Mouse, Startup apps and Backup; the emoji picker;
 copy, paste and drag between Files windows; USB sticks and Eject."""
 import importlib.machinery
 import importlib.util
@@ -173,7 +173,7 @@ class Startup(Base):
 
     def test_chrome_under_another_name(self):
         self.app("MyWebApp.desktop", "My web app", "/usr/bin/google-chrome --app=https://example.com")
-        self.app("facet-shell.desktop", "Vertex Shell", "facet-session")
+        self.app("facet-shell.desktop", "Alloy Shell", "facet-session")
         self.assertEqual([a["id"] for a in self.system("startup")[0]["more"] if a["id"] in ("MyWebApp.desktop", "facet-shell.desktop")], [])
         self.assertNotEqual(self.system("startup", "MyWebApp.desktop", "on")[1], 0)
         self.assertFalse(os.path.exists(os.path.join(self.mine, "MyWebApp.desktop")))
@@ -276,7 +276,7 @@ class Backup(Base):
     def test_round_trip_after_a_reinstall(self):
         self.setup_mine()
         self.assertEqual([p["name"] for p in self.back("places")[0]], ["Documents", "GREG"])
-        r, _ = self.back("save", os.path.join(self.usb, "Vertex backups"))
+        r, _ = self.back("save", os.path.join(self.usb, "Alloy backups"))
         self.assertTrue(r["ok"], r)
         with zipfile.ZipFile(r["path"]) as z:
             self.assertEqual(sorted(z.namelist()), ["background.png", "settings.json"])
@@ -306,7 +306,7 @@ class Backup(Base):
         # the settings from just before are kept, and bring the old look back
         undo = [b for b in self.back("list")[0] if b["name"] == res["undo"]][0]
         self.assertTrue(self.back("restore", undo["path"])[0]["ok"])
-        self.assertEqual(self.tool("facet-look", "accent", "status"), "vertex")
+        self.assertEqual(self.tool("facet-look", "accent", "status"), "petrol")
         self.assertEqual(self.tool("facet-look", "corners", "status"), "halo")
 
     def craft(self, settings, extra=(), fmt=1):
@@ -331,8 +331,8 @@ class Backup(Base):
         self.assertFalse(os.path.exists(os.path.join(os.path.dirname(self.tmp), "evil.txt")))
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "config/autostart")))
         self.assertEqual(json.loads(read(self.st, "desktop-spots.json")), {"ok.txt": [1, 2]})
-        self.assertEqual(self.tool("facet-look", "accent", "status"), "vertex")
-        self.assertEqual(self.tool("facet-wallpaper", "current"), "on")
+        self.assertEqual(self.tool("facet-look", "accent", "status"), "petrol")
+        self.assertEqual(self.tool("facet-wallpaper", "current"), "alloy")
         self.assertIn("Gone isn't installed, so it won't open at sign-in", r["skipped"])
         self.assertIn("Your background picture", r["skipped"])
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 5.2: the terminal (Ptyxis) in Vertex's colours, unless you picked others there.
+# 5.2: the terminal (Ptyxis) in Alloy's colours, unless you picked others there.
 set -u
 command -v gsettings >/dev/null || exit 0
 gsettings list-schemas 2>/dev/null | grep -qx org.gnome.Ptyxis || exit 0

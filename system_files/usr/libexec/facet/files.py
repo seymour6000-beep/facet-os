@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Vertex Files helper (4.0). Runs as you, does one thing per call and prints
+"""Alloy Files helper (4.0). Runs as you, does one thing per call and prints
 JSON. Paths are passed as separate arguments (never through a shell).
 
   files.py drives                 your drives: {name, path, icon, free, size, readonly,

@@ -1,6 +1,6 @@
 [Plymouth Theme]
-Name=Vertex
-Description=Vertex OS boot splash
+Name=Alloy
+Description=Alloy OS boot splash
 ModuleName=script
 
 [script]

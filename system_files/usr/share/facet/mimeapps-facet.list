@@ -1,9 +1,9 @@
 # Facet OS 1.3.0: pictures open in Facet Photos, videos and music in Facet Player.
 # Other apps stay available under Open With; your own choices still win.
-# 1.6.0: rich text and plain text open in Vertex Write (Word and OpenDocument files
+# 1.6.0: rich text and plain text open in Alloy Write (Word and OpenDocument files
 # offer it under Open With, your choice).
 # 2.1.0: BandBox songs (.bbox) open in BandBox.
-# 4.0: folders open in Vertex Files (Dolphin stays under Open With).
+# 4.0: folders open in Alloy Files (Dolphin stays under Open With).
 [Default Applications]
 inode/directory=vertex-files.desktop
 application/x-bandbox=facet-bandbox.desktop

@@ -4,7 +4,7 @@ import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 
-// Vertex Files (4.0): the file manager in Vertex's glass look. Your places
+// Alloy Files (4.0): the file manager in Alloy's glass look. Your places
 // (Desktop, Documents, Downloads, Pictures, Music, Videos) and drives on the
 // left; big icons or a detailed list; search; copy, cut, paste, rename and
 // Move to Trash (nothing is ever deleted for good here), from the right-click
@@ -67,7 +67,7 @@ FloatingWindow {
     readonly property int selCount: Object.keys(selected).length
     readonly property var places: FileInfo.places
 
-    title: folderName + " — Vertex Files"
+    title: folderName + " — Alloy Files"
     implicitWidth: 1440
     implicitHeight: 900
     color: Theme.win2
@@ -82,7 +82,7 @@ FloatingWindow {
         onTriggered: if (!win.visible && !win.busy) Qt.quit()
     }
     // a USB stick plugged in or pulled out
-    // (6.0: Vertex Core says so straight away; without it, look every 4 seconds as before)
+    // (6.0: Alloy Core says so straight away; without it, look every 4 seconds as before)
     Socket {
         id: core
         path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/vertex/core.sock"
@@ -425,7 +425,7 @@ FloatingWindow {
         }
     }
 
-    // soft Vertex glow behind everything
+    // soft Alloy glow behind everything
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {

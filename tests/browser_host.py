@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Test stand-in for build_files/vertex-browser/main.cpp (vertex-browser-host),
-using PySide6, so Vertex Browser's QML can be run and screenshotted without
+using PySide6, so Alloy Browser's QML can be run and screenshotted without
 building the C++ host. Same `Host` object and properties.
 
 Extra, for tests only:
@@ -173,8 +173,8 @@ def main():
     priv = "--private" in args
     urls = [a for a in args if not a.startswith("--")]
     app = QGuiApplication(sys.argv[:1])
-    app.setApplicationName("Vertex Browser")
-    app.setOrganizationName("Vertex")
+    app.setApplicationName("Alloy Browser")
+    app.setOrganizationName("Alloy")
     os.makedirs(data_home(), exist_ok=True)
     host = Host(urls, priv)
     host.setParent(app)

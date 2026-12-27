@@ -1,6 +1,6 @@
 import QtQuick
 
-// Single-line text field for Vertex Write (the shell's FField, without its
+// Single-line text field for Alloy Write (the shell's FField, without its
 // close-all-panels on Esc). Set `password: true` to hide what is typed.
 Rectangle {
     id: f

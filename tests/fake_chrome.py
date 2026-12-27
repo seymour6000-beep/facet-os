@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds a fake Google Chrome profile for the Vertex Browser tests:
+"""Builds a fake Google Chrome profile for the Alloy Browser tests:
 bookmarks, history, top sites, search engines, encrypted passwords and cookies
 (v11, key from the keyring, like Chrome on KDE), a session file with open tabs
 and one unpacked extension.

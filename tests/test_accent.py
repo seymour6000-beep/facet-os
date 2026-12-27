@@ -28,10 +28,10 @@ class T(unittest.TestCase):
         shell = palettes(read("usr/share/vertex/quickshell/facet/Theme.qml"))
         browser = palettes(read("usr/share/vertex/browser/Theme.qml"))
         self.assertTrue({"vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite",
-                         "christmas", "newyear"} <= set(shell))      # last two: holiday themes (3.2.0)
-        self.assertEqual(len(shell), 59)                             # 3.9.0: 37 + 2 holiday
+                         "petrol"} <= set(shell))
+        self.assertEqual(len(shell), 58)
         self.assertEqual(shell, browser)
-        self.assertEqual(shell["vertex"], ("#5b8cff", "#8b5cf6"))     # default unchanged
+        self.assertEqual(shell["petrol"], ("#0e5561", "#0e5561"))     # Alloy's default
 
     def test_facet_look_rgb_matches(self):
         look = read("usr/bin/facet-look")

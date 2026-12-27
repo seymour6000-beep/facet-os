@@ -25,7 +25,7 @@ FloatingWindow {
     readonly property bool failed: loaded && player.error !== MediaPlayer.NoError
     readonly property string currentName: current.substring(current.lastIndexOf("/") + 1)
 
-    title: loaded ? currentName + " — Vertex Player" : "Vertex Player"
+    title: loaded ? currentName + " — Alloy Player" : "Alloy Player"
     implicitWidth: 1280
     implicitHeight: 760
     color: "#05070d"
@@ -482,7 +482,7 @@ FloatingWindow {
             spacing: 12
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "Vertex Player can't play this file"
+                text: "Alloy Player can't play this file"
                 color: Theme.text
                 font.family: Theme.font
                 font.pixelSize: 18

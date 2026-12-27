@@ -12,7 +12,7 @@ Singleton {
     // On the live USB, "Install Facet OS" comes first.
     readonly property bool live: Quickshell.env("FACET_LIVE") === "1"
     readonly property var installPin: [
-        { id: "install", name: "Install Vertex OS", icons: ["facet", "anaconda", "org.fedoraproject.AnacondaInstaller", "system-software-install"] }
+        { id: "install", name: "Install Alloy OS", icons: ["facet", "anaconda", "org.fedoraproject.AnacondaInstaller", "system-software-install"] }
     ]
     readonly property var pins: (live ? installPin : []).concat(orderedPins)
 
@@ -169,7 +169,7 @@ Singleton {
     }
     onRunningChanged: settle()
     // 4.5: Power is a button on the taskbar already: found by typing, not in the full list
-    // 6.0.1: KDE apps that Vertex has its own version of stay out of Start (still installed,
+    // 6.0.1: KDE apps that Alloy has its own version of stay out of Start (still installed,
     // and still there on the KDE desktop). Ones you pinned keep working: pins use `list`.
     readonly property var replaced: Quickshell.env("VERTEX_COMPOSITOR") !== "niri" ? [] : ["systemsettings", "org.kde.systemsettings", "kdesystemsettings",
         "org.kde.dolphin", "org.kde.discover", "org.kde.plasma-systemmonitor", "org.kde.kinfocenter", "org.kde.spectacle", "org.kde.kwalletmanager",

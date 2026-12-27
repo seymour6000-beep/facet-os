@@ -7,10 +7,10 @@ import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 import QtQuick.Effects
 
-// Vertex 2 taskbar (2.0.0): three groups along the bottom. 2.0.3: one piece that
+// Alloy 2 taskbar (2.0.0): three groups along the bottom. 2.0.3: one piece that
 // runs edge to edge and sits on the bottom of the screen, so there's no strip of
 // background showing below or beside it when a window or Chrome is open.
-//   left:        Vertex button + search (opens the start menu)
+//   left:        Alloy button + search (opens the start menu)
 //   middle-left: pinned / open apps (open ones get a small chevron) + overview
 //   right:       tray, phone, weather, status (opens the control deck), clock, power
 // With Settings > Look & feel > Corner style = rounded (Theme.roundCorners)
@@ -29,7 +29,7 @@ PanelWindow {
     readonly property int barH: Theme.barHeight + Theme.gap
     // 5.0 Halo: room above the bar for the line of light to rise over the app in front.
     // It is only drawn there: windows still end at the bar, and clicks go through it.
-    readonly property int headroom: Theme.taskbarStyle === "halo" ? 26 : 0
+    readonly property int headroom: 0
     implicitHeight: barH + headroom
     // Auto-hide (1.1.2): no reserved space, so windows and games use the full height.
     exclusiveZone: Ui.taskbarAutoHide ? 0 : barH
@@ -65,7 +65,7 @@ PanelWindow {
     readonly property int btn: Theme.barHeight - 10
     property int dragFrom: -1     // 1.7.0: pinned app being dragged (its index), and where it would land
     property int dragTo: -1
-    // Vertex 2 island look (local tokens; Theme's cut is sized for big panels)
+    // Alloy 2 island look (local tokens; Theme's cut is sized for big panels)
     readonly property int islandCut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? (Theme.cornerStyle === "gem" ? 10 : 14) : 0
     readonly property int islandRadius: 16
     readonly property int islandPad: 6
@@ -79,13 +79,14 @@ PanelWindow {
     readonly property bool strongLine: look === "solid" || look === "glow"
     readonly property int floatSide: 10      // floating: gap to the screen's left/right edges
     readonly property int islandInset: 5     // floating and islands: gap above and below
+    // Alloy: the ends of the Cut bar are dark on every theme
+    readonly property color endText: halo ? Theme.plateText : Theme.text
+    readonly property color endDim: halo ? Theme.plateDim : Theme.dim
+    readonly property color endEdge: halo ? Qt.rgba(1, 1, 1, 0.18) : Theme.edge
+    readonly property color endHover: halo ? Qt.rgba(1, 1, 1, 0.12) : Theme.hover
+    readonly property color endPressed: halo ? Qt.rgba(1, 1, 1, 0.20) : Theme.pressed
+    readonly property color endOn: halo ? Qt.rgba(1, 1, 1, 0.16) : Theme.lit(0.18)
     readonly property int edgePad: floating ? floatSide + 6 : 6
-    // 4.3: where the snow can lie (SnowPile.qml)
-    readonly property var tops: !shown ? []
-        : islands ? [startIsland, appsIsland, statusIsland].map(i => ({ x: Math.round(i.x), y: islandInset - 1, w: Math.round(i.width) }))
-        : [{ x: floating ? floatSide : 0, y: floating ? islandInset - 1 : halo ? -6 : 0, w: width - (floating ? 2 * floatSide : 0) }]
-    property string topsKey: ""
-    onTopsChanged: { var k = JSON.stringify(tops); if (k !== topsKey && screen) { topsKey = k; Ui.setBarTops(bar.screen.name, tops); } }
     // Facet's own status icons (1.2.0)
     readonly property string netIcon: Net.wired ? "net-wired"
         : Net.activeSsid === "" ? "wifi-off"
@@ -224,13 +225,13 @@ PanelWindow {
         anchors.left: parent.left
         anchors.right: parent.right
         height: bar.barH
-        y: bar.shown ? bar.headroom : bar.implicitHeight + 2 + (bar.halo ? 16 : 0)      // (Halo: its peak and glow too)
+        y: bar.shown ? bar.headroom : bar.implicitHeight + 2 
         Behavior on y { NumberAnimation { duration: Theme.anim + 60; easing.type: Easing.OutCubic } }
 
         HoverHandler { id: panelHover }
 
         // ── 2.0.3: one bar, edge to edge, flush with the bottom of the screen ──
-        // 3.10.0: five looks. Vertex (this), Floating (the same bar lifted off the
+        // 3.10.0: five looks. Alloy (this), Floating (the same bar lifted off the
         // edges), Islands (three pieces, drawn by each island below), Clear
         // (see-through, no texture) and Solid (deep, plain, accent line on top).
         Rectangle {
@@ -294,42 +295,24 @@ PanelWindow {
                 }
             }
         }
-        // 5.0 Halo (5.4: a slab of glass, BarGlass.qml), with one line of light along the top that rises into a
-        // small peak over the app in front (and glides to the next one when you switch).
+        // Alloy's own: Cut (BarCut.qml). The block glides to the next app when you switch.
         Item {
             id: haloBar
             visible: bar.halo
             anchors.fill: parent
-            BarGlass { anchors.fill: parent; beamX: haloBar.px; beam: haloBar.rise }      // 5.4
-            readonly property real half: 24
-            // the peak goes away while a panel is lifted out of the line
-            readonly property bool wanted: bar.front !== null && !(Theme.lifts && (Ui.liftOpen || Ui.settingsLift))
+            BarCut {
+                anchors.fill: parent
+                leftEnd: startIsland.x + startIsland.width + 10 + slant
+                rightStart: statusIsland.x - 6
+                blockX: haloBar.px
+                blockW: bar.btn + 22       // one button's slot
+                block: haloBar.rise
+            }
+            readonly property bool wanted: bar.front !== null
             property real px: bar.frontX
             property real rise: wanted ? 1 : 0
             Behavior on px { enabled: haloBar.rise > 0.05; NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
             Behavior on rise { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
-            readonly property real tip: -11 * rise
-            onTipChanged: tellSnow()
-            onPxChanged: if (peaked) tellSnow()
-            function tellSnow() { if (Theme.season === "christmas" && bar.screen) Ui.setBarPeak(bar.screen.name, px, bar.halo ? -tip : 0); }
-            readonly property bool peaked: rise > 0.02
-            readonly property real leftEnd: peaked ? Math.max(0, px - half) : width / 2
-            readonly property real rightStart: peaked ? Math.min(width, px + half) : width / 2
-            Shape {
-                visible: haloBar.peaked
-                anchors.fill: parent
-                antialiasing: true
-                ShapePath {
-                    strokeWidth: 0
-                    strokeColor: "transparent"
-                    fillColor: Theme.glassTop(haloBar.px / Math.max(1, haloBar.width))
-                    PathPolyline { path: [Qt.point(haloBar.px - haloBar.half, 0.5), Qt.point(haloBar.px, haloBar.tip), Qt.point(haloBar.px + haloBar.half, 0.5), Qt.point(haloBar.px - haloBar.half, 0.5)] }
-                }
-            }
-            HaloLine { x: 0; y: -1; width: haloBar.leftEnd; t0: 0; t1: haloBar.leftEnd / Math.max(1, haloBar.width) }
-            HaloLine { x: haloBar.rightStart; y: -1; width: haloBar.width - x; t0: x / Math.max(1, haloBar.width); t1: 1 }
-            HaloStroke { visible: haloBar.peaked; x1: haloBar.px - haloBar.half; y1: 0; x2: haloBar.px; y2: haloBar.tip; t: haloBar.px / Math.max(1, haloBar.width) }
-            HaloStroke { visible: haloBar.peaked; x1: haloBar.px; y1: haloBar.tip; x2: haloBar.px + haloBar.half; y2: 0; t: haloBar.px / Math.max(1, haloBar.width) }
         }
         // Floating: one bar with your corner style, lifted off the edges
         Item {
@@ -373,7 +356,7 @@ PanelWindow {
             onClicked: mouse => Ui.openMenu(Menus.bar(), mapToItem(null, mouse.x, 0).x, bar.screen)
         }
 
-        // ── Left island: Vertex button + search ────────────────────────────
+        // ── Left island: Alloy button + search ────────────────────────────
         Item {
             id: startIsland
             x: bar.edgePad
@@ -399,6 +382,9 @@ PanelWindow {
                 spacing: 6
 
                 IconButton {
+                    hoverColor: bar.endHover
+                    pressedColor: bar.endPressed
+                    ownInk: bar.endText
                     id: facetBtn
                     implicitWidth: bar.btn + 6
                     implicitHeight: bar.btn
@@ -407,8 +393,9 @@ PanelWindow {
                     onRightClicked: bar.menuAt(facetBtn, Menus.facet())
                     FacetLogo {
                         anchors.centerIn: parent
-                        width: 24
-                        height: 24
+                        width: 25
+                        height: 25
+                        ink: bar.endText
                     }
                 }
 
@@ -419,9 +406,9 @@ PanelWindow {
                     implicitWidth: bar.searchBox ? 168 : bar.btn
                     implicitHeight: bar.btn - 6
                     radius: Theme.cornerR(12, 5)
-                    color: searchMouse.pressed ? Theme.pressed : (searchMouse.containsMouse ? Theme.hover : bar.halo ? "transparent" : Theme.field)
+                    color: searchMouse.pressed ? bar.endPressed : (searchMouse.containsMouse ? bar.endHover : bar.halo ? "transparent" : Theme.field)
                     border.width: bar.halo ? 0 : 1
-                    border.color: Ui.launcherOpen ? Theme.lit(0.45) : Theme.edge
+                    border.color: Ui.launcherOpen ? bar.endEdge : Theme.edge
                     Behavior on color { ColorAnimation { duration: Theme.anim } }
                     Row {
                         anchors.left: parent.left
@@ -432,13 +419,13 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             facet: "search"
                             size: 16
-                            tint: Theme.dim
+                            tint: bar.endDim
                         }
                         Text {
                             visible: bar.searchBox
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Search"
-                            color: Theme.dim
+                            color: bar.endDim
                             font.family: Theme.font
                             font.pixelSize: 14
                         }
@@ -497,7 +484,7 @@ PanelWindow {
                         entry: modelData
                         taskbar: bar
                         pinned: true
-                        implicitWidth: bar.btn
+                        implicitWidth: bar.btn + (bar.halo ? 18 : 0)
                         implicitHeight: bar.btn
                     }
                 }
@@ -515,7 +502,7 @@ PanelWindow {
                         entry: modelData
                         taskbar: bar
                         pinned: false
-                        implicitWidth: bar.btn
+                        implicitWidth: bar.btn + (bar.halo ? 18 : 0)
                         implicitHeight: bar.btn
                     }
                 }
@@ -654,11 +641,14 @@ PanelWindow {
                 Repeater {
                     model: SystemTray.items
                     delegate: IconButton {
+     hoverColor: bar.endHover
+     pressedColor: bar.endPressed
+     ownInk: bar.endText
                         required property var modelData
                         implicitWidth: Math.min(32, bar.btn)
                         implicitHeight: Math.min(32, bar.btn)
                         id: trayBtn
-                        // 2.0.3: tray apps' menus open in the Vertex style, like every taskbar menu
+                        // 2.0.3: tray apps' menus open in the Alloy style, like every taskbar menu
                         function openMenu() {
                             var p = trayBtn.mapToItem(null, trayBtn.width / 2, 0);
                             Ui.openTrayMenu(modelData.menu, modelData.tooltipTitle || modelData.title || modelData.id, p.x, bar.screen);
@@ -686,8 +676,8 @@ PanelWindow {
                             anchors.fill: trayImg
                             source: trayImg
                             colorization: 1.0
-                            colorizationColor: Theme.text
-                            brightness: Theme.light ? 0 : 1.0
+                            colorizationColor: bar.endText
+                            brightness: 1.0
                         }
                     }
                 }
@@ -696,12 +686,12 @@ PanelWindow {
                     visible: SystemTray.items.values.length > 0
                     implicitWidth: 1
                     implicitHeight: 22
-                    color: Theme.edge
+                    color: bar.endEdge
                     Layout.leftMargin: 4
                     Layout.rightMargin: 4
                 }
 
-                // Phone link (1.4.0): a chip per paired phone; click to open Phone link (2.0.1: a Vertex 2 window).
+                // Phone link (1.4.0): a chip per paired phone; click to open Phone link (2.0.1: a Alloy 2 window).
                 Repeater {
                     model: Phone.list
                     delegate: Rectangle {
@@ -710,7 +700,7 @@ PanelWindow {
                         implicitWidth: chipRow.implicitWidth + 20
                         implicitHeight: 34
                         radius: Theme.cornerR(12, 5)
-                        color: on ? Theme.lit(0.22) : (chipMouse.containsMouse ? Theme.hover : Theme.over(0.05))
+                        color: on ? Theme.lit(0.22) : (chipMouse.containsMouse ? bar.endHover : bar.endPressed)
                         border.width: on ? 1 : 0
                         border.color: Theme.lit(0.5)
                         Behavior on color { ColorAnimation { duration: Theme.anim } }
@@ -728,7 +718,7 @@ PanelWindow {
                                 visible: bar.roomy
                                 textFormat: Text.PlainText
                                 text: modelData.name
-                                color: Theme.dim
+                                color: bar.endDim
                                 font.family: Theme.font
                                 font.pixelSize: 12
                                 elide: Text.ElideRight
@@ -738,7 +728,7 @@ PanelWindow {
                             Text {
                                 visible: modelData.battery >= 0
                                 text: (bar.roomy ? "· " : "") + modelData.battery + "%"
-                                color: Theme.text
+                                color: bar.endText
                                 font.family: Theme.font
                                 font.pixelSize: 12
                             }
@@ -761,9 +751,9 @@ PanelWindow {
                     implicitWidth: weatherRow.implicitWidth + 22
                     implicitHeight: bar.btn - 2
                     radius: Theme.cornerR(12, 5)
-                    color: Ui.weatherOpen ? Theme.lit(0.18) : (weatherMouse.containsMouse ? Theme.hover : "transparent")
+                    color: Ui.weatherOpen ? bar.endOn : (weatherMouse.containsMouse ? bar.endHover : "transparent")
                     border.width: Ui.weatherOpen ? 1 : 0
-                    border.color: Theme.lit(0.45)
+                    border.color: bar.endEdge
                     opacity: Weather.stale ? 0.6 : 1
                     Behavior on color { ColorAnimation { duration: Theme.anim } }
                     Row {
@@ -805,12 +795,12 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             facet: Weather.has ? "weather-" + Weather.data.current.icon : "weather-cloudy"
                             size: 22
-                            tint: Weather.has ? Weather.tintOf(Weather.data.current.icon) : Theme.text
+                            tint: Weather.has ? Weather.tintOf(Weather.data.current.icon) : bar.endText
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: Weather.has ? Weather.data.current.temp + "°" : ""
-                            color: Theme.text
+                            color: bar.endText
                             font.family: Theme.font
                             font.pixelSize: 15
                             font.weight: Font.DemiBold
@@ -820,7 +810,7 @@ PanelWindow {
                             visible: bar.roomy && text !== "" && Theme.barOption("weather") === "full"
                             anchors.verticalCenter: parent.verticalCenter
                             text: Weather.has && Weather.data.place ? Weather.data.place : ""
-                            color: Theme.dim
+                            color: bar.endDim
                             font.family: Theme.font
                             font.pixelSize: 12
                             elide: Text.ElideRight
@@ -849,6 +839,9 @@ PanelWindow {
                 // 2.0.3: update icon, shown only while there's an update to get or finish.
                 // Click opens Updates; right-click has the update options.
                 IconButton {
+                    hoverColor: bar.endHover
+                    pressedColor: bar.endPressed
+                    ownInk: bar.endText
                     id: updateBtn
                     readonly property string state2: Updates.ready ? "ready"
                         : (Updates.busy || Updates.downloading) ? "downloading"
@@ -859,7 +852,7 @@ PanelWindow {
                     active: Ui.updatesOpen
                     facet: "update"
                     iconSize: 18
-                    tint: state2 === "downloading" ? Theme.dim : Theme.text
+                    tint: state2 === "downloading" ? bar.endDim : bar.endText
                     dot: state2 !== "downloading"
                     onClicked: Ui.openUpdates()
                     onRightClicked: bar.menuAt(updateBtn, Menus.update())
@@ -874,28 +867,34 @@ PanelWindow {
                     HoverHandler {
                         id: updateHover
                         onHoveredChanged: hovered && !Ui.updatesOpen
-                            ? bar.tip(updateBtn, updateBtn.state2 === "ready" ? "Vertex OS " + Updates.stagedVersion + " is ready · restart to finish"
+                            ? bar.tip(updateBtn, updateBtn.state2 === "ready" ? "Alloy OS " + Updates.stagedVersion + " is ready · restart to finish"
                                 : updateBtn.state2 === "downloading" ? (Updates.progress >= 0 ? "Downloading update · " + Math.round(Updates.progress * 100) + "%" : "Downloading update…")
-                                : "Update available" + (Updates.availableVersion !== "" ? " · Vertex OS " + Updates.availableVersion : ""))
+                                : "Update available" + (Updates.availableVersion !== "" ? " · Alloy OS " + Updates.availableVersion : ""))
                             : bar.untip(updateBtn)
                     }
                 }
 
                 // 6.3: the on-screen keyboard, on a PC with a touch screen
                 IconButton {
+                    hoverColor: bar.endHover
+                    pressedColor: bar.endPressed
+                    ownInk: bar.endText
                     id: oskBtn
                     visible: Theme.tablet || (Theme.touch && Theme.touchKeys)
                     implicitWidth: bar.btn
                     implicitHeight: bar.btn
                     facet: "keyboard"
                     iconSize: 20
-                    tint: Theme.text
+                    tint: bar.endText
                     onClicked: Ui.oskWanted = true
                     onRightClicked: Ui.openSettings("tablet")
                 }
 
                 // Status: one button opens the control deck. Scroll to change volume.
                 IconButton {
+                    hoverColor: bar.endHover
+                    pressedColor: bar.endPressed
+                    ownInk: bar.endText
                     id: statusBtn
                     implicitWidth: statusRow.implicitWidth + 22
                     implicitHeight: bar.btn
@@ -913,7 +912,7 @@ PanelWindow {
                             names: ["network-wireless", "network-wired"]
                             facet: bar.netIcon
                             size: 18
-                            tint: Net.online || Net.wired || Net.activeSsid !== "" ? Theme.text : Theme.warn
+                            tint: Net.online || Net.wired || Net.activeSsid !== "" ? bar.endText : Theme.warn
                         }
                         Row {
                             anchors.verticalCenter: parent.verticalCenter
@@ -924,13 +923,13 @@ PanelWindow {
                                 names: ["audio-volume-high"]
                                 facet: bar.volIcon
                                 size: 18
-                                tint: Theme.text
+                                tint: bar.endText
                             }
                             Text {
                                 visible: bar.roomy
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: Audio.ready ? Math.round(Audio.volume * 100) + "%" : ""
-                                color: Theme.dim
+                                color: bar.endDim
                                 font.family: Theme.font
                                 font.pixelSize: 13
                             }
@@ -944,12 +943,12 @@ PanelWindow {
                                 name: Battery.icon
                                 names: ["battery"]
                                 size: 17
-                                tint: Battery.percent <= 15 && !Battery.charging ? Theme.bad : Theme.text
+                                tint: Battery.percent <= 15 && !Battery.charging ? Theme.bad : bar.endText
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: Battery.percent + "%"
-                                color: Theme.dim
+                                color: bar.endDim
                                 font.family: Theme.font
                                 font.pixelSize: 13
                             }
@@ -998,7 +997,7 @@ PanelWindow {
                                 var m = Math.floor(t / 60), sec = t % 60;
                                 return (m >= 60 ? Math.floor(m / 60) + ":" + ("0" + (m % 60)).slice(-2) : m) + ":" + ("0" + sec).slice(-2);
                             }
-                            color: Theme.text
+                            color: bar.endText
                             font.family: Theme.font
                             font.pixelSize: 13
                             font.features: { "tnum": 1 }
@@ -1022,15 +1021,15 @@ PanelWindow {
                     }
                 }
 
-                // Clock (1.6.0): time over date, lit Vertex edge. Click for the calendar.
+                // Clock (1.6.0): time over date, lit Alloy edge. Click for the calendar.
                 Rectangle {
                     id: clockBtn
                     implicitWidth: clockCol.implicitWidth + 30
                     implicitHeight: bar.btn - 2
                     radius: Theme.cornerR(12, 5)
-                    color: Ui.calendarOpen ? Theme.lit(0.18) : (clockMouse.containsMouse ? Theme.hover : "transparent")
+                    color: Ui.calendarOpen ? bar.endOn : (clockMouse.containsMouse ? bar.endHover : "transparent")
                     border.width: Ui.calendarOpen ? 1 : 0
-                    border.color: Theme.lit(0.45)
+                    border.color: bar.endEdge
                     // 3.3.0: a dot when there are notifications you haven't seen
                     Rectangle {
                         visible: Ui.notifyUnseen > 0
@@ -1048,7 +1047,7 @@ PanelWindow {
                     }
                     Behavior on color { ColorAnimation { duration: Theme.anim } }
                     clip: true
-                    // the Vertex edge: a short blue-to-violet line along the bottom, cut at the chevron angle
+                    // the Alloy edge: a short blue-to-violet line along the bottom, cut at the chevron angle
                     Canvas {
                         visible: !bar.halo
                         anchors.right: parent.right
@@ -1059,7 +1058,7 @@ PanelWindow {
                         height: 3
                         opacity: clockMouse.containsMouse || Ui.calendarOpen ? 1 : 0.6
                         onWidthChanged: requestPaint()
-                        readonly property string accentKey: Theme.accentName + Theme.season
+                        readonly property string accentKey: Theme.accentName
                         onAccentKeyChanged: requestPaint()
                         onPaint: {
                             var ctx = getContext("2d");
@@ -1083,7 +1082,7 @@ PanelWindow {
                         Text {
                             anchors.right: parent.right
                             text: Qt.formatDateTime(clock.date, Theme.timeFormat)
-                            color: Theme.text
+                            color: bar.endText
                             font.family: Theme.font
                             font.pixelSize: 16
                             font.weight: Font.DemiBold
@@ -1093,7 +1092,7 @@ PanelWindow {
                             visible: bar.width > 760 && Theme.barOption("date") === "on"
                             anchors.right: parent.right
                             text: Qt.formatDateTime(clock.date, "ddd MMM d")
-                            color: Theme.dim
+                            color: bar.endDim
                             font.family: Theme.font
                             font.pixelSize: 11
                             font.letterSpacing: 0.3
@@ -1120,6 +1119,9 @@ PanelWindow {
 
                 // Power menu
                 IconButton {
+                    hoverColor: bar.endHover
+                    pressedColor: bar.endPressed
+                    ownInk: bar.endText
                     id: powerBtn
                     implicitWidth: bar.btn
                     implicitHeight: bar.btn
@@ -1127,7 +1129,7 @@ PanelWindow {
                     icons: ["system-shutdown-symbolic", "system-shutdown"]
                     facet: "power"
                     iconSize: 19
-                    tint: Theme.text
+                    tint: bar.endText
                     onClicked: Ui.togglePower()
                     onRightClicked: bar.menuAt(powerBtn, Menus.power())
                 }

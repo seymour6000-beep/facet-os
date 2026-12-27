@@ -1,5 +1,5 @@
 [Unit]
-Description=Vertex: install updates that ask for a restart (shows a countdown first)
+Description=Alloy: install updates that ask for a restart (shows a countdown first)
 
 [Service]
 Type=oneshot

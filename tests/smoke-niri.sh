@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Vertex 3.0 (Niri): real test of the desktop on Niri, run INSIDE the built image
+# Alloy 3.0 (Niri): real test of the desktop on Niri, run INSIDE the built image
 # by CI. KWin gives a virtual 3440x1440 screen; Niri runs inside it (its window
-# made to fill the screen) with Vertex's own settings; the Vertex shell runs in
+# made to fill the screen) with Alloy's own settings; the Alloy shell runs in
 # Niri. Every 3.0 piece is opened and a screenshot is taken with Niri's own
-# screenshot (the only reliable way in CI). Fails on any QML error from Vertex's
+# screenshot (the only reliable way in CI). Fails on any QML error from Alloy's
 # files or if Niri/the shell don't start.
 #
 # The screenshots are printed into the log between "VERTEX-SHOT-BEGIN name" and
@@ -24,14 +24,14 @@ export FACET_ALERTS_URL=http://127.0.0.1:8766/ec-alerts-amherst.json
 export FACET_GEO_URL=http://127.0.0.1:8766/open-meteo-geocode-amherst.json
 printf 'greg:x:1000:1000:Greg:/home/greg:/bin/bash\n' > /tmp/passwd-greg
 
-# Niri: Vertex's settings, but without the sign-in helpers (no real session here)
+# Niri: Alloy's settings, but without the sign-in helpers (no real session here)
 # and with screenshots going to /tmp/nshots.
 grep -vE '^spawn-at-startup|^screenshot-path' /usr/share/vertex/niri/config.kdl > /tmp/niri-test.kdl
 cat >> /tmp/niri-test.kdl <<'EOF'
 screenshot-path "/tmp/nshots/shot-%H%M%S.png"
 spawn-at-startup "bash" "/tmp/inside.sh"
 EOF
-# grim for a second way to take screenshots (test only, never in Vertex itself)
+# grim for a second way to take screenshots (test only, never in Alloy itself)
 timeout 120 dnf5 -y -q install --setopt=install_weak_deps=False grim > /tmp/nout/grim-install.log 2>&1 || echo "(grim not installed)"
 niri validate -c /tmp/niri-test.kdl || { echo "SMOKE FAIL: test niri config invalid"; exit 1; }
 
@@ -54,7 +54,7 @@ export FACET_DEMO=1       # 5.1: the password window can be shown without a real
 export QT_WAYLAND_DECORATION=vertex vblank_mode=0 QT_QPA_PLATFORMTHEME=kde
 # software drawing for the test PC (no GPU) and the still background, to keep it light
 export QT_QUICK_BACKEND=software
-# Vertex's own icons, as firstlogin sets them for you
+# Alloy's own icons, as firstlogin sets them for you
 kwriteconfig6 --file kdeglobals --group Icons --key Theme Facet 2>/dev/null
 mkdir -p "$HOME/.local/state/facet"; echo off > "$HOME/.local/state/facet/wallpaper"
 Q="qs -p /usr/share/vertex/quickshell/facet/shell.qml"
@@ -91,7 +91,7 @@ $Q > /tmp/nout/qs.log 2>&1 &
 qpid=$!
 /usr/libexec/facet/windows.py > /tmp/nout/winsvc.log 2>&1 &
 sleep 2
-# 6.0: Vertex Core starts the taskbar bridge and the other helpers, as on a real PC
+# 6.0: Alloy Core starts the taskbar bridge and the other helpers, as on a real PC
 echo 0 > "$HOME/.local/state/facet/idle-screen"
 vertex-core run > /tmp/nout/niriwin.log 2>&1 &
 sleep 12
@@ -151,7 +151,7 @@ step "quick report (4.1)"
 WAYLAND_DISPLAY="$WAYLAND_DISPLAY" facet-report quick >> $L 2>&1; shot report-quick 2
 ls -l "$XDG_RUNTIME_DIR/facet/report" >> $L 2>&1; ls "$XDG_RUNTIME_DIR"/facet/report/screen-*.jpg >/dev/null 2>&1 && echo "REPORT-PICTURE" >> $L
 $Q ipc call report close >> $L 2>&1
-printf '{"items": [{"number": 72, "title": "Sound: No sound from my headset", "when": %s, "state": "sent", "version": ""}, {"number": 65, "title": "The Vertex desktop crashed", "when": %s, "state": "fixed", "version": "4.0.1"}], "checked": 0, "seeded": true}' "$(date +%s)" "$(( $(date +%s) - 90000 ))" > "$HOME/.local/state/facet/reports.json"
+printf '{"items": [{"number": 72, "title": "Sound: No sound from my headset", "when": %s, "state": "sent", "version": ""}, {"number": 65, "title": "The Alloy desktop crashed", "when": %s, "state": "fixed", "version": "4.0.1"}], "checked": 0, "seeded": true}' "$(date +%s)" "$(( $(date +%s) - 90000 ))" > "$HOME/.local/state/facet/reports.json"
 FACET_GITHUB_API= $Q ipc call report list >> $L 2>&1; shot reports-list 4; $Q ipc call report close >> $L 2>&1
 mv "$ST" /tmp/steam-kept
 step "storage page (3.6.0)"; $Q ipc call settings page storage >> $L 2>&1; shot settings-storage 4; $Q ipc call settings close >> $L 2>&1
@@ -186,7 +186,7 @@ $Q ipc call deck open >> $L 2>&1; shot tablet-deck 2; $Q ipc call deck close >> 
 rm -f "$VT"; sleep 2; shot desktop-after-tablet 1
 step "power"; $Q ipc call power open >> $L 2>&1; shot power-menu; $Q ipc call power close >> $L 2>&1
 
-step "files with the Vertex frame"
+step "files with the Alloy frame"
 dolphin "$HOME" > /tmp/nout/dolphin.log 2>&1 &
 sleep 8
 timeout 10 niri msg --json windows > /tmp/nout/windows.json 2>&1
@@ -223,7 +223,7 @@ vertex-snap restore >> $L 2>&1; sleep 2
 timeout 10 niri msg --json windows > /tmp/nout/windows-restore.json 2>&1
 pkill dolphin; sleep 1
 
-step "Vertex Files (4.0)"
+step "Alloy Files (4.0)"
 mkdir -p "$HOME/Pictures" "$HOME/Music" "$HOME/Videos" "$HOME/Downloads"
 [ -n "$pic" ] && cp "$pic" "$HOME/Pictures/Cabin.jpg"
 facet-files "$HOME" > /tmp/nout/files.log 2>&1 &
@@ -248,11 +248,11 @@ grep -q "^Exec=steam -silent" "$HOME/.config/autostart/steam.desktop" && echo "S
 # Settings > Backup, with every real tool: save, change, restore
 facet-look accent ember >> $L 2>&1; facet-look corners gem >> $L 2>&1
 /usr/libexec/facet/backup.py save > /tmp/nout/backup-save.json 2>> $L
-facet-look accent vertex >> $L 2>&1; facet-look corners cut >> $L 2>&1; rm -f "$HOME/.config/autostart/steam.desktop"
+facet-look accent petrol >> $L 2>&1; facet-look corners cut >> $L 2>&1; rm -f "$HOME/.config/autostart/steam.desktop"
 /usr/libexec/facet/backup.py restore "$(python3 -c 'import json; print(json.load(open("/tmp/nout/backup-save.json"))["path"])')" > /tmp/nout/backup-restore.json 2>> $L
 cat /tmp/nout/backup-save.json /tmp/nout/backup-restore.json >> $L
 [ "$(facet-look accent status)" = ember ] && [ "$(facet-look corners status)" = gem ] && [ -f "$HOME/.config/autostart/steam.desktop" ] && echo "BACKUP-OK" >> $L
-facet-look accent vertex >> $L 2>&1; facet-look corners halo >> $L 2>&1; sleep 1
+facet-look accent petrol >> $L 2>&1; facet-look corners halo >> $L 2>&1; sleep 1
 for pg in mouse startup backup; do $Q ipc call settings page $pg >> $L 2>&1; shot settings-$pg 3; done
 $Q ipc call settings close >> $L 2>&1
 step "emoji picker (4.2)"
@@ -306,7 +306,7 @@ getattr(o, sys.argv[1])("", sys.argv[2], dbus.Dictionary(opts, signature="sv"))
 GLib.timeout_add(90000, loop.quit); loop.run()
 PY
 pkill -f 'libexec/xdg-desktop-portal'; sleep 1
-XDG_CURRENT_DESKTOP=niri:Vertex dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY NIRI_SOCKET XDG_CURRENT_DESKTOP HOME XDG_RUNTIME_DIR PATH LIBGL_ALWAYS_SOFTWARE QT_QUICK_BACKEND >> $L 2>&1
+XDG_CURRENT_DESKTOP=niri:Alloy dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY NIRI_SOCKET XDG_CURRENT_DESKTOP HOME XDG_RUNTIME_DIR PATH LIBGL_ALWAYS_SOFTWARE QT_QUICK_BACKEND >> $L 2>&1
 python3 /tmp/ask.py OpenFile "Attach pictures" > /tmp/nout/ask-open.log 2>&1 &
 sleep 9; shot picker-open 0
 timeout 10 niri msg --json windows > /tmp/nout/windows-picker.json 2>&1
@@ -331,7 +331,7 @@ for try in 1 2 3 4 5; do
 done
 grep -q "ANSWER 0 .*Pictures/Cabin.jpg" /tmp/nout/ask-save2.log && echo "PICKER-REPLACE-OK" >> $L
 cat "$HOME/.local/state/facet/picker-problem" >> $L 2>/dev/null
-# a KDE app's file window is Vertex's too
+# a KDE app's file window is Alloy's too
 for try in 1 2 3 4 5; do
     PLASMA_INTEGRATION_USE_PORTAL=1 kdialog --getsavefilename "$HOME/Documents/plans.txt" > /tmp/nout/kde-pick.log 2>&1 &
     picker; [ $try = 1 ] && shot picker-save 0; enter; sleep 5; cat /tmp/nout/kde-pick.log >> $L
@@ -374,7 +374,7 @@ timeout 5 facet-system printers find >> $L 2>&1; (sleep 2) | timeout 6 /usr/libe
 /usr/libexec/facet/terminal-look >> $L 2>&1; ls "$HOME"/.local/share/org.gnome.Ptyxis/palettes >> $L 2>&1
 ptyxis --new-window > /tmp/nout/ptyxis.log 2>&1 & sleep 7; shot terminal 0; pkill ptyxis
 echo "small apps here: $(ls /usr/share/applications | grep -iE 'calc|kate|kwrite|ark|gwenview|okular|editor|clock|notes' | tr '\n' ' ')" >> $L
-step "Vertex Core (6.0)"     # (its lock screen helper needs a real sign-in, which there is none of here)
+step "Alloy Core (6.0)"     # (its lock screen helper needs a real sign-in, which there is none of here)
 core() { timeout 30 vertex-core ask "$1"; }
 core '{"do": "status"}' > /tmp/nout/core.json; head -c 1500 /tmp/nout/core.json >> $L; echo >> $L
 python3 -c 'import json; d=json.load(open("/tmp/nout/core.json")); bad=[p for p in d["parts"] if p["state"] != "ok" and "Not working: lock screen." not in p["detail"]]; print("CORE-OK" if d["ok"] and not bad else bad)' >> $L 2>&1
@@ -406,7 +406,7 @@ VERTEX_COMPOSITOR=niri facet-snip open >> $L 2>&1; echo "snip rc=$?" >> $L; shot
 
 step "notification history (3.3.0)"
 notify-send -a Steam "Download complete" "Forza Horizon 5 is ready to play" >> $L 2>&1
-notify-send -a Vertex "Update ready" "Vertex OS 3.3.0 is ready. Restart when you like." >> $L 2>&1
+notify-send -a Alloy "Update ready" "Alloy OS 3.3.0 is ready. Restart when you like." >> $L 2>&1
 sleep 8
 $Q ipc call calendar open >> $L 2>&1; shot notification-history 2; $Q ipc call calendar close >> $L 2>&1
 step "night drive"
@@ -428,30 +428,14 @@ shot lock-again 3
 $Q ipc call lock close >> $L 2>&1; sleep 2
 echo "UNLOCKED=$($Q ipc call lock locked 2>&1 | tail -1) note=$([ -e "$XDG_RUNTIME_DIR/facet/locked" ] && echo left || echo gone)" >> $L
 
-step "holiday themes (3.2.0), drawn with the GPU path so the snow and fireworks show"
+step "the desktop again, drawn with the GPU path"
 kill $qpid 2>/dev/null; sleep 2
-echo christmas > "$HOME/.local/state/facet/season-preview"
-env -u QT_QUICK_BACKEND $Q > /tmp/nout/qs-holiday.log 2>&1 &
+env -u QT_QUICK_BACKEND $Q > /tmp/nout/qs-gpu.log 2>&1 &
 qpid=$!
 sleep 14
-shot christmas-desktop 1
-$Q ipc call launcher open >> $L 2>&1; shot christmas-start-menu 2; $Q ipc call launcher close >> $L 2>&1
-$Q ipc call lock lock >> $L 2>&1; shot christmas-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
-step "snow piles up (4.3)"
-dolphin "$HOME/Documents" > /tmp/nout/dolphin-snow.log 2>&1 &
-sleep 60; cat "$XDG_RUNTIME_DIR/facet/windows.json" >> $L; echo >> $L
-grep -q '"z"' "$XDG_RUNTIME_DIR/facet/windows.json" && echo "SNOW-PLACES-OK" >> $L
-shot christmas-snow 1
-wid=$(python3 -c 'import json, os; print(int([w["id"] for w in json.load(open(os.environ["XDG_RUNTIME_DIR"] + "/facet/windows.json")) if w["app"] == "org.kde.dolphin"][0][-13:-1]))' 2>/dev/null)
-niri msg action move-floating-window --id "$wid" -x +300 -y +200 >> $L 2>&1; shot christmas-snow-moved 6
-niri msg action fullscreen-window --id "$wid" >> $L 2>&1; shot christmas-snow-fullscreen 3
-timeout 10 niri msg action close-window --id "$wid" >> $L 2>&1; sleep 2
-echo newyear > "$HOME/.local/state/facet/season-preview"; sleep 6
-shot newyear-desktop 1
-sleep 0.7; shot newyear-desktop-2 0
-sleep 0.9; shot newyear-desktop-3 0
-$Q ipc call lock lock >> $L 2>&1; shot newyear-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
-rm -f "$HOME/.local/state/facet/season-preview"; touch "$HOME/.local/state/facet/holidays-off"; sleep 2
+shot gpu-desktop 1
+$Q ipc call launcher open >> $L 2>&1; shot gpu-start-menu 2; $Q ipc call launcher close >> $L 2>&1
+$Q ipc call lock lock >> $L 2>&1; shot gpu-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
 step "4.0 drawn with the GPU path (tinted symbols, no leftovers from the software drawing)"
 dolphin "$HOME" > /tmp/nout/dolphin-gpu.log 2>&1 &
 sleep 7
@@ -471,9 +455,9 @@ $Q ipc call settings page look >> $L 2>&1; shot theme-light-settings 3; $Q ipc c
 facet-files "$HOME" > /tmp/nout/files-light.log 2>&1 & sleep 5; shot theme-light-files 1; pkill -f quickshell/facet-files; sleep 1
 facet-look theme dark; facet-look taskbar glow; facet-look bar size large; facet-look bar apps center; sleep 2; shot taskbar-glow-large 1
 facet-look taskbar tinted; facet-look bar size small; facet-look bar search icon; sleep 2; shot taskbar-tinted-small 1
-facet-look taskbar halo; rm -f "$HOME/.local/state/facet/taskbar-options"; facet-look theme halo; [ "$(facet-look theme status)" = halo ] && echo "THEMES-OK" >> $L; sleep 1
+facet-look taskbar halo; rm -f "$HOME/.local/state/facet/taskbar-options"; facet-look theme alloy; [ "$(facet-look theme status)" = alloy ] && echo "THEMES-OK" >> $L; sleep 1
 mv /tmp/steam-kept "$ST"
-facet-look theme light; sleep 1; $Q ipc call bigscreen open >> $L 2>&1; shot big-screen-light 5; $Q ipc call bigscreen close >> $L 2>&1; facet-look theme halo; sleep 1
+facet-look theme light; sleep 1; $Q ipc call bigscreen open >> $L 2>&1; shot big-screen-light 5; $Q ipc call bigscreen close >> $L 2>&1; facet-look theme alloy; sleep 1
 $Q ipc call bigscreen open >> $L 2>&1; shot gpu-big-screen 5; $Q ipc call bigscreen close >> $L 2>&1; sleep 1
 $Q ipc call report quick "" >> $L 2>&1; shot gpu-report-quick 2; $Q ipc call report close >> $L 2>&1
 # Night Drive's road needs a graphics chip (the first half of this test has none): is it really drawn?
@@ -498,7 +482,7 @@ IN
 mkdir -p /tmp/gstate/config /tmp/gstate/cache
 
 # KWin: make Niri's window fill the virtual screen, no frame. KWin here is only
-# the test's screen: its own Vertex taskbar script is switched off, so the
+# the test's screen: its own Alloy taskbar script is switched off, so the
 # taskbar list comes from Niri alone (on a real PC there is no KWin).
 mkdir -p "$HOME/.config"
 printf '[Plugins]\nfacetwindowsEnabled=false\n' > "$HOME/.config/kwinrc"
@@ -536,8 +520,8 @@ done
 echo "== starts at sign-in on Niri (system-wide, then new accounts)"
 for f in /etc/xdg/autostart/*.desktop /etc/skel/.config/autostart/*.desktop; do
     [ -f "$f" ] || continue
-    grep -qE '^(Hidden=true|OnlyShowIn=)' "$f" && ! grep -qE '^OnlyShowIn=.*(niri|Vertex)' "$f" && continue
-    grep -qE '^NotShowIn=.*(niri|Vertex)' "$f" && continue
+    grep -qE '^(Hidden=true|OnlyShowIn=)' "$f" && ! grep -qE '^OnlyShowIn=.*(niri|Alloy)' "$f" && continue
+    grep -qE '^NotShowIn=.*(niri|Alloy)' "$f" && continue
     echo "AUTOSTART $f | $(grep -m1 '^Exec=' "$f") | $(grep -m1 -E '^(X-KDE-autostart-condition|TryExec|X-GNOME-Autostart-enabled)=' "$f")"
 done
 echo "== niri smoke steps"; cat /tmp/nout/steps.log 2>/dev/null
@@ -588,12 +572,11 @@ PY
 echo "== niri-windows bridge log"; tail -20 /tmp/nout/niriwin.log 2>/dev/null; tail -5 /tmp/nout/winsvc.log 2>/dev/null
 echo "== workspaces"; cat /tmp/nout/workspaces.json 2>/dev/null; echo
 echo "== quickshell (niri) problems"; grep -iE "error|warn|failed" /tmp/nout/qs.log | grep -v "^$" | head -40
-echo "== how each shell ended"; for l in qs qs-holiday; do echo "-- $l"; tail -n 6 /tmp/nout/$l.log; done
+echo "== how each shell ended"; for l in qs qs-gpu; do echo "-- $l"; tail -n 6 /tmp/nout/$l.log; done
 for d in "$HOME"/.cache/quickshell/crashes/*/; do [ -d "$d" ] || continue; echo "== crash report $d"; ls "$d"; head -c 12000 "$d"/report.txt 2>/dev/null; done
-echo "== fireworks"; grep -c "vertex-fireworks: burst" /tmp/nout/qs-holiday.log; grep -h "vertex-fireworks" /tmp/nout/qs-holiday.log /tmp/nout/qs.log | sort | uniq -c | sort -rn | head -8; grep -vE "Could not load icon|FileView|locale" /tmp/nout/qs-holiday.log | tail -15
-echo "== holiday shell problems"; grep -iE "error|failed" /tmp/nout/qs-holiday.log | grep -v pipewire | head -15
+echo "== GPU shell problems"; grep -iE "error|failed" /tmp/nout/qs-gpu.log | grep -v pipewire | head -15
 echo "== sign-in screen problems"; grep -iE "error|warn|failed" /tmp/nout/greeter.log | head -20
-echo "== Vertex Files problems"; grep -hiE "error|warn|failed" /tmp/nout/files.log /tmp/nout/files-a.log /tmp/nout/files-b.log | head -20
+echo "== Alloy Files problems"; grep -hiE "error|warn|failed" /tmp/nout/files.log /tmp/nout/files-a.log /tmp/nout/files-b.log | head -20
 echo "== dolphin (frame plugin)"; grep -iE "decoration|vertex|error" /tmp/nout/dolphin.log | head -10
 
 # screenshots into the log (JPEG, base64)
@@ -622,18 +605,18 @@ PY
 grep -qx ok /tmp/nout/min.txt || { echo "SMOKE FAIL: minimise/restore through the taskbar didn't work on Niri"; fail=1; }
 grep -q DESKTOPS-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: virtual desktops didn't switch"; fail=1; }
 grep -q SHOWDESK-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: Show desktop didn't hide and bring back the windows"; fail=1; }
-grep -q '"app_id":"vertex-files"' /tmp/nout/windows-vfiles.json || { echo "SMOKE FAIL: Vertex Files doesn't have its own taskbar name: $(head -c 400 /tmp/nout/windows-vfiles.json)"; fail=1; }
+grep -q '"app_id":"vertex-files"' /tmp/nout/windows-vfiles.json || { echo "SMOKE FAIL: Alloy Files doesn't have its own taskbar name: $(head -c 400 /tmp/nout/windows-vfiles.json)"; fail=1; }
 for d in OPENS ESC ANYKEY ROAD; do grep -q "^DRIVE-$d-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: Night Drive ($d)"; fail=1; }; done
 grep -q "^LOCK-PASSWORD-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock screen's check refuses the right password (or lets a wrong one in)"; fail=1; }
 grep -q "^RELOCKED=true" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock screen didn't come back after the shell stopped while locked"; fail=1; }
 grep -q "^UNLOCKED=false note=gone" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock left its note behind"; fail=1; }
-grep -q FILES-ENDED /tmp/nout/steps.log || { echo "SMOKE FAIL: Vertex Files kept running after its window closed"; fail=1; }
+grep -q FILES-ENDED /tmp/nout/steps.log || { echo "SMOKE FAIL: Alloy Files kept running after its window closed"; fail=1; }
 grep -q "^GAMEPAD-ON" /tmp/nout/steps.log && grep -q "^GAMEPAD-OFF" /tmp/nout/steps.log || { echo "SMOKE FAIL: the controller reader didn't start and stop with Big screen"; fail=1; }
 grep -q "^REPORT-PICTURE" /tmp/nout/steps.log || { echo "SMOKE FAIL: no screen picture for the quick report"; fail=1; }
 grep -q "^PEEKS-ALIVE" /tmp/nout/steps.log && grep -q "^PEEKS-GPU-ALIVE" /tmp/nout/steps.log || { echo "SMOKE FAIL: the shell crashed when the window previews were clicked on and off fast (#65)"; fail=1; }
 # (Quickshell starts itself again after a crash under the same process id: its log tells)
-grep -hE "Further crash information|[Cc]rashed" /tmp/nout/qs.log /tmp/nout/qs-holiday.log | grep -q . && { echo "SMOKE FAIL: the shell crashed: $(grep -hE "Further crash information|[Cc]rashed" /tmp/nout/qs.log /tmp/nout/qs-holiday.log | head -3)"; fail=1; }
-[ "$(cat /tmp/nout/qs.log /tmp/nout/qs-holiday.log | grep -c "PEEKS-DONE ok")" -ge 2 ] || { echo "SMOKE FAIL: the window previews weren't clicked: $(grep -h PEEKS-DONE /tmp/nout/qs*.log)"; fail=1; }
+grep -hE "Further crash information|[Cc]rashed" /tmp/nout/qs.log /tmp/nout/qs-gpu.log | grep -q . && { echo "SMOKE FAIL: the shell crashed: $(grep -hE "Further crash information|[Cc]rashed" /tmp/nout/qs.log /tmp/nout/qs-gpu.log | head -3)"; fail=1; }
+[ "$(cat /tmp/nout/qs.log /tmp/nout/qs-gpu.log | grep -c "PEEKS-DONE ok")" -ge 2 ] || { echo "SMOKE FAIL: the window previews weren't clicked: $(grep -h PEEKS-DONE /tmp/nout/qs*.log)"; fail=1; }
 for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a start-up app didn't work" "BACKUP-OK:saving and restoring settings didn't work" \
          "FILES-COPY-OK:copying between two Files windows didn't work" "FILES-CUT-OK:cutting between two Files windows didn't work" \
          "UNDO-RENAME-OK:undoing a rename in Files didn't work" "UNDO-TRASH-OK:undoing a delete in Files didn't work" "PASSWORD-OK:changing a password didn't work" \
@@ -643,15 +626,15 @@ done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
 for ok in OSK-OPENS-OK OSK-TYPES-OK OSK-CLOSES-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.3: $(grep "^${ok%OK}" /tmp/nout/steps.log || echo "$ok is missing")"; fail=1; }; done
-for ok in SNOW-PLACES-OK THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done
+for ok in THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }
 grep -q GREETER-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the sign-in screen stopped"; fail=1; }
-if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log /tmp/nout/tasks.log /tmp/nout/store.log /tmp/nout/store-app.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
+if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-gpu.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log /tmp/nout/tasks.log /tmp/nout/store.log /tmp/nout/store-app.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
     echo "SMOKE FAIL: QML problems on Niri:"
-    grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-holiday.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
+    grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-gpu.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
     fail=1
 fi
-[ "$fail" = 0 ] && echo "SMOKE OK: Vertex on Niri"
+[ "$fail" = 0 ] && echo "SMOKE OK: Alloy on Niri"
 exit $fail

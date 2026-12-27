@@ -1,5 +1,5 @@
 [Unit]
-Description=Vertex weekly virus scan of your Downloads folder
+Description=Alloy weekly virus scan of your Downloads folder
 
 [Service]
 Type=oneshot

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compiles every QML file of the shell and the Vertex apps with real Qt (PySide6)
+"""Compiles every QML file of the shell and the Alloy apps with real Qt (PySide6)
 and the preview's stand-ins. Finds what the structural lint can't: a property set
 twice, a missing type, a syntax slip. Nothing is drawn.
 

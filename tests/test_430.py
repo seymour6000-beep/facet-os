@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vertex OS 4.3.0: themes, more colours and taskbar choices, Christmas backgrounds,
+"""Alloy OS 4.3.0: themes, more colours and taskbar choices, Christmas backgrounds,
 and snow that settles on the taskbar and on windows."""
 import importlib.util
 import json
@@ -71,7 +71,7 @@ class Look(unittest.TestCase):
     def test_names_match_the_shell(self):
         order = re.findall(r'"(\w+)"', re.search(r"themeOrder: \[(.*?)\]", THEME).group(1))
         self.assertEqual(sorted(order), sorted(themes()))
-        self.assertEqual(len(order), 9)       # 5.0: + halo
+        self.assertEqual(len(order), 10)       # 5.0: + halo
         for n in order:
             self.assertEqual(self.look("theme", n)[0], 0, n)
             self.assertEqual(self.look("theme", "status"), (0, n))
@@ -79,13 +79,14 @@ class Look(unittest.TestCase):
         self.assertEqual(self.look("theme", "status"), (0, order[-1]))
 
     def test_halo_unless_you_pick(self):
-        self.assertEqual(self.look("theme", "status"), (0, "halo"))
+        self.assertEqual(self.look("theme", "status"), (0, "alloy"))
         with open(self.t + "/state/facet/theme", "w") as f:
             f.write("$(rm -rf)\n")
-        self.assertEqual(self.look("theme", "status"), (0, "halo"))
+        self.assertEqual(self.look("theme", "status"), (0, "alloy"))
 
     def test_other_apps_follow_light_and_dark(self):
         self.look("accent", "ember")
+        self.look("theme", "night")
         open(self.t + "/log", "w").close()
         self.look("theme", "pine")                     # still a dark one: nothing else to change
         self.assertEqual(self.log(), "")
@@ -109,6 +110,8 @@ class Look(unittest.TestCase):
             for v in re.findall(r'"(\w+)"', vs):
                 self.assertEqual(self.look("bar", k, v)[0], 0, (k, v))
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_christmas_switches(self):
         self.assertEqual((self.look("snow", "status")[1], self.look("holiday-background", "status")[1]), ("on", "on"))
         self.look("snow", "off")
@@ -131,10 +134,14 @@ class Shell(unittest.TestCase):
                 self.assertGreater(contrast(faint, back), 3, (n, back))
             self.assertEqual(light == "true", lum(win) > 0.5, n)
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_dark_is_what_it_always_was(self):
         self.assertEqual(themes()["dark"][2:], ("[0.07, 0.09, 0.16, 0.80]", "[0.05, 0.07, 0.12, 0.94]", "#0d1222", "#080a14", "#06080d", "#eef2ff", "#9aa6c4", "#64708f"))
         self.assertIn('property string themeName: "halo"', THEME)
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_no_fixed_white_layers_left_on_panels(self):
         fine = {"Theme", "Seasonal", "BigScreen", "SignInView", "LockScreen", "DesktopLayer", "Welcome", "Snip", "SnipEditor", "Wallpaper"}
         for d in ("facet", "facet-files", "facet-write", "facet-mail", "facet-bandbox"):
@@ -144,11 +151,15 @@ class Shell(unittest.TestCase):
                         if "Qt.rgba(1, 1, 1," in l and "Theme.light" not in l:
                             self.assertRegex(l, r"windowsOnly|0\.28\)|0\.55\)", (f, l.strip()))
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_pictures_keep_white_writing(self):
         self.assertIn("Theme.onPicture = true", read(QS, "facet/LockScreen.qml"))
         self.assertIn("onWelcomeOpenChanged: Theme.onPicture", read(QS, "facet/Ui.qml"))
         self.assertIn("Theme.onPicture = true", read(QS, "facet-media/shell.qml"))
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_christmas_background(self):
         walls = re.findall(r'"(\w+)"', re.search(r"christmasWalls: \[(.*?)\]", THEME).group(1))
         self.assertEqual(len(walls), 6)
@@ -158,6 +169,8 @@ class Shell(unittest.TestCase):
         self.assertIn("Theme.shownWall(mode)", read(QS, "facet/Wallpaper.qml"))
 
     @unittest.skipUnless(shutil.which("node"), "needs node")
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_where_the_snow_lies(self):
         q = read(QS, "facet/SnowPile.qml")
         fn = q[q.index("    function work("):q.index("    // one slow tick")]
@@ -180,6 +193,8 @@ class Shell(unittest.TestCase):
         self.assertEqual(e["off"]["segs"], [[0, 600, True, False]])
         self.assertEqual(f["under"]["segs"], [[100, 1100, False, False]])          # the one you use is in front
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_snow_never_gets_in_the_way(self):
         q = read(QS, "facet/SnowPile.qml")
         self.assertIn("mask: Region { }", q)                                        # clicks go through

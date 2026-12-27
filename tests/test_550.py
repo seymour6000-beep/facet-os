@@ -70,9 +70,11 @@ class Lift(unittest.TestCase):
         for w in ("clipboardOpen", "emojiOpen"):                    # these type into Settings
             self.assertNotIn(w, line)
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_no_peak_behind_it(self):
         self.assertIn("!(Theme.lifts && (Ui.liftOpen || Ui.settingsLift))", read("Taskbar.qml"))
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_notifications_beside_or_on_top(self):
         self.assertIn("liftable: !root.full && !(Ui.settingsLift && win.width < 2700)", read("Notifications.qml"))
 

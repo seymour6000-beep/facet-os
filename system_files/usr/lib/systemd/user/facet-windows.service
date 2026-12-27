@@ -1,5 +1,5 @@
 [Unit]
-Description=Vertex taskbar windows (previews and Close, with KWin)
+Description=Alloy taskbar windows (previews and Close, with KWin)
 PartOf=graphical-session.target
 
 [Service]

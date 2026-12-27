@@ -1,4 +1,4 @@
-// Vertex Prism (2.0.2): Vertex 2 window frames for KDE apps.
+// Alloy Prism (2.0.2): Alloy 2 window frames for KDE apps.
 //
 // Matches the shell's Prism panels: deep-navy title bar, the top-left corner cut
 // at the logo's angle, a thin edge lit blue at the top left and violet at the
@@ -24,7 +24,7 @@
 
 #include <memory>
 
-namespace Vertex
+namespace Alloy
 {
 
 constexpr int TitleHeight = 44;
@@ -137,7 +137,7 @@ public:
                 case KDecoration3::DecorationButtonType::Close:
                     return new Button(type, deco, parent);
                 default:
-                    return nullptr;   // Vertex windows keep it simple: no help/menu/pin buttons
+                    return nullptr;   // Alloy windows keep it simple: no help/menu/pin buttons
                 }
             });
         m_buttons->setSpacing(2);
@@ -279,8 +279,8 @@ private:
     KDecoration3::DecorationButtonGroup *m_buttons = nullptr;
 };
 
-} // namespace Vertex
+} // namespace Alloy
 
-K_PLUGIN_FACTORY_WITH_JSON(VertexPrismFactory, "vertexprism.json", registerPlugin<Vertex::Decoration>();)
+K_PLUGIN_FACTORY_WITH_JSON(VertexPrismFactory, "vertexprism.json", registerPlugin<Alloy::Decoration>();)
 
 #include "vertexprism.moc"

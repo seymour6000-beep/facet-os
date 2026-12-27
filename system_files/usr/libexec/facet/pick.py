@@ -1,11 +1,11 @@
 #!/usr/bin/python3 -I
-"""Vertex's own Open and Save windows (5.1).
+"""Alloy's own Open and Save windows (5.1).
 
   pick.py serve        the desktop's file window service (org.freedesktop.impl.portal.FileChooser).
-                       Apps such as Chrome ask for a file window, and Vertex's opens.
+                       Apps such as Chrome ask for a file window, and Alloy's opens.
   pick.py [--title T] --getopenfilename [START] [FILTER]
   pick.py [--title T] --getsavefilename [START] [FILTER]
-                       the same window for Vertex's own apps (kdialog's options): prints the
+                       the same window for Alloy's own apps (kdialog's options): prints the
                        file you picked. Ends with 1 if you cancelled.
 
 The window itself is Picker.qml, a program of its own: what's asked goes in a small
@@ -363,7 +363,7 @@ def serve():
     loop.run()
 
 
-# ---- Vertex's own apps ----
+# ---- Alloy's own apps ----
 def cli(argv):
     title, mode, rest = "", "", []
     args = list(argv)

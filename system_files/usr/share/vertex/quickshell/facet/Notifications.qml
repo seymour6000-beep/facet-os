@@ -1,14 +1,14 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
 
-// Vertex 3.0 (Niri): the shell is the notification service.
-// 5.4 "Rise" (Greg picked it from four mock-ups; before it, 3.11's beam along the top):
-// the newest one lifts out of the taskbar's line of light above the clock, with its
-// picture, its buttons and a line that counts down its 15 seconds; the others wait in
-// a list under it, and a click on one brings it forward. The pointer on it pauses them
+// Alloy 3.0 (Niri): the shell is the notification service.
+// The newest alert is a plate of metal that slides out of the taskbar above the clock
+// (Greg asked for one in the Cut taskbar's shape), with its picture, its buttons and a
+// grey bar that counts down its 15 seconds; the others wait as strips above it, and a click on one brings it forward. The pointer on it pauses them
 // all, and shows more of a long message. Never during a game or Do not disturb. Only the
 // card takes clicks; the rest of the screen stays yours.
 Scope {
@@ -181,153 +181,258 @@ Scope {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "vertex-notifications"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        mask: Region { item: card }             // only the card takes the pointer
+        mask: Region { item: stack }            // only the alerts take the pointer
 
         readonly property var front: root.cards.length > 0 ? root.cards[0] : null
         readonly property bool urgent: front !== null && front.urgency === NotificationUrgency.Critical
         readonly property var acts: front ? front.actions.filter(function (a) { return a.identifier !== "default"; }) : []
         readonly property color tone: urgent ? Theme.warn : Theme.accentLight
 
-        // ── 5.4 "Rise": it lifts out of the taskbar's line of light, above the clock ──
-        LiftCard {
-            id: card
-            strong: true
-            revealed: root.shown
-            revealOrigin: Item.BottomRight
-            // (5.5: on a smaller screen Settings may be lifted right there: a separate card on top of it)
-            liftable: !root.full && !(Ui.settingsLift && win.width < 2700)
-            width: Math.min(win.width - 2 * Theme.gap, 580)
-            height: body.implicitHeight + 42
+        // ── Alloy: a plate of metal that slides out of the taskbar above the clock, with the
+        // taskbar's slanted cut. Its dark end turns yellow, rust or teal by what it's about. ──
+        readonly property string look: {
+            if (!front) return "";
+            var t = ((front.appIcon || "") + " " + (front.image || "")).toLowerCase();
+            return urgent ? "warning" : /batter/.test(t) ? "battery" : /update/.test(t) ? "update" : "";
+        }
+        readonly property color plate: look === "warning" ? "#e8b72e" : look === "battery" ? "#a8431f" : look === "update" ? "#0e5561" : "#1c2328"
+        readonly property color plateInk: look === "warning" ? "#1c2328" : "#ffffff"
+        readonly property int floor: root.full ? Theme.gap : Theme.barHeight + Theme.gap
+
+        Item {
+            id: stack
             anchors.bottom: parent.bottom
             anchors.right: parent.right
-            anchors.bottomMargin: (root.full ? 0 : Theme.barHeight + Theme.gap) + gap
-            anchors.rightMargin: lifted ? 34 : Theme.gap
-            radius: 20
-            Behavior on height { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
-
-            // more of a long message after a moment's pointing. Not while it's on the × (the card
-            // grows upwards, so the × would move out from under it).
-            property bool more: false
+            anchors.bottomMargin: win.floor
+            width: card.width
+            height: card.height + queue.height
             HoverHandler { id: over; onHoveredChanged: { root.held = hovered; if (!hovered) card.more = false; } }
-            Timer { interval: 450; running: over.hovered && !card.more && !closeBtn.hovered; onTriggered: card.more = true }
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onClicked: mouse => {
-                    var n = win.front;
-                    if (!n) return;
-                    if (mouse.button === Qt.LeftButton) {
-                        var d = n.actions.filter(function (a) { return a.identifier === "default"; });
-                        if (d.length > 0) d[0].invoke();
-                    }
-                    root.finish(n);
-                }
-            }
-            // another one takes the front: it comes in from the line
-            Connections {
-                target: win
-                function onFrontChanged() { if (win.front && !Theme.reduceMotion) arrive.restart(); }
-            }
-            ParallelAnimation {
-                id: arrive
-                NumberAnimation { target: head; property: "opacity"; from: 0; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
-                NumberAnimation { target: nudge; property: "y"; from: 14; to: 0; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
-            }
 
+            // the ones waiting (up to five), as slim strips above it: click one to bring it forward
             Column {
-                id: body
-                x: 22
-                y: 18
-                width: parent.width - 44
-                spacing: 12
-
-                // the newest one
-                Item {
-                    id: head
-                    width: parent.width
-                    height: Math.max(picBox.height, words.implicitHeight, 40)
-                    transform: Translate { id: nudge }
-                    // its picture (wide) or the app's icon
-                    Item {
-                        id: picBox
-                        width: pic.picture ? 142 : 46
-                        height: pic.picture ? 80 : 46
-                        Rectangle {
+                id: queue
+                anchors.bottom: card.top
+                anchors.right: parent.right
+                bottomPadding: root.cards.length > 1 ? 2 : 0
+                spacing: 2
+                Repeater {
+                    model: root.cards.slice(1, 6).reverse()
+                    delegate: Item {
+                        id: row
+                        required property var modelData
+                        required property int index
+                        readonly property int step: Math.min(5, root.cards.length - 1) - index      // 1 = the lowest
+                        readonly property real slant: Math.round(height * 0.55)
+                        anchors.right: parent ? parent.right : undefined
+                        width: card.width - card.slant - Math.round((step - 1) * 46 * 0.55)
+                        height: 44
+                        Shape {
                             anchors.fill: parent
-                            visible: !pic.picture
-                            radius: Theme.cornerR(12, 2)
-                            color: Theme.over(0.06)
-                            border.width: 1
-                            border.color: Theme.edge
+                            antialiasing: true
+                            preferredRendererType: Shape.CurveRenderer
+                            ShapePath {
+                                strokeWidth: 1
+                                strokeColor: Theme.edge
+                                fillColor: rowMouse.containsMouse || rowClose.hovered ? Qt.tint(Theme.panel, Theme.hover) : Theme.panel
+                                PathPolyline { path: [Qt.point(row.slant, 0), Qt.point(row.width + 2, 0), Qt.point(row.width + 2, row.height), Qt.point(0, row.height), Qt.point(row.slant, 0)] }
+                            }
                         }
                         NotifyPic {
-                            id: pic
-                            anchors.centerIn: parent
-                            width: picture ? parent.width : 26
-                            height: picture ? parent.height : 26
-                            fillMode: picture ? Image.PreserveAspectCrop : Image.PreserveAspectFit
-                            sourceSize: picture ? Qt.size(284, 160) : Qt.size(52, 52)
-                            sources: NotifyPics.candidates(win.front)
+                            id: rowPic
+                            x: 44
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 20
+                            height: 20
+                            sourceSize: Qt.size(40, 40)
+                            fillMode: Image.PreserveAspectCrop
+                            sources: NotifyPics.candidates(row.modelData)
                         }
-                        Rectangle {      // a thin lit frame around the picture
-                            anchors.fill: parent
-                            visible: pic.picture && pic.ok
-                            color: "transparent"
-                            border.width: 1
-                            border.color: Theme.lit(0.3)
-                        }
-                        Icon { anchors.centerIn: parent; visible: !pic.ok; facet: "bell"; size: 22; tint: win.tone }
-                    }
-                    Column {
-                        id: words
-                        x: picBox.width + 16
-                        width: parent.width - x - closeBtn.width - 6
-                        spacing: 4
+                        Icon { x: 45; anchors.verticalCenter: parent.verticalCenter; visible: !rowPic.ok; facet: "bell"; size: 17; tint: Theme.dim }
                         Text {
-                            width: parent.width
-                            text: win.front ? ((win.front.appName || "Vertex") + " · now") : ""
-                            color: win.urgent ? Theme.warn : Theme.dim
-                            font.family: Theme.font
-                            font.pixelSize: 12
-                            elide: Text.ElideRight
-                            textFormat: Text.PlainText
-                        }
-                        Text {
-                            width: parent.width
-                            text: win.front ? (win.front.summary || win.front.appName) : ""
+                            x: 78
+                            width: parent.width - x - 52
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: row.modelData ? (row.modelData.summary || row.modelData.appName) : ""
                             textFormat: Text.PlainText
                             color: Theme.text
                             font.family: Theme.font
-                            font.pixelSize: 17
-                            font.weight: Font.DemiBold
-                            wrapMode: Text.Wrap
-                            maximumLineCount: 2
+                            font.pixelSize: 14
                             elide: Text.ElideRight
                         }
-                        Text {
-                            width: parent.width
-                            visible: text !== ""
-                            text: win.front ? win.front.body : ""
-                            textFormat: Text.PlainText
-                            color: Theme.dim
-                            font.family: Theme.font
-                            font.pixelSize: 13
-                            wrapMode: Text.Wrap
-                            maximumLineCount: card.more ? 5 : 2        // point at it to read more
-                            elide: Text.ElideRight
+                        MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.bringForward(row.modelData) }
+                        Item {
+                            id: rowClose
+                            readonly property bool hovered: rowCloseMouse.containsMouse
+                            anchors.right: parent.right
+                            anchors.rightMargin: 6
+                            width: 40
+                            height: parent.height
+                            Icon { anchors.centerIn: parent; facet: "close"; size: 13; tint: rowClose.hovered ? Theme.text : Theme.faint }
+                            MouseArea { id: rowCloseMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (row.modelData) row.modelData.dismiss() }
                         }
                     }
-                    IconButton {
-                        id: closeBtn
-                        anchors.right: parent.right
-                        anchors.rightMargin: -8
-                        y: -8
-                        facet: "close"
-                        onClicked: if (win.front) win.front.dismiss()
+                }
+            }
+
+            Item {
+                id: card
+                readonly property int plateW: 96
+                readonly property real slant: Math.min(130, Math.round(height * 0.55))
+                // the words start right of the plate at its top, where it reaches furthest in
+                readonly property real wordsX: slant + plateW + 24
+                width: Math.min(win.width, 660)
+                height: Math.max(150, words.implicitHeight + (win.acts.length > 0 ? 62 : 0) + 44)
+                anchors.bottom: parent.bottom
+                anchors.right: parent.right
+                transform: Translate { id: slide }
+                Behavior on height { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
+
+                // more of a long message after a moment's pointing. Not while it's on the × (the card
+                // grows upwards, so the × would move out from under it).
+                property bool more: false
+                Timer { interval: 450; running: over.hovered && !card.more && !closeBtn.hovered; onTriggered: card.more = true }
+                Connections {
+                    target: root
+                    function onShownChanged() { if (root.shown && !Theme.reduceMotion) arrive.restart(); }
+                }
+                Connections {
+                    target: win
+                    function onFrontChanged() { if (win.front && !Theme.reduceMotion) arrive.restart(); }
+                }
+                ParallelAnimation {
+                    id: arrive
+                    NumberAnimation { target: slide; property: "y"; from: 40; to: 0; duration: Theme.motionNormal; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: card; property: "opacity"; from: 0; to: 1; duration: Theme.motionFast; easing.type: Easing.OutCubic }
+                }
+
+                Shape {
+                    anchors.fill: parent
+                    antialiasing: true
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath {
+                        strokeWidth: 1
+                        strokeColor: Theme.edge
+                        fillGradient: LinearGradient {
+                            y1: 0
+                            y2: card.height
+                            GradientStop { position: 0; color: Theme.light ? Qt.lighter(Theme.panelStrong, 1.03) : Theme.metalTop }
+                            GradientStop { position: 1; color: Theme.light ? Qt.darker(Theme.panel, 1.09) : Theme.metalBottom }
+                        }
+                        PathPolyline { path: [Qt.point(card.slant, 0), Qt.point(card.width + 2, 0), Qt.point(card.width + 2, card.height), Qt.point(0, card.height), Qt.point(card.slant, 0)] }
                     }
+                    ShapePath {
+                        strokeWidth: 0
+                        strokeColor: "transparent"
+                        fillColor: win.plate
+                        PathPolyline { path: [Qt.point(card.slant, 0), Qt.point(card.slant + card.plateW, 0), Qt.point(card.plateW, card.height), Qt.point(0, card.height), Qt.point(card.slant, 0)] }
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: mouse => {
+                        var n = win.front;
+                        if (!n) return;
+                        if (mouse.button === Qt.LeftButton) {
+                            var d = n.actions.filter(function (a) { return a.identifier === "default"; });
+                            if (d.length > 0) d[0].invoke();
+                        }
+                        root.finish(n);
+                    }
+                }
+                // on the plate: the app's icon, or a bell (a wide picture goes beside the words)
+                Item {
+                    x: card.slant / 2 + card.plateW / 2 - width / 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 34
+                    height: 34
+                    readonly property string own: win.look === "warning" ? "warning" : win.look === "update" ? "update" : ""
+                    NotifyPic {
+                        id: pic
+                        anchors.fill: parent
+                        visible: !picture && parent.own === ""
+                        sourceSize: Qt.size(68, 68)
+                        fillMode: Image.PreserveAspectFit
+                        sources: NotifyPics.candidates(win.front)
+                    }
+                    Icon { anchors.centerIn: parent; visible: parent.own !== "" || !pic.ok || pic.picture; facet: parent.own || "bell"; size: 30; tint: win.plateInk; exact: true }
+                }
+
+                Column {
+                    id: words
+                    x: card.wordsX
+                    y: 18
+                    width: card.width - x - 26
+                    spacing: 4
+                    Row {
+                        width: parent.width
+                        spacing: 16
+                        Rectangle {
+                            visible: wide.picture && wide.ok
+                            width: 142
+                            height: 80
+                            color: Theme.field
+                            clip: true
+                            NotifyPic {
+                                id: wide
+                                anchors.fill: parent
+                                sourceSize: Qt.size(284, 160)
+                                fillMode: Image.PreserveAspectCrop
+                                sources: NotifyPics.candidates(win.front)
+                            }
+                        }
+                        Column {
+                            width: parent.width - (wide.picture && wide.ok ? 158 : 0) - 34
+                            spacing: 3
+                            Text {
+                                width: parent.width
+                                text: win.front ? (win.front.summary || win.front.appName) : ""
+                                textFormat: Text.PlainText
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: 18
+                                font.weight: Font.DemiBold
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                width: parent.width
+                                visible: text !== ""
+                                text: win.front ? win.front.body : ""
+                                textFormat: Text.PlainText
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 14
+                                wrapMode: Text.Wrap
+                                maximumLineCount: card.more ? 5 : 2        // point at it to read more
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                width: parent.width
+                                text: win.front ? (win.front.appName || "Alloy") : ""
+                                color: Theme.faint
+                                font.family: Theme.font
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                                textFormat: Text.PlainText
+                            }
+                        }
+                    }
+                }
+                IconButton {
+                    id: closeBtn
+                    anchors.right: parent.right
+                    anchors.rightMargin: 10
+                    y: 8
+                    facet: "close"
+                    onClicked: if (win.front) win.front.dismiss()
                 }
                 Row {
                     visible: win.acts.length > 0
+                    x: card.wordsX
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 20
                     spacing: 8
                     Repeater {
                         model: win.acts.slice(0, 3)
@@ -340,85 +445,14 @@ Scope {
                         }
                     }
                 }
-
-                // its 15 seconds, running out; also what parts it from the ones waiting
+                // its 15 seconds, running out: a plain grey bar
                 Rectangle {
-                    width: parent.width
-                    height: 2
-                    color: Theme.over(0.08)
-                    Rectangle {
-                        height: parent.height
-                        width: parent.width * Math.max(0, Math.min(1, (root.tick, root.leftOf(win.front)) / root.life))
-                        Behavior on width { NumberAnimation { duration: 200 } }
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0; color: win.urgent ? Theme.warn : Theme.accent }
-                            GradientStop { position: 1; color: win.urgent ? Theme.warn : Theme.accent2 }
-                        }
-                    }
-                }
-
-                // the others (up to five): click one to bring it forward
-                Column {
-                    visible: root.cards.length > 1
-                    width: parent.width
-                    spacing: 2
-                    Repeater {
-                        model: root.cards.slice(1, 6)
-                        delegate: Rectangle {
-                            id: row
-                            required property var modelData
-                            width: parent.width
-                            height: 40
-                            radius: Theme.cornerR(9, 2)
-                            color: rowMouse.containsMouse || rowClose.hovered ? Theme.hover : "transparent"
-                            NotifyPic {
-                                id: rowPic
-                                x: 10
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 20
-                                height: 20
-                                sourceSize: Qt.size(40, 40)
-                                fillMode: Image.PreserveAspectCrop
-                                sources: NotifyPics.candidates(row.modelData)
-                            }
-                            Icon { x: 11; anchors.verticalCenter: parent.verticalCenter; visible: !rowPic.ok; facet: "bell"; size: 17; tint: Theme.dim }
-                            Text {
-                                x: 42
-                                width: parent.width - x - who.width - 58
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: row.modelData ? (row.modelData.summary || row.modelData.appName) : ""
-                                textFormat: Text.PlainText
-                                color: Theme.text
-                                font.family: Theme.font
-                                font.pixelSize: 14
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                id: who
-                                anchors.right: parent.right
-                                anchors.rightMargin: 44
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: Math.min(120, implicitWidth)
-                                text: row.modelData ? row.modelData.appName : ""
-                                textFormat: Text.PlainText
-                                color: Theme.faint
-                                font.family: Theme.font
-                                font.pixelSize: 12
-                                elide: Text.ElideRight
-                            }
-                            MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.bringForward(row.modelData) }
-                            Item {
-                                id: rowClose
-                                readonly property bool hovered: rowCloseMouse.containsMouse
-                                anchors.right: parent.right
-                                width: 40
-                                height: parent.height
-                                Icon { anchors.centerIn: parent; facet: "close"; size: 13; tint: rowClose.hovered ? Theme.text : Theme.faint }
-                                MouseArea { id: rowCloseMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (row.modelData) row.modelData.dismiss() }
-                            }
-                        }
-                    }
+                    x: card.plateW
+                    anchors.bottom: parent.bottom
+                    height: 4
+                    width: (card.width - x) * Math.max(0, Math.min(1, (root.tick, root.leftOf(win.front)) / root.life))
+                    color: Theme.light ? "#6b7880" : "#87949b"
+                    Behavior on width { NumberAnimation { duration: 200 } }
                 }
             }
         }
@@ -428,9 +462,9 @@ Scope {
         target: "notify"
         // smoke test: shows the design's sample cards without a real app
         function open(): void {
-            Quickshell.execDetached(["notify-send", "-a", "Vertex", "-i", "phone", "Pixel", "Battery at 20% — charge your phone"]);
+            Quickshell.execDetached(["notify-send", "-a", "Alloy", "-i", "phone", "Pixel", "Battery at 20% — charge your phone"]);
             Quickshell.execDetached(["notify-send", "-a", "Gmail", "-i", "mail", "New email · Gmail", "Home Depot — Your order is ready for pickup"]);
-            Quickshell.execDetached(["notify-send", "-a", "Vertex", "-i", "camera-photo", "-A", "open=Open", "-A", "show=Show in Files", "Clip saved", "Last 30 seconds of Forza Horizon 5 → Videos › Clips"]);
+            Quickshell.execDetached(["notify-send", "-a", "Alloy", "-i", "camera-photo", "-A", "open=Open", "-A", "show=Show in Files", "Clip saved", "Last 30 seconds of Forza Horizon 5 → Videos › Clips"]);
         }
         function close(): void {
             var list = root.cards.slice();

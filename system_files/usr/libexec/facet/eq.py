@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """6.1: the equalizer. Ten bands on everything you hear, with its own setting per sound device.
 
-  eq.py run          keep it going (Vertex Core starts this; the fallback too)
+  eq.py run          keep it going (Alloy Core starts this; the fallback too)
   eq.py status       {on, use, bands, custom, curve, cut, device, presets, own}
   eq.py edit         the same after each line of JSON on stdin (Settings, while you drag):
                        {"on": true} {"use": "bass"} {"band": 3, "gain": 4.5} {"save": "My mix"} {"remove": "own-1"} {}
@@ -163,8 +163,8 @@ context.modules = [
   { name = libpipewire-module-adapter }
   { name = libpipewire-module-filter-chain
     args = {
-      node.description = "Vertex equalizer"
-      media.name = "Vertex equalizer"
+      node.description = "Alloy equalizer"
+      media.name = "Alloy equalizer"
       audio.rate = 48000
       filter.graph = {
         nodes = [ %s ]

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""vertex-niri-display auto — Vertex 3.0 on Niri: each screen at its largest
+"""vertex-niri-display auto — Alloy 3.0 on Niri: each screen at its largest
 size and highest refresh rate (Greg's 3440x1440 ultrawide: 3440x1440 @ 165 Hz),
 saved so the next sign-in starts that way. Only runs once per screen unless
 "auto --again"."""

@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// 4.2: the emoji picker (Super+. on Vertex on Niri). Type to search ("truck",
+// 4.2: the emoji picker (Super+. on Alloy on Niri). Type to search ("truck",
 // "happy"), or look through the groups; click one, or press Enter, and it's put
 // where you were typing. The ones you used last come first.
 PanelWindow {

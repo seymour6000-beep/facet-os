@@ -1,4 +1,4 @@
-"""Vertex 3.5.0: the new Settings pages (facet-system) and what they change."""
+"""Alloy 3.5.0: the new Settings pages (facet-system) and what they change."""
 import json, os, subprocess, sys, tempfile, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -73,7 +73,7 @@ class Apps(Base):
         apps = os.path.join(self.tmp, "share", "applications")
         os.makedirs(apps)
         for n, name, mime in (("google-chrome.desktop", "Google Chrome", "text/html;x-scheme-handler/http;x-scheme-handler/https;"),
-                              ("vertex-browser.desktop", "Vertex Browser", "x-scheme-handler/http;"),
+                              ("vertex-browser.desktop", "Alloy Browser", "x-scheme-handler/http;"),
                               ("vlc.desktop", "VLC", "video/mp4;audio/mpeg;"),
                               ("hidden.desktop", "Hidden", "x-scheme-handler/http;")):
             with open(os.path.join(apps, n), "w") as f:
@@ -83,7 +83,7 @@ class Apps(Base):
 
     def test_list_and_set(self):
         d = {k["kind"]: k for k in json.loads(self.run_tool("apps")[1])}
-        self.assertEqual([c["name"] for c in d["browser"]["choices"]], ["Google Chrome", "Vertex Browser"])
+        self.assertEqual([c["name"] for c in d["browser"]["choices"]], ["Alloy Browser", "Google Chrome"])
         self.assertEqual([c["name"] for c in d["video"]["choices"]], ["VLC"])
         self.assertEqual(self.run_tool("apps", "set", "browser", "google-chrome.desktop")[0], 0)
         ma = read(self.tmp, "config", "mimeapps.list")

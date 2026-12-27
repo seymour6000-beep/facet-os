@@ -11,7 +11,7 @@ set -u
 source /usr/libexec/facet/common.sh
 
 QS="${FACET_QS:-qs}"
-# 3.0: Vertex on Niri (no Plasma underneath: no Plasma panel to hide or bring back)
+# 3.0: Alloy on Niri (no Plasma underneath: no Plasma panel to hide or bring back)
 NIRI=0; [ "${VERTEX_COMPOSITOR:-}" = niri ] && NIRI=1
 MAX_FAILS=3
 
@@ -64,7 +64,7 @@ if [ "$NIRI" = 0 ] && [ "$LIVE" = 0 ] && [ -f "$auto_conf" ] && grep -qx "User=$
     for _ in $(seq 1 18000); do screen_locked || break; sleep 0.2; done                      # you unlock
 fi
 
-[ "$LIVE" = 1 ] || facet-look upgrade 9>&- || true        # 5.0: the Halo look, once
+[ "$LIVE" = 1 ] || facet-look upgrade 9>&- || true        # Alloy's look, once
 
 # Quick start (1.2.3): read Chrome's files into memory so its first start is quicker.
 # (FACET_WARM=0 skips it, used by the tests.)
@@ -136,12 +136,12 @@ while :; do
     facet_log "shell exited with code $rc (failure $fails of $MAX_FAILS)"
     if [ "$fails" -ge "$MAX_FAILS" ] && [ "$NIRI" = 1 ]; then
         # No Plasma to fall back to inside a Niri session: keep trying, more slowly.
-        facet_notify "Vertex shell restarting" "The taskbar stopped; trying again. Sign out and pick \"Vertex (KDE)\" if it keeps happening."
+        facet_notify "Alloy shell restarting" "The taskbar stopped; trying again. Sign out and pick \"Alloy (KDE)\" if it keeps happening."
         fails=0; sleep 10; continue
     fi
     if [ "$fails" -ge "$MAX_FAILS" ]; then
         facet-plasma-panel show
-        facet_notify "Vertex shell stopped" "Plasma's panel is back. Run 'facet-session --facet' to try again."
+        facet_notify "Alloy shell stopped" "Plasma's panel is back. Run 'facet-session --facet' to try again."
         exit 1
     fi
     sleep 2

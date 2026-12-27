@@ -2,31 +2,32 @@ pragma Singleton
 
 import QtQuick
 
-// Vertex 2 look for Vertex Browser: the shell's Theme tokens without Quickshell
+// Alloy 2 look for Alloy Browser: the shell's Theme tokens without Quickshell
 // (the browser runs on its own Qt WebEngine host, see build_files/vertex-browser).
 QtObject {
     // 4.3: names the shell's glass uses. The browser itself stays dark on every theme.
     readonly property bool light: false
     readonly property string themeName: "dark"
-    readonly property color win: "#0c1126"
+    readonly property color win: "#263138"
     function over(a) { return Qt.rgba(1, 1, 1, a); }
     function shade(a) { return Qt.rgba(0, 0, 0, a); }
-    readonly property color panel: Qt.rgba(0.058, 0.078, 0.172, 0.86)
-    readonly property color panelStrong: Qt.rgba(0.045, 0.060, 0.135, 0.96)
+    readonly property color panel: Qt.rgba(0.149, 0.192, 0.220, 1)
+    readonly property color panelStrong: Qt.rgba(0.129, 0.165, 0.188, 1)
     readonly property color edge: Qt.rgba(1, 1, 1, 0.11)
     readonly property color hover: Qt.rgba(1, 1, 1, 0.08)
     readonly property color pressed: Qt.rgba(1, 1, 1, 0.14)
     readonly property color field: Qt.rgba(1, 1, 1, 0.06)
-    readonly property color text: "#eef2ff"
-    readonly property color dim: "#a3aecb"
-    readonly property color faint: "#6d7898"
+    readonly property color text: "#eef1f3"
+    readonly property color dim: "#b3bec4"
+    readonly property color faint: "#87949b"
     readonly property color good: "#34d399"
     readonly property color warn: "#fbbf24"
     readonly property color bad: "#f87171"
-    readonly property color ink: "#05070f"
+    readonly property color ink: "#0c1114"
     // 3.1.0: accent colour from Settings > Look & feel (vertex-browser passes it
     // in VERTEX_ACCENT when the browser opens). Same names as the shell's Theme.
     readonly property var accents: ({
+        petrol:    { a: "#0e5561", b: "#0e5561", light: "#8fc3cd", light2: "#8fc3cd", mid: "#3f8592", deep: "#0b3f48", deep2: "#0b3f48" },
         vertex:    { a: "#5b8cff", b: "#8b5cf6", light: "#8fb0ff", light2: "#a48dfb", mid: "#6d95ff", deep: "#2a3a8f", deep2: "#2d1b6b" },
         ocean:     { a: "#22b8cf", b: "#3b82f6", light: "#7dd3fc", light2: "#93c5fd", mid: "#38bdf8", deep: "#0e4a5c", deep2: "#1e3a8a" },
         aurora:    { a: "#2dd4a7", b: "#14b8a6", light: "#86efcb", light2: "#5eead4", mid: "#34d3b0", deep: "#0f4a3c", deep2: "#134e4a" },
@@ -83,12 +84,9 @@ QtObject {
         flamingo:  { a: "#ff6f91", b: "#ff9671", light: "#ffb0c2", light2: "#ffc5b1", mid: "#ff8b96", deep: "#593048", deep2: "#593c3e" },
         cotton:    { a: "#ff9ecf", b: "#8ecbff", light: "#ffcae5", light2: "#c1e2ff", mid: "#e1b6e1", deep: "#593f5c", deep2: "#354d6b" },
         denim:     { a: "#4f7cac", b: "#2f4b6e", light: "#9eb7d1", light2: "#8d9caf", mid: "#5c7fa6", deep: "#213451", deep2: "#17243d" },
-        steel:     { a: "#7d93ad", b: "#4b5d73", light: "#b8c4d2", light2: "#9ca6b2", mid: "#7f92a8", deep: "#2f3b51", deep2: "#1f2a3f" },
-        // 3.2.0 holiday themes (not in the picker; they switch on by date)
-        christmas: { a: "#e5484d", b: "#2f9e6a", light: "#ffb4b7", light2: "#8fe3b8", mid: "#f2c75c", deep: "#5c1418", deep2: "#0f3d26" },
-        newyear:   { a: "#f6c453", b: "#a78bfa", light: "#fde68a", light2: "#ddd6fe", mid: "#fbbf24", deep: "#5e4410", deep2: "#3b2a7a" }
+        steel:     { a: "#7d93ad", b: "#4b5d73", light: "#b8c4d2", light2: "#9ca6b2", mid: "#7f92a8", deep: "#2f3b51", deep2: "#1f2a3f" }
     })
-    readonly property string accentName: (Host.env("VERTEX_ACCENT") in accents) ? Host.env("VERTEX_ACCENT") : "vertex"
+    readonly property string accentName: (Host.env("VERTEX_ACCENT") in accents) ? Host.env("VERTEX_ACCENT") : "petrol"
     readonly property var pal: accents[accentName]
     readonly property color accent: pal.a
     readonly property color accent2: pal.b
@@ -104,10 +102,10 @@ QtObject {
     readonly property color edgeLit: lit(0.55)
 
     // Browser surfaces: the tab strip sits on ink, the toolbar and active tab share one navy.
-    readonly property color frame: "#080b18"
-    readonly property color bar: "#0a0e20"
+    readonly property color frame: "#161c20"
+    readonly property color bar: "#263138"
     readonly property color barPrivate: "#1a1233"
-    readonly property color page: "#070a18"
+    readonly property color page: "#1c2328"
 
     readonly property string font: "Inter"
     readonly property string mono: "JetBrains Mono"

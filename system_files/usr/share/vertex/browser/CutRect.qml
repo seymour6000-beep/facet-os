@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 
-// A rectangle with your corner style (Vertex's own: top-left and bottom-right cut
+// A rectangle with your corner style (Alloy's own: top-left and bottom-right cut
 // at the logo's angle). `lit` adds the lit top-left / bottom-right edges.
 Item {
     id: r

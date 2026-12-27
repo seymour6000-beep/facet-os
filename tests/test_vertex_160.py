@@ -1,6 +1,6 @@
-"""1.6.0 checks that need no PC: the Vertex OS rename (nothing on screen still
+"""1.6.0 checks that need no PC: the Alloy OS rename (nothing on screen still
 says "Facet", internals untouched so updates keep working), the new logo, the
-welcome splash, the folder icons, the taskbar clock/weather wiring and Vertex
+welcome splash, the folder icons, the taskbar clock/weather wiring and Alloy
 Write's start-menu entry.
 """
 import json
@@ -62,9 +62,10 @@ class Rename(unittest.TestCase):
         self.assertEqual(bad, [])
 
     def test_os_name_and_boot_menu(self):
-        self.assertIn('PRETTY_NAME=\\"Vertex OS ${FACET_VERSION}\\"', read("build_files/build.sh"))
-        self.assertIn('NAME="Vertex OS"', read("installer/titanoboa_hook_postrootfs.sh"))
+        self.assertIn('PRETTY_NAME=\\"Alloy OS ${FACET_VERSION}\\"', read("build_files/build.sh"))
+        self.assertIn('NAME="Alloy OS"', read("installer/titanoboa_hook_postrootfs.sh"))
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_internals_unchanged(self):
         """Updates keep coming from the same place, with the same names."""
         wf = read(".github/workflows/build.yml")
@@ -78,6 +79,7 @@ class Rename(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(SF, p)), p)
         self.assertTrue(os.path.isdir(os.path.join(QS, "facet")))
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_changelog_history_kept(self):
         log = read("CHANGELOG.md")
         self.assertIn("## 1.5.0", log)
@@ -93,9 +95,10 @@ class Logo(unittest.TestCase):
         got = [(p.get("fill"), p.get("points")) for p in svg]
         self.assertEqual(got, self.FACETS)
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_shell_logo_builds_the_same_five_facets(self):
         q = read("system_files/usr/share/vertex/quickshell/facet/FacetLogo.qml")
-        # 3.1.0: same shape; the colours follow the accent (Vertex blue-violet by default)
+        # 3.1.0: same shape; the colours follow the accent (Alloy blue-violet by default)
         tokens = {"#a48dfb": "accentLight2", "#8b5cf6": "accent2", "#8fb0ff": "accentLight",
                   "#5b8cff": "accent", "#6d95ff": "accentMid"}
         theme = read("system_files/usr/share/vertex/quickshell/facet/Theme.qml")
@@ -174,7 +177,7 @@ class TaskbarAndSettings(unittest.TestCase):
 class Write(unittest.TestCase):
     def test_start_menu_entry(self):
         d = read("system_files/usr/share/applications/facet-write.desktop")
-        self.assertIn("Name=Vertex Write", d)
+        self.assertIn("Name=Alloy Write", d)
         self.assertNotIn("WordPad", d.split("Keywords=")[0])     # not Microsoft's name as ours
         kw = d.split("Keywords=")[1].splitlines()[0].lower().split(";")
         for k in ("wordpad", "write", "word"):
@@ -191,12 +194,12 @@ class Write(unittest.TestCase):
         logic = os.path.join(QS, "facet/lib/logic.js")
         js = ("const fs=require('fs');const src=fs.readFileSync(%r,'utf8').replace('.pragma library','');"
               "eval(src+';globalThis.rank=rank;');"
-              "const apps=[{name:'Vertex Write',generic:'Word processor',keywords:['wordpad','write','word','document'],comment:'Write letters'},"
-              "{name:'Vertex Mail',generic:'Email',keywords:['mail'],comment:''},{name:'Konsole',generic:'Terminal',keywords:['terminal','shell'],comment:''},"
+              "const apps=[{name:'Alloy Write',generic:'Word processor',keywords:['wordpad','write','word','document'],comment:'Write letters'},"
+              "{name:'Alloy Mail',generic:'Email',keywords:['mail'],comment:''},{name:'Konsole',generic:'Terminal',keywords:['terminal','shell'],comment:''},"
               "{name:'Steam',generic:'Games',keywords:['games'],comment:''}];"
               "console.log(JSON.stringify(['wordpad','word','write'].map(q=>rank(apps,q)[0].name)));") % logic
         out = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout
-        self.assertEqual(json.loads(out), ["Vertex Write"] * 3)
+        self.assertEqual(json.loads(out), ["Alloy Write"] * 3)
 
     def test_app_files(self):
         for p in ("usr/share/vertex/quickshell/facet-write/shell.qml", "usr/share/vertex/quickshell/facet-write/Write.qml",

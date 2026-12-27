@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 6.0: Vertex Core under the real systemd, run INSIDE the built image started with its own
+# 6.0: Alloy Core under the real systemd, run INSIDE the built image started with its own
 # init (see build.yml). Crashes, getting stuck, falling back to the separate helpers, and
 # the switch in Settings.
 set -u
@@ -54,7 +54,7 @@ for c in $(as busctl --user tree --list org.freedesktop.secrets 2>/dev/null | gr
 ls -la /home/coretest/.local/share/kwalletd 2>&1
 # open it as Chrome does: a number of 0 or more means it opened without asking; a wallet
 # that asks for its password waits for an answer nobody gives
-opens() { as timeout 15 busctl --user --timeout=12 call org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet open sxs kdewallet 0 "Vertex test" > /tmp/opens 2>&1; grep -qE "^i [0-9]+$" /tmp/opens; }
+opens() { as timeout 15 busctl --user --timeout=12 call org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet open sxs kdewallet 0 "Alloy test" > /tmp/opens 2>&1; grep -qE "^i [0-9]+$" /tmp/opens; }
 locked() { as busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/kdewallet org.freedesktop.Secret.Collection Locked; }
 [ "$(locked)" = "b false" ] || bad "the wallet is still locked: $(locked 2>&1)"
 opens || { bad "the wallet asked, or didn't open: $(cat /tmp/opens)"; journalctl --no-pager -t python3 -t ksecretd -t kwalletd6 | tail -30; pgrep -au coretest; }
@@ -69,5 +69,5 @@ sc start pipewire.socket pipewire-pulse.socket pipewire.service wireplumber.serv
 as pactl load-module module-null-sink sink_name=test_speakers; sleep 1; as pactl set-default-sink test_speakers; sleep 1
 as sh -c '/usr/libexec/facet/eq.py run > /tmp/eqrun.log 2>&1' & sleep 2
 as env PYTHONDONTWRITEBYTECODE=1 timeout 150 python3 /t/eq_sound.py || { bad "the equalizer doesn't sound right"; cat /tmp/eqrun.log; as wpctl status; }
-[ "$fail" = 0 ] && echo "SMOKE OK: Vertex Core under systemd" || { echo "== log"; journalctl --no-pager _UID="$U" | tail -80; }
+[ "$fail" = 0 ] && echo "SMOKE OK: Alloy Core under systemd" || { echo "== log"; journalctl --no-pager _UID="$U" | tail -80; }
 exit $fail

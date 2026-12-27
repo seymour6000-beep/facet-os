@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 6.0: the way Vertex ran before Vertex Core: every helper by itself, on systemd's timers.
-# Used when Core can't start, keeps stopping, or is switched off (Settings > Vertex Core).
+# 6.0: the way Alloy ran before Alloy Core: every helper by itself, on systemd's timers.
+# Used when Core can't start, keeps stopping, or is switched off (Settings > Alloy Core).
 #   core-fallback           start the timers and any helper that isn't running
 #   core-fallback timers    just the timers (Core has stopped; it may be back in a moment)
 set -u
@@ -27,5 +27,5 @@ start 'libexec/facet/tablet\.py run' /usr/libexec/facet/tablet.py run
 start 'libexec/facet/gear\.py run' /usr/libexec/facet/gear.py run
 start 'wl-paste --type text --watch' wl-paste --type text --watch /usr/libexec/facet/clipboard.py store text
 start 'wl-paste --type image/png --watch' wl-paste --type image/png --watch /usr/libexec/facet/clipboard.py store image
-facet_log "running without Vertex Core"
+facet_log "running without Alloy Core"
 exit 0

@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""facet-find-files — file search for the Start menu (Vertex 3.6.0).
+"""facet-find-files — file search for the Start menu (Alloy 3.6.0).
 
   facet-find-files TEXT [--limit N]
 

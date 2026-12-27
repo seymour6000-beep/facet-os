@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// 4.0: the Vertex screenshot tool. Print Screen or Super+Shift+S runs
+// 4.0: the Alloy screenshot tool. Print Screen or Super+Shift+S runs
 // facet-snip, which freezes the screen you're on (grim) and opens this:
 //   1. the snip bar at the top: Region (drag a box), Window (click one) or
 //      Full screen. Esc closes.
@@ -116,7 +116,7 @@ PanelWindow {
         Rectangle { x: 0; y: parent.r.y + parent.r.height; width: parent.width; height: parent.height - y; color: parent.dim }
         Rectangle { x: 0; y: parent.r.y; width: parent.r.x; height: parent.r.height; color: parent.dim }
         Rectangle { x: parent.r.x + parent.r.width; y: parent.r.y; width: parent.width - x; height: parent.r.height; color: parent.dim }
-        // the lit Vertex edge around the selection
+        // the lit Alloy edge around the selection
         Rectangle {
             visible: parent.r.width > 0
             x: parent.r.x - 1; y: parent.r.y - 1

@@ -10,10 +10,12 @@ Singleton {
     // (one word; "halo" if missing). `light` ones have
     // dark writing on pale glass. over() is the faint layer on top of a panel (white on
     // dark, ink on light) and shade() the darker one: use them, not fixed white or black.
-    // 5.0: "halo", nearly black with a touch of blue, is Vertex's look now. "dark" is 4.x's navy.
+    // 5.0: "halo", nearly black with a touch of blue, is Alloy's look now. "dark" is 4.x's navy.
+    // Alloy 0.0.1: "alloy" (light brushed metal) and "night" (dark metal) are Alloy's own.
     readonly property var themes: ({
-        halo:  { label: "Halo",  blurb: "Nearly black (5.0)", light: false, panel: [0.058, 0.078, 0.172, 0.86], strong: [0.045, 0.060, 0.135, 0.93], win: "#0c1126", win2: "#070a18", solid: "#05070f", text: "#eef2ff", dim: "#a3aecb", faint: "#6d7898" },
-        dark:  { label: "Navy",  blurb: "The deep navy of Vertex 4", light: false, panel: [0.07, 0.09, 0.16, 0.80], strong: [0.05, 0.07, 0.12, 0.94], win: "#0d1222", win2: "#080a14", solid: "#06080d", text: "#eef2ff", dim: "#9aa6c4", faint: "#64708f" },
+        alloy: { label: "Alloy", blurb: "Light brushed metal", light: true, panel: [0.914, 0.929, 0.937, 1], strong: [0.945, 0.953, 0.961, 1], win: "#f4f6f7", win2: "#e3e7ea", solid: "#e9edef", text: "#1c2328", dim: "#4f5c64", faint: "#6a777f" },
+        night: { label: "Night", blurb: "Dark metal, easier in the evening", light: false, panel: [0.149, 0.192, 0.220, 1], strong: [0.129, 0.165, 0.188, 1], win: "#263138", win2: "#1c2328", solid: "#1c2328", text: "#eef1f3", dim: "#b3bec4", faint: "#87949b" },
+        dark:  { label: "Navy",  blurb: "Deep navy", light: false, panel: [0.07, 0.09, 0.16, 0.80], strong: [0.05, 0.07, 0.12, 0.94], win: "#0d1222", win2: "#080a14", solid: "#06080d", text: "#eef2ff", dim: "#9aa6c4", faint: "#64708f" },
         black: { label: "Black", blurb: "Pure black, easiest at night", light: false, panel: [0.0, 0.0, 0.0, 0.82], strong: [0.012, 0.012, 0.016, 0.96], win: "#050506", win2: "#000000", solid: "#000000", text: "#f4f5f7", dim: "#a2a6b0", faint: "#6c707a" },
         slate: { label: "Slate", blurb: "Neutral grey, no blue in it", light: false, panel: [0.14, 0.15, 0.165, 0.84], strong: [0.115, 0.122, 0.135, 0.95], win: "#202227", win2: "#17181c", solid: "#121316", text: "#f1f2f4", dim: "#abb0ba", faint: "#7a808c" },
         plum:  { label: "Plum",  blurb: "Warm, dark purple", light: false, panel: [0.13, 0.07, 0.16, 0.82], strong: [0.10, 0.05, 0.125, 0.95], win: "#20112a", win2: "#130919", solid: "#0f0714", text: "#f8efff", dim: "#bda6cb", faint: "#866f95" },
@@ -22,23 +24,23 @@ Singleton {
         light: { label: "Light", blurb: "Bright frosted glass", light: true, panel: [0.955, 0.965, 0.99, 0.94], strong: [0.95, 0.96, 0.985, 0.97], win: "#f4f6fc", win2: "#e6eaf5", solid: "#ffffff", text: "#141a2c", dim: "#48526e", faint: "#737d98" },
         cream: { label: "Cream", blurb: "Bright and warm, like paper", light: true, panel: [0.98, 0.955, 0.915, 0.95], strong: [0.975, 0.95, 0.905, 0.97], win: "#fbf6ec", win2: "#f0e6d5", solid: "#fffaf0", text: "#2b2118", dim: "#64543f", faint: "#8d7b66" }
     })
-    readonly property var themeOrder: ["halo", "dark", "black", "slate", "plum", "pine", "cocoa", "light", "cream"]
-    property string themeName: "halo"
+    readonly property var themeOrder: ["alloy", "night", "dark", "black", "slate", "plum", "pine", "cocoa", "light", "cream"]
+    property string themeName: "alloy"
     // pictures fill these whole screens (lock, sign-in, Big screen, photos, videos), so the
     // writing on them stays white whatever theme you picked
     property bool onPicture: false
-    readonly property var look: themes[onPicture ? "halo" : themeName] || themes.halo
+    readonly property var look: themes[onPicture ? "night" : themeName] || themes.alloy
     readonly property bool light: look.light
     property FileView themeFile: FileView {
         path: stateDir + "/theme"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: { var n = text().trim(); themeName = themeOrder.indexOf(n) >= 0 ? n : "halo"; }
-        onLoadFailed: themeName = "halo"
+        onLoaded: { var n = text().trim(); themeName = themeOrder.indexOf(n) >= 0 ? n : "alloy"; }
+        onLoadFailed: themeName = "alloy"
     }
     function four(c) { return Qt.rgba(c[0], c[1], c[2], c[3]); }
-    function over(a) { return light ? Qt.rgba(0.07, 0.10, 0.22, a * 0.8) : themeName === "halo" || onPicture ? Qt.rgba(0.62, 0.71, 1, a * 1.15) : Qt.rgba(1, 1, 1, a); }     // (Halo: bluish, not grey)
+    function over(a) { return light ? Qt.rgba(0.11, 0.17, 0.21, a) : Qt.rgba(1, 1, 1, a); }
     function shade(a) { return light ? Qt.rgba(0.10, 0.14, 0.30, a * 0.22) : Qt.rgba(0, 0, 0, a); }
     readonly property color panel: four(look.panel)
     readonly property color panelStrong: four(look.strong)
@@ -54,14 +56,15 @@ Singleton {
     readonly property color dim: look.dim
     readonly property color faint: look.faint
     // 3.1.0: accent colour (Settings > Look & feel > Accent colour). Each choice
-    // is a matched pair (like Vertex's blue and violet) plus their lighter and
+    // is a matched pair (like Alloy's blue and violet) plus their lighter and
     // deeper shades, so every edge, glow, switch and button follows along.
     // Kept in ~/.local/state/facet/accent (one word); "vertex" if missing.
-    property string accentName: "vertex"
+    property string accentName: "petrol"
     // 3.6.0: the sign-in screen shows the accent of the account it's signing in to
     property string accentOverride: ""
     readonly property var accents: ({
-        vertex:    { label: "Vertex", a: "#5b8cff", b: "#8b5cf6", light: "#8fb0ff", light2: "#a48dfb", mid: "#6d95ff", deep: "#2a3a8f", deep2: "#2d1b6b" },
+        petrol:    { label: "Petrol", a: "#0e5561", b: "#0e5561", light: "#8fc3cd", light2: "#8fc3cd", mid: "#3f8592", deep: "#0b3f48", deep2: "#0b3f48" },
+        vertex:    { label: "Violet", a: "#5b8cff", b: "#8b5cf6", light: "#8fb0ff", light2: "#a48dfb", mid: "#6d95ff", deep: "#2a3a8f", deep2: "#2d1b6b" },
         ocean:     { label: "Ocean", a: "#22b8cf", b: "#3b82f6", light: "#7dd3fc", light2: "#93c5fd", mid: "#38bdf8", deep: "#0e4a5c", deep2: "#1e3a8a" },
         aurora:    { label: "Aurora", a: "#2dd4a7", b: "#14b8a6", light: "#86efcb", light2: "#5eead4", mid: "#34d3b0", deep: "#0f4a3c", deep2: "#134e4a" },
         ember:     { label: "Ember", a: "#fb8c3c", b: "#ef4444", light: "#fdba74", light2: "#fca5a5", mid: "#f97350", deep: "#6b2a10", deep2: "#701c1c" },
@@ -117,37 +120,10 @@ Singleton {
         flamingo:  { label: "Flamingo", a: "#ff6f91", b: "#ff9671", light: "#ffb0c2", light2: "#ffc5b1", mid: "#ff8b96", deep: "#593048", deep2: "#593c3e" },
         cotton:    { label: "Cotton Candy", a: "#ff9ecf", b: "#8ecbff", light: "#ffcae5", light2: "#c1e2ff", mid: "#e1b6e1", deep: "#593f5c", deep2: "#354d6b" },
         denim:     { label: "Denim", a: "#4f7cac", b: "#2f4b6e", light: "#9eb7d1", light2: "#8d9caf", mid: "#5c7fa6", deep: "#213451", deep2: "#17243d" },
-        steel:     { label: "Steel", a: "#7d93ad", b: "#4b5d73", light: "#b8c4d2", light2: "#9ca6b2", mid: "#7f92a8", deep: "#2f3b51", deep2: "#1f2a3f" },
-        // 3.2.0 holiday themes (not in the picker; they switch on by date)
-        christmas: { label: "Christmas", a: "#e5484d", b: "#2f9e6a", light: "#ffb4b7", light2: "#8fe3b8", mid: "#f2c75c", deep: "#5c1418", deep2: "#0f3d26" },
-        newyear:   { label: "New Year", a: "#f6c453", b: "#a78bfa", light: "#fde68a", light2: "#ddd6fe", mid: "#fbbf24", deep: "#5e4410", deep2: "#3b2a7a" }
+        steel:     { label: "Steel", a: "#7d93ad", b: "#4b5d73", light: "#b8c4d2", light2: "#9ca6b2", mid: "#7f92a8", deep: "#2f3b51", deep2: "#1f2a3f" }
     })
-    readonly property var accentOrder: ["vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite", "sky", "lagoon", "mint", "forest", "lime", "citrus", "sunset", "coral", "ruby", "crimson", "cherry", "magenta", "orchid", "lavender", "indigo", "cobalt", "arctic", "teal", "jade", "copper", "amber", "bronze", "sand", "peach", "bubblegum", "neon", "cyber", "volcano", "midnight", "silver", "candycane", "evergreen", "holly", "frost", "aqua", "seafoam", "pistachio", "olive", "mustard", "honey", "tangerine", "rust", "maple", "wine", "plum", "grape", "flamingo", "cotton", "denim", "steel"]
-    // 3.2.0: holiday themes. Christmas (Dec 24-26) and New Year (Dec 30 - Jan 2)
-    // switch on by themselves and step aside afterwards, putting your own accent
-    // back. Settings > Look & feel > Holiday themes turns them off, or tries one
-    // now ("preview", kept in ~/.local/state/facet/season-preview).
-    property SystemClock seasonClock: SystemClock { precision: SystemClock.Minutes }
-    readonly property string seasonByDate: {
-        var d = seasonClock.date, m = d.getMonth() + 1, day = d.getDate();
-        if (m === 12 && day >= 24 && day <= 26) return "christmas";
-        if ((m === 12 && day >= 30) || (m === 1 && day <= 2)) return "newyear";
-        return "";
-    }
-    property bool holidaysOn: true
-    property string seasonPreview: ""
-    readonly property string season: seasonPreview !== "" ? seasonPreview : (holidaysOn ? seasonByDate : "")
-    readonly property string seasonGreeting: season === "christmas" ? "Merry Christmas"
-        : season === "newyear" ? ("Happy New Year" + (seasonClock.date.getMonth() === 11 ? " " + (seasonClock.date.getFullYear() + 1) : " " + seasonClock.date.getFullYear()))
-        : ""
+    readonly property var accentOrder: ["petrol", "vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite", "sky", "lagoon", "mint", "forest", "lime", "citrus", "sunset", "coral", "ruby", "crimson", "cherry", "magenta", "orchid", "lavender", "indigo", "cobalt", "arctic", "teal", "jade", "copper", "amber", "bronze", "sand", "peach", "bubblegum", "neon", "cyber", "volcano", "midnight", "silver", "candycane", "evergreen", "holly", "frost", "aqua", "seafoam", "pistachio", "olive", "mustard", "honey", "tangerine", "rust", "maple", "wine", "plum", "grape", "flamingo", "cotton", "denim", "steel"]
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet"
-    property FileView holidaysFile: FileView {
-        path: stateDir + "/holidays-off"
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: holidaysOn = false
-        onLoadFailed: holidaysOn = true
-    }
     // 3.5.0: Settings > Date & time > 24-hour clock
     property bool clock24: false
     readonly property string timeFormat: clock24 ? "H:mm" : "h:mm AP"
@@ -180,23 +156,13 @@ Singleton {
         onLoaded: readTablet(text())
         onLoadFailed: readTablet("")
     }
-    property FileView previewFile: FileView {
-        path: stateDir + "/season-preview"
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            var n = text().trim();
-            seasonPreview = (n === "christmas" || n === "newyear") ? n : "";
-        }
-        onLoadFailed: seasonPreview = ""
-    }
-    readonly property var pal: season !== "" ? accents[season] : (accents[accentOverride || accentName] || accents.vertex)
+    readonly property var pal: (accents[accentOverride || accentName] || accents.petrol)
     // 3.9.0: animated accents (Settings > Look & feel > Animate). The pair's two
     // colours slowly trade places, so every edge, glow and button shimmers. It
     // ticks about 15 times a second (light on the GPU), and holds still while a
     // window is maximised or full screen (games: set by Wallpaper.qml), with
     // Reduce motion on, and on the sign-in screen.
-    property bool accentAnimate: false
+    readonly property bool accentAnimate: false      // Alloy: no accent lighting
     property bool accentHold: false
     property real accentPhase: 0
     readonly property bool accentMoving: accentAnimate && !accentHold && !reduceMotion && accentOverride === ""
@@ -229,23 +195,13 @@ Singleton {
     // 3.9.0: the second light accent (the bottom-right cut's edge, etc.)
     function lit2(a) { return Qt.rgba(accentLight2.r, accentLight2.g, accentLight2.b, a); }
     // 4.0: the accent itself (and its second colour) with see-through-ness `a`:
-    // selected rows, switches, focus rings. These were fixed Vertex blue before,
+    // selected rows, switches, focus rings. These were fixed Alloy blue before,
     // so they ignored the accent colour you picked.
     function acc(a) { return Qt.rgba(accent.r, accent.g, accent.b, a); }
     function acc2(a) { return Qt.rgba(accent2.r, accent2.g, accent2.b, a); }
     // 5.0 "Halo": the colour of the line of light at `t` (0 = left edge of the screen,
     // 1 = right): your accent, brightest a third of the way in, then its second colour.
-    function haloAt(t, a) {
-        var stops = [[0, accent], [0.35, light ? accent : Qt.lighter(accentLight, 1.12)], [0.7, accent2], [1, Qt.darker(accent2, light ? 1.0 : 1.35)]];
-        t = Math.max(0, Math.min(1, t));
-        for (var i = 1; i < stops.length; i++) {
-            if (t <= stops[i][0]) {
-                var k = (t - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]), p = stops[i - 1][1], q = stops[i][1];
-                return Qt.rgba(p.r + (q.r - p.r) * k, p.g + (q.g - p.g) * k, p.b + (q.b - p.b) * k, a === undefined ? 1 : a);
-            }
-        }
-        return Qt.rgba(accent2.r, accent2.g, accent2.b, a === undefined ? 1 : a);
-    }
+    function haloAt(t, a) { var e = edge; return Qt.rgba(e.r, e.g, e.b, e.a * (a === undefined ? 1 : a)); }     // Alloy: a plain metal edge, no light
     readonly property bool halo: cornerStyle === "halo"
     // panels rise out of the taskbar's line of light (LiftCard.qml)
     readonly property bool lifts: halo && taskbarStyle === "halo"
@@ -253,8 +209,16 @@ Singleton {
     readonly property color barInk: solid
     // 5.4 "Glass": the line's light falls down into the taskbar. Its colour just under the
     // line at `t` (0..1 across the screen), solid, so panels can join on without a seam.
-    readonly property real glassLight: light ? 0.20 : 0.40
-    function glassTop(t) { return Qt.tint(barInk, haloAt(t, glassLight)); }
+    readonly property real glassLight: 0
+    function glassTop(t) { return barInk; }
+    // Alloy: the Cut taskbar's dark ends, and what's written on them (the same on every theme)
+    readonly property color plateTop: light ? "#36424a" : "#12181c"
+    readonly property color plateBottom: light ? "#161c20" : "#080b0d"
+    readonly property color plateText: "#f4f6f7"
+    readonly property color plateDim: "#c0cbd1"
+    readonly property color metalTop: themeName === "alloy" ? "#f1f4f5" : themeName === "night" ? "#3a474f" : Qt.lighter(solid, light ? 1.02 : 1.7)
+    readonly property color metalBottom: themeName === "alloy" ? "#bac3c9" : themeName === "night" ? "#232d33" : solid
+    readonly property color seam: light ? "#8d9aa1" : "#0f1518"
     // 5.0: app icons as bare lines (like the rest of Halo), or 4.x's crystal tiles.
     // Kept in ~/.local/state/facet/icon-style (one word); "lines" if missing.
     property string iconStyle: "lines"
@@ -280,32 +244,23 @@ Singleton {
         onLoadFailed: lineIcons = ({})
     }
 
-    property FileView accentAnimFile: FileView {
-        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/accent-animated"
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: accentAnimate = true
-        onLoadFailed: accentAnimate = false
-    }
-
     // 3.10.0: taskbar style (Settings > Look & feel > Taskbar). Kept in
     // ~/.local/state/facet/taskbar-style (one word); "halo" if missing (5.0).
     readonly property var taskbarStyles: [
-        { id: "halo",     label: "Halo",     blurb: "Glass, lit by one line that rises over the app in front" },
-        { id: "vertex",   label: "Vertex",   blurb: "Edge to edge with the crystal texture" },
+        { id: "halo",     label: "Cut",      blurb: "Brushed metal with slanted ends" },
+        { id: "vertex",   label: "Crystal",  blurb: "Edge to edge with the crystal texture" },
         { id: "floating", label: "Floating", blurb: "One bar lifted off the screen edges" },
         { id: "islands",  label: "Islands",  blurb: "Three separate floating pieces" },
         { id: "clear",    label: "Clear",    blurb: "See-through glass, no texture" },
         { id: "solid",    label: "Solid",    blurb: "Deep and plain with an accent line" },
         // 4.3
         { id: "tinted",   label: "Tinted",   blurb: "Glass washed in your accent colour" },
-        { id: "glow",     label: "Glow",     blurb: "A bright neon edge that lights the bar" },
         { id: "dock",     label: "Dock",     blurb: "Your apps in a floating dock in the middle" }
     ]
     // 4.3: more taskbar choices (facet-look bar KEY VALUE), one "key=value" a line in
     // ~/.local/state/facet/taskbar-options. Anything missing or odd is the first one.
     readonly property var barChoices: ({
-        size: ["normal", "small", "large"], apps: ["left", "center"], search: ["box", "icon", "off"],
+        size: ["normal", "small", "large"], apps: ["center", "left"], search: ["box", "icon", "off"],
         date: ["on", "off"], weather: ["full", "short"], desktops: ["on", "off"], overview: ["on", "off"]
     })
     property var barOptions: ({})
@@ -347,23 +302,25 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             var n = text().trim();
-            accentName = accentOrder.indexOf(n) >= 0 ? n : "vertex";
+            accentName = accentOrder.indexOf(n) >= 0 ? n : "petrol";
         }
-        onLoadFailed: accentName = "vertex"
+        onLoadFailed: accentName = "petrol"
     }
-    // 3.7.0: the Vertex wallpaper set (facet-wallpaper NAME). "sizes" are the
+    // 3.7.0: the Alloy wallpaper set (facet-wallpaper NAME). "sizes" are the
     // shapes each one is drawn in; the closest shape to the screen is used.
     readonly property var wallpapers: [
+        { id: "alloy",   label: "Alloy",          dir: "AlloyMetal" },
+        { id: "alloynight", label: "Alloy Night", dir: "AlloyNight" },
         { id: "halo",    label: "Halo",           dir: "VertexHalo" },          // 5.0
         { id: "halorise", label: "Halo Rise",     dir: "VertexHaloRise" },
-        { id: "prism",   label: "Vertex Prism",   dir: "VertexPrism" },
-        { id: "lattice", label: "Vertex Lattice", dir: "VertexLattice" },
-        { id: "horizon", label: "Vertex Horizon", dir: "VertexHorizon" },
+        { id: "prism",   label: "Alloy Prism",   dir: "VertexPrism" },
+        { id: "lattice", label: "Alloy Lattice", dir: "VertexLattice" },
+        { id: "horizon", label: "Alloy Horizon", dir: "VertexHorizon" },
         { id: "shards",  label: "Crystal Shards", dir: "VertexShards" },
         { id: "shore",   label: "Northern Shore", dir: "VertexShore" },
-        { id: "glow",    label: "Vertex Glow",    dir: "VertexGlow" },
-        { id: "constellation", label: "Vertex Constellation", dir: "VertexConstellation" },
-        { id: "neon",    label: "Vertex Neon",    dir: "VertexNeon" },
+        { id: "glow",    label: "Alloy Glow",    dir: "VertexGlow" },
+        { id: "constellation", label: "Alloy Constellation", dir: "VertexConstellation" },
+        { id: "neon",    label: "Alloy Neon",    dir: "VertexNeon" },
         { id: "eclipse", label: "Eclipse",        dir: "VertexEclipse" },
         { id: "peaks",   label: "Violet Peaks",   dir: "VertexPeaks" },
         { id: "waves",   label: "Silk Waves",     dir: "VertexWaves" },
@@ -372,47 +329,8 @@ Singleton {
         { id: "redrock", label: "Red Rock Sunset", dir: "VertexRedRock" },
         { id: "rockies", label: "Rocky Mountain Morning", dir: "VertexRockies" },
         { id: "coasthwy", label: "Coast Highway", dir: "VertexCoastHighway" },
-        { id: "motherroad", label: "Mother Road Night", dir: "VertexMotherRoad" },
-        // 4.3.0: Christmas
-        { id: "cabin",   label: "Christmas Cabin", dir: "VertexCabin" },
-        { id: "xmastree", label: "Christmas Tree", dir: "VertexTree" },
-        { id: "village", label: "Snowy Village",  dir: "VertexVillage" },
-        { id: "winterhaul", label: "Winter Haul", dir: "VertexWinterHaul" },
-        { id: "baubles", label: "Vertex Baubles", dir: "VertexBaubles" },
-        { id: "candycane", label: "Candy Stripes", dir: "VertexCandyCane" }
+        { id: "motherroad", label: "Mother Road Night", dir: "VertexMotherRoad" }
     ]
-    // 4.3: on Dec 24-26 a Christmas background by itself, another one each day. Your own
-    // comes back after. Off (or skipped for this year, when you pick one yourself) with
-    // facet-look holiday-background. Never over a photo of your own.
-    readonly property var christmasWalls: ["cabin", "winterhaul", "xmastree", "village", "baubles", "candycane"]
-    property string holidayBackground: "on"          // on | off | the year you skipped it
-    property FileView holidayBgFile: FileView {
-        path: stateDir + "/holiday-background"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: holidayBackground = text().trim() || "on"
-        onLoadFailed: holidayBackground = "on"
-    }
-    readonly property bool holidayWallOn: season === "christmas" && (seasonPreview !== "" ? holidayBackground !== "off"
-        : holidayBackground !== "off" && holidayBackground !== String(seasonClock.date.getFullYear()))
-    readonly property string holidayWall: {
-        if (!holidayWallOn) return "";
-        var d = seasonClock.date.getDate();
-        return christmasWalls[d >= 24 && d <= 26 ? d - 24 : 0];
-    }
-    // what the desktop really shows for the background you picked
-    function shownWall(picked) { return holidayWall !== "" && picked !== "own" && christmasWalls.indexOf(picked) < 0 ? holidayWall : picked; }
-    // 4.3: snow that settles on the taskbar and on windows at Christmas
-    property bool snowPile: true
-    property FileView snowFile: FileView {
-        path: stateDir + "/snow-pile-off"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: snowPile = false
-        onLoadFailed: snowPile = true
-    }
     readonly property var wallpaperSizes: [
         [3440, 1440], [5120, 1440], [2560, 1080], [3840, 2160], [2560, 1600],
         [2048, 1536], [1440, 2560], [2160, 3840]
@@ -428,14 +346,14 @@ Singleton {
         onLoadFailed: ownPicture = ""
     }
     // the sign-in and lock screens' picture
-    readonly property string signInWallpaper: "halo"
+    readonly property string signInWallpaper: light ? "alloy" : "alloynight"
     function wallpaperDir(id) {
         for (var i = 0; i < wallpapers.length; i++)
             if (wallpapers[i].id === id) return wallpapers[i].dir;
         return "";
     }
     function wallpaperFile(id, w, h) {
-        var dir = wallpaperDir(id) || "VertexPrism";
+        var dir = wallpaperDir(id) || "AlloyMetal";
         var r = w > 0 && h > 0 ? w / h : 16 / 9;
         var best = wallpaperSizes[0], bestDiff = 1e9;
         for (var i = 0; i < wallpaperSizes.length; i++) {
@@ -445,7 +363,7 @@ Singleton {
         return "file:///usr/share/wallpapers/" + dir + "/contents/images/" + best[0] + "x" + best[1] + ".jpg";
     }
     function wallpaperThumb(id) {
-        return "file:///usr/share/wallpapers/" + (wallpaperDir(id) || "VertexPrism") + "/contents/screenshot.jpg";
+        return "file:///usr/share/wallpapers/" + (wallpaperDir(id) || "AlloyMetal") + "/contents/screenshot.jpg";
     }
 
     readonly property color good: light ? "#0b7a55" : "#34d399"
@@ -455,14 +373,14 @@ Singleton {
     readonly property string font: "Inter"
     readonly property string mono: "JetBrains Mono"
 
-    // Vertex 2 (2.0.0, design branch): cut corners at the logo's angle instead of
+    // Alloy 2 (2.0.0, design branch): cut corners at the logo's angle instead of
     // rounded ones. `cut` is the panel corner, `cutSmall` buttons and tiles.
     // Settings > Look & feel > Corner style can switch back to rounded (1.x).
     // 3.8.0: six corner styles. The "cut" family (cut, gem, sharp) draws panels as
     // straight-edged shapes; the "rounded" family (round, soft, leaf) uses curves.
     readonly property var cornerStyles: [
-        { id: "halo",  label: "Halo",    blurb: "Both top corners cut, with a line of light along the top (5.0)" },
-        { id: "cut",   label: "Cut",     blurb: "Two corners cut at the logo's angle (Vertex 2)" },
+        { id: "halo",  label: "Metal",   blurb: "Straight and nearly square, like machined metal" },
+        { id: "cut",   label: "Cut",     blurb: "Two corners cut at the logo's angle (Alloy 2)" },
         { id: "gem",   label: "Gem",     blurb: "All four corners cut" },
         { id: "sharp", label: "Sharp",   blurb: "Square corners" },
         { id: "round", label: "Rounded", blurb: "Smooth rounded corners (1.x)" },
@@ -495,7 +413,7 @@ Singleton {
     // panel cut size and button/tile cut size for the cut family
     function cutFor(s, small) {
         if (s === "cut" || s === "notch" || s === "mirror") return small ? 10 : 22;
-        if (s === "halo") return small ? 6 : 16;
+        if (s === "halo") return 0;
         return s === "gem" ? (small ? 7 : 15) : 0;
     }
     readonly property int cut: cutFor(cornerStyle, false)

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Vertex Welcome
+Name=Alloy Welcome
 GenericName=Tour
-Comment=A one-minute tour of Vertex OS
+Comment=A one-minute tour of Alloy OS
 Exec=qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call welcome open
 Icon=facet
 Categories=System;

@@ -1,15 +1,11 @@
-name: Build Facet OS image
+name: Build Alloy OS image
 
 on:
+  # Alloy lives on the `alloy` branch, beside Vertex (main). It has its own image
+  # names, so nothing built here can reach a PC that runs Vertex.
   push:
-    branches: [main]
+    branches: [alloy]
     paths-ignore: ["**.md", "docs/**", ".github/workflows/inspect.yml"]
-  # Trial build for proposed fixes: builds the full image but never publishes it.
-  pull_request:
-    branches: [main]
-    paths-ignore: ["**.md", "docs/**", ".github/workflows/inspect.yml"]
-  schedule:
-    - cron: "20 9 * * *"   # daily, so Bazzite/security updates flow into Facet OS
   workflow_dispatch:
 
 permissions:
@@ -17,9 +13,9 @@ permissions:
   packages: write
 
 # Two images are built:
-#   facet-os       the system that gets installed (Nvidia by default; change the
+#   alloy-os       the system that gets installed (Nvidia by default; change the
 #                  repository variable FACET_BASE_IMAGE for another GPU flavour)
-#   facet-os-live  only for the installer USB's try-it session: built on standard
+#   alloy-os-live  only for the installer USB's try-it session: built on standard
 #                  Bazzite, whose open graphics driver works on any card from a USB
 #                  stick (the same approach Bazzite uses for its own installer)
 
@@ -35,9 +31,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: facet-os
+          - name: alloy-os
             base: ${{ vars.FACET_BASE_IMAGE || 'ghcr.io/ublue-os/bazzite-nvidia-open:stable' }}
-          - name: facet-os-live
+          - name: alloy-os-live
             base: ghcr.io/ublue-os/bazzite:stable
     env:
       HAS_KEY: ${{ secrets.SIGNING_SECRET != '' }}
@@ -46,6 +42,12 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v4
+
+      # Never publish over Vertex: its PCs install facet-os by themselves within minutes.
+      - name: Check this is Alloy
+        run: |
+          case "$IMAGE_NAME" in alloy-os|alloy-os-live) ;; *) echo "::error::This branch may only build alloy-os images."; exit 1 ;; esac
+          [ "$GITHUB_REF" = refs/heads/alloy ] || { echo "::error::Alloy is only built from the alloy branch."; exit 1; }
 
       - name: Check signing setup
         run: |
@@ -107,7 +109,7 @@ jobs:
 
       # 6.0: Vertex Core with the real systemd: crashes, getting stuck, and falling back.
       - name: Smoke-test Vertex Core
-        if: matrix.name == 'facet-os' && hashFiles('tests/smoke-core.sh') != ''
+        if: matrix.name == 'alloy-os' && hashFiles('tests/smoke-core.sh') != ''
         run: |
           sudo podman run -d --name core --privileged --systemd=always -v "$PWD/tests:/t:ro,z" --entrypoint /sbin/init \
             "${{ steps.meta.outputs.image }}:stable"
@@ -119,7 +121,7 @@ jobs:
       # on a virtual 3440x1440 screen and opens every panel. Any QML error stops
       # the update before it can reach a PC.
       - name: Smoke-test the Facet shell
-        if: matrix.name == 'facet-os'
+        if: matrix.name == 'alloy-os'
         run: |
           mkdir -p shots
           sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash \
@@ -127,7 +129,7 @@ jobs:
 
       # 1.7.1: taskbar previews, Close and Close all, for real with KWin and two windows.
       - name: Smoke-test the taskbar windows
-        if: matrix.name == 'facet-os'
+        if: matrix.name == 'alloy-os'
         run: |
           sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" --entrypoint bash \
             "${{ steps.meta.outputs.image }}:stable" /t/smoke-windows.sh
@@ -135,7 +137,7 @@ jobs:
       # 3.0: the desktop on Niri (sign-in, lock screen, pop-ups, window frames),
       # with screenshots printed into the log.
       - name: Smoke-test Vertex on Niri
-        if: matrix.name == 'facet-os' && hashFiles('system_files/usr/share/vertex/niri/config.kdl') != ''
+        if: matrix.name == 'alloy-os' && hashFiles('system_files/usr/share/vertex/niri/config.kdl') != ''
         run: |
           mkdir -p shots
           sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash \
@@ -143,7 +145,7 @@ jobs:
 
       # Real screenshots from the smoke test (the desktop on a virtual 3440x1440 screen).
       - name: Keep the smoke-test screenshots
-        if: always() && matrix.name == 'facet-os'
+        if: always() && matrix.name == 'alloy-os'
         uses: actions/upload-artifact@v4
         with:
           name: screenshots

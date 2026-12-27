@@ -66,9 +66,9 @@ qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call weather close >> /tm
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call calendar open >> /tmp/ipc.log 2>&1; sleep 2
 qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call calendar close >> /tmp/ipc.log 2>&1
 
-# Vertex Write (1.6.0): opens a Word file with formatting.
+# Alloy Write (1.6.0): opens a Word file with formatting.
 mkdir -p "$HOME/Documents"
-printf '<p align="center"><span style="font-size:20pt;font-weight:700">Vertex Write smoke test</span></p><p>Plain and <span style="font-weight:700">bold</span> and <span style="color:#d93025">red</span>.</p><ul><li>Milk</li><li>Eggs</li></ul>' \
+printf '<p align="center"><span style="font-size:20pt;font-weight:700">Alloy Write smoke test</span></p><p>Plain and <span style="font-weight:700">bold</span> and <span style="color:#d93025">red</span>.</p><ul><li>Milk</li><li>Eggs</li></ul>' \
     | /usr/libexec/facet/write.py save - "$HOME/Documents/Smoke test.docx" > /tmp/write.log 2>&1
 FACET_WRITE_TEST=1 facet-write "$HOME/Documents/Smoke test.docx" >> /tmp/write.log 2>&1 &
 wp=$!
@@ -152,13 +152,13 @@ kill $pid 2>/dev/null; sleep 1
 EOF
 chmod +x /tmp/session.sh
 
-# 2.0.2: app windows use the Vertex Prism frame in this session (as on a real PC).
+# 2.0.2: app windows use the Alloy Prism frame in this session (as on a real PC).
 mkdir -p "$HOME/.local/state/facet"; XDG_STATE_HOME="$HOME/.local/state" facet-look frames > /tmp/deco.log 2>&1
 grep -A2 "kdecoration" "$HOME/.config/kwinrc" >> /tmp/deco.log 2>&1
 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 timeout 360 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
     --exit-with-session /tmp/session.sh > /tmp/kwin.log 2>&1
 # 2.0.2: preview pictures with KWin's OpenGL renderer (software llvmpipe): Files in
-# the Vertex Prism frame and the Phone link window. Best effort, never fails the test.
+# the Alloy Prism frame and the Phone link window. Best effort, never fails the test.
 if [ -d /shots ]; then
 cat > /tmp/session2.sh <<'EOF2'
 #!/usr/bin/env bash
@@ -224,8 +224,8 @@ fi
 /usr/libexec/facet/accounts.py list | python3 -c 'import json,sys; json.load(sys.stdin)' || { echo "SMOKE FAIL: accounts list"; fail=1; }
 echo "== window frames (2.0.2)"; cat /tmp/deco.log /tmp/deco-kwin.log 2>/dev/null | head -30
 if [ -f /usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so ]; then
-    grep -q "org.vertex.prism" /tmp/deco-kwin.log || { echo "SMOKE FAIL: KWin didn't load the Vertex Prism window frame"; fail=1; }
-    grep -q DOLPHIN-ALIVE /tmp/fileslook.log || { echo "SMOKE FAIL: Files didn't stay open with the Vertex Prism frame"; fail=1; }
+    grep -q "org.vertex.prism" /tmp/deco-kwin.log || { echo "SMOKE FAIL: KWin didn't load the Alloy Prism window frame"; fail=1; }
+    grep -q DOLPHIN-ALIVE /tmp/fileslook.log || { echo "SMOKE FAIL: Files didn't stay open with the Alloy Prism frame"; fail=1; }
 fi
 echo "== files look (1.3.4)"; cat /tmp/fileslook.log 2>/dev/null | grep -vE "^\s*$" | tail -15; cat /tmp/shots.log 2>/dev/null | tail -20; ls -la /shots 2>/dev/null
 for w in FILES-LOOK-OK ICONS-OK DOLPHIN-OK DOLPHIN-ALIVE; do grep -q "$w" /tmp/fileslook.log || { echo "SMOKE FAIL: Files look: $w missing"; fail=1; }; done
@@ -255,11 +255,11 @@ python3 -c 'import json; d=json.load(open("/tmp/weather.json")); assert d["ok"] 
     || { echo "SMOKE FAIL: weather helper didn't read the forecast"; fail=1; }
 grep -q "FACET-LAYOUT-OK settings page=weather " "$LOG" || true
 echo "== vertex write (1.6.0)"; tail -15 /tmp/write.log 2>/dev/null
-grep -q WRITE-ALIVE /tmp/write.log || { echo "SMOKE FAIL: Vertex Write didn't stay open"; fail=1; }
-grep -qE "FACET-WRITE loaded=true words=[1-9]" /tmp/write.log || { echo "SMOKE FAIL: Vertex Write didn't open the test document"; fail=1; }
-grep -qE "FACET-WRITE .* bold=[0-9]" /tmp/write.log || { echo "SMOKE FAIL: Vertex Write lost the bold text"; fail=1; }
-grep -E "(ERROR|WARN)" /tmp/write.log | grep -E "facet-write/|ReferenceError|TypeError|is not a type|Cannot assign" && { echo "SMOKE FAIL: QML problems in Vertex Write"; fail=1; }
-command -v kdialog >/dev/null || { echo "SMOKE FAIL: kdialog missing (Vertex Write's Open/Save window)"; fail=1; }
+grep -q WRITE-ALIVE /tmp/write.log || { echo "SMOKE FAIL: Alloy Write didn't stay open"; fail=1; }
+grep -qE "FACET-WRITE loaded=true words=[1-9]" /tmp/write.log || { echo "SMOKE FAIL: Alloy Write didn't open the test document"; fail=1; }
+grep -qE "FACET-WRITE .* bold=[0-9]" /tmp/write.log || { echo "SMOKE FAIL: Alloy Write lost the bold text"; fail=1; }
+grep -E "(ERROR|WARN)" /tmp/write.log | grep -E "facet-write/|ReferenceError|TypeError|is not a type|Cannot assign" && { echo "SMOKE FAIL: QML problems in Alloy Write"; fail=1; }
+command -v kdialog >/dev/null || { echo "SMOKE FAIL: kdialog missing (Alloy Write's Open/Save window)"; fail=1; }
 echo "== kwin input"; grep -E "devicesSysNames|pointerAccelerationProfile|supportsPointerAccelerationProfileFlat|mouse acceleration" /tmp/kwin-input.txt | head
 # The virtual test screen has no real mice (no libinput), so KWin doesn't publish
 # its input devices there. Check KWin itself provides exactly what facet-mouse uses.

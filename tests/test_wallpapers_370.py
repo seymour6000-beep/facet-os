@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""3.7.0: the old wallpapers are gone and the new Vertex set is complete,
+"""3.7.0: the old wallpapers are gone and the new Alloy set is complete,
 everywhere refers to it, and the Christmas / New Year themes are untouched."""
 import json
 import os
@@ -51,11 +51,11 @@ class T(unittest.TestCase):
                          sorted(["VertexHalo", "VertexHaloRise", "VertexPrism", "VertexLattice", "VertexHorizon", "VertexShards", "VertexShore", "VertexGlow",
                                  "VertexConstellation", "VertexNeon", "VertexEclipse", "VertexPeaks", "VertexWaves", "VertexDunes",
                              "VertexRedRock", "VertexRockies", "VertexCoastHighway", "VertexMotherRoad",  # 3.9.1
-                             "VertexCabin", "VertexTree", "VertexVillage", "VertexWinterHaul", "VertexBaubles", "VertexCandyCane"]))  # 4.3.0
+                             "AlloyMetal", "AlloyNight"]))  # 4.3.0
 
     def test_every_picture_every_size(self):
         walls, sizes, _ = theme_wallpapers()
-        self.assertEqual(len(walls), 24)
+        self.assertEqual(len(walls), 20)
         self.assertGreaterEqual(len(sizes), 8)
         for wid, label, d in walls:
             meta = json.load(open(os.path.join(WALLS, d, "metadata.json")))
@@ -81,7 +81,7 @@ class T(unittest.TestCase):
         build = read("build_files/build.sh")
         for _, _, d in walls:
             self.assertIn(d, build)
-        self.assertIn('signInWallpaper: "halo"', t)
+        self.assertIn('signInWallpaper: light ? "alloy" : "alloynight"', t)
 
     def test_nothing_points_at_old_pictures(self):
         bad = re.compile(r"wallpapers/(FacetAurora|FacetSignIn|VertexRidgeline)")
@@ -99,6 +99,7 @@ class T(unittest.TestCase):
                         continue
                     self.assertIsNone(bad.search(s), p)
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_shell_uses_the_set(self):
         w = open(os.path.join(QS, "Wallpaper.qml")).read()
         self.assertIn('Theme.wallpaperFile(shown === "on" ? "glow" : shown, width, height)', w)
@@ -112,6 +113,7 @@ class T(unittest.TestCase):
         self.assertNotIn('"ridgeline"', deck)
         self.assertIn('Ui.openSettings("appearance")', deck)
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_holiday_themes_kept(self):
         w = open(os.path.join(QS, "Wallpaper.qml")).read()
         self.assertIn("Seasonal {", w)

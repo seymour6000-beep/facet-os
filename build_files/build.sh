@@ -3,7 +3,7 @@
 set -euxo pipefail
 
 CTX=/ctx
-IMAGE_REF="${IMAGE_REF:-ghcr.io/example/facet-os:stable}"
+IMAGE_REF="${IMAGE_REF:-ghcr.io/example/alloy-os:stable}"
 ENABLE_PLYMOUTH="${ENABLE_PLYMOUTH:-0}"
 FEDORA="$(rpm -E %fedora)"
 
@@ -77,7 +77,7 @@ done
 removed=0
 for w in /usr/share/wallpapers/*; do
     n="$(basename "$w")"
-    case "$n" in Vertex*|Default) continue ;; esac   # 3.7.0: the Vertex wallpaper set
+    case "$n" in Alloy*|Default) continue ;; esac   # 3.7.0: the Alloy wallpaper set
     stem="${n%.*}"
     rc=0
     # shellcheck disable=SC2086
@@ -90,7 +90,7 @@ for w in /usr/share/wallpapers/*; do
 done
 echo "facet: removed $removed unused stock wallpapers"
 set -x
-for w in VertexHalo VertexHaloRise VertexPrism VertexLattice VertexHorizon VertexShards VertexShore VertexGlow VertexConstellation VertexNeon VertexEclipse VertexPeaks VertexWaves VertexDunes VertexRedRock VertexRockies VertexCoastHighway VertexMotherRoad VertexCabin VertexTree VertexVillage VertexWinterHaul VertexBaubles VertexCandyCane; do test -f /usr/share/wallpapers/$w/contents/images/3440x1440.jpg; done
+for w in AlloyMetal AlloyNight VertexHalo VertexHaloRise VertexPrism VertexLattice VertexHorizon VertexShards VertexShore VertexGlow VertexConstellation VertexNeon VertexEclipse VertexPeaks VertexWaves VertexDunes VertexRedRock VertexRockies VertexCoastHighway VertexMotherRoad; do test -f /usr/share/wallpapers/$w/contents/images/3440x1440.jpg; done
 
 # 1.0.3: don't pop up the "Bazzite Portal" welcome app for new accounts (Facet has
 # its own welcome). The app itself stays available in the launcher.
@@ -127,11 +127,11 @@ mv /tmp/policy.json "$POLICY"
 
 # ---------------------------------------------------------------- branding
 # Only the display name changes; ID/VARIANT stay Bazzite's so its tools keep working.
-# 3.9.3: just "Vertex OS x.y.z" (shown in the boot menu); the base is still Bazzite.
-sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Vertex OS ${FACET_VERSION}\"/" /usr/lib/os-release
+# 3.9.3: just "Alloy OS x.y.z" (shown in the boot menu); the base is still Bazzite.
+sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Alloy OS ${FACET_VERSION}\"/" /usr/lib/os-release
 
 # ---------------------------------------------------------------- boot splash (3.9.3: on)
-# The Vertex boot screen instead of Bazzite's. This rebuilds the boot image
+# The Alloy boot screen instead of Bazzite's. This rebuilds the boot image
 # (initramfs) the same way Bazzite builds its own, then checks that everything
 # that was in Bazzite's (every kernel module, the NVIDIA driver above all, and
 # every tool) is still in ours. Anything missing fails the build, never the PC.
@@ -156,12 +156,12 @@ if [ "$ENABLE_PLYMOUTH" = "1" ]; then
     fi
     lsinitrd "$INITRD" > /tmp/initrd-list.txt 2>/dev/null || true   # (whole list first: grep -q on a pipe trips pipefail)
     grep -q "usr/share/plymouth/themes/facet/facet.script" /tmp/initrd-list.txt \
-        || { echo "facet: Vertex boot screen not in the boot image:"; grep -i plymouth /tmp/initrd-list.txt | head -40; exit 1; }
+        || { echo "facet: Alloy boot screen not in the boot image:"; grep -i plymouth /tmp/initrd-list.txt | head -40; exit 1; }
     if ls /usr/lib/modules/"$KVER"/extra/nvidia* /usr/lib/modules/"$KVER"/extra/*/nvidia* >/dev/null 2>&1 \
        && grep -q "/nvidia" /tmp/initrd-before.txt; then
         grep -q "/nvidia.ko" /tmp/initrd-after.txt || { echo "facet: NVIDIA driver not in the boot image"; exit 1; }
     fi
-    echo "facet: Vertex boot screen on; boot image has $(wc -l < /tmp/initrd-after.txt) modules and tools, nothing missing"
+    echo "facet: Alloy boot screen on; boot image has $(wc -l < /tmp/initrd-after.txt) modules and tools, nothing missing"
 fi
 
 # ---------------------------------------------------------------- Facet Photos + Player (1.3.0)
@@ -173,15 +173,15 @@ done
 for f in Theme Glass HaloLine Icon IconButton; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-mail/$f.qml
 done
-# Vertex Write (1.6.0) too.
+# Alloy Write (1.6.0) too.
 for f in Theme Glass HaloLine Icon IconButton FButton; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-write/$f.qml
 done
-# Vertex Files (4.0) too.
+# Alloy Files (4.0) too.
 for f in Theme Prism HaloLine VCard Icon IconButton FButton; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-files/$f.qml
 done
-# Vertex Store (5.3) too.
+# Alloy Store (5.3) too.
 for f in Theme Prism HaloLine VCard Icon IconButton FButton; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-store/$f.qml
 done
@@ -207,10 +207,10 @@ for target in sys.argv[2:]:
     print("facet: default apps set in", target)
 PY
 
-# ---------------------------------------------------------------- Vertex Write (1.6.0)
-# KDE's file window, in case Vertex's can't open (usually already there).
+# ---------------------------------------------------------------- Alloy Write (1.6.0)
+# KDE's file window, in case Alloy's can't open (usually already there).
 dnf5 -y install --skip-unavailable kdialog || true
-command -v kdialog >/dev/null || echo "facet: kdialog not available; the file window's fallback in Vertex's own apps needs it"
+command -v kdialog >/dev/null || echo "facet: kdialog not available; the file window's fallback in Alloy's own apps needs it"
 
 # ---------------------------------------------------------------- BandBox (2.1.0)
 # The band's parts become sound through FluidSynth and the FluidR3 General MIDI
@@ -230,7 +230,7 @@ HOME="$BB_HOME" XDG_CACHE_HOME="$BB_HOME/cache" XDG_CONFIG_HOME="$BB_HOME/config
 python3 -I -c 'import json, sys; r = json.load(open(sys.argv[1])); assert r["ok"] and r["duration"] > 30, r' "$BB_HOME/take.json"
 rm -rf "$BB_HOME"
 
-# ---------------------------------------------------------------- Vertex Browser
+# ---------------------------------------------------------------- Alloy Browser
 # Qt WebEngine (Chromium) for the browser; its program is built in the Containerfile's
 # "browser" stage. Shares Prism (the cut-corner panel) with the shell.
 dnf5 -y install qt6-qtwebengine qt6-qtwebchannel
@@ -252,8 +252,8 @@ aw=-; [ -s "$CTX/build_files/awacy-games.json" ] && aw="$CTX/build_files/awacy-g
 python3 -I "$CTX/build_files/make-anticheat-list.py" "$aw" /usr/share/facet/anticheat-builtin.json /usr/share/facet/anticheat.json
 
 # ---------------------------------------------------------------- updates without a restart (1.8.0)
-# List every file Vertex owns, and what the rest of the system was built with, so
-# a later update can tell whether it only changes Vertex's own files (then it is
+# List every file Alloy owns, and what the rest of the system was built with, so
+# a later update can tell whether it only changes Alloy's own files (then it is
 # put in place right away, see /usr/libexec/facet/live-update.py) or needs a restart.
 python3 -I - "$CTX" <<'PY'
 import hashlib, os, subprocess, sys
@@ -290,20 +290,20 @@ if os.path.exists(cf):
 qs = subprocess.run(["rpm", "-q", "--qf", "%{NEVRA}", "quickshell"], capture_output=True, text=True).stdout.strip()
 with open("/usr/share/facet/live-env", "w") as f:
     f.write("recipe=%s\nquickshell=%s\n" % (h.hexdigest(), qs or "unknown"))
-print("facet: %d Vertex files listed for live updates" % len(owned))
+print("facet: %d Alloy files listed for live updates" % len(owned))
 PY
 
-# ---------------------------------------------------------------- Vertex 3.0 on Niri
-# Niri is the window manager; KDE Plasma stays installed as "Vertex (KDE)", a
-# safety net you can pick on the sign-in screen. greetd shows the Vertex sign-in
+# ---------------------------------------------------------------- Alloy 3.0 on Niri
+# Niri is the window manager; KDE Plasma stays installed as "Alloy (KDE)", a
+# safety net you can pick on the sign-in screen. greetd shows the Alloy sign-in
 # screen (Quickshell) instead of KDE's.
 dnf5 -y install niri xwayland-satellite greetd
-# Screen sharing/screenshots on Niri go through GNOME's portal; Open/Save windows are Vertex's
+# Screen sharing/screenshots on Niri go through GNOME's portal; Open/Save windows are Alloy's
 # own since 5.1 (pick.py, with KDE's behind it).
 dnf5 -y install --setopt=install_weak_deps=False xdg-desktop-portal-gnome xdg-desktop-portal-gtk
 # 3.3.0: the Windows key on its own opens Start (reads keyboards with python-evdev)
 dnf5 -y install --setopt=install_weak_deps=False python3-evdev wl-clipboard wtype swayidle wlsunset
-# 4.0: the Vertex screenshot tool takes the picture with grim (facet-snip)
+# 4.0: the Alloy screenshot tool takes the picture with grim (facet-snip)
 dnf5 -y install --setopt=install_weak_deps=False grim
 # 4.2: the emoji picker needs a colour emoji font (Fedora has it already; make sure)
 dnf5 -y install --skip-unavailable google-noto-color-emoji-fonts
@@ -315,7 +315,7 @@ systemctl enable vertex-superkey.service
 command -v niri >/dev/null && command -v xwayland-satellite >/dev/null && command -v greetd >/dev/null
 niri --version
 # Niri 25.11 or newer: true maximise (maximize-window-to-edges) and the rest of
-# Vertex's settings need it.
+# Alloy's settings need it.
 nv="$(niri --version | grep -oE '[0-9]+\.[0-9]+' | head -1)"
 python3 -I -c 'import sys; v = tuple(int(x) for x in sys.argv[1].split(".")); sys.exit(0 if v >= (25, 11) else 1)' "$nv"
 chmod 0755 /usr/bin/vertex-niri-session /usr/bin/vertex-niri-display /usr/libexec/facet/niri-windows.py \
@@ -328,7 +328,7 @@ chmod 0755 /usr/bin/vertex-niri-session /usr/bin/vertex-niri-display /usr/libexe
 niri validate -c /usr/share/vertex/niri/config.kdl
 niri validate -c /usr/share/vertex/greeter/niri.kdl
 # The sign-in screen shares the shell's look.
-for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView Seasonal Osk; do
+for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView BarCut Osk; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/greeter/$f.qml
 done
 # greetd's account for the sign-in screen (the package makes "greetd" or "greeter").
@@ -355,11 +355,11 @@ echo "== the lock screen's check"; cat /usr/share/vertex/pam/vertex-lock "$a"
 for dm in plasmalogin sddm; do systemctl disable "$dm.service" 2>/dev/null || true; done
 systemctl enable greetd.service
 ln -sf /usr/lib/systemd/system/greetd.service /etc/systemd/system/display-manager.service
-# Only "Vertex" and "Vertex (KDE)" are offered; KDE's own entry is renamed.
+# Only "Alloy" and "Alloy (KDE)" are offered; KDE's own entry is renamed.
 if [ -f /usr/share/wayland-sessions/plasma.desktop ]; then
-    sed -i 's/^Name=.*/Name=Vertex (KDE)/' /usr/share/wayland-sessions/plasma.desktop
+    sed -i 's/^Name=.*/Name=Alloy (KDE)/' /usr/share/wayland-sessions/plasma.desktop
 fi
-# 6.0: Vertex Core. Not enabled: niri-startup starts it (KDE keeps the timers).
+# 6.0: Alloy Core. Not enabled: niri-startup starts it (KDE keeps the timers).
 chmod 0755 /usr/bin/facet-core /usr/libexec/facet/core-fallback /usr/libexec/facet/eq.py /usr/libexec/facet/gear.py /usr/libexec/facet/tablet.py
 # 6.2: what remapped buttons press goes through /dev/uinput (Steam's rules usually allow it already)
 grep -rqE 'KERNEL=="uinput".*uaccess' /usr/lib/udev/rules.d || echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' >> /usr/lib/udev/rules.d/70-vertex-corsair.rules

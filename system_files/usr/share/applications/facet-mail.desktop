@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Vertex Mail
+Name=Alloy Mail
 GenericName=Email
 Comment=Read and send your email
 Exec=facet-mail %u

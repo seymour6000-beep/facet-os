@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Vertex: send bug reports without the browser, and see what became of them (4.1).
+"""Alloy: send bug reports without the browser, and see what became of them (4.1).
 
   reports.py status            {"connected": bool}
   reports.py connect           a GitHub token on stdin (one line); checked, then kept in the keyring
@@ -13,7 +13,7 @@
 Reports are public GitHub issues. facet-report has already taken the personal
 details out of the text before it gets here. The token is one Greg makes himself
 that can only read and write issues in this one repository: it can't change
-Vertex, publish anything or see anything else, so all-powerful kinds (ghp_, gho_)
+Alloy, publish anything or see anything else, so all-powerful kinds (ghp_, gho_)
 are turned away. It's kept in the system keyring, only read when a report is
 sent, only ever goes to api.github.com, and is never printed or logged.
 Looking up reports needs no token at all.
@@ -80,7 +80,7 @@ def save_cache(c):
 # ---------------------------------------------------------------- keyring
 def token_save(tok):
     try:
-        return subprocess.run(["secret-tool", "store", "--label", "Vertex bug reports"] + ATTRS,
+        return subprocess.run(["secret-tool", "store", "--label", "Alloy bug reports"] + ATTRS,
                               input=tok, text=True, capture_output=True, timeout=60).returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
@@ -117,7 +117,7 @@ def call(method, path, data=None, token=""):
     req = urllib.request.Request(api_base() + "/repos/%s/%s/%s" % (OWNER, REPO, path), method=method,
                                  data=None if data is None else json.dumps(data).encode())
     req.add_header("Accept", "application/vnd.github+json")
-    req.add_header("User-Agent", "Vertex-OS")
+    req.add_header("User-Agent", "Alloy-OS")
     if data is not None:
         req.add_header("Content-Type", "application/json")
     if token:
@@ -304,9 +304,9 @@ def cmd_check():
         save_cache(c)
     for i in c["items"]:
         if i["number"] in todo and i.get("state") == "fixed":
-            v = "Fixed in Vertex OS %s. " % i["version"] if i.get("version") else ""
+            v = "Fixed in Alloy OS %s. " % i["version"] if i.get("version") else ""
             try:
-                subprocess.run(["notify-send", "-a", "Vertex OS", "-i", "dialog-ok", "--", "Fixed: " + i["title"],
+                subprocess.run(["notify-send", "-a", "Alloy OS", "-i", "dialog-ok", "--", "Fixed: " + i["title"],
                                 v + "Your PC gets it by itself."], capture_output=True, timeout=15)
             except (OSError, subprocess.SubprocessError):
                 pass

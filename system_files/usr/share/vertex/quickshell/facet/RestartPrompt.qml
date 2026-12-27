@@ -108,7 +108,7 @@ PanelWindow {
                     spacing: 2
                     Text {
                         Layout.fillWidth: true
-                        text: "Restarting to install Vertex OS " + Ui.restartAskVersion
+                        text: "Restarting to install Alloy OS " + Ui.restartAskVersion
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 16

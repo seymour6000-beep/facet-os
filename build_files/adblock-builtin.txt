@@ -1,4 +1,4 @@
-# Vertex Browser ad blocker (2.2.3): built-in fallback list of ad and tracker
+# Alloy Browser ad blocker (2.2.3): built-in fallback list of ad and tracker
 # domains. Always included; the full list (StevenBlack's hosts, downloaded at
 # every image build) is added on top when the download works.
 2mdn.net

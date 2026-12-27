@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlloyMetal",
+    "Name": "Alloy",
+    "Authors": [
+      {
+        "Name": "Alloy OS"
+      }
+    ],
+    "License": "CC-BY-SA-4.0"
+  }
+}

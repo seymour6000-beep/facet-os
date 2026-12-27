@@ -261,7 +261,7 @@ ColumnLayout {
     }
 
     Text {
-        // 6.0.1: from the control deck this is Vertex's own page; there, the full editor
+        // 6.0.1: from the control deck this is Alloy's own page; there, the full editor
         // (fixed addresses, work networks)
         readonly property bool own: !Ui.settingsOpen && Quickshell.env("VERTEX_COMPOSITOR") === "niri"
         id: more

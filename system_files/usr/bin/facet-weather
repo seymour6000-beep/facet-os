@@ -40,7 +40,7 @@ GEO_URL = os.environ.get("FACET_GEO_URL", "https://geocoding-api.open-meteo.com/
 DEFAULT = {"enabled": True, "unit": "c", "place": "Amherst", "region": "Nova Scotia",
            "country": "Canada", "lat": 45.8334, "lon": -64.2130}
 
-# WMO weather codes -> (word, icon); the icon is Vertex's "weather-<icon>" glyph.
+# WMO weather codes -> (word, icon); the icon is Alloy's "weather-<icon>" glyph.
 CODES = {
     0: ("Clear", "clear"), 1: ("Mostly clear", "clear"), 2: ("Partly cloudy", "partly"),
     3: ("Cloudy", "cloudy"), 45: ("Fog", "fog"), 48: ("Freezing fog", "fog"),
@@ -97,7 +97,7 @@ def config():
 
 def get(url, params, timeout=10, most=2_000_000):
     req = urllib.request.Request(url + "?" + urllib.parse.urlencode(params),
-                                 headers={"User-Agent": "Vertex-OS-weather/1.6"})
+                                 headers={"User-Agent": "Alloy-OS-weather/1.6"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read(most).decode("utf-8"))
 

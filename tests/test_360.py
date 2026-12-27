@@ -1,4 +1,4 @@
-"""Vertex 3.6.0: file search in Start, accent on the sign-in screen, Storage,
+"""Alloy 3.6.0: file search in Start, accent on the sign-in screen, Storage,
 screen recording, and night light."""
 import json, os, subprocess, sys, tempfile, time, unittest
 

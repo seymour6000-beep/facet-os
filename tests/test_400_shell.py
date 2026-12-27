@@ -69,12 +69,12 @@ class OwnPicture(unittest.TestCase):
         self.assertNotEqual(self.run_("picture", bad)[0], 0)
         self.assertNotEqual(self.run_("picture", "/nope.jpg")[0], 0)
         self.assertNotEqual(self.run_("own")[0], 0)
-        self.assertEqual(self.run_("current"), (0, "on"))
+        self.assertEqual(self.run_("current"), (0, "alloy"))
 
     def test_lost_copy_falls_back(self):
         self.run_("picture", self.png)
         os.remove(read(self.state, "own-picture").strip())
-        self.assertEqual(self.run_("current"), (0, "prism"))
+        self.assertEqual(self.run_("current"), (0, "alloy"))
 
     def test_photos_uses_it(self):
         self.assertIn('"facet-wallpaper", "picture"', read(BIN, "facet-media"))

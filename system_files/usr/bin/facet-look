@@ -1,35 +1,31 @@
 #!/usr/bin/env bash
 # facet-look corners STYLE|status — corner style (2.0.0; 3.8.0 six styles):
-#   cut (Vertex 2, default), gem, sharp, round, soft, leaf. Settings > Look &
+#   cut (Alloy 2, default), gem, sharp, round, soft, leaf. Settings > Look &
 #   feel. The shell switches straight away; this remembers it for sign-in.
 #   The rounded ones (round, soft, leaf) also keep the 2.0.0 "round-corners"
-#   marker, which app frames and the Vertex Browser follow.
+#   marker, which app frames and the Alloy Browser follow.
 # facet-look accent NAME|status — 3.1.0: accent colour (vertex, ocean, aurora,
-#   ember, rose, gold, graphite). The shell and Vertex apps follow it straight
+#   ember, rose, gold, graphite). The shell and Alloy apps follow it straight
 #   away; KDE apps (Files…) get the same colour for highlights, and the window
 #   frames' coloured edges follow it in newly opened windows. 3.9.0: 37 colours.
-# facet-look accent-animate on|off|status — 3.9.0: the accent slowly shimmers.
-# facet-look holidays on|off|status — 3.2.0: Christmas (Dec 24-26) and New Year
 #   (Dec 30 - Jan 2) themes switch on by themselves unless turned off.
-# facet-look preview christmas|newyear|off — try a holiday theme now.
 # facet-look taskbar STYLE|status — 3.10.0: vertex (edge to edge, default), floating,
 #   islands, clear, solid. The taskbar follows the file straight away.
 # facet-look theme NAME|status — 4.3.0: dark (default), black, slate, plum, pine, cocoa,
-#   light or cream. Vertex follows it straight away; other apps get "prefer light" or
+#   light or cream. Alloy follows it straight away; other apps get "prefer light" or
 #   "prefer dark", and KDE apps a matching colour set.
 # facet-look bar KEY VALUE — 4.3.0: size, apps, search, date, weather, desktops, overview.
-# facet-look snow on|off|status, holiday-background on|off|skip|status — 4.3.0: Christmas:
 #   snow settles on the taskbar and windows; a Christmas picture ("skip": not this year).
-# facet-look icons lines|crystal|status — 5.0: Vertex's app icons as bare lines (default)
+# facet-look icons lines|crystal|status — 5.0: Alloy's app icons as bare lines (default)
 #   or 4.x's crystal tiles.
-# facet-look whole halo|classic — 5.0: the whole look at once: Halo, or Vertex 4's
+# facet-look whole alloy — 5.0: the whole look at once: Halo, or Vertex 4's
 #   (what you had before 5.0: theme, corners, taskbar style, icons, background).
 # facet-look upgrade — 5.0: the first time 5.0 runs, change to Halo once. What you had is
 #   kept for "whole classic". Does nothing after that. Your accent colour, taskbar size,
 #   pins and your own background picture stay as they are.
 # facet-look frames — 2.0.2: app windows (Files, Settings, Konsole...) get the
-#   Vertex Prism frame with cut corners, or KDE's Breeze frame when Rounded.
-#   Only if the Vertex Prism plugin is installed; otherwise nothing changes.
+#   Alloy Prism frame with cut corners, or KDE's Breeze frame when Rounded.
+#   Only if the Alloy Prism plugin is installed; otherwise nothing changes.
 set -u
 source /usr/libexec/facet/common.sh
 F="$FACET_STATE/round-corners"
@@ -54,21 +50,21 @@ frames() {
 ACCENT="$FACET_STATE/accent"
 accent_rgb() {
     case "$1" in
-        vertex) echo 91,140,255 ;; ocean) echo 34,184,207 ;; aurora) echo 45,212,167 ;; ember) echo 251,140,60 ;;
-        rose) echo 244,114,182 ;; gold) echo 245,185,66 ;; graphite) echo 154,168,191 ;; sky) echo 56,189,248 ;;
-        lagoon) echo 20,184,166 ;; mint) echo 74,222,128 ;; forest) echo 34,197,94 ;; lime) echo 163,230,53 ;;
-        citrus) echo 250,204,21 ;; sunset) echo 251,146,60 ;; coral) echo 251,113,133 ;; ruby) echo 225,29,72 ;;
-        crimson) echo 239,68,68 ;; cherry) echo 244,63,94 ;; magenta) echo 217,70,239 ;; orchid) echo 192,132,252 ;;
-        lavender) echo 167,139,250 ;; indigo) echo 99,102,241 ;; cobalt) echo 37,99,235 ;; arctic) echo 103,232,249 ;;
-        teal) echo 13,148,136 ;; jade) echo 16,185,129 ;; copper) echo 217,119,6 ;; amber) echo 245,158,11 ;;
-        bronze) echo 194,137,90 ;; sand) echo 231,199,154 ;; peach) echo 253,186,116 ;; bubblegum) echo 249,168,212 ;;
-        neon) echo 57,255,136 ;; cyber) echo 255,43,214 ;; volcano) echo 255,77,26 ;; midnight) echo 79,107,216 ;;
-        silver) echo 203,213,225 ;; candycane) echo 239,35,60 ;; evergreen) echo 31,138,91 ;; holly) echo 22,163,74 ;;
-        frost) echo 165,216,255 ;; aqua) echo 6,214,214 ;; seafoam) echo 141,228,193 ;; pistachio) echo 181,217,156 ;;
-        olive) echo 163,168,71 ;; mustard) echo 227,178,60 ;; honey) echo 255,193,69 ;; tangerine) echo 255,122,0 ;;
-        rust) echo 194,81,42 ;; maple) echo 209,54,31 ;; wine) echo 155,28,74 ;; plum) echo 142,69,133 ;;
-        grape) echo 124,58,237 ;; flamingo) echo 255,111,145 ;; cotton) echo 255,158,207 ;; denim) echo 79,124,172 ;;
-        steel) echo 125,147,173 ;;
+        petrol) echo 14,85,97 ;; vertex) echo 91,140,255 ;; ocean) echo 34,184,207 ;; aurora) echo 45,212,167 ;;
+        ember) echo 251,140,60 ;; rose) echo 244,114,182 ;; gold) echo 245,185,66 ;; graphite) echo 154,168,191 ;;
+        sky) echo 56,189,248 ;; lagoon) echo 20,184,166 ;; mint) echo 74,222,128 ;; forest) echo 34,197,94 ;;
+        lime) echo 163,230,53 ;; citrus) echo 250,204,21 ;; sunset) echo 251,146,60 ;; coral) echo 251,113,133 ;;
+        ruby) echo 225,29,72 ;; crimson) echo 239,68,68 ;; cherry) echo 244,63,94 ;; magenta) echo 217,70,239 ;;
+        orchid) echo 192,132,252 ;; lavender) echo 167,139,250 ;; indigo) echo 99,102,241 ;; cobalt) echo 37,99,235 ;;
+        arctic) echo 103,232,249 ;; teal) echo 13,148,136 ;; jade) echo 16,185,129 ;; copper) echo 217,119,6 ;;
+        amber) echo 245,158,11 ;; bronze) echo 194,137,90 ;; sand) echo 231,199,154 ;; peach) echo 253,186,116 ;;
+        bubblegum) echo 249,168,212 ;; neon) echo 57,255,136 ;; cyber) echo 255,43,214 ;; volcano) echo 255,77,26 ;;
+        midnight) echo 79,107,216 ;; silver) echo 203,213,225 ;; candycane) echo 239,35,60 ;; evergreen) echo 31,138,91 ;;
+        holly) echo 22,163,74 ;; frost) echo 165,216,255 ;; aqua) echo 6,214,214 ;; seafoam) echo 141,228,193 ;;
+        pistachio) echo 181,217,156 ;; olive) echo 163,168,71 ;; mustard) echo 227,178,60 ;; honey) echo 255,193,69 ;;
+        tangerine) echo 255,122,0 ;; rust) echo 194,81,42 ;; maple) echo 209,54,31 ;; wine) echo 155,28,74 ;;
+        plum) echo 142,69,133 ;; grape) echo 124,58,237 ;; flamingo) echo 255,111,145 ;; cotton) echo 255,158,207 ;;
+        denim) echo 79,124,172 ;; steel) echo 125,147,173 ;;
         *) return 1 ;;
     esac
 }
@@ -84,10 +80,10 @@ share_accent() {
     ( umask 022; printf '%s\n' "$1" > "$dir/$me" ) 2>/dev/null || true
 }
 
-themes=" halo dark black slate plum pine cocoa light cream "
-theme_now() { local t; t="$(head -c 16 "$FACET_STATE/theme" 2>/dev/null | tr -cd a-z)"; [[ -n "$t" && "$themes" == *" $t "* ]] && echo "$t" || echo halo; }
+themes=" alloy night dark black slate plum pine cocoa light cream "
+theme_now() { local t; t="$(head -c 16 "$FACET_STATE/theme" 2>/dev/null | tr -cd a-z)"; [[ -n "$t" && "$themes" == *" $t "* ]] && echo "$t" || echo alloy; }
 apply_theme() {      # the rest of the PC: Chrome and other apps, then KDE's
-    local want=dark; case "$1" in light|cream) want=light ;; esac
+    local want=dark; case "$1" in alloy|light|cream) want=light ;; esac
     command -v gsettings >/dev/null && gsettings set org.gnome.desktop.interface color-scheme "prefer-$want" >/dev/null 2>&1
     command -v plasma-apply-colorscheme >/dev/null || return 0
     [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] || local -x QT_QPA_PLATFORM=offscreen       # 5.0: before the desktop is up
@@ -114,13 +110,13 @@ bar_ok() {
 
 case "${1:-}:${2:-}" in
     theme:status)   theme_now ;;
-    theme:halo|theme:dark|theme:black|theme:slate|theme:plum|theme:pine|theme:cocoa|theme:light|theme:cream)
+    theme:alloy|theme:night|theme:dark|theme:black|theme:slate|theme:plum|theme:pine|theme:cocoa|theme:light|theme:cream)
         was="$(theme_now)"
         mkdir -p "$FACET_STATE"
         printf '%s\n' "$2" > "$FACET_STATE/theme.tmp" && mv -f "$FACET_STATE/theme.tmp" "$FACET_STATE/theme"
         # only when it goes from dark to light or back: your own KDE colours stay otherwise
-        case "$was" in light|cream) a=light ;; *) a=dark ;; esac
-        case "$2" in light|cream) b=light ;; *) b=dark ;; esac
+        case "$was" in alloy|light|cream) a=light ;; *) a=dark ;; esac
+        case "$2" in alloy|light|cream) b=light ;; *) b=dark ;; esac
         if [ "$a" != "$b" ]; then
             apply_theme "$2"
             "$0" accent "$("$0" accent status)"         # the colour set brings its own highlight: yours again
@@ -131,24 +127,8 @@ case "${1:-}:${2:-}" in
         mkdir -p "$FACET_STATE"
         { grep -E '^[a-z]+=[a-z]+$' "$FACET_STATE/taskbar-options" 2>/dev/null | grep -v "^$2="; printf '%s=%s\n' "$2" "$3"; } > "$FACET_STATE/taskbar-options.tmp"
         mv -f "$FACET_STATE/taskbar-options.tmp" "$FACET_STATE/taskbar-options" ;;
-    snow:on)        rm -f "$FACET_STATE/snow-pile-off" ;;
-    snow:off)       mkdir -p "$FACET_STATE"; touch "$FACET_STATE/snow-pile-off" ;;
-    snow:status)    [ -f "$FACET_STATE/snow-pile-off" ] && echo off || echo on ;;
-    holiday-background:on)   rm -f "$FACET_STATE/holiday-background" ;;
-    holiday-background:off)  mkdir -p "$FACET_STATE"; echo off > "$FACET_STATE/holiday-background" ;;
-    holiday-background:skip) mkdir -p "$FACET_STATE"; [ "$(cat "$FACET_STATE/holiday-background" 2>/dev/null)" = off ] || date +%Y > "$FACET_STATE/holiday-background" ;;
-    holiday-background:status) [ "$(cat "$FACET_STATE/holiday-background" 2>/dev/null)" = off ] && echo off || echo on ;;
-    holidays:on)    rm -f "$FACET_STATE/holidays-off" ;;
-    holidays:off)   mkdir -p "$FACET_STATE"; touch "$FACET_STATE/holidays-off" ;;
-    holidays:status) [ -f "$FACET_STATE/holidays-off" ] && echo off || echo on ;;
-    preview:christmas|preview:newyear) mkdir -p "$FACET_STATE"; printf '%s\n' "$2" > "$FACET_STATE/season-preview" ;;
-    preview:off)    rm -f "$FACET_STATE/season-preview" ;;
-    share:*)        share_accent "$(cat "$ACCENT" 2>/dev/null || echo vertex)" ;;
-    # 3.9.0: animated accent (any colour slowly shimmers between its two tones)
-    accent-animate:on)     mkdir -p "$FACET_STATE"; touch "$FACET_STATE/accent-animated" ;;
-    accent-animate:off)    rm -f "$FACET_STATE/accent-animated" ;;
-    accent-animate:status) [ -f "$FACET_STATE/accent-animated" ] && echo on || echo off ;;
-    accent:status)  a="$(cat "$ACCENT" 2>/dev/null)"; accent_rgb "$a" >/dev/null && echo "$a" || echo vertex ;;
+    share:*)        share_accent "$(cat "$ACCENT" 2>/dev/null || echo petrol)" ;;
+    accent:status)  a="$(cat "$ACCENT" 2>/dev/null)"; accent_rgb "$a" >/dev/null && echo "$a" || echo petrol ;;
     accent:*)
         rgb="$(accent_rgb "$2")" || { echo "facet-look: unknown accent: $2" >&2; exit 2; }
         mkdir -p "$FACET_STATE"
@@ -173,8 +153,8 @@ case "${1:-}:${2:-}" in
         true ;;
     # 3.10.0: taskbar style (Settings > Look & feel > Taskbar)
     taskbar:status) t="$(cat "$FACET_STATE/taskbar-style" 2>/dev/null | head -1)"
-                    case "$t" in halo|vertex|floating|islands|clear|solid|tinted|glow|dock) echo "$t" ;; *) echo halo ;; esac ;;
-    taskbar:halo|taskbar:vertex|taskbar:floating|taskbar:islands|taskbar:clear|taskbar:solid|taskbar:tinted|taskbar:glow|taskbar:dock)
+                    case "$t" in halo|vertex|floating|islands|clear|solid|tinted|dock) echo "$t" ;; *) echo halo ;; esac ;;
+    taskbar:halo|taskbar:vertex|taskbar:floating|taskbar:islands|taskbar:clear|taskbar:solid|taskbar:tinted|taskbar:dock)
         mkdir -p "$FACET_STATE"
         printf '%s\n' "$2" > "$FACET_STATE/taskbar-style.tmp" && mv -f "$FACET_STATE/taskbar-style.tmp" "$FACET_STATE/taskbar-style" ;;
     # 5.0
@@ -182,23 +162,21 @@ case "${1:-}:${2:-}" in
         mkdir -p "$FACET_STATE"
         printf '%s\n' "$2" > "$FACET_STATE/icon-style.tmp" && mv -f "$FACET_STATE/icon-style.tmp" "$FACET_STATE/icon-style" ;;
     icons:status)   [ "$(head -c 16 "$FACET_STATE/icon-style" 2>/dev/null | tr -cd a-z)" = crystal ] && echo crystal || echo lines ;;
-    whole:halo)     wear halo halo halo lines "$([ "$(head -c 8 "$FACET_STATE/wallpaper" 2>/dev/null | tr -cd a-z)" = own ] && echo own || echo halo)" ;;
-    whole:classic)
-        t="$(old theme)"; c="$(old corners)"; b="$(old taskbar)"; w="$(old wallpaper)"
-        wear "${t:-dark}" "${c:-cut}" "${b:-vertex}" crystal "${w:-on}" ;;
+    whole:alloy)    wear alloy halo halo lines "$([ "$(head -c 8 "$FACET_STATE/wallpaper" 2>/dev/null | tr -cd a-z)" = own ] && echo own || echo alloy)"
+                    apply_theme alloy          # other apps go light too, whatever they were
+                    "$0" accent petrol ;;
+    # Alloy 0.0.1: a PC that comes from Vertex gets Alloy's look once (a photo of your own stays).
+    # What you had is kept in look-vertex.
     upgrade:)
-        [ -f "$FACET_STATE/look-5" ] && exit 0
+        [ -f "$FACET_STATE/look-alloy" ] && exit 0
         mkdir -p "$FACET_STATE"
-        exec 8> "$FACET_STATE/look-5.lock"; flock -w 15 8 2>/dev/null     # one at a time
-        [ -f "$FACET_STATE/look-5" ] && exit 0
-        # (before 5.0 a missing file meant navy, cut corners and the Vertex taskbar)
-        o_c="$(head -c 16 "$STYLE" 2>/dev/null | tr -cd a-z)"; [ -n "$o_c" ] || { [ -f "$F" ] && o_c=round || o_c=cut; }
-        o_t="$(head -c 16 "$FACET_STATE/theme" 2>/dev/null | tr -cd a-z)"
-        o_b="$(head -c 16 "$FACET_STATE/taskbar-style" 2>/dev/null | tr -cd a-z)"
-        o_w="$(head -c 32 "$FACET_STATE/wallpaper" 2>/dev/null | tr -cd a-z0-9)"
-        printf 'theme=%s\ncorners=%s\ntaskbar=%s\nwallpaper=%s\n' "${o_t:-dark}" "$o_c" "${o_b:-vertex}" "${o_w:-on}" > "$FACET_STATE/look-4"
-        touch "$FACET_STATE/look-5"         # first, so a problem below can't make it change your look again later
-        wear halo halo halo lines "$([ "$o_w" = own ] && echo own || echo halo)" ;;
+        exec 8> "$FACET_STATE/look-alloy.lock"; flock -w 15 8 2>/dev/null     # one at a time
+        [ -f "$FACET_STATE/look-alloy" ] && exit 0
+        for k in theme corner-style taskbar-style icon-style wallpaper accent; do
+            printf '%s=%s\n' "$k" "$(head -c 32 "$FACET_STATE/$k" 2>/dev/null | tr -cd a-z0-9)"
+        done > "$FACET_STATE/look-vertex"
+        touch "$FACET_STATE/look-alloy"         # first, so a problem below can't change your look again later
+        "$0" whole alloy ;;
     frames:)        frames ;;
-    *) echo "usage: facet-look corners halo|cut|gem|sharp|round|soft|leaf|notch|mirror|bubble|status | facet-look accent NAME|status | facet-look taskbar halo|vertex|floating|islands|clear|solid|tinted|glow|dock|status | facet-look theme NAME|status | facet-look bar KEY VALUE | facet-look snow on|off | facet-look holiday-background on|off|skip | facet-look icons lines|crystal | facet-look whole halo|classic | facet-look upgrade | facet-look frames" >&2; exit 2 ;;
+    *) echo "usage: facet-look corners halo|cut|gem|sharp|round|soft|leaf|notch|mirror|bubble|status | facet-look accent NAME|status | facet-look taskbar halo|vertex|floating|islands|clear|solid|tinted|dock|status | facet-look theme NAME|status | facet-look bar KEY VALUE | facet-look icons lines|crystal | facet-look whole alloy | facet-look upgrade | facet-look frames" >&2; exit 2 ;;
 esac

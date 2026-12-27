@@ -1,6 +1,6 @@
 //@ pragma UseQApplication
 
-// Vertex OS 3.0: the sign-in screen (the Vertex 2 design, now possible because
+// Alloy OS 3.0: the sign-in screen (the Alloy 2 design, now possible because
 // KDE's sign-in program is gone). Runs under greetd inside a small Niri of its
 // own (niri.kdl next to this file), as the greeter account, with no access to
 // anyone's files. The layout itself is SignInView.qml (shared with the lock

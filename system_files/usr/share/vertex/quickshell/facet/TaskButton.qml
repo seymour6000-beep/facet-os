@@ -5,7 +5,7 @@ import QtQuick.Shapes
 //   Click: not open → open it. One window → bring it back, focus it, or (if
 //   it's in front) minimise it. Several windows → the previews, to pick one.
 //   Middle-click: a new window. Hover: the previews (open) or the app's name.
-// Open apps get the Vertex chevron underneath; the app in front gets a lit
+// Open apps get the Alloy chevron underneath; the app in front gets a lit
 // underline that slides out, and several windows a second, fainter chevron.
 IconButton {
     id: tb
@@ -28,6 +28,7 @@ IconButton {
     letter: String(entry.name || "?").charAt(0)
     dot: false
     active: inFront && !halo
+    ownInk: inFront && halo ? Theme.plateText : "transparent"
 
     onClicked: {
         if (drag.active) return;

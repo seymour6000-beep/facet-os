@@ -1,6 +1,6 @@
 import QtQuick
 
-// One of Vertex's line icons (/usr/share/facet/icons), white by default.
+// One of Alloy's line icons (/usr/share/facet/icons), white by default.
 Image {
     property string name: ""
     property int size: 18

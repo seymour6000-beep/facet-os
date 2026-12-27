@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Vertex Files (4.0): a place or drive in the sidebar. Drives show how full they are.
+// Alloy Files (4.0): a place or drive in the sidebar. Drives show how full they are.
 Rectangle {
     id: row
     property string label: ""

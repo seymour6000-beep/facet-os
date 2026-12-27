@@ -1,4 +1,4 @@
-"""5.3.0: Vertex Store (store.py) against a stand-in Flathub and a stand-in flatpak."""
+"""5.3.0: Alloy Store (store.py) against a stand-in Flathub and a stand-in flatpak."""
 import http.server
 import json
 import os

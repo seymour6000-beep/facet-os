@@ -1,4 +1,4 @@
-"""Tests for Vertex Browser's helper (browser.py): bringing everything over from
+"""Tests for Alloy Browser's helper (browser.py): bringing everything over from
 a (fake) Google Chrome, and saved passwords in the (fake) keyring."""
 import hashlib
 import importlib.machinery

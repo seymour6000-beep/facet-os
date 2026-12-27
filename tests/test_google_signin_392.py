@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""3.9.2: Google sign-in in Vertex Browser (accounts.google.com sees a Firefox
+"""3.9.2: Google sign-in in Alloy Browser (accounts.google.com sees a Firefox
 user agent; nothing else changes)."""
 import os
 import re

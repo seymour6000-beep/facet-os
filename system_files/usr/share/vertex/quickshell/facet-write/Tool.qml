@@ -1,6 +1,6 @@
 import QtQuick
 
-// A toolbar button for Vertex Write: an icon, or a letter (B, I, U, S), with a
+// A toolbar button for Alloy Write: an icon, or a letter (B, I, U, S), with a
 // small label that appears when you hover.
 Rectangle {
     id: t

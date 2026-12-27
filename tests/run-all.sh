@@ -46,7 +46,7 @@ echo "== touch and tablets (6.3.0)"; python3 -W ignore tests/test_630.py 2>&1 | 
 echo "== Corsair (6.2.0)"; python3 -W ignore tests/test_620.py 2>&1 | tail -1
 echo "== the equalizer (6.1.0)"; python3 -W ignore tests/test_610.py 2>&1 | tail -1
 echo "== the wallet, and less KDE (6.0.1)"; python3 -W ignore tests/test_601.py 2>&1 | tail -1
-echo "== Vertex Core (6.0.0)"; python3 -W ignore tests/test_600.py 2>&1 | tail -1
+echo "== Alloy Core (6.0.0)"; python3 -W ignore tests/test_600.py 2>&1 | tail -1
 echo "== horizon start menu (3.12.0)"; python3 -W ignore tests/test_start_3120.py 2>&1 | tail -1
 echo "== 4.0.0";          python3 -W ignore tests/test_400.py 2>&1 | tail -1
 echo "== 5.0.0 (Halo)"; python3 -W ignore tests/test_500.py 2>&1 | tail -1
@@ -61,7 +61,6 @@ echo "== 4.5.0";          python3 -W ignore tests/test_450.py 2>&1 | tail -1
 echo "== 4.2.0";          python3 -W ignore tests/test_420.py 2>&1 | tail -1
 echo "== 4.3.0";          python3 -W ignore tests/test_430.py 2>&1 | tail -1
 echo "== 4.4.0 and 4.4.1"; python3 -W ignore tests/test_440.py 2>&1 | tail -1
-echo "== holiday themes (3.2.0)"; python3 -W ignore tests/test_holidays.py 2>&1 | tail -1
 echo "== accent colours (3.1.0)"; python3 -W ignore tests/test_accent.py 2>&1 | tail -1
 echo "== niri settings (3.0.1)"; python3 -W ignore tests/test_niri_config.py 2>&1 | tail -1
 echo "== niri screens (3.0)"; python3 -W ignore tests/test_niri_display.py 2>&1 | tail -1
@@ -72,3 +71,4 @@ echo "== bug reports";    python3 -W ignore tests/test_report.py 2>&1 | tail -1
 echo "== gaming (1.4.0)"; python3 -W ignore tests/test_gaming_140.py 2>&1 | tail -1
 echo "== start menu (2.0.0)"; python3 -W ignore tests/test_steam_recent.py 2>&1 | tail -1
 echo "== game mode bar (2.0.0)"; bash tests/test_gamebar.sh | tail -1
+echo "== Alloy";            python3 -W ignore tests/test_alloy.py 2>&1 | tail -1

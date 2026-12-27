@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import "lib/logic.js" as Logic
 
-// Vertex Updates (redrawn for Vertex 2 in 2.0.0): your version and what's new, check / download / restart,
+// Alloy Updates (redrawn for Alloy 2 in 2.0.0): your version and what's new, check / download / restart,
 // app updates, automatic updates on or off, and going back a version.
 PanelWindow {
     id: win
@@ -55,7 +55,7 @@ PanelWindow {
         Keys.onEscapePressed: Ui.updatesOpen = false
     }
 
-    // 2.0.0: drawn in the Vertex 2 style. `cutPath` outlines a box with the
+    // 2.0.0: drawn in the Alloy 2 style. `cutPath` outlines a box with the
     // logo-angle cuts at top-left and bottom-right (square when corners are rounded).
     function cutPath(c, w, h) {
         return Theme.cutOutline(Theme.cornerStyle, c, w, h);   // 3.8.0: follows the corner style
@@ -93,7 +93,7 @@ PanelWindow {
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: "Vertex Updates"
+                    text: "Alloy Updates"
                     color: Theme.text
                     font.family: Theme.font
                     font.pixelSize: 15
@@ -217,7 +217,7 @@ PanelWindow {
                     Row {
                         spacing: 10
                         Text {
-                            text: "Vertex OS"
+                            text: "Alloy OS"
                             color: Theme.text
                             font.family: Theme.font
                             font.pixelSize: 30
@@ -238,7 +238,7 @@ PanelWindow {
                             : Updates.busy ? "Downloading the update in the background…"
                             : Updates.ready ? "Restart your PC to install it. Your apps and files won't change."
                             : Updates.canDownload ? "Download it now. It installs the next time you restart your PC."
-                            : Updates.autoOn ? "Vertex looks for updates every few minutes and downloads them for you." : "Automatic updates are off. Press Check for updates to look for one."
+                            : Updates.autoOn ? "Alloy looks for updates every few minutes and downloads them for you." : "Automatic updates are off. Press Check for updates to look for one."
                         color: Updates.messageIsError ? Theme.bad : Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 14
@@ -364,7 +364,7 @@ PanelWindow {
                                 readonly property bool point: kind === "bullet" || kind === "sub"
                                 width: notesCol.width
                                 height: noteText.implicitHeight + ((kind === "version" || kind === "heading") && index > 0 ? 10 : 0)
-                                // the Vertex chevron as the point's mark
+                                // the Alloy chevron as the point's mark
                                 Shape {
                                     visible: note.point
                                     x: note.kind === "sub" ? 24 : 2
@@ -420,7 +420,7 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: "Vertex looks for new versions every few minutes and downloads them for you. A pop-up tells you when one is ready to install."
+                        text: "Alloy looks for new versions every few minutes and downloads them for you. A pop-up tells you when one is ready to install."
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 13

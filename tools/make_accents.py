@@ -5,8 +5,8 @@
     python3 tools/make_accents.py --check
 
 Each accent is a matched pair (a, b). The lighter and deeper shades are worked
-out from the pair, except for the original seven (3.1.0) and the two holiday
-themes, whose hand-picked shades are kept exactly.
+out from the pair, except for Alloy's own and the original seven (3.1.0), whose
+hand-picked shades are kept exactly.
 
 Writes:
   system_files/usr/share/vertex/quickshell/facet/Theme.qml   (accents, accentOrder)
@@ -23,7 +23,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
 # name, label, a, b[, light, light2, mid, deep, deep2]
 ACCENTS = [
-    ("vertex", "Vertex", "#5b8cff", "#8b5cf6", "#8fb0ff", "#a48dfb", "#6d95ff", "#2a3a8f", "#2d1b6b"),
+    ("petrol", "Petrol", "#0e5561", "#0e5561", "#8fc3cd", "#8fc3cd", "#3f8592", "#0b3f48", "#0b3f48"),     # Alloy's own
+    ("vertex", "Violet", "#5b8cff", "#8b5cf6", "#8fb0ff", "#a48dfb", "#6d95ff", "#2a3a8f", "#2d1b6b"),
     ("ocean", "Ocean", "#22b8cf", "#3b82f6", "#7dd3fc", "#93c5fd", "#38bdf8", "#0e4a5c", "#1e3a8a"),
     ("aurora", "Aurora", "#2dd4a7", "#14b8a6", "#86efcb", "#5eead4", "#34d3b0", "#0f4a3c", "#134e4a"),
     ("ember", "Ember", "#fb8c3c", "#ef4444", "#fdba74", "#fca5a5", "#f97350", "#6b2a10", "#701c1c"),
@@ -83,10 +84,6 @@ ACCENTS = [
     ("denim", "Denim", "#4f7cac", "#2f4b6e"),
     ("steel", "Steel", "#7d93ad", "#4b5d73"),
 ]
-HOLIDAYS = [
-    ("christmas", "Christmas", "#e5484d", "#2f9e6a", "#ffb4b7", "#8fe3b8", "#f2c75c", "#5c1418", "#0f3d26"),
-    ("newyear", "New Year", "#f6c453", "#a78bfa", "#fde68a", "#ddd6fe", "#fbbf24", "#5e4410", "#3b2a7a"),
-]
 NAVY = (0x0b, 0x12, 0x26)
 
 
@@ -120,9 +117,8 @@ def qml_block(with_label):
         return ('        %s { %sa: "%s", b: "%s", light: "%s", light2: "%s", mid: "%s", deep: "%s", deep2: "%s" }'
                 % ((name + ":").ljust(10), lab, a, b, l1, l2, mid, d1, d2))
     main = ",\n".join(row(full(x)) for x in ACCENTS)
-    hol = ",\n".join(row(e) for e in HOLIDAYS)
     return ("    readonly property var accents: ({\n" + main +
-            ",\n        // 3.2.0 holiday themes (not in the picker; they switch on by date)\n" + hol + "\n    })")
+            "\n    })")
 
 
 def sub(path, pattern, repl):
@@ -149,7 +145,7 @@ def main():
     hl_rows = []
     line = []
     for e in [full(x) for x in ACCENTS]:
-        if e[0] == "vertex":
+        if e[0] == "petrol":
             continue
         line.append("%s) echo %s ;;" % (e[0], e[4][1:]))
         if len(line) == 4:
@@ -157,13 +153,13 @@ def main():
             line = []
     if line:
         hl_rows.append("        " + " ".join(line))
-    hl = "highlight() {\n    case \"$(cat \"$STATE/accent\" 2>/dev/null)\" in\n" + "\n".join(hl_rows) + "\n        *) echo 8fb0ff ;;\n    esac\n}"
+    hl = "highlight() {\n    case \"$(cat \"$STATE/accent\" 2>/dev/null)\" in\n" + "\n".join(hl_rows) + "\n        *) echo 8fc3cd ;;\n    esac\n}"
 
     def cpp(c):
         return "QColor(0x%s, 0x%s, 0x%s)" % (c[1:3], c[3:5], c[5:7])
     frame = "static const QHash<QString, Edge> edges = {\n" + "".join(
         '        {QStringLiteral("%s"), {%s, %s}},\n' % (e[0], cpp(e[4]), cpp(e[5]))
-        for e in [full(x) for x in ACCENTS] + list(HOLIDAYS) if e[0] != "vertex") + "    };"
+        for e in [full(x) for x in ACCENTS] if e[0] != "petrol") + "    };"
 
     jobs = [
         ("system_files/usr/share/vertex/quickshell/facet/Theme.qml", r"    readonly property var accents: \(\{.*?\n    \}\)", qml_block(True)),
@@ -189,7 +185,7 @@ def main():
     if check and stale:
         print("out of date:", ", ".join(stale))
         sys.exit(1)
-    print("%d accents (+%d holiday) %s" % (len(ACCENTS), len(HOLIDAYS), "checked" if check else "written"))
+    print("%d accents %s" % (len(ACCENTS), "checked" if check else "written"))
 
 
 if __name__ == "__main__":

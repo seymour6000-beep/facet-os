@@ -5,7 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "lib/logic.js" as Logic
 
-// Control deck (bottom-right, above the taskbar). Vertex 2 (2.0.0): four big
+// Control deck (bottom-right, above the taskbar). Alloy 2 (2.0.0): four big
 // switches (internet, Bluetooth, night light, game mode), sound and brightness
 // sliders and what's playing. Display and Security keep their one-line
 // summaries; everything else (Screenshot, Background, Updates, Files, sound and
@@ -259,7 +259,7 @@ PanelWindow {
                             elide: Text.ElideRight
                         }
                         Text {
-                            text: "Vertex OS " + Ui.version
+                            text: "Alloy OS " + Ui.version
                             color: Theme.dim
                             font.family: Theme.font
                             font.pixelSize: 12
@@ -750,13 +750,13 @@ PanelWindow {
                     }
                     DeckRow {
                         Layout.fillWidth: true
-                        // KDE sessions only: inside Vertex on Niri there's no Plasma to switch to
+                        // KDE sessions only: inside Alloy on Niri there's no Plasma to switch to
                         // (click the version number on the sign-in screen for the KDE desktop)
                         visible: Quickshell.env("VERTEX_COMPOSITOR") !== "niri"
                         facet: "logout"
                         icons: ["preferences-desktop-symbolic", "preferences-desktop"]
                         label: deck.confirm === "classic" ? "Click again to switch" : "Classic Plasma desktop"
-                        value: deck.confirm === "classic" ? "" : "Turns Vertex off"
+                        value: deck.confirm === "classic" ? "" : "Turns Alloy off"
                         onClicked: {
                             if (deck.confirm !== "classic") {
                                 deck.confirm = "classic";

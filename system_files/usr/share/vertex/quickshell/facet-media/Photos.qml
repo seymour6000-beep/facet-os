@@ -34,7 +34,7 @@ FloatingWindow {
     readonly property string currentName: { listRev; return viewing ? (photos.get(index, "fileName") || "") : ""; }
     property string shownPath: ""           // the picture you opened, to stay on it when others come and go
 
-    title: viewing ? currentName + " — Vertex Photos" : "Vertex Photos"
+    title: viewing ? currentName + " — Alloy Photos" : "Alloy Photos"
     implicitWidth: 1400
     implicitHeight: 860
     color: "#0a0d17"
@@ -505,7 +505,7 @@ FloatingWindow {
             Text {
                 anchors.centerIn: parent
                 visible: picture.status === Image.Error
-                text: "Vertex Photos can't open this picture"
+                text: "Alloy Photos can't open this picture"
                 color: Theme.dim
                 font.family: Theme.font
                 font.pixelSize: 15

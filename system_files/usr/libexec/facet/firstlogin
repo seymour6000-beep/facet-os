@@ -109,7 +109,7 @@ if [ ! -f "$FACET_STATE/keys-clips-v1" ] && command -v kwriteconfig6 >/dev/null;
     touch "$FACET_STATE/keys-clips-v1"
 fi
 
-# 2d2b. 2.0.0: Super+G opens the game mode bar (Meta+G is free in Plasma 6 and Vertex).
+# 2d2b. 2.0.0: Super+G opens the game mode bar (Meta+G is free in Plasma 6 and Alloy).
 if [ ! -f "$FACET_STATE/keys-gamebar-v1" ] && command -v kwriteconfig6 >/dev/null; then
     kwriteconfig6 --file kglobalshortcutsrc --group services --group facet-gamebar.desktop \
         --key _launch "Meta+G"
@@ -161,7 +161,7 @@ if [ ! -f "$FACET_STATE/lockbg-v1" ] && command -v kwriteconfig6 >/dev/null; the
     touch "$FACET_STATE/lockbg-v1"
 fi
 
-# 2g2. 2.0.1: the lock screen gets the Vertex 2 Ridgeline background (once), unless
+# 2g2. 2.0.1: the lock screen gets the Alloy 2 Ridgeline background (once), unless
 #      you picked your own lock-screen picture.
 if [ ! -f "$FACET_STATE/lockbg-v2" ] && command -v kwriteconfig6 >/dev/null; then
     cur=$(kreadconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image 2>/dev/null)
@@ -197,7 +197,7 @@ if [ ! -f "$FACET_STATE/motion-v1" ] && command -v kwriteconfig6 >/dev/null; the
     touch "$FACET_STATE/motion-v1"
 fi
 
-# 2h2. 2.0.2: app windows get the Vertex Prism frame (cut corner, blue and violet
+# 2h2. 2.0.2: app windows get the Alloy Prism frame (cut corner, blue and violet
 #      edges), once. Follows Settings > Look & feel > Corner style.
 if [ ! -f "$FACET_STATE/frames-v1" ] && [ -f /usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so ]; then
     facet-look frames >/dev/null 2>&1

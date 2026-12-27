@@ -9,7 +9,7 @@ import Quickshell.Wayland
 // screen, made for a controller. Also your clips and screenshots.
 //   Controller: stick or D-pad to choose, A plays, X options, B back, LB/RB tabs.
 //   Keyboard: arrows, Enter, O, Esc, Tab. The mouse works too.
-// Super+Shift+G, the start menu's "Big screen", or a right-click on the Vertex or
+// Super+Shift+G, the start menu's "Big screen", or a right-click on the Alloy or
 // Steam button. It closes by itself once the game's window is up.
 PanelWindow {
     id: win
@@ -223,7 +223,7 @@ PanelWindow {
         }
     }
 
-    // 4.4: the same glass as the rest of Vertex: cut corners, lit edges, your theme and
+    // 4.4: the same glass as the rest of Alloy: cut corners, lit edges, your theme and
     // your accent colour. A bar along the top, a card for the game you're on, and the
     // Horizon strip (like the start menu's) with all of them along the bottom.
     readonly property int side: Math.round(28 * s)
@@ -314,7 +314,7 @@ PanelWindow {
         }
     }
 
-    // a big button, like the ones in Vertex's windows
+    // a big button, like the ones in Alloy's windows
     component BigButton: Rectangle {
         id: bb
         property string text: ""

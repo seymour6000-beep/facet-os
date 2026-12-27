@@ -14,7 +14,7 @@ pub fn store() -> PathBuf { data_dir().join("vertex/saves") }
 const SKIP: &[&str] = &["cache", "caches", "crash", "crashes", "crashdumps", "logs", "temp", "shadercache", "d3dscache",
     "microsoft", "webcache", "gpucache", "code cache", "nvidia", "nvidia corporation", "amd", "epicgameslauncher", "cef", "mod", "music", "screenshot"];
 
-/// Games made for Linux keep their saves outside Steam's folders; the ones Vertex knows.
+/// Games made for Linux keep their saves outside Steam's folders; the ones Alloy knows.
 const NATIVE: &[(&str, &[&str])] = &[
     ("270880", &["American Truck Simulator/profiles", "American Truck Simulator/steam_profiles"]),
     ("227300", &["Euro Truck Simulator 2/profiles", "Euro Truck Simulator 2/steam_profiles"]),

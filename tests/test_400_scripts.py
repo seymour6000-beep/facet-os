@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vertex OS 4.0.0: bugs found reading every script slowly (usr/bin, libexec/facet)."""
+"""Alloy OS 4.0.0: bugs found reading every script slowly (usr/bin, libexec/facet)."""
 import importlib.machinery
 import importlib.util
 import json

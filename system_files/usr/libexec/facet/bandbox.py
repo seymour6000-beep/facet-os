@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# BandBox (Vertex OS 2.1.0): the music engine behind the BandBox app.
+# BandBox (Alloy OS 2.1.0): the music engine behind the BandBox app.
 #
 # Type chords into a grid, pick a style, and a six-piece band (drums, bass,
 # piano, guitar, strings and a soloist) plays along. This helper writes the

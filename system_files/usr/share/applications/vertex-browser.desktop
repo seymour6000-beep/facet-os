@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Vertex Browser
+Name=Alloy Browser
 GenericName=Web browser
-Comment=Browse the web in Vertex's look, with everything from Chrome brought over
+Comment=Browse the web in Alloy's look, with everything from Chrome brought over
 Exec=vertex-browser %U
 Icon=vertex-browser
 Categories=Network;WebBrowser;

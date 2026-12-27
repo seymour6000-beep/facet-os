@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Power panel (Vertex 2, 2.0.0): Lock, Sleep, Sign out, Restart, Shut down and
+// Power panel (Alloy 2, 2.0.0): Lock, Sleep, Sign out, Restart, Shut down and
 // Windows in one row, bottom-right above the taskbar. Lock and Sleep act straight
 // away. Shut down must be HELD for a second (the button fills up; letting go
 // early cancels), so it can't be clicked by accident. Restart, Sign out and

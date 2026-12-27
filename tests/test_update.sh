@@ -100,14 +100,14 @@ cat > "$FACET_ROOT/usr/share/facet/CHANGELOG.md" <<'MD'
 ## 1.6.5 — December 15, 2026
 - Crystal icons
 ## 1.6.0 — December 15, 2026
-- Vertex rename
+- Alloy rename
 ## 1.5.0 — December 15, 2026
 - Mail
 MD
 echo 1.6.0 > "$FACET_ROOT/usr/share/facet/version"
 printf '#!/bin/sh\nexit 7\n' > "$FAKE/curl"; chmod +x "$FAKE/curl"   # offline: use the CHANGELOG on the PC
 wn="$(FACET_FAKE_RPMOSTREE=/dev/null $FU whatsnew 1.7.0 2>/dev/null)"
-check "everything since your version, up to the new one" 'echo "$wn" | grep -q "Rearrange pins" && echo "$wn" | grep -q "Crystal icons" && ! echo "$wn" | grep -q "Vertex rename" && ! echo "$wn" | grep -q "Mail"'
+check "everything since your version, up to the new one" 'echo "$wn" | grep -q "Rearrange pins" && echo "$wn" | grep -q "Crystal icons" && ! echo "$wn" | grep -q "Alloy rename" && ! echo "$wn" | grep -q "Mail"'
 wn="$(FACET_FAKE_RPMOSTREE=/dev/null $FU whatsnew 1.6.5 2>/dev/null)"
 check "stops at the version asked for" 'echo "$wn" | grep -q "Crystal icons" && ! echo "$wn" | grep -q "Rearrange pins"'
 

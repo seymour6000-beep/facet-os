@@ -146,7 +146,7 @@ def change(old, new):
 def open_keyring():
     try:
         r = subprocess.run(["busctl", "--user", "--timeout=300", "call", "org.kde.kwalletd6", "/modules/kwalletd6", "org.kde.KWallet",
-                            "changePassword", "sxs", "kdewallet", "0", "Vertex Settings"], capture_output=True, timeout=310)
+                            "changePassword", "sxs", "kdewallet", "0", "Alloy Settings"], capture_output=True, timeout=310)
         ok = r.returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         ok = False

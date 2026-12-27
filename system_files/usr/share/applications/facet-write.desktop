@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Vertex Write
+Name=Alloy Write
 GenericName=Word processor
 Comment=Write letters and documents (opens Word, OpenDocument, RTF and text files)
 Exec=facet-write %f

@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 
 // Calendar flyout (1.6.0): click the taskbar clock. A month at a time, today
-// lit in Vertex blue-violet; arrows (or the mouse wheel) for other months.
+// lit in Alloy blue-violet; arrows (or the mouse wheel) for other months.
 PanelWindow {
     id: win
 
@@ -209,7 +209,7 @@ PanelWindow {
         }
     }
 
-    // 3.3.0: notification history, just above the calendar (Vertex on Niri;
+    // 3.3.0: notification history, just above the calendar (Alloy on Niri;
     // on KDE, Plasma keeps its own). Newest first; click one to remove it.
     Glass {
         id: notes

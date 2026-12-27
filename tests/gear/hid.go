@@ -44,7 +44,7 @@ var (
 		"receiver": {{Path: "recv1", ProductID: 0x2b00, SerialNbr: "RECV0001", InterfaceNbr: 1}, {Path: "recv2", ProductID: 0x2b00, SerialNbr: "RECV0001", InterfaceNbr: 2}},
 		"mouse":    {{Path: "mouse1", ProductID: 0x2b2e, SerialNbr: "MOUSE0001", InterfaceNbr: 1}, {Path: "mouse2", ProductID: 0x2b2e, SerialNbr: "MOUSE0001", InterfaceNbr: 2}},
 		"keyboard": {{Path: "kb1", ProductID: 0x1bfd, SerialNbr: "KEYB0001", InterfaceNbr: 1}, {Path: "kb2", ProductID: 0x1bfd, SerialNbr: "KEYB0001", InterfaceNbr: 2}},
-		// one Vertex must leave alone
+		// one Alloy must leave alone
 		"headset": {{Path: "hs1", ProductID: 0x2a02, SerialNbr: "HEADSET01", InterfaceNbr: 3}},
 	}
 	press   = map[string]chan []byte{"recv2": make(chan []byte, 99), "mouse2": make(chan []byte, 99), "kb2": make(chan []byte, 99)}

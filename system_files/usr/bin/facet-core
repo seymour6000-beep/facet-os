@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# facet-core — Vertex Core's switch (6.0; Settings > Vertex Core).
+# facet-core — Alloy Core's switch (6.0; Settings > Alloy Core).
 #   on       Core runs everything (the default)
 #   off      back to the separate helpers, now and at the next sign-in
 #   status   prints "on", "off" or "stopped" (it should be on, but isn't running)

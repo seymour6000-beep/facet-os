@@ -1,5 +1,5 @@
 [Unit]
-Description=Vertex Core: the engine behind Vertex OS
+Description=Alloy Core: the engine behind Alloy OS
 PartOf=graphical-session.target
 ConditionPathExists=!%h/.local/state/facet/core-off
 # Keeps stopping: the separate helpers take over

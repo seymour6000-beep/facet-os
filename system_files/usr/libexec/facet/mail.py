@@ -14,7 +14,7 @@ the system keyring (secret-tool / Secret Service), and never printed or logged.
   mail.py attachment EMAIL FOLDER UID N     save attachment N to ~/Downloads
   mail.py send EMAIL       (stdin: JSON {to, cc, subject, body, reply_to_uid, folder})
   mail.py check                             new unread mail since last check (for pop-ups)
-  mail.py watch                             6.0: stay connected and pop up new mail as it comes (Vertex Core)
+  mail.py watch                             6.0: stay connected and pop up new mail as it comes (Alloy Core)
 """
 import email
 import email.errors
@@ -83,7 +83,7 @@ def fail(msg):
 # ---------------------------------------------------------------- keyring
 def secret_store(account, password):
     try:
-        p = subprocess.run(["secret-tool", "store", "--label", "Vertex Mail " + account,
+        p = subprocess.run(["secret-tool", "store", "--label", "Alloy Mail " + account,
                             "service", "facet-mail", "account", account],
                            input=password, text=True, capture_output=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
@@ -112,7 +112,7 @@ def secret_clear(account):
 def imap_connect(account, password=None):
     password = password if password is not None else secret_lookup(account)
     if not password:
-        raise PermissionError("Vertex Mail lost this account's password. Remove it and add it again.")
+        raise PermissionError("Alloy Mail lost this account's password. Remove it and add it again.")
     host, port = GMAIL["imap"]
     m = imaplib.IMAP4_SSL(host, port, ssl_context=ssl.create_default_context(), timeout=TIMEOUT)
     try:
@@ -366,7 +366,7 @@ def cmd_send(account, payload):
     msg.set_content(str(req.get("body", ""))[:1000000])
     password = secret_lookup(account)
     if not password:
-        return fail("Vertex Mail lost this account's password. Remove it and add it again.")
+        return fail("Alloy Mail lost this account's password. Remove it and add it again.")
     host, port = GMAIL["smtp"]
     try:
         with smtplib.SMTP_SSL(host, port, context=ssl.create_default_context(), timeout=TIMEOUT) as s:

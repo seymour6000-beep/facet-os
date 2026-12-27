@@ -1,6 +1,6 @@
-# Vertex Prism (2.0.2): the Vertex 2 window frame for KDE apps (Files, Konsole,
+# Alloy Prism (2.0.2): the Alloy 2 window frame for KDE apps (Files, Konsole,
 # Settings...). A KDecoration3 plugin, built in its own image stage so no
-# compilers end up in Vertex OS. Installed as org.kde.kdecoration3/org.vertex.prism.so.
+# compilers end up in Alloy OS. Installed as org.kde.kdecoration3/org.vertex.prism.so.
 cmake_minimum_required(VERSION 3.16)
 project(vertexprism LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)

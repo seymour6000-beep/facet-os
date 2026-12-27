@@ -43,15 +43,11 @@ Singleton {
     property bool bigOpen: false        // 4.1: Big screen (your games, for a controller)
     onWelcomeOpenChanged: Theme.onPicture = welcomeOpen
     // 4.3: the taskbar's pieces for the snow on top: { screen name: [{x, y, w}] }
-    property var barTops: ({})
     // 5.0: where Halo's line of light peaks on each screen, so the snow lies over it
-    property var barPeaks: ({})
-    function setBarPeak(name, x, rise) { var o = Object.assign({}, barPeaks); o[name] = { x: x, rise: rise }; barPeaks = o; }
-    function setBarTops(screen, pieces) { var m = Object.assign({}, barTops); m[screen] = pieces; barTops = m; }
     function reportProblem() { closeAll(); settingsOpen = false; run(["facet-report", "quick"]); }
     function openReports() { closeAll(); settingsOpen = false; reportQuick = false; reportsOpen = true; }
     function openBig() { closeAll(); settingsOpen = false; gamebarOpen = false; bigOpen = true; }
-    // 1.7.1: "Restarting to install Vertex OS x.y.z" card with a countdown
+    // 1.7.1: "Restarting to install Alloy OS x.y.z" card with a countdown
     property string restartAskVersion: ""
     // "Needs Windows" card (1.4.0)
     property string anticheatKey: ""
@@ -85,7 +81,7 @@ Singleton {
     property real menuX: 0
     property real menuY: -1            // 2.1.1: >= 0 opens the menu at the pointer (desktop)
     property var menuScreen: null      // the screen whose taskbar was right-clicked
-    property var menuTray: null        // 2.0.3: a tray app's own menu, drawn in the Vertex style
+    property var menuTray: null        // 2.0.3: a tray app's own menu, drawn in the Alloy style
     property string menuTitle: ""      // 2.0.3: small heading at the top of the menu
     // Weather and calendar flyouts on the taskbar (1.6.0)
     property bool weatherOpen: false
@@ -93,7 +89,7 @@ Singleton {
     property real weatherRight: 0       // right edge of the taskbar item, to line the flyout up
     property real calendarRight: 0
     property var flyoutScreen: null
-    // 3.3.0: notification history (Vertex on Niri). Newest first, at most 50;
+    // 3.3.0: notification history (Alloy on Niri). Newest first, at most 50;
     // shown above the calendar when you click the clock. A dot on the clock
     // means there are some you haven't seen yet.
     property var notifyHistory: []
@@ -202,7 +198,7 @@ Singleton {
         if (scr) menuScreen = scr;
         menuOpen = true;
     }
-    // 2.0.3: a tray icon's menu (Steam, Discord...) in the same Vertex style.
+    // 2.0.3: a tray icon's menu (Steam, Discord...) in the same Alloy style.
     function openTrayMenu(handle, title, x, scr) {
         closeAll();
         menuItems = [];

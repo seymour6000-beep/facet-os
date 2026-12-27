@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 
 // The browser's own pages (history, bookmarks, passwords, downloads, settings)
-// share the Vertex Settings layout: a picture header with a small eyebrow,
+// share the Alloy Settings layout: a picture header with a small eyebrow,
 // a big title and a line under it, then the page.
 Rectangle {
     id: ps

@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Vertex Write helper (1.6.0): opens and saves .rtf, .txt, .odt and .docx.
+"""Alloy Write helper (1.6.0): opens and saves .rtf, .txt, .odt and .docx.
 
   write.py load PATH                 -> JSON {"ok", "html", "format"}
   write.py save HTMLFILE DEST        -> JSON {"ok"}   (format from DEST's extension)
@@ -1162,7 +1162,7 @@ def load(path):
             with open(path, "rb") as f:
                 raw = f.read()
             if not is_text(raw):
-                return {"ok": False, "message": "Vertex Write can't open this kind of file."}
+                return {"ok": False, "message": "Alloy Write can't open this kind of file."}
             try:
                 text = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
             except UnicodeDecodeError:
@@ -1172,7 +1172,7 @@ def load(path):
     except OSError as err:
         return {"ok": False, "message": "Couldn't open that file: %s." % (err.strerror or "the disk said no")}
     except Exception:       # a damaged file can trip any of the readers
-        return {"ok": False, "message": "This file looks damaged, so Vertex Write can't open it."}
+        return {"ok": False, "message": "This file looks damaged, so Alloy Write can't open it."}
     add_recent(path)
     return {"ok": True, "html": model_to_html(blocks), "format": e}
 
@@ -1271,7 +1271,7 @@ def print_doc(html_file, printer, copies):
         job = os.path.join(DATA, "print.txt")
         with open(job, "w", encoding="utf-8") as f:
             f.write(model_to_txt(blocks))
-    p = subprocess.run(["lp", "-d", printer, "-n", str(copies), "-t", "Vertex Write", job],
+    p = subprocess.run(["lp", "-d", printer, "-n", str(copies), "-t", "Alloy Write", job],
                        capture_output=True, text=True, timeout=30)
     if p.returncode != 0:
         return {"ok": False, "message": "The printer didn't take it. Check it's on and try again."}

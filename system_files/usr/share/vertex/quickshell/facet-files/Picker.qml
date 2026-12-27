@@ -4,8 +4,8 @@ import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 
-// 5.1: Vertex's Open and Save windows, for every app that asks the desktop for one
-// (Chrome, Flatpak and KDE apps) and Vertex's own. Vertex Files' look: places and
+// 5.1: Alloy's Open and Save windows, for every app that asks the desktop for one
+// (Chrome, Flatpak and KDE apps) and Alloy's own. Alloy Files' look: places and
 // drives on the left, big icons or a list, search, and a line of light along the
 // bottom with the name, the kind of file and the buttons.
 // pick.py says what's asked (ask.json) and passes on what you picked (answer.json).

@@ -5,7 +5,7 @@ Autolock=false
 LockOnResume=true
 LockGrace=5
 
-# 1.2.0: Facet's own lock-screen background; 2.0.1: the Vertex 2 Ridgeline.
+# 1.2.0: Facet's own lock-screen background; 2.0.1: the Alloy 2 Ridgeline.
 [Greeter]
 WallpaperPlugin=org.kde.image
 

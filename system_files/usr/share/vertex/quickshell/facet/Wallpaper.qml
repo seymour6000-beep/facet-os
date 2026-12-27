@@ -3,16 +3,16 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Vertex 3.0 (Niri): the desktop background. On KDE, Plasma drew it (the
+// Alloy 3.0 (Niri): the desktop background. On KDE, Plasma drew it (the
 // org.facet.aurora wallpaper); on Niri the shell draws the very same thing on
 // the bottom-most layer: the animated background (pauses while a window is
 // maximised or full screen) or one of the still pictures, whichever you picked
 // (facet-wallpaper keeps the choice in ~/.local/state/facet/wallpaper).
 // 3.7.0: the new wallpaper set (Theme.wallpapers); the animated one drifts over
-// Vertex Glow. Choices from before 3.7.0 ("off", "ridgeline") show Vertex Prism.
+// Alloy Glow. Choices from before 3.7.0 ("off", "ridgeline") show Alloy Prism.
 // 3.0.1: also the desktop itself: your desktop icons (~/Desktop, in columns from
 // the top left like KDE), double-click to open, right-click an icon for Open /
-// Show in Files / Move to Trash, right-click the background for the Vertex
+// Show in Files / Move to Trash, right-click the background for the Alloy
 // desktop menu. Click empty space to clear the selection.
 PanelWindow {
     id: root
@@ -23,27 +23,27 @@ PanelWindow {
         left: true
         right: true
     }
-    color: "#0b1226"
+    color: Theme.light ? "#c9ced2" : "#1d252a"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "vertex-wallpaper"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    property string mode: "on"          // on | a picture id from Theme.wallpapers
+    property string mode: "alloy"          // on | a picture id from Theme.wallpapers
     FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/wallpaper"
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
             var m = text().trim();
-            root.mode = m === "on" ? "on" : m === "own" ? "own" : (Theme.wallpaperDir(m) !== "" ? m : (m === "" ? "on" : "prism"));
+            root.mode = m === "on" ? "on" : m === "own" ? "own" : (Theme.wallpaperDir(m) !== "" ? m : "alloy");
         }
-        onLoadFailed: root.mode = "on"
+        onLoadFailed: root.mode = "alloy"
     }
 
-    readonly property string shown: Theme.shownWall(mode)      // 4.3: a Christmas one at Christmas
+    readonly property string shown: mode
     readonly property string picture: shown === "own" && Theme.ownPicture !== "" ? Theme.ownPicture
-        : shown === "own" ? Theme.wallpaperFile("prism", width, height) : Theme.wallpaperFile(shown === "on" ? "glow" : shown, width, height)
+        : shown === "own" ? Theme.wallpaperFile("alloy", width, height) : Theme.wallpaperFile(shown === "on" ? "glow" : shown === "alloy" && !Theme.light ? "alloynight" : shown, width, height)
 
     // Pause the animation while any window is maximised or full screen (games).
     readonly property bool hold: {
@@ -136,13 +136,6 @@ PanelWindow {
                 PauseAnimation { duration: 22000 }
             }
         }
-    }
-
-    // 3.2.0: snow at Christmas, fireworks at New Year (paused under games)
-    Seasonal {
-        anchors.fill: parent
-        season: Theme.season
-        running: !root.hold
     }
 
     // ---------------------------------------------------------------- desktop icons

@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// What a file is, for Vertex Files and the Open and Save windows (5.1: they share it).
+// What a file is, for Alloy Files and the Open and Save windows (5.1: they share it).
 Singleton {
     readonly property string home: Quickshell.env("HOME") || "/"
     readonly property string trash: home + "/.local/share/Trash/files"

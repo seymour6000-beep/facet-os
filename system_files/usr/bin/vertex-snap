@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""vertex-snap — Vertex 3.3.0 (Niri): window snapping, like Windows.
+"""vertex-snap — Alloy 3.3.0 (Niri): window snapping, like Windows.
 
     vertex-snap left | right   fill the left / right half of the screen
     vertex-snap max            fill the screen

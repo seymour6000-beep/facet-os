@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Vertex 3.4.0: clipboard history (Super+V, Vertex on Niri). The last 25 things
+// Alloy 3.4.0: clipboard history (Super+V, Alloy on Niri). The last 25 things
 // you copied, newest first. Click one (or pick it with the arrows and press
 // Enter) and it's pasted where you were typing. The × forgets one; Clear all
 // forgets everything. Passwords from password managers are never kept.

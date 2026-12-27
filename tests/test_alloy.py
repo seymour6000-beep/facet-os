@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Alloy 0.0.1: its own look, kept apart from Vertex, with no holidays and no accent lighting."""
+import os
+import re
+import subprocess
+import tempfile
+import unittest
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+SYS = os.path.join(ROOT, "system_files")
+QML = "system_files/usr/share/vertex/quickshell/facet/"
+
+
+def read(*p):
+    return open(os.path.join(ROOT, *p), encoding="utf-8").read()
+
+
+def look(state, *args):
+    env = dict(os.environ, XDG_STATE_HOME=state, HOME=state, VERTEX_COMPOSITOR="", VERTEX_ACCENT_SHARE="/nonexistent")
+    env["PATH"] = os.path.join(SYS, "usr/bin") + ":" + env["PATH"]
+    src = read("system_files/usr/bin/facet-look")
+    lib = os.path.join(SYS, "usr/libexec/facet/common.sh")
+    return subprocess.run(["bash", "-c", src.replace("/usr/libexec/facet/common.sh", lib).replace('"$0"', '"%s"' % self_path(state, src, lib)), "facet-look", *args],
+                          env=env, capture_output=True, text=True)
+
+
+def self_path(state, src, lib):      # facet-look calls itself: give it a copy that finds common.sh
+    p = os.path.join(state, "facet-look")
+    if not os.path.exists(p):
+        open(p, "w").write(src.replace("/usr/libexec/facet/common.sh", lib))
+        os.chmod(p, 0o755)
+    return p
+
+
+class Apart(unittest.TestCase):
+    """Nothing built from this branch may ever reach a PC that runs Vertex."""
+
+    def test_images_have_alloys_name(self):
+        for f in os.listdir(os.path.join(ROOT, ".github", "workflows")):
+            code = "\n".join(l for l in read(".github", "workflows", f).splitlines() if not l.lstrip().startswith("#"))
+            self.assertNotRegex(code, r"/facet-os|name: facet-os|facet-os-live", f)
+
+    def test_only_the_alloy_branch_builds(self):
+        wf = read(".github/workflows/build.yml")
+        self.assertIn("branches: [alloy]", wf)
+        self.assertNotIn("branches: [main]", wf)
+        self.assertLess(wf.index("Check this is Alloy"), wf.index("Push to GitHub Container Registry"))
+
+
+class Look(unittest.TestCase):
+    def test_starts_as_alloy(self):
+        t = read(QML + "Theme.qml")
+        self.assertIn('property string themeName: "alloy"', t)
+        self.assertIn('property string accentName: "petrol"', t)
+        self.assertIn('themeOrder: ["alloy", "night"', t)
+
+    def test_helper_and_shell_know_the_same_themes(self):
+        order = re.findall(r'"([a-z]+)"', re.search(r"themeOrder: \[(.*?)\]", read(QML + "Theme.qml")).group(1))
+        sh = read("system_files/usr/bin/facet-look")
+        self.assertEqual(sorted(re.search(r'themes="([^"]*)"', sh).group(1).split()), sorted(order))
+        for n in order:
+            self.assertIn("theme:%s" % n, sh)
+
+    def test_backgrounds_can_be_picked(self):
+        for n in ("alloy", "alloynight"):
+            self.assertIn("wallpaper:" + n, read("system_files/usr/bin/facet-settings"))
+            self.assertIn('id: "%s"' % n, read(QML + "Theme.qml"))
+        for d in ("AlloyMetal", "AlloyNight"):
+            self.assertEqual(len(os.listdir(os.path.join(SYS, "usr/share/wallpapers", d, "contents/images"))), 8)
+
+    def test_coming_from_vertex(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(d + "/facet")
+            for k, v in (("theme", "halo"), ("accent", "ember"), ("corner-style", "gem"), ("taskbar-style", "glow"), ("wallpaper", "own")):
+                open(d + "/facet/" + k, "w").write(v + "\n")
+            r = look(d, "upgrade")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            got = {k: open(d + "/facet/" + k).read().strip() for k in ("theme", "accent", "corner-style", "taskbar-style", "wallpaper")}
+            self.assertEqual(got, {"theme": "alloy", "accent": "petrol", "corner-style": "halo", "taskbar-style": "halo", "wallpaper": "own"})
+            self.assertIn("accent=ember", open(d + "/facet/look-vertex").read())
+            # only once: what you pick afterwards stays
+            look(d, "theme", "night")
+            look(d, "upgrade")
+            self.assertEqual(open(d + "/facet/theme").read().strip(), "night")
+
+
+class SignIn(unittest.TestCase):
+    def test_the_greeter_gets_every_part_it_draws_with(self):
+        line = next(l for l in read("build_files/build.sh").splitlines() if "SignInView BarCut" in l)
+        for part in ("Theme", "BarCut", "FacetLogo", "Icon", "Osk", "Prism"):
+            self.assertIn(part, line)
+        for w in re.search(r"for w in (AlloyMetal [^;]*);", read("build_files/build.sh")).group(1).split():
+            self.assertTrue(os.path.isdir(os.path.join(SYS, "usr/share/wallpapers", w)), w)
+
+
+class LeftOut(unittest.TestCase):
+    def files(self):
+        for top in ("system_files/usr/share/vertex", "system_files/usr/bin", "system_files/usr/libexec", "build_files"):
+            for dp, _, fs in os.walk(os.path.join(ROOT, top)):
+                for f in fs:
+                    if f.endswith((".qml", ".js", ".py", ".sh", ".cpp")) or "." not in f:
+                        try:
+                            yield os.path.join(dp, f), open(os.path.join(dp, f), encoding="utf-8").read()
+                        except UnicodeDecodeError:
+                            pass
+
+    def test_no_holidays(self):
+        for p, s in self.files():
+            code = "\n".join(re.sub(r"(//|#).*", "", l) for l in s.splitlines())
+            self.assertNotRegex(code, r"christmas|newyear|seasonPreview|season-preview|SnowPile|Seasonal", p)
+
+    def test_no_accent_lighting(self):
+        line = read(QML + "HaloLine.qml")
+        self.assertNotIn("Gradient", line)
+        self.assertIn("Theme.edge", line)
+        self.assertNotIn("Gradient", read(QML + "HaloStroke.qml"))
+        self.assertFalse(os.path.exists(os.path.join(ROOT, QML, "BarGlass.qml")))
+        self.assertIn("readonly property bool accentAnimate: false", read(QML + "Theme.qml"))
+        self.assertNotIn("glow", read("build_files/vertex-qtdeco/vertexdeco.cpp").lower())
+
+
+class Alerts(unittest.TestCase):
+    def test_kinds_and_quiet(self):
+        n = read(QML + "Notifications.qml")
+        self.assertIn('urgent ? "warning"', n)
+        self.assertIn("readonly property bool shown: cards.length > 0 && !quiet && !waiting", n)
+        self.assertIn("mask: Region { item: stack }", n)      # clicks beside it reach the desktop
+        self.assertIn("root.full ? Theme.gap", n)             # over a full-screen video there's no taskbar
+
+
+if __name__ == "__main__":
+    unittest.main()

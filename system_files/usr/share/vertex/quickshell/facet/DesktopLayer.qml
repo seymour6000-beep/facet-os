@@ -4,7 +4,7 @@ import Quickshell.Wayland
 
 // The desktop's right-click menu (2.1.1). A see-through layer over KDE's desktop
 // (under every window) catches right-clicks on the background and opens the
-// Vertex menu right where you clicked, instead of KDE's old-style menu.
+// Alloy menu right where you clicked, instead of KDE's old-style menu.
 // Files on the desktop stay one click away: "Open Desktop folder".
 PanelWindow {
     id: layer

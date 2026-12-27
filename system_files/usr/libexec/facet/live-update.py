@@ -1,9 +1,9 @@
 #!/usr/bin/python3 -I
-"""Vertex OS 1.8.0: put a downloaded update in place right away, without a restart.
+"""Alloy OS 1.8.0: put a downloaded update in place right away, without a restart.
 
 An update is downloaded as a whole new system (bootc), which normally only takes
-over at the next restart. When the new version only changes Vertex's own files
-(the taskbar, its apps, icons, scripts) and nothing else Vertex sets up, those
+over at the next restart. When the new version only changes Alloy's own files
+(the taskbar, its apps, icons, scripts) and nothing else Alloy sets up, those
 files are copied in now, into a temporary writable layer over /usr
 (`bootc usr-overlay`, the same as `ostree admin unlock`). At the next restart the
 downloaded system takes over as usual and contains the very same files, so
@@ -174,7 +174,7 @@ def plan():
             copy.append(p)
         else:
             remove.append(p)
-    res.update({"live": True, "restart": False, "reason": "only Vertex files changed",
+    res.update({"live": True, "restart": False, "reason": "only Alloy files changed",
                 "copy": copy, "remove": remove, "staged": sr})
     return res
 
@@ -275,8 +275,8 @@ def apply():
         json.dump(note, f)
     os.chmod(tmp, 0o644)
     os.replace(tmp, os.path.join(RUN, "live.json"))
-    log("Vertex OS %s is in place without a restart (%d files)" % (p["version"], len(changed)))
-    say(applied=True, live=True, version=p["version"], reason="only Vertex files changed")
+    log("Alloy OS %s is in place without a restart (%d files)" % (p["version"], len(changed)))
+    say(applied=True, live=True, version=p["version"], reason="only Alloy files changed")
     return 0
 
 

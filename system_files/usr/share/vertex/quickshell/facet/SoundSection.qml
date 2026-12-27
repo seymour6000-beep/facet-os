@@ -3,11 +3,11 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.Pipewire
 
-// 4.0: Settings > Sound, all in Vertex (PipeWire):
+// 4.0: Settings > Sound, all in Alloy (PipeWire):
 //   * Output: where sound plays (speakers, headset, monitor…) and its volume.
 //   * Input: which microphone is used and its level (how loud it records).
 //   * Apps: a volume and mute for each app that is playing sound right now.
-// Picking a device makes it the one Vertex uses from now on (PipeWire remembers).
+// Picking a device makes it the one Alloy uses from now on (PipeWire remembers).
 ColumnLayout {
     id: sec
     spacing: 10

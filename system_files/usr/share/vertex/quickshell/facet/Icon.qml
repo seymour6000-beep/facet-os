@@ -13,21 +13,23 @@ Item {
     property string facet: ""
     property int size: 20
     property color tint: "transparent"
+    property color ownInk: "transparent"     // Alloy: like tint, but only for our own line icons (other apps keep their colours)
     property string letter: ""
     property bool exact: false          // 4.4.1: this very colour (a warning's orange must not come out yellow)
 
     implicitWidth: size
     implicitHeight: size
 
-    // 4.3: Vertex's own icons are drawn white: on a light theme they turn dark by themselves
+    // 4.3: Alloy's own icons are drawn white: on a light theme they turn dark by themselves
     property bool overWall: false         // 5.0: on the desktop background: white on every theme, like the names under them
-    readonly property color paint: tint.a > 0 ? tint : (Theme.light && !overWall && ((facet !== "" && facet !== failedFacet) || lined) ? Theme.text : "transparent")
+    readonly property bool own: (facet !== "" && facet !== failedFacet) || lined
+    readonly property color paint: tint.a > 0 ? tint : ownInk.a > 0 && own ? ownInk : (Theme.light && !overWall && ((facet !== "" && facet !== failedFacet) || lined) ? Theme.text : "transparent")
     readonly property bool tinted: paint.a > 0
-    // 4.0: a Vertex icon that fails to load falls back to the theme icon without
+    // 4.0: a Alloy icon that fails to load falls back to the theme icon without
     // breaking the `facet` binding (3.x set facet to "", so an icon that changes,
     // like Wi-Fi strength, could stay stuck on the fallback for good).
     property string failedFacet: ""
-    // 5.0: Vertex's own app, folder and file icons as bare lines (Settings > Theme &
+    // 5.0: Alloy's own app, folder and file icons as bare lines (Settings > Theme &
     // colours > Icons): /usr/share/icons/Halo has the same names as the crystal ones.
     // Other apps keep their own icons.
     property bool noLine: false         // the line version didn't load: the crystal one then

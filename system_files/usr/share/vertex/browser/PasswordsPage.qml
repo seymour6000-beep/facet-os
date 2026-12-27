@@ -5,7 +5,7 @@ PageShell {
     id: pp
     eyebrow: "Passwords"
     heading: "Saved passwords"
-    sub: "Kept in your PC's keyring, not in a file. Vertex fills them in when you ask."
+    sub: "Kept in your PC's keyring, not in a file. Alloy fills them in when you ask."
     property var rows: []
     property var never: []
     property var shown: ({})
@@ -24,7 +24,7 @@ PageShell {
             visible: pp.rows.length === 0
             width: parent.width
             wrapMode: Text.Wrap
-            text: search.text ? "No saved passwords match that." : "No saved passwords yet. When you sign in somewhere, Vertex offers to save it, or bring yours over from Chrome."
+            text: search.text ? "No saved passwords match that." : "No saved passwords yet. When you sign in somewhere, Alloy offers to save it, or bring yours over from Chrome."
             color: Theme.faint; font.family: Theme.font; font.pixelSize: 14; topPadding: 12
         }
         Repeater {

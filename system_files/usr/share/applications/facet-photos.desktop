@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Vertex Photos
+Name=Alloy Photos
 GenericName=Photo viewer
 Comment=Look through your pictures and screenshots
 Exec=facet-photos %f

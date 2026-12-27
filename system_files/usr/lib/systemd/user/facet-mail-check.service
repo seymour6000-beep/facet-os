@@ -1,5 +1,5 @@
 [Unit]
-Description=Vertex Mail: check for new mail
+Description=Alloy Mail: check for new mail
 
 [Service]
 Type=oneshot

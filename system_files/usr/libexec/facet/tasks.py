@@ -26,7 +26,7 @@ PROC = os.environ.get("VERTEX_TASKS_PROC", "/proc")
 SYS = os.environ.get("VERTEX_TASKS_SYS", "/sys")
 
 # The desktop: ending one of these ends your session (or your sound). Shown as part of
-# Vertex, without an End button.
+# Alloy, without an End button.
 VERTEX = {"niri", "niri-session", "vertex-niri-ses", "vertex-niri-session", "facet-session", "greetd", "systemd", "(sd-pam)", "dbus-broker", "dbus-broker-lau",
           "dbus-daemon", "xwayland-satellite", "xwayland-satell", "Xwayland", "pipewire", "pipewire-pulse", "wireplumber", "kwin_wayland", "plasmashell", "startplasma-way", "startplasma-wayland", "kwin_wayland_wr", "kwin_wayland_wrapper", "plasma_session", "plasma-session", "kglobalacceld", "kactivitymanage", "kactivitymanagerd",
           "ksplashqml", "kscreen_backend", "kscreen_backend_launcher", "xdg-desktop-por",
@@ -230,13 +230,13 @@ def group(procs, wins, apps, me):
             window = titles.get(r)
             if how == "vertex":
                 q = procs[rid]
-                # Vertex's own apps (Files, Mail…) are programs like any other
+                # Alloy's own apps (Files, Mail…) are programs like any other
                 own = re.search(r"/quickshell/(facet-[a-z]+)/|/usr/bin/vertex-browser|/libexec/facet/browser\.py", q.cmd.replace("\0", " "))
                 a = apps.find(window[0]) if window else None
                 if own and window:
                     key, name, icon, kind = "app:" + window[0], a["name"] if a else window[0], a["icon"] if a else "", "app"
                 else:
-                    key, name, icon, kind = "vertex", "Vertex desktop", "facet", "vertex"
+                    key, name, icon, kind = "vertex", "Alloy desktop", "facet", "vertex"
             elif how == "game":
                 key, kind = "game:" + rid, "app"
                 name = window[1] if window and window[1] else "Steam game"

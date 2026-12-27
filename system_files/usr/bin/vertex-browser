@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# vertex-browser [URL...] [--private] — open Vertex Browser. If it's already
+# vertex-browser [URL...] [--private] — open Alloy Browser. If it's already
 # running, the address opens as a new tab in it straight away.
 first="$(getent passwd "${USER:-$(id -un)}" | cut -d: -f5 | cut -d, -f1 | awk '{print $1}')"
 export VERTEX_USER_NAME="${first:-}"
@@ -10,13 +10,5 @@ style="$(head -c 16 "$state/corner-style" 2>/dev/null | tr -cd a-z)"
 [ -n "$style" ] || { [ -f "$state/round-corners" ] && style=round || style=halo; }
 export VERTEX_CORNER_STYLE="$style"
 [ -f "$state/accent" ] && export VERTEX_ACCENT="$(head -c 16 "$state/accent" | tr -cd "a-z")"
-# 3.2.0: holiday themes (same dates as the shell)
-md=$(date +%m%d); season=""
-if [ "$md" -ge 1224 ] && [ "$md" -le 1226 ]; then season=christmas
-elif [ "$md" -ge 1230 ] || [ "$md" -le 0102 ]; then season=newyear; fi
-[ -f "$state/holidays-off" ] && season=""
-p="$(head -c 16 "$state/season-preview" 2>/dev/null | tr -cd "a-z")"
-case "$p" in christmas|newyear) season=$p ;; esac
-[ -n "$season" ] && export VERTEX_ACCENT=$season
 [ -f "$state/reduce-motion" ] && export FACET_REDUCE_MOTION=1 || export FACET_REDUCE_MOTION=0
 exec /usr/libexec/vertex-browser-host "$@"

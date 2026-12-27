@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vertex 3.6.0 (Niri): night light. Warmer screen colours to go easy on your eyes.
+# Alloy 3.6.0 (Niri): night light. Warmer screen colours to go easy on your eyes.
 #   nightlight          run (started by niri-startup); follows Settings > Display > Night light
 #   nightlight args     the wlsunset arguments it would use now (for tests)
 # Choices (~/.local/state/facet/night-mode): off (default), sunset (from sunset to

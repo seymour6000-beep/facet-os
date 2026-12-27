@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Vertex 3.0.1 (Niri): what's on your desktop, for the shell's desktop icons.
+"""Alloy 3.0.1 (Niri): what's on your desktop, for the shell's desktop icons.
 
     desktop-items.py            JSON list of the files and shortcuts in ~/Desktop
     desktop-items.py trash PATH move one desktop item to the Trash

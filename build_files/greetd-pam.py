@@ -20,7 +20,7 @@ def patch(text):
     lines = [l for l in text.splitlines() if not re.match(r"^\s*-?(auth|session)\b.*\bpam_kwallet5?\.so\b", l)]
     at = [i for i, l in enumerate(lines) if CHECK.match(l)]
     if len(at) != 1:
-        raise SystemExit("greetd-pam: this file doesn't check the password the way Vertex expects:\n" + text)
+        raise SystemExit("greetd-pam: this file doesn't check the password the way Alloy expects:\n" + text)
     m = CHECK.match(lines[at[0]])
     lines[at[0]] = m.group(1) + "substack" + m.group(3)
     lines.insert(at[0] + 1, AUTH)

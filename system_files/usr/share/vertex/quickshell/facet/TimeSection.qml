@@ -50,5 +50,5 @@ ColumnLayout {
         current: sec.st.zone
         onPicked: id => { sec.picking = false; q.act(["time", "zone", id]); }
     }
-    SectionNote { text: "Changing the time zone may ask for your password. Vertex's clock picks it up after you sign out and back in." }
+    SectionNote { text: "Changing the time zone may ask for your password. Alloy's clock picks it up after you sign out and back in." }
 }

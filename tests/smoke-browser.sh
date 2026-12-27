@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vertex Browser: loads the real QML on Qt WebEngine (PySide6 stand-in for the
+# Alloy Browser: loads the real QML on Qt WebEngine (PySide6 stand-in for the
 # C++ host), brings a fake Chrome over, opens every built-in page and a menu,
 # and fails on any QML error. Skipped when PySide6 or Xvfb isn't installed.
 set -u

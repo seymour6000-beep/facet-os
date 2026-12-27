@@ -34,7 +34,7 @@ HOME = os.path.expanduser("~")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local/state"), "facet")
 LIB = os.environ.get("FACET_LIB", "/usr/libexec/facet")
 EXT = ".vertexbackup"
-FOLDER = "Vertex backups"
+FOLDER = "Alloy backups"
 MAX_JSON = 1_000_000
 MAX_PICTURE = 80_000_000
 PICTURES = ("jpg", "png", "webp", "bmp")
@@ -44,7 +44,7 @@ SWITCHES = ("mouse", "search", "motion", "warm", "clips", "cliplen", "overlay", 
             "screenoff", "sleep", "drive", "nightmode", "nightwarm")
 # everything a damaged or made-up file can throw: one bad backup must not hide the good ones
 DAMAGED = (OSError, ValueError, OverflowError, RuntimeError, NotImplementedError, EOFError, zlib.error, zipfile.BadZipFile)
-LOOK = ("theme", "accent", "accent-animate", "corners", "taskbar", "icons", "holidays", "snow", "holiday-background")
+LOOK = ("theme", "accent", "corners", "taskbar", "icons")
 WORD = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
 
 
@@ -157,7 +157,7 @@ def version():
         return ""
 
 
-def save(folder, title="Vertex settings"):
+def save(folder, title="Alloy settings"):
     os.makedirs(folder, exist_ok=True)
     now = time.time()
     base = "%s %s" % (title, time.strftime("%Y-%m-%d %H-%M", time.localtime(now)))
@@ -185,8 +185,8 @@ def save(folder, title="Vertex settings"):
 
 
 # ---------------------------------------------------------------- 6.0: automatic undo
-# Vertex Core asks for a snapshot shortly after you change something. Each one is an
-# ordinary backup in Vertex's own folder; "what changed after it" is worked out from
+# Alloy Core asks for a snapshot shortly after you change something. Each one is an
+# ordinary backup in Alloy's own folder; "what changed after it" is worked out from
 # the one that follows, so nothing has to be written down before a change.
 UNDO = os.path.join(os.path.dirname(STATE), "vertex-core", "undo")
 UNDO_KEEP = 20
@@ -297,11 +297,11 @@ def read_backup(path):
         names = {i.filename: i for i in z.infolist()}
         info = names.get("settings.json")
         if info is None or info.file_size > MAX_JSON:
-            raise ValueError("not a Vertex backup")
+            raise ValueError("not a Alloy backup")
         with z.open(info) as f:
             data = json.loads(f.read(MAX_JSON + 1).decode("utf-8"))
         if not isinstance(data, dict) or data.get("format") != 1 or not isinstance(data.get("settings"), dict):
-            raise ValueError("not a Vertex backup")
+            raise ValueError("not a Alloy backup")
         pic = next(("background." + e for e in PICTURES if "background." + e in names
                     and names["background." + e].file_size <= MAX_PICTURE), "")
         return data, pic
@@ -350,7 +350,7 @@ def restore(path, keep=True):
     try:
         data, pic = read_backup(path)
     except DAMAGED:
-        fail("That file isn't a Vertex backup, or it's damaged. Nothing was changed.")
+        fail("That file isn't a Alloy backup, or it's damaged. Nothing was changed.")
     s = data["settings"]
     try:
         undo = save(os.path.join(documents(), FOLDER), "Before restoring") if keep else ""

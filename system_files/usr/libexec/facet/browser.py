@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Vertex Browser helper: brings everything over from Google Chrome, and keeps
+"""Alloy Browser helper: brings everything over from Google Chrome, and keeps
 saved passwords in the system keyring.
 
   browser.py find                     -> JSON {"ok", "found", "running", "profiles", "last", "where"}
@@ -18,10 +18,10 @@ extensions as a preview; some extension features don't work there yet).
 Google sync, payment cards and DRM video (Netflix and the like) don't come
 over: Chrome keeps those to itself.
 
-The browser's own data lives in the same SQLite database Vertex Browser's QML
+The browser's own data lives in the same SQLite database Alloy Browser's QML
 opens with LocalStorage ($XDG_DATA_HOME/facet/browser/Databases/<md5>.sqlite).
 Passwords never go in that file: only the site and user name do, and the
-passwords themselves are one entry in the keyring (secret-tool), like Vertex Mail.
+passwords themselves are one entry in the keyring (secret-tool), like Alloy Mail.
 
 Chrome encrypts passwords and cookies with a key kept in KDE Wallet / the
 Secret Service ("Chrome Safe Storage"), or with Chrome's fixed fallback key.
@@ -86,7 +86,7 @@ def db_open():
     if not os.path.exists(ini):
         # Qt's LocalStorage keeps this beside each database and checks the version.
         with open(ini, "w") as f:
-            f.write("[General]\nName=%s\nVersion=%s\nDescription=Vertex Browser\nEstimatedSize=100000000\nDriver=QSQLITE\n"
+            f.write("[General]\nName=%s\nVersion=%s\nDescription=Alloy Browser\nEstimatedSize=100000000\nDriver=QSQLITE\n"
                     % (DB_NAME, DB_VERSION))
     con = sqlite3.connect(path, timeout=15)
     for s in SCHEMA:
@@ -232,7 +232,7 @@ def derive(password):
 def chrome_roots():
     cfg = os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config")
     return [
-        os.path.join(HOME, ".var/app/com.google.Chrome/config/google-chrome"),     # Flatpak (Vertex's normal Chrome)
+        os.path.join(HOME, ".var/app/com.google.Chrome/config/google-chrome"),     # Flatpak (Alloy's normal Chrome)
         os.path.join(cfg, "google-chrome"),
         os.path.join(HOME, ".var/app/org.chromium.Chromium/config/chromium"),
         os.path.join(cfg, "chromium"),
@@ -698,7 +698,7 @@ def read_extensions(prof):
         except (OSError, ValueError):
             continue
         if manifest.get("theme"):
-            continue            # Chrome themes don't apply here: Vertex has its own look
+            continue            # Chrome themes don't apply here: Alloy has its own look
         result.append({"id": eid, "name": _ext_name(d, manifest) or eid, "version": manifest.get("version", ""),
                        "path": d, "mv": manifest.get("manifest_version", 2)})
     return result
@@ -731,7 +731,7 @@ def keyring_save(store):
     if not shutil.which("secret-tool"):
         return False
     try:
-        p = subprocess.run(["secret-tool", "store", "--label", "Vertex Browser saved passwords"] + KEYRING_ATTRS,
+        p = subprocess.run(["secret-tool", "store", "--label", "Alloy Browser saved passwords"] + KEYRING_ATTRS,
                            input=json.dumps(store, separators=(",", ":")), text=True, capture_output=True, timeout=40)
     except (OSError, subprocess.SubprocessError):
         return False
@@ -783,7 +783,7 @@ def import_bookmarks(con, prof):
 
 
 def cmd_bookmarks(profile=None):
-    """2.2.2: bookmarks only, quietly, every time Vertex Browser opens.
+    """2.2.2: bookmarks only, quietly, every time Alloy Browser opens.
     No passwords or sign-ins, so it never asks KDE Wallet for anything."""
     root = chrome_root()
     if not root:

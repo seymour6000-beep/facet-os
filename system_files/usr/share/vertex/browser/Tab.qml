@@ -43,7 +43,7 @@ Item {
 
     function pageTitle(p) {
         return ({ newtab: "New tab", history: "History", bookmarks: "Bookmarks", passwords: "Passwords",
-                  downloads: "Downloads", settings: "Settings", extensions: "Extensions" })[p] || "Vertex";
+                  downloads: "Downloads", settings: "Settings", extensions: "Extensions" })[p] || "Alloy";
     }
 
     function wake() {

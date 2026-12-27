@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vertex OS 4.4.0 (the games screen in Vertex's own look) and 4.4.1 (storm warnings).
+"""Alloy OS 4.4.0 (the games screen in Alloy's own look) and 4.4.1 (storm warnings).
 The warnings come in the shape Environment Canada's own feed has (checked against the
 env_canada library that Home Assistant uses)."""
 import copy

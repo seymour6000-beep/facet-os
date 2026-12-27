@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""3.9.3: the Vertex boot screen is on, and the rebuilt boot image is checked
+"""3.9.3: the Alloy boot screen is on, and the rebuilt boot image is checked
 against Bazzite's (nothing missing, NVIDIA driver kept) before the build passes."""
 import os
 import subprocess
@@ -32,10 +32,10 @@ class T(unittest.TestCase):
         d = os.path.join(ROOT, "system_files/usr/share/plymouth/themes/facet")
         for f in ("facet.plymouth", "facet.script", "logo.png", "bar.png"):
             self.assertTrue(os.path.isfile(os.path.join(d, f)), f)
-        self.assertIn("Name=Vertex", read("system_files/usr/share/plymouth/themes/facet/facet.plymouth"))
+        self.assertIn("Name=Alloy", read("system_files/usr/share/plymouth/themes/facet/facet.plymouth"))
 
     def test_name_without_bazzite(self):
-        self.assertIn('PRETTY_NAME=\\"Vertex OS ${FACET_VERSION}\\"', read("build_files", "build.sh"))
+        self.assertIn('PRETTY_NAME=\\"Alloy OS ${FACET_VERSION}\\"', read("build_files", "build.sh"))
         self.assertNotIn("(Bazzite)\\\"/\" /usr/lib/os-release", read("build_files", "build.sh"))
 
 

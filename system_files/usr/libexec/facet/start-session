@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 3.0: what the sign-in screen starts after your password is accepted.
-#   start-session vertex   Vertex on Niri (the 3.0 desktop)
-#   start-session kde      Vertex on KDE Plasma, as in 2.x (kept as a safety net)
+#   start-session vertex   Alloy on Niri (the 3.0 desktop)
+#   start-session kde      Alloy on KDE Plasma, as in 2.x (kept as a safety net)
 set -u
 case "${1:-vertex}" in
     kde)

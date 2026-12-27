@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """6.3: touch screens and tablets (Settings > Touch & tablet).
 
-  tablet.py run                  keep it going (Vertex Core starts this; the fallback too)
+  tablet.py run                  keep it going (Alloy Core starts this; the fallback too)
   tablet.py status               everything Settings and the shell show
   tablet.py look                 only what this PC has: the sign-in screen uses it
   tablet.py set KEY VALUE        mode auto|on|off, rotate on|off, keys auto|on|off, swipe on|off
@@ -29,7 +29,7 @@ LIB = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "facet", "tablet.json")
 RUNTIME = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "vertex")
 SOCK, FOLDED = (os.path.join(RUNTIME, n) for n in ("tablet.sock", "tablet-folded"))
-SHOWS = os.path.join(os.path.dirname(RUNTIME), "vertex-tablet.json")     # (every Vertex app's Theme.qml watches it)
+SHOWS = os.path.join(os.path.dirname(RUNTIME), "vertex-tablet.json")     # (every Alloy app's Theme.qml watches it)
 SYS, UDEV = os.environ.get("VERTEX_TABLET_SYS") or "/sys/class/input", os.environ.get("VERTEX_TABLET_UDEV") or "/run/udev/data"
 NIRI = os.environ.get("VERTEX_NIRI", "niri")
 CHOICES = {"mode": ("auto", "on", "off"), "rotate": ("on", "off"), "keys": ("auto", "on", "off"), "swipe": ("on", "off")}

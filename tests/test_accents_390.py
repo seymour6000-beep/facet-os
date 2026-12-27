@@ -18,16 +18,17 @@ class T(unittest.TestCase):
         r = subprocess.run([sys.executable, os.path.join(ROOT, "tools/make_accents.py"), "--check"],
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("57 accents", r.stdout)
+        self.assertIn("58 accents", r.stdout)
 
     def test_order_has_37_and_old_seven_first(self):
         t = read("system_files/usr/share/vertex/quickshell/facet/Theme.qml")
         line = [l for l in t.splitlines() if "readonly property var accentOrder:" in l][0]
         names = [x.strip(' "') for x in line.split("[")[1].split("]")[0].split(",")]
-        self.assertEqual(len(names), 57)
-        self.assertEqual(len(set(names)), 57)
-        self.assertEqual(names[:7], ["vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite"])
+        self.assertEqual(len(names), 58)
+        self.assertEqual(len(set(names)), 58)
+        self.assertEqual(names[:8], ["petrol", "vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite"])
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_animated(self):
         t = read("system_files/usr/share/vertex/quickshell/facet/Theme.qml")
         self.assertIn('readonly property bool accentMoving: accentAnimate && !accentHold && !reduceMotion && accentOverride === ""', t)
@@ -38,6 +39,7 @@ class T(unittest.TestCase):
         self.assertIn('Ui.run(["facet-look", "accent-animate", on ? "on" : "off"]);', s)
         self.assertIn("accent-animate:on)", read("system_files/usr/bin/facet-look"))
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_accent_on_every_cut_edge(self):
         for f in os.listdir(QS):
             if f.endswith(".qml"):

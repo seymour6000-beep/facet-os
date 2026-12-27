@@ -50,7 +50,7 @@ clean() {
 
 system_info() {
     echo "## About this PC"
-    echo "- Vertex OS: $(cat "$SHARE/version" 2>/dev/null || echo unknown)"
+    echo "- Alloy OS: $(cat "$SHARE/version" 2>/dev/null || echo unknown)"
     local img
     img="$(rpm-ostree status --json --booted 2>/dev/null | python3 -c 'import json,sys
 try:
@@ -68,7 +68,7 @@ except Exception: print("unknown")' 2>/dev/null)"
 }
 
 # Write a report. $1 key, $2 title, $3 what happened, $4 log text (the last 80 lines are
-# kept), $5 where Vertex last crashed (kept whole). Prints the file.
+# kept), $5 where Alloy last crashed (kept whole). Prints the file.
 write_report() {
     local key="$1" title="$2" what="$3" logs="$4" crash="${5:-}" f
     f="$REPORTS/$(date +%Y%m%d-%H%M%S)-${key//[^A-Za-z0-9_-]/_}.md"
@@ -84,7 +84,7 @@ write_report() {
         system_info
         echo
         if [ -n "$crash" ]; then
-            echo "## Vertex's last crash"
+            echo "## Alloy's last crash"
             echo '```'
             printf '%s\n' "$crash"
             echo '```'
@@ -95,7 +95,7 @@ write_report() {
         printf '%s\n' "$logs" | tail -n 80
         echo '```'
         echo
-        echo "_Sent from Vertex OS. Personal details were removed automatically._"
+        echo "_Sent from Alloy OS. Personal details were removed automatically._"
     } | clean > "$f"
     printf '%s\n' "$f"
 }
@@ -133,7 +133,7 @@ ask() {
     # The Facet shell shows a small "Report it?" card; if the shell itself is
     # down, a plain notification points to the control deck instead.
     if ! qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report ask "$f" "$title" >/dev/null 2>&1; then
-        notify-send -a "Vertex OS" -i dialog-warning "Vertex hit a problem" \
+        notify-send -a "Alloy OS" -i dialog-warning "Alloy hit a problem" \
             "$title. To report it: control deck → More → Report a problem." >/dev/null 2>&1 || true
     fi
 }
@@ -170,9 +170,9 @@ detect() {
     if grep -q "\[facet\] shell exited with code" <<<"$logs"; then
         key="shell-crash"
         if fresh "$key"; then
-            ask "$(write_report "$key" "The Vertex desktop crashed" \
-                "The Vertex shell (taskbar, menus) stopped unexpectedly and was restarted." \
-                "$(grep -E "facet|quickshell|qs\b|qml|^ *#[0-9]+ +0x" <<<"$logs" | grep -v "^ *Module ")")" "The Vertex desktop crashed"
+            ask "$(write_report "$key" "The Alloy desktop crashed" \
+                "The Alloy shell (taskbar, menus) stopped unexpectedly and was restarted." \
+                "$(grep -E "facet|quickshell|qs\b|qml|^ *#[0-9]+ +0x" <<<"$logs" | grep -v "^ *Module ")")" "The Alloy desktop crashed"
             found=1
         fi
     fi
@@ -182,9 +182,9 @@ detect() {
     if [ -n "$line" ]; then
         key="qml-$(grep -oE '[A-Za-z]+\.qml:[0-9]+' <<<"$line" | head -1)"
         if fresh "$key"; then
-            ask "$(write_report "$key" "Vertex desktop error in ${key#qml-}" \
-                "Vertex's desktop reported an error (it may have kept working)." \
-                "$(grep -E "quickshell/facet/" <<<"$logs")")" "Vertex desktop error"
+            ask "$(write_report "$key" "Alloy desktop error in ${key#qml-}" \
+                "Alloy's desktop reported an error (it may have kept working)." \
+                "$(grep -E "quickshell/facet/" <<<"$logs")")" "Alloy desktop error"
             found=1
         fi
     fi
@@ -196,7 +196,7 @@ detect() {
         key="wallpaper"
         if fresh "$key"; then
             ask "$(write_report "$key" "Animated background didn't load" \
-                "The animated background failed to load, so Vertex switched to the still picture." \
+                "The animated background failed to load, so Alloy switched to the still picture." \
                 "$(grep -E "org\.facet\.aurora|plasmashell" <<<"$logs")")" "Animated background didn't load"
         fi
     fi
@@ -285,7 +285,7 @@ t = (topic + ": " if topic else "") + (text or "Problem report")
 print(t if len(t) <= 90 else t[:89].rsplit(" ", 1)[0] + "…")' "$1" "$(printf '%s' "$2" | clean)"
 }
 
-# Where Vertex's desktop last crashed (this week), from the PC's own crash records: just
+# Where Alloy's desktop last crashed (this week), from the PC's own crash records: just
 # the list of functions it was in, without addresses. 4.0.1
 # (-r: newest first; plain "-n 1" would give the oldest of the week)
 last_crash() {
@@ -328,7 +328,7 @@ case "${1:-}" in
         # connected: straight there (4.1)
         r="$(printf '%s' "${3:-}" | clean | "$REPORTS_PY" send "$(printf '%s' "${2:-Problem report}" | clean)" 2>/dev/null)"
         case "$r" in *'"ok": true'*)
-            notify-send -a "Vertex OS" -i dialog-ok "Report sent" "See how it's going in Your reports." >/dev/null 2>&1 || true
+            notify-send -a "Alloy OS" -i dialog-ok "Report sent" "See how it's going in Your reports." >/dev/null 2>&1 || true
             exit 0 ;;
         esac
         u="$(FACET_REPORT_BODY="${3:-}" url "${2:-Problem report}")"

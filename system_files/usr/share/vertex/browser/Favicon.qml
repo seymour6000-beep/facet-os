@@ -1,6 +1,6 @@
 import QtQuick
 
-// A site's icon, or its first letter on a small Vertex tile when there isn't one yet.
+// A site's icon, or its first letter on a small Alloy tile when there isn't one yet.
 Item {
     id: f
     property url source: ""

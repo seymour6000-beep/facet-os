@@ -1,4 +1,4 @@
-"""5.1.0: Vertex's Open and Save windows (pick.py, through a real desktop portal when there
+"""5.1.0: Alloy's Open and Save windows (pick.py, through a real desktop portal when there
 is one), the password window and the mouse pointer."""
 import importlib.util
 import json
@@ -100,10 +100,10 @@ class Cli(Base):
     def test_open(self):
         f = self.home + "/Documents/a b.txt"
         self.qs("answer({'ok': True, 'paths': [%r], 'filter': 0, 'choices': {}})" % f)
-        r = self.cli("--title", "Vertex Write", "--getopenfilename", self.home + "/Documents", "*.txt *.odt|Documents\n*.txt|Plain text")
+        r = self.cli("--title", "Alloy Write", "--getopenfilename", self.home + "/Documents", "*.txt *.odt|Documents\n*.txt|Plain text")
         self.assertEqual((r.returncode, r.stdout), (0, f + "\n"))
         a = self.asked()[0]
-        self.assertEqual((a["mode"], a["title"], a["folder"], a["filters"][0]), ("open", "Vertex Write", self.home + "/Documents", {"name": "Documents", "globs": ["*.txt", "*.odt"], "ext": ".txt"}))
+        self.assertEqual((a["mode"], a["title"], a["folder"], a["filters"][0]), ("open", "Alloy Write", self.home + "/Documents", {"name": "Documents", "globs": ["*.txt", "*.odt"], "ext": ".txt"}))
         self.assertEqual(os.listdir(self.run_ + "/facet"), [], "the private folder is gone afterwards")
 
     def test_save_and_cancel(self):
@@ -195,7 +195,7 @@ class Portal(Base):
                 f.write(c)
         with open(self.tmp + "/go.sh", "w") as f:
             f.write('cd "%s"\n"$GI" kde.py & k=$!\n"$GI" "%s" serve 2>pick.log & p=$!\nsleep 1\n"$XDP" >xdp.log 2>&1 & x=$!\nsleep 1.5\n"$GI" client.py "$@"\nkill $k $p $x\n' % (self.tmp, PICK))
-        env = dict(self.env, GI=GI, XDP=XDP, XDG_CURRENT_DESKTOP="niri:Vertex", XDG_DATA_DIRS=share + ":/usr/share", XDG_CONFIG_HOME=self.home + "/.config",
+        env = dict(self.env, GI=GI, XDP=XDP, XDG_CURRENT_DESKTOP="niri:Alloy", XDG_DATA_DIRS=share + ":/usr/share", XDG_CONFIG_HOME=self.home + "/.config",
                    XDG_DESKTOP_PORTAL_DIR=share + "/xdg-desktop-portal/portals")
         r = subprocess.run(["dbus-run-session", "--", "bash", self.tmp + "/go.sh", method, title, repr(opts)] + (["close"] if close else []), env=env, capture_output=True, text=True, timeout=60)
         with open(self.tmp + "/pick.log") as f:

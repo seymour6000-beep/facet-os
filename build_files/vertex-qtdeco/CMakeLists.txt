@@ -1,7 +1,7 @@
-# Vertex Prism frame for Qt apps on Niri (3.0). Niri draws no title bars, so Qt
+# Alloy Prism frame for Qt apps on Niri (3.0). Niri draws no title bars, so Qt
 # apps draw their own with a "Wayland decoration" plugin; this one draws the same
 # frame as the KDE plugin in ../vertex-prism. Built in its own image stage (no
-# compilers end up in Vertex OS). Picked with QT_WAYLAND_DECORATION=vertex.
+# compilers end up in Alloy OS). Picked with QT_WAYLAND_DECORATION=vertex.
 cmake_minimum_required(VERSION 3.16)
 project(vertexqtdeco LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)

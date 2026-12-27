@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 
-// On/off switch in the Vertex 2 style (cut-corner track and knob).
+// On/off switch in the Alloy 2 style (cut-corner track and knob).
 Item {
     id: s
     property bool checked: false

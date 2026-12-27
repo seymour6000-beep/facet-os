@@ -1,4 +1,4 @@
-/* Vertex OS 6.3: the part of the on-screen keyboard that talks to Niri. The keys
+/* Alloy OS 6.3: the part of the on-screen keyboard that talks to Niri. The keys
  * themselves are drawn by the shell (OskWindow.qml), which starts this and writes to it:
  *   t TEXT        type TEXT where the cursor is
  *   k CODE        press a key (Linux's number for it)

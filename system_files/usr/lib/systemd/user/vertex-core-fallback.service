@@ -1,5 +1,5 @@
 [Unit]
-Description=Vertex without Vertex Core: the separate helpers
+Description=Alloy without Alloy Core: the separate helpers
 PartOf=graphical-session.target
 
 [Service]

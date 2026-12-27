@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vertex 3.4.0 (Niri): Settings > Power & sleep. Turns the screen off and puts
+# Alloy 3.4.0 (Niri): Settings > Power & sleep. Turns the screen off and puts
 # the PC to sleep after the minutes you picked. Games, videos and anything else
 # that asks the screen to stay on (an "idle inhibitor") keep it on.
 #   idle            run (started by niri-startup); restarts itself when you change a setting

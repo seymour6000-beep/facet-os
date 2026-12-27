@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Vertex OS 3.0: starts Vertex on Niri. Chosen on the sign-in
-# screen as "Vertex" (KDE stays installed as "Vertex (KDE)" in case of trouble).
+# Alloy OS 3.0: starts Alloy on Niri. Chosen on the sign-in
+# screen as "Alloy" (KDE stays installed as "Alloy (KDE)" in case of trouble).
 #
 # Niri reads one settings file: niri-config puts together your private copy
-# (Vertex's settings + your screens, mouse and Corner style choices).
+# (Alloy's settings + your screens, mouse and Corner style choices).
 set -u
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/vertex"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
@@ -21,19 +21,19 @@ if [ ! -f "$STATE/wallpaper" ]; then
     else echo on; fi > "$STATE/wallpaper"
 fi
 
-VERTEX_COMPOSITOR=niri timeout 20 /usr/bin/facet-look upgrade 2>/dev/null       # 5.0: the Halo look, once
+VERTEX_COMPOSITOR=niri timeout 20 /usr/bin/facet-look upgrade 2>/dev/null       # Alloy's look, once
 
 rm -f "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet/locked"     # you just signed in: not locked
 export VERTEX_COMPOSITOR=niri
 [ -f "$STATE/round-corners" ] && export VERTEX_ROUND_CORNERS=1
 # 3.8.0: the six corner styles
 cs_="$(cat "$STATE/corner-style" 2>/dev/null | head -1)"; [ -n "$cs_" ] && export VERTEX_CORNER_STYLE="$cs_"
-export XDG_CURRENT_DESKTOP=niri:Vertex
+export XDG_CURRENT_DESKTOP=niri:Alloy
 export XDG_SESSION_DESKTOP=vertex
 niri --session -c "$OUT"
 rc=$?
 # Signed out: end the session's services and take back what was set for them, so
-# signing in again straight away (Vertex or KDE) starts clean.
+# signing in again straight away (Alloy or KDE) starts clean.
 timeout 5 systemctl --user --no-block stop vertex-session.target 2>/dev/null
 timeout 5 systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP VERTEX_COMPOSITOR NIRI_SOCKET 2>/dev/null
 exit "$rc"

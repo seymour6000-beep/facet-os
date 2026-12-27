@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Vertex taskbar windows service (1.7.1), on the session bus as org.facet.Windows.
+"""Alloy taskbar windows service (1.7.1), on the session bus as org.facet.Windows.
 
 KWin's facetwindows script (or Niri's bridge, niri-windows.py) sends the list of
 open windows (ids, app names and, from 4.0, titles for the hover previews) with

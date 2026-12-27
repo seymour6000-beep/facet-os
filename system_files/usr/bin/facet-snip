@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# facet-snip — the Vertex screenshot tool (4.0).
+# facet-snip — the Alloy screenshot tool (4.0).
 #   open           Print Screen / Super+Shift+S: freezes the screen you're on and
 #                  opens the snip bar (region, window or full screen), then the
 #                  small editor (crop, draw, highlight, copy, save).

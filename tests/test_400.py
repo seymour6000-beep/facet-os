@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vertex OS 4.0.0: taskbar clicks, open apps, previews, hover cards, Show
+"""Alloy OS 4.0.0: taskbar clicks, open apps, previews, hover cards, Show
 desktop, virtual desktops, accent colours everywhere, and the other 4.0 fixes."""
 import glob
 import os
@@ -123,7 +123,7 @@ class Screenshot(unittest.TestCase):
 
 
 class Files(unittest.TestCase):
-    """Vertex Files: the helper and how folders open."""
+    """Alloy Files: the helper and how folders open."""
     def run_helper(self, *args, home=None):
         import json, subprocess
         env = dict(os.environ)

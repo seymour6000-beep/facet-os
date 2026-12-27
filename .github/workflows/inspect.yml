@@ -13,7 +13,7 @@ jobs:
     steps:
       - name: Look inside the Facet OS image
         run: |
-          img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/facet-os:stable"
+          img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/alloy-os:stable"
           sudo podman pull -q "$img" >/dev/null
           sudo podman run --rm --entrypoint bash "$img" -c '
             echo "== plm files"; rpm -ql plasma-login-manager | grep -vE "locale|\.mo$|/doc/|icons/" | head -120

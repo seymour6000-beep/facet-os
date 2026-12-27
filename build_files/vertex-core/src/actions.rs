@@ -61,7 +61,7 @@ fn set(kind: &str, v: &Value) -> bool {
         "lights" => run(&[&lib("gear.py"), "use", kind, s], 10).0,
         "dpi" => { let d = if s.is_empty() { n.to_string() } else { s.into() }; run(&[&lib("gear.py"), "use", kind, &d], 10).0 }
         "theme" | "accent" => run(&["facet-look", kind, s], 30).0,
-        "message" => { notify("Vertex", s); 0 }
+        "message" => { notify("Alloy", s); 0 }
         _ => 1,
     }
 }

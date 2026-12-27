@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 
-// Vertex 2 "Prism" panel (2.0.0, design branch): translucent navy glass with
+// Alloy 2 "Prism" panel (2.0.0, design branch): translucent navy glass with
 // cut corners at the logo's angle (top-left and bottom-right) and a
 // soft edge lit blue at the top-left cut and violet at the bottom-right.
 // Drop-in for Glass: same `strong`, `revealed` and `revealOrigin` properties.
@@ -18,7 +18,7 @@ Item {
     transformOrigin: revealOrigin
     onRevealedChanged: if (revealed) revealAnim.restart()
 
-    // Vertex 2 motion: panels rise a few pixels and "unfold" from the cut corner.
+    // Alloy 2 motion: panels rise a few pixels and "unfold" from the cut corner.
     ParallelAnimation {
         id: revealAnim
         NumberAnimation { target: prism; property: "opacity"; from: 0; to: 1; duration: Theme.motionFast; easing.type: Easing.OutCubic }
@@ -48,13 +48,13 @@ Item {
         // lit edges: blue around the top-left cut, violet around the bottom-right one
         ShapePath {
             strokeWidth: 1.5
-            strokeColor: Theme.lit(Theme.halo ? 0.9 : 0.6)
+            strokeColor: Theme.edge
             fillColor: "transparent"
             PathPolyline { path: Theme.litTL(Theme.cornerStyle, prism.cut, prism.width, prism.height) }
         }
         ShapePath {
             strokeWidth: 1.5
-            strokeColor: Theme.lit2(Theme.halo ? 0.2 : 0.6)   // 3.9.0: your accent's second colour
+            strokeColor: Theme.edge   // 3.9.0: your accent's second colour
             fillColor: "transparent"
             PathPolyline { path: Theme.litBR(Theme.cornerStyle, prism.cut, prism.width, prism.height) }
         }

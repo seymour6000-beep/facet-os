@@ -39,7 +39,7 @@ check "quit asks first" 'grep -q "confirmQuit = true" "$QS/GameBar.qml"'
 D="$SF/usr/share/applications/facet-gamebar.desktop"
 check "Super+G shortcut file opens the bar" 'grep -q "^X-KDE-Shortcuts=Meta+G$" "$D" && grep -q "ipc call gamebar toggle" "$D" && grep -q "^NoDisplay=true" "$D"'
 others="$(grep -rlE "Meta\+G([^a-zA-Z0-9]|$)" "$SF" | grep -vE "facet-gamebar.desktop|/firstlogin$" || true)"
-check "nothing else in Vertex uses Super+G" '[ -z "$others" ]'
+check "nothing else in Alloy uses Super+G" '[ -z "$others" ]'
 
 echo "gamebar: $pass passed, $fail failed"
 [ $fail = 0 ]

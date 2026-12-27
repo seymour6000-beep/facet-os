@@ -24,7 +24,7 @@ mkdir -p /var/lib/rpm-state # Needed for Anaconda Web UI
 dnf install -qy --setopt=install_weak_deps=0 qrencode yad
 
 # Variables
-imageref="$(podman images --format '{{ index .Names 0 }}\n' 'facet-os*' | head -1)"
+imageref="$(podman images --format '{{ index .Names 0 }}\n' 'alloy-os*' | head -1)"
 imageref="${imageref##*://}"
 imageref="${imageref%%:*}"
 imagetag="$(podman images --format '{{ .Tag }}\n' "$imageref" | head -1)"
@@ -50,10 +50,10 @@ SECUREBOOT_DOC_URL_QR="/usr/share/ublue-os/secure_boot_qr.png"
 # Bazzite anaconda profile
 : ${VARIANT_ID:?}
 
-echo "Vertex OS release $VERSION_ID (based on Bazzite)" >/etc/system-release
+echo "Alloy OS release $VERSION_ID (based on Bazzite)" >/etc/system-release
 # The installer shows NAME from os-release; ID stays "bazzite" so the
 # installer profile (etc/anaconda/profile.d/bazzite.conf) still matches.
-sed -i 's/^NAME=.*/NAME="Vertex OS"/' /usr/lib/os-release
+sed -i 's/^NAME=.*/NAME="Alloy OS"/' /usr/lib/os-release
 
 # Secureboot Key Fetch
 mkdir -p /usr/share/ublue-os
@@ -332,7 +332,7 @@ rm -vf /etc/profile.d/verify_motd.sh
 
 # Live session marker: Facet skips the name/PIN setup, the Welcome tour and the
 # first-login display/keyboard tweaks here (they belong to the installed system).
-echo "Vertex OS live installer" > /etc/facet-live
+echo "Alloy OS live installer" > /etc/facet-live
 
 # Enable on-screen keyboard
 if [[ $imageref == *-deck* ]]; then

@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Vertex Store's helper (5.3): what's on Flathub, what you have, and installing it.
+"""Alloy Store's helper (5.3): what's on Flathub, what you have, and installing it.
 
   store.py home                    {pick, popular, trending, fresh}: each a list of apps
   store.py category NAME [PAGE]    {apps, more}     (game, audiovideo, graphics, office…)

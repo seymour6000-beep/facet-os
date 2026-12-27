@@ -78,5 +78,5 @@ ColumnLayout {
     }
     SectionNote { visible: sec.adding && sec.matches.length === 0; text: "No app by that name." }
     SectionNote { visible: sec.adding && sec.matches.length > 10; text: (sec.matches.length - 10) + " more. Type a name to find one." }
-    SectionNote { text: "Works from the next time you sign in. Chrome isn't here: Vertex never opens it by itself." }
+    SectionNote { text: "Works from the next time you sign in. Chrome isn't here: Alloy never opens it by itself." }
 }

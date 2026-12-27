@@ -1,5 +1,5 @@
 [Unit]
-Description=Vertex: look for problems every 15 minutes
+Description=Alloy: look for problems every 15 minutes
 
 [Timer]
 OnStartupSec=5min

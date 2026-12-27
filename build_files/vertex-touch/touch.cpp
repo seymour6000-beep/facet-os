@@ -1,4 +1,4 @@
-// Vertex OS 6.3: hold a finger still for a right-click, everywhere in Vertex's own
+// Alloy OS 6.3: hold a finger still for a right-click, everywhere in Alloy's own
 // programs (the taskbar, Start, Files…), the way tablets do. Qt turns a tap into a left
 // click by itself, but nothing turns a hold into a right one. Loaded with
 // QT_QPA_GENERIC_PLUGINS=vertextouch, so none of the shell's own files need it: without
@@ -117,7 +117,7 @@ public:
     {
         if (name.compare(QLatin1String("vertextouch"), Qt::CaseInsensitive) != 0)
             return nullptr;
-        // only Vertex's own programs; the others know what to do with a finger themselves
+        // only Alloy's own programs; the others know what to do with a finger themselves
         const QString p = QFileInfo(QCoreApplication::applicationFilePath()).fileName();
         static const QStringList ours{QStringLiteral("qs"), QStringLiteral("quickshell"), QStringLiteral("vertex-browser-host"), QStringLiteral("vertextouch-test")};
         return ours.contains(p) ? new Hold : new QObject;

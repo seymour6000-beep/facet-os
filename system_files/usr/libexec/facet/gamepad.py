@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Vertex Big screen (4.1): a game controller's buttons as words, one per line:
+"""Alloy Big screen (4.1): a game controller's buttons as words, one per line:
 left right up down ok back options prev next pad (a controller is there) nopad
 
 Runs only while Big screen is open. Reads game controllers and nothing else: a
@@ -114,7 +114,7 @@ def main():
             shown = bool(devs)
             say("pad" if shown else "nopad")
         wait = 2.0 if not pads.repeat else max(0.0, min(2.0, pads.repeat[1] - now))
-        # (stdin closes when Big screen, or all of Vertex, goes away)
+        # (stdin closes when Big screen, or all of Alloy, goes away)
         ready, _, _ = select.select(list(devs.values()) + [sys.stdin], [], [], wait)
         now = time.monotonic()
         for d in ready:

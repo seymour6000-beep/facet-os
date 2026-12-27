@@ -1,12 +1,12 @@
 #!/usr/bin/python3 -I
-"""Vertex 3.3.0: tap the Windows (Super) key on its own to open Start.
+"""Alloy 3.3.0: tap the Windows (Super) key on its own to open Start.
 
 Niri can't bind a lone Super key, so this small system service watches the
 keyboards (it only reads them, never takes them over, so games and anti-cheat
 see the keyboard as normal) and, when Super is pressed and let go with nothing
 else pressed in between, presses Super+Space, which opens Start.
 
-Only while Vertex runs on Niri (on KDE, KDE does this itself). Super held with
+Only while Alloy runs on Niri (on KDE, KDE does this itself). Super held with
 another key, or with a mouse button (Super+drag), does nothing extra.
 """
 import os
@@ -18,7 +18,7 @@ import time
 import evdev
 from evdev import ecodes as e
 
-NAME = "Vertex Super key"
+NAME = "Alloy Super key"
 META = (e.KEY_LEFTMETA, e.KEY_RIGHTMETA)
 TAP = 0.6   # longer than this is a hold, not a tap
 

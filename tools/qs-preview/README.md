@@ -1,6 +1,6 @@
-# Vertex QML preview (development only)
+# Alloy QML preview (development only)
 
-Runs pieces of the Vertex shell in PySide6 with stand-ins for Quickshell
+Runs pieces of the Alloy shell in PySide6 with stand-ins for Quickshell
 (`stubs/`), on a 3440×1440 screen, and saves a PNG. Prints every QML warning,
 so it also catches runtime errors the structural lint can't (it found a
 self-binding bug in the 4.0 taskbar buttons).

@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// 6.0: the shell's line to Vertex Core (vertex-core.service). One socket stays open;
+// 6.0: the shell's line to Alloy Core (vertex-core.service). One socket stays open;
 // Core sends its state whenever it changes, and the weather and warnings when it has them.
 // `on` is false when Core isn't there; then the shell asks for things itself, as before 6.0.
 Singleton {
@@ -27,7 +27,7 @@ Singleton {
 
     // ask({do: "games"}, r => …): the answer is an object with `ok`, and `error` when it didn't work
     function ask(q, then) {
-        if (!sock.connected) { if (then) then({ ok: false, error: "Vertex Core isn't running." }); return; }
+        if (!sock.connected) { if (then) then({ ok: false, error: "Alloy Core isn't running." }); return; }
         lastId += 1;
         q.id = lastId;
         if (then) waiting[lastId] = then;
@@ -47,7 +47,7 @@ Singleton {
         st = null;
         var w = waiting;
         waiting = ({});
-        for (var k in w) w[k]({ ok: false, error: "Vertex Core stopped before it answered." });
+        for (var k in w) w[k]({ ok: false, error: "Alloy Core stopped before it answered." });
     }
 
     Socket {

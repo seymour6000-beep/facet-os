@@ -1,6 +1,6 @@
-// Vertex Browser host: starts Qt WebEngine (Chromium) and shows the browser's
+// Alloy Browser host: starts Qt WebEngine (Chromium) and shows the browser's
 // interface, which is plain QML in /usr/share/vertex/browser (same look as the
-// rest of Vertex). Quickshell can't show web pages, so the browser gets this
+// rest of Alloy). Quickshell can't show web pages, so the browser gets this
 // small program of its own. Everything else lives in QML and in
 // /usr/libexec/facet/browser.py (Chrome import, saved passwords).
 //
@@ -97,7 +97,7 @@ public:
 
     // 3.9.2: Google's sign-in page turns away browsers built on QtWebEngine
     // ("This browser or app may not be secure"), even with Chrome's name. For
-    // accounts.google.com only, Vertex Browser introduces itself as Firefox, which
+    // accounts.google.com only, Alloy Browser introduces itself as Firefox, which
     // Google lets sign in (the same fix qutebrowser and Falkon use).
     static bool googleSignIn(const QUrl &u) { return u.host().toLower() == QLatin1String("accounts.google.com"); }
     static QByteArray signInAgent()
@@ -261,7 +261,7 @@ private:
 
 int main(int argc, char **argv)
 {
-    // Middle-click autoscroll like Vertex's Chrome (1.7.2); smooth scrolling on.
+    // Middle-click autoscroll like Alloy's Chrome (1.7.2); smooth scrolling on.
     QByteArray flags = qgetenv("QTWEBENGINE_CHROMIUM_FLAGS");
     flags += " --enable-blink-features=MiddleClickAutoscroll --enable-smooth-scrolling";
     qputenv("QTWEBENGINE_CHROMIUM_FLAGS", flags.trimmed());
@@ -300,8 +300,8 @@ int main(int argc, char **argv)
 
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
-    QGuiApplication::setApplicationName("Vertex Browser");
-    QGuiApplication::setOrganizationName("Vertex");
+    QGuiApplication::setApplicationName("Alloy Browser");
+    QGuiApplication::setOrganizationName("Alloy");
     QGuiApplication::setDesktopFileName("vertex-browser");
 
     Host host(urls, priv);

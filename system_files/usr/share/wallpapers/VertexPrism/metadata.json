@@ -1,10 +1,10 @@
 {
   "KPlugin": {
     "Id": "VertexPrism",
-    "Name": "Vertex Prism",
+    "Name": "Alloy Prism",
     "Authors": [
       {
-        "Name": "Vertex OS"
+        "Name": "Alloy OS"
       }
     ],
     "License": "CC-BY-SA-4.0"

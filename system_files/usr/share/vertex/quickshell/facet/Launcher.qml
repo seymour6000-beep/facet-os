@@ -855,7 +855,7 @@ PanelWindow {
                         }
                         Text {
                             visible: Ui.version !== ""
-                            text: "Vertex OS " + Ui.version
+                            text: "Alloy OS " + Ui.version
                             color: Theme.faint
                             font.family: Theme.font
                             font.pixelSize: 11

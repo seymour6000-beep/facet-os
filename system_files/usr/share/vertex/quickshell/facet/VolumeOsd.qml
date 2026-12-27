@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Vertex 3.0 (Niri): the volume pop-up when you press the volume keys (Plasma
+// Alloy 3.0 (Niri): the volume pop-up when you press the volume keys (Plasma
 // showed one on KDE). A small Prism bar above the taskbar, in the middle of the
 // screen, that fades away after a moment. Not shown during the splash.
 PanelWindow {

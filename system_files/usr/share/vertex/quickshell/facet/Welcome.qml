@@ -26,11 +26,11 @@ PanelWindow {
 
     readonly property var pages: [
         { art: "logo",  title: "Welcome to the future of operating systems",
-          body: "This is Vertex OS — a fast, gaming-ready system built on Bazzite and Linux, wearing Vertex's glass design. Here is a one-minute tour." },
+          body: "This is Alloy OS — a fast, gaming-ready system built on Bazzite and Linux, wearing Alloy's glass design. Here is a one-minute tour." },
         { art: "bar",   title: "The taskbar",
-          body: "Everything lives in the bar along the bottom. On the left: the Vertex button and your favourite apps (a small chevron means the app is open; point at it to see its windows). On the right: tray icons, Wi-Fi and sound, the clock and the power button." },
+          body: "Everything lives in the bar along the bottom. On the left: the Alloy button and your favourite apps (a small chevron means the app is open; point at it to see its windows). On the right: tray icons, Wi-Fi and sound, the clock and the power button." },
         { art: "search", title: "Find anything",
-          body: "Press the Windows key (or click the Vertex button) and start typing. Enter opens the top app. If nothing matches, Enter searches the web in Chrome." },
+          body: "Press the Windows key (or click the Alloy button) and start typing. Enter opens the top app. If nothing matches, Enter searches the web in Chrome." },
         { art: "wifi",  title: "Get online",
           body: "Click the status icons at the bottom right, then Internet. Pick your Wi-Fi network, type the password, and you're connected. Ethernet just works." },
         { art: "games", title: "Play your games",
@@ -42,7 +42,7 @@ PanelWindow {
         { art: "bar",   title: "Quick keys",
           body: "Super+. opens the emoji picker. Super+V shows what you copied before. Super+E opens Files, where you can drag things between windows and undo with Ctrl+Z." },
         { art: "done",  title: "Something wrong?",
-          body: "Right-click the Vertex button, choose Report a problem and say what happened in a line. Settings, About, Your reports shows what's been fixed. Save your settings to one file in Settings, Backup." },
+          body: "Right-click the Alloy button, choose Report a problem and say what happened in a line. Settings, About, Your reports shows what's been fixed. Save your settings to one file in Settings, Backup." },
         { art: "security", title: "Protected from day one",
           body: "A firewall blocks incoming connections, downloads are scanned for viruses every week, and the system's core files can't be changed by apps. The Security card in the control deck shows everything at a glance." },
         { art: "windows", title: "Windows is still there",

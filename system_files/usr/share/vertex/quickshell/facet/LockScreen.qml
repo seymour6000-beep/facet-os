@@ -4,7 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
 
-// Vertex 3.0 (Niri): the lock screen. On KDE this was KDE's lock screen with the
+// Alloy 3.0 (Niri): the lock screen. On KDE this was KDE's lock screen with the
 // Ridgeline background; on Niri the shell locks the screen itself, with the same
 // layout as the sign-in screen (SignInView.qml), minus the desktop switch.
 // Locks with Super+L, "Lock" in the power menu, from your phone, and when the
@@ -22,7 +22,7 @@ Scope {
         failed = false;
         message = "";
         Ui.bigOpen = false;          // 4.1: a controller must not start games behind the lock
-        Theme.onPicture = true;          // 4.3: white writing over the picture on every theme
+        Theme.onPicture = false;         // Alloy: the lock screen follows your theme, like the sign-in screen
         lockObj.locked = true;
         remember(true);
     }

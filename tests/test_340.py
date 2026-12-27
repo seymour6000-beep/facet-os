@@ -1,4 +1,4 @@
-"""Vertex 3.4.0: clipboard history, Power & sleep, New folder, saved desktop
+"""Alloy 3.4.0: clipboard history, Power & sleep, New folder, saved desktop
 spots, and not re-installing the version you went back from."""
 import json, os, re, subprocess, sys, tempfile, unittest
 

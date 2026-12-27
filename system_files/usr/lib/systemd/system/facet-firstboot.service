@@ -1,5 +1,5 @@
 [Unit]
-Description=Vertex OS first-boot setup (Google Chrome, update source)
+Description=Alloy OS first-boot setup (Google Chrome, update source)
 Wants=network-online.target
 After=network-online.target
 ConditionPathExists=!/var/lib/facet/firstboot-done

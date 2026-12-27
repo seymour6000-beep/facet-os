@@ -1,5 +1,5 @@
 [Unit]
-Description=Vertex: look for updates that ask for a restart, every 2 minutes
+Description=Alloy: look for updates that ask for a restart, every 2 minutes
 
 [Timer]
 OnBootSec=3min

@@ -9,6 +9,9 @@ Rectangle {
     property string facet: ""
     property int iconSize: 20
     property color tint: "transparent"
+    property color ownInk: "transparent"
+    property color hoverColor: Theme.hover
+    property color pressedColor: Theme.pressed
     property bool active: false
     property bool dot: false
     property string letter: ""
@@ -24,7 +27,7 @@ Rectangle {
     implicitWidth: 40
     implicitHeight: 40
     radius: Theme.cornerR(12, 5)        // 4.0: follows Corner style
-    color: mouse.pressed ? Theme.pressed : (mouse.containsMouse || active ? Theme.hover : "transparent")
+    color: mouse.pressed ? pressedColor : (mouse.containsMouse || active ? hoverColor : "transparent")
     Behavior on color { ColorAnimation { duration: Theme.anim } }
 
     Icon {
@@ -35,6 +38,7 @@ Rectangle {
         facet: btn.facet
         size: btn.iconSize
         tint: btn.tint
+        ownInk: btn.ownInk
         letter: btn.letter
         scale: mouse.pressed ? 0.92 : 1
         Behavior on scale { NumberAnimation { duration: 90 } }

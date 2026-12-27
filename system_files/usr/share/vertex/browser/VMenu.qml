@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 
-// Vertex 2 menu (same as the taskbar's 2.0.3 right-click menus): a small heading,
+// Alloy 2 menu (same as the taskbar's 2.0.3 right-click menus): a small heading,
 // the row you're on lights up with a blue-to-violet bar, arrow keys and Enter
 // work, and sub-menus open in place with a Back row.
 // Item: { text, icon, shortcut, action(), sub: [items] | function returning items,

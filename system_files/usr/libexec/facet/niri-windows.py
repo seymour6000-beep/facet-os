@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Vertex 3 (Niri): taskbar windows bridge.
+"""Alloy 3 (Niri): taskbar windows bridge.
 
 Does on Niri what KWin's facetwindows script does on KDE, so the taskbar, the
 windows service (windows.py) and facet-windows stay exactly the same:
@@ -395,7 +395,7 @@ def actions_for(cmd, state):
                 follow = a == "movestep"     # the keys take you along with the window
                 for wid in targets[-1:]:
                     out.append(_move(wid, ref, focus=follow))
-    # "peek" / "unpeek" (KWin's live previews): the Vertex shell draws its own on Niri.
+    # "peek" / "unpeek" (KWin's live previews): the Alloy shell draws its own on Niri.
     return out
 
 

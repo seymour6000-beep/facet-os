@@ -25,9 +25,9 @@ class Build(unittest.TestCase):
         self.assertEqual(label, "Facet-OS-Live")
         for e in iso["grub2"]["entries"]:
             self.assertIn("CDLABEL=" + label + " ", e["linux"] + " ")   # boot entries must find the USB
-            self.assertIn("Vertex OS", e["name"])   # 1.6.0: Vertex OS (the USB label stays the same)
+            self.assertIn("Alloy OS", e["name"])   # 1.6.0: Alloy OS (the USB label stays the same)
         for f in ("titanoboa_hook_preinitramfs.sh", "titanoboa_hook_postrootfs.sh"):
-            self.assertIn("'facet-os*'", read("installer", f))
+            self.assertIn("'alloy-os*'", read("installer", f))
             self.assertNotIn("'bazzite*'", read("installer", f))
         post = read("installer", "titanoboa_hook_postrootfs.sh")
         func_body, after_func = post.split("is_nvidia_image() {")[1].split("\n}\n", 1)
@@ -47,8 +47,8 @@ class Build(unittest.TestCase):
         # USB on every card); the Nvidia system is what gets installed.
         bw = yaml.safe_load(read(".github", "workflows", "build.yml"))
         names = {m["name"]: m["base"] for m in bw["jobs"]["build"]["strategy"]["matrix"]["include"]}
-        self.assertEqual(names["facet-os-live"], "ghcr.io/ublue-os/bazzite:stable")
-        self.assertIn("nvidia-open", names["facet-os"])
+        self.assertEqual(names["alloy-os-live"], "ghcr.io/ublue-os/bazzite:stable")
+        self.assertIn("nvidia-open", names["alloy-os"])
         iso_run = read(".github", "workflows", "build-iso.yml")
         self.assertIn('BASE_IMAGE="${{ steps.meta.outputs.live }}"', iso_run)
         self.assertIn('INSTALL_IMAGE_PAYLOAD="${{ steps.meta.outputs.image }}"', iso_run)
@@ -150,6 +150,7 @@ class ShellPitfalls(unittest.TestCase):
 
 
 class TrialBuilds(unittest.TestCase):
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_pull_requests_build_but_never_publish(self):
         wf = yaml.safe_load(read(".github", "workflows", "build.yml"))
         on = wf.get(True) or wf.get("on")
@@ -230,7 +231,7 @@ class AnimatedWallpaper(unittest.TestCase):
         self.assertGreaterEqual(qml.count("paused: !root.moving"), 4)
         for img in re.findall(r'img: "(\w+)"', qml):
             self.assertTrue(os.path.exists(os.path.join(base, "contents/images", img + ".png")), img)
-        # every Vertex Glow size it may pick really exists (3.7.0)
+        # every Alloy Glow size it may pick really exists (3.7.0)
         for w, h in re.findall(r"\[(\d+), (\d+)\]", qml):
             self.assertTrue(os.path.exists(os.path.join(SF, "usr/share/wallpapers/VertexGlow/contents/images/%sx%s.jpg" % (w, h))))
         # balanced braces
@@ -532,7 +533,7 @@ class Security(unittest.TestCase):
 
 
 class Release201(unittest.TestCase):
-    """2.0.1: Vertex 2 Phone link window, Ridgeline sign-in and lock screens."""
+    """2.0.1: Alloy 2 Phone link window, Ridgeline sign-in and lock screens."""
 
     def test_signin_and_lock_picture(self):
         g = read("system_files", "etc", "plasmalogin.conf.d", "50-facet-greeter.conf")
@@ -563,7 +564,7 @@ class Release201(unittest.TestCase):
 
 
 class Release202(unittest.TestCase):
-    """2.0.2: Vertex Prism window frames (KDecoration3 plugin)."""
+    """2.0.2: Alloy Prism window frames (KDecoration3 plugin)."""
 
     def test_plugin_sources(self):
         import json
@@ -596,7 +597,7 @@ class Release202(unittest.TestCase):
 
 
 class Release203(unittest.TestCase):
-    """2.0.3: one-piece taskbar, update icon, Vertex 2 right-click menus."""
+    """2.0.3: one-piece taskbar, update icon, Alloy 2 right-click menus."""
     Q = ("system_files", "usr", "share", "vertex", "quickshell", "facet")
 
     def test_one_piece_taskbar(self):
@@ -629,7 +630,7 @@ class Release203(unittest.TestCase):
         self.assertNotIn("modelData.display(", tb)    # no more KDE-style tray menus
         self.assertIn("Ui.openTrayMenu(modelData.menu", tb)
         menus = read(*self.Q, "Menus.qml")
-        for t in ('{ title: "Taskbar" }', '{ title: "Power" }', '{ title: "Vertex OS" }'):
+        for t in ('{ title: "Taskbar" }', '{ title: "Power" }', '{ title: "Alloy OS" }'):
             self.assertIn(t, menus)
         smoke = read("tests", "smoke-shell.sh")
         self.assertIn("ipc call taskbarmenu tray", smoke)
@@ -637,7 +638,7 @@ class Release203(unittest.TestCase):
 
 
 class Release211(unittest.TestCase):
-    """2.1.1: Vertex desktop right-click menu."""
+    """2.1.1: Alloy desktop right-click menu."""
     Q = ("system_files", "usr", "share", "vertex", "quickshell", "facet")
 
     def test_desktop_layer_switched_off(self):

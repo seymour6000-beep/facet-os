@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 5.1: KDE's password window, for when the Vertex shell can't take the job of asking
+# 5.1: KDE's password window, for when the Alloy shell can't take the job of asking
 # for your password (PasswordPrompt.qml). Does nothing if it's running already.
 set -u
 source /usr/libexec/facet/common.sh

@@ -331,7 +331,7 @@ PanelWindow {
             Text {
                 visible: win.step === "connect"
                 Layout.fillWidth: true
-                text: "It can only read and write Vertex bug reports, nothing else. It stays in this PC's keyring and lasts a year."
+                text: "It can only read and write Alloy bug reports, nothing else. It stays in this PC's keyring and lasts a year."
                 color: Theme.dim
                 font.family: Theme.font
                 font.pixelSize: 13
@@ -389,7 +389,7 @@ PanelWindow {
                     visible: win.step === "connect"
                     implicitHeight: 42
                     text: "Open GitHub"
-                    onClicked: Ui.run(["facet-chrome", "https://github.com/settings/personal-access-tokens/new?name=Vertex%20bug%20reports&description=Lets%20Vertex%20OS%20send%20bug%20reports&target_name=seymour6000-beep&expires_in=366&issues=write"])
+                    onClicked: Ui.run(["facet-chrome", "https://github.com/settings/personal-access-tokens/new?name=Alloy%20bug%20reports&description=Lets%20Vertex%20OS%20send%20bug%20reports&target_name=seymour6000-beep&expires_in=366&issues=write"])
                 }
                 FButton {
                     implicitHeight: 42

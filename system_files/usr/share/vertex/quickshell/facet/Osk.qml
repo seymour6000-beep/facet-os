@@ -1,6 +1,6 @@
 import QtQuick
 
-// 6.3: the on-screen keyboard's keys, drawn the Vertex way. It only says what was pressed:
+// 6.3: the on-screen keyboard's keys, drawn the Alloy way. It only says what was pressed:
 // OskWindow.qml types it into apps; the lock and sign-in screens put it in the password box.
 // Several fingers at once work (one key is typed when the next goes down). Hold a letter
 // for its accents, and the top row for digits.

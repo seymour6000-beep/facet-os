@@ -1,5 +1,5 @@
 [Unit]
-Description=Vertex: look for problems to report
+Description=Alloy: look for problems to report
 After=graphical-session.target
 
 [Service]

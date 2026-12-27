@@ -1,5 +1,5 @@
 import QtQuick
-// Stands in for Vertex Core (6.0): answers from the preview's canned "vertex-core …" lines.
+// Stands in for Alloy Core (6.0): answers from the preview's canned "vertex-core …" lines.
 QtObject {
     id: s
     property string path: ""

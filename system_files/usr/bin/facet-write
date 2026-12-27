@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# facet-write [FILE] — open Vertex Write (1.6.0), the WordPad-style word processor.
+# facet-write [FILE] — open Alloy Write (1.6.0), the WordPad-style word processor.
 arg="${1:-}"
 case "$arg" in file://*) arg="$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1][7:]))' "$arg")" ;; esac
 [ -n "$arg" ] && arg="$(realpath -m -- "$arg")"

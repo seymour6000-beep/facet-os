@@ -6,7 +6,7 @@ set -u
 have() { command -v "$1" >/dev/null 2>&1; }
 flat() { flatpak info "$1" >/dev/null 2>&1; }
 
-# 4.0: Vertex's own Settings page; KDE's only if the Vertex desktop isn't running
+# 4.0: Alloy's own Settings page; KDE's only if the Alloy desktop isn't running
 page() { qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page "$1" >/dev/null 2>&1 && exit 0; }
 
 running_json() {
@@ -15,8 +15,8 @@ running_json() {
                 "store:bazaar|plasma-discover" "settings:systemsettings"; do
         name="${pair%%:*}"; pat="${pair#*:}"
         if pgrep -u "$(id -u)" -x "$pat" >/dev/null 2>&1; then v=true
-        elif [ "$name" = files ] && pgrep -u "$(id -u)" -f "^[^ ]*(qs|quickshell) -p [^ ]*/facet-files/" >/dev/null 2>&1; then v=true   # Vertex Files
-        elif [ "$name" = store ] && pgrep -u "$(id -u)" -f "^[^ ]*(qs|quickshell) -p [^ ]*/facet-store/" >/dev/null 2>&1; then v=true   # Vertex Store
+        elif [ "$name" = files ] && pgrep -u "$(id -u)" -f "^[^ ]*(qs|quickshell) -p [^ ]*/facet-files/" >/dev/null 2>&1; then v=true   # Alloy Files
+        elif [ "$name" = store ] && pgrep -u "$(id -u)" -f "^[^ ]*(qs|quickshell) -p [^ ]*/facet-store/" >/dev/null 2>&1; then v=true   # Alloy Store
         else v=false; fi
         if [ $first = 1 ]; then first=0; else out+=","; fi
         out+="\"$name\":$v"
@@ -43,7 +43,7 @@ case "${1:-}" in
     files)
         # Optional folder to open (taskbar right-click, 1.4.0); must exist.
         dir="$HOME"; case "${2:-}" in /*) [ -d "$2" ] && dir="$2" ;; esac
-        # 4.0: Vertex Files (it falls back to Dolphin by itself)
+        # 4.0: Alloy Files (it falls back to Dolphin by itself)
         have facet-files && exec facet-files "$dir"
         have dolphin && exec dolphin --new-window "$dir"
         have nautilus && exec nautilus "$dir"
@@ -85,7 +85,7 @@ case "${1:-}" in
         page sound
         exec systemsettings kcm_pulseaudio ;;
     nightlight)
-        # 3.6.0: on Niri, Vertex's own night light is in Settings > Display
+        # 3.6.0: on Niri, Alloy's own night light is in Settings > Display
         if [ "${VERTEX_COMPOSITOR:-}" = niri ]; then
             exec qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page display
         fi
@@ -94,7 +94,7 @@ case "${1:-}" in
         [ "${VERTEX_COMPOSITOR:-}" = niri ] && exec qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page controllers
         exec systemsettings kcm_gamecontroller ;;
     screenshot)
-        # 4.0: the Vertex screenshot tool on Niri (Spectacle only works on KDE)
+        # 4.0: the Alloy screenshot tool on Niri (Spectacle only works on KDE)
         [ "${VERTEX_COMPOSITOR:-}" = niri ] && exec facet-snip open
         have spectacle && exec spectacle --region
         exit 1 ;;
@@ -104,7 +104,7 @@ case "${1:-}" in
     power)
         exec qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call power open ;;
     taskmanager)
-        # What's running and how hard the PC is working: Vertex's own since 5.2.
+        # What's running and how hard the PC is working: Alloy's own since 5.2.
         have vertex-tasks && have qs && exec vertex-tasks
         have plasma-systemmonitor && exec plasma-systemmonitor
         flat io.missioncenter.MissionCenter && exec flatpak run io.missioncenter.MissionCenter

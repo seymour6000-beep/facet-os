@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """facet-display: monitor size, refresh rate and scaling for Facet (wraps kscreen-doctor;
-on Vertex 3.0 with Niri, the same commands go to "niri msg output").
+on Alloy 3.0 with Niri, the same commands go to "niri msg output").
 
   facet-display list                     JSON: every connected monitor + recommendations
   facet-display auto [--scale] [--refresh] [--only-new]
@@ -43,7 +43,7 @@ def niri_json():
 
 
 def niri_as_kscreen(outs):
-    """Vertex 3.0: Niri's screen list in kscreen-doctor's shape, so the rest of
+    """Alloy 3.0: Niri's screen list in kscreen-doctor's shape, so the rest of
     facet-display (and the Settings > Display page) works unchanged. Mode ids
     are Niri's mode numbers."""
     result = []
@@ -272,7 +272,7 @@ def ask_keep(text):
     """Show a notification with a Keep button. True if the user clicked Keep in time."""
     secs = confirm_seconds()
     try:
-        p = subprocess.run(["notify-send", "-a", "Vertex", "-i", "video-display", "-u", "critical",
+        p = subprocess.run(["notify-send", "-a", "Alloy", "-i", "video-display", "-u", "critical",
                             "-t", str(secs * 1000), "-A", "keep=Keep", "-A", "revert=Undo", "--wait",
                             "Keep these display settings?",
                             f"{text} If the screen looks right, click Keep. Switching back in {secs} seconds."],

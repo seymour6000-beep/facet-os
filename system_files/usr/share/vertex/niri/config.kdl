@@ -1,9 +1,9 @@
-// Vertex OS 3.0: the window manager settings (Niri).
+// Alloy OS 3.0: the window manager settings (Niri).
 //
-// Goal: Vertex looks and behaves the way it did on KDE. Windows open floating
+// Goal: Alloy looks and behaves the way it did on KDE. Windows open floating
 // (overlapping, movable, like before), there are no gaps or tiling, and
 // everything you see (taskbar, start menu, control deck, wallpaper) is drawn by
-// the Vertex shell. vertex-niri-session adds your screen's settings (3440x1440
+// the Alloy shell. vertex-niri-session adds your screen's settings (3440x1440
 // at its highest refresh rate) to a copy of this file at sign-in.
 
 input {
@@ -17,7 +17,7 @@ input {
         accel-profile "flat"
     }
     // KDE behaviour: clicking a window brings it to the front (no focus-follows-mouse).
-    disable-power-key-handling          // Vertex's power menu handles the power button
+    disable-power-key-handling          // Alloy's power menu handles the power button
 }
 
 cursor {
@@ -62,12 +62,12 @@ window-rule {
     open-fullscreen true
 }
 
-// Vertex 2 window corners: the Prism cut is drawn by the apps' own frames
+// Alloy 2 window corners: the Prism cut is drawn by the apps' own frames
 // (Qt/KDE apps: the "vertex" decoration plugin; Chrome and Steam draw their own).
 // Settings > Look & feel > Corner style > Rounded: vertex-niri-session adds
 // rounded corners here.
 
-// The Vertex shell's own layers: no shadows from Niri, they draw their own.
+// The Alloy shell's own layers: no shadows from Niri, they draw their own.
 layer-rule {
     match namespace="^vertex-"
     match namespace="^quickshell"
@@ -77,11 +77,11 @@ layer-rule {
 // 4.0: minimised windows live on their own workspace, "vertex-hidden" (see
 // /usr/libexec/facet/niri-windows.py), which you never see: if Niri's overview
 // or a key lands on it, the bridge takes you back. Every other workspace is a
-// virtual desktop (the switcher on the taskbar, Super+Ctrl+Left/Right). Vertex's
+// virtual desktop (the switcher on the taskbar, Super+Ctrl+Left/Right). Alloy's
 // Niri sends an app's own minimise button there too (build_files/niri-minimize.patch).
 workspace "vertex-hidden"
 
-// Vertex motion (Theme.qml): quick ease-out, nothing bouncy, nothing like Windows.
+// Alloy motion (Theme.qml): quick ease-out, nothing bouncy, nothing like Windows.
 animations {
     window-open {
         duration-ms 220
@@ -147,11 +147,11 @@ hotkey-overlay { skip-at-startup; }
 environment {
     QT_QPA_PLATFORM "wayland;xcb"
     QT_QPA_PLATFORMTHEME "kde"            // 3.0.1: your KDE look (Facet icons, colours, fonts) in every Qt app and the shell
-    QT_WAYLAND_DECORATION "vertex"        // the Vertex Prism frame on Qt/KDE apps (Files, Konsole…)
+    QT_WAYLAND_DECORATION "vertex"        // the Alloy Prism frame on Qt/KDE apps (Files, Konsole…)
     ELECTRON_OZONE_PLATFORM_HINT "auto"
-    PLASMA_INTEGRATION_USE_PORTAL "1"     // 5.1: KDE apps open Vertex's Open and Save windows too
-    QT_QPA_GENERIC_PLUGINS "vertextouch"   // 6.3: hold a finger still for a right-click (Vertex's own programs)
-    XDG_CURRENT_DESKTOP "niri:Vertex"
+    PLASMA_INTEGRATION_USE_PORTAL "1"     // 5.1: KDE apps open Alloy's Open and Save windows too
+    QT_QPA_GENERIC_PLUGINS "vertextouch"   // 6.3: hold a finger still for a right-click (Alloy's own programs)
+    XDG_CURRENT_DESKTOP "niri:Alloy"
     VERTEX_COMPOSITOR "niri"
 }
 
@@ -161,7 +161,7 @@ environment {
 spawn-at-startup "/usr/bin/facet-session"
 spawn-at-startup "/usr/libexec/facet/niri-startup"
 
-// Keys: the same as Vertex on KDE.
+// Keys: the same as Alloy on KDE.
 binds {
     Mod+Space        hotkey-overlay-title="Start menu"   { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "launcher" "toggle"; }
     Mod+Shift+G      hotkey-overlay-title="Games on the big screen" { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "bigscreen" "toggle"; }
@@ -194,7 +194,7 @@ binds {
     Mod+Down         { spawn "vertex-snap" "restore"; }
     F11              { fullscreen-window; }
 
-    // 4.0: the Vertex screenshot tool: the snip bar (region, window, full
+    // 4.0: the Alloy screenshot tool: the snip bar (region, window, full
     // screen), then a small editor. Alt+Print saves the window you're in at once.
     Print            hotkey-overlay-title="Screenshot" { spawn "facet-snip" "open"; }
     Mod+Shift+S      hotkey-overlay-title="Screenshot" { spawn "facet-snip" "open"; }
@@ -214,5 +214,5 @@ binds {
     // (Niri does this by default with Mod; these are listed so they show in Settings.)
 }
 
-// Vertex's own pieces decide what to show; the "Important hotkeys" pop-up and
+// Alloy's own pieces decide what to show; the "Important hotkeys" pop-up and
 // the exit confirmation are not used.

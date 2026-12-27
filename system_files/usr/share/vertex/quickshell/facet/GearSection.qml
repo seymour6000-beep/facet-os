@@ -36,12 +36,12 @@ ColumnLayout {
     }
     Timer { id: fade; interval: 1500; onTriggered: sec.lit = "" }
 
-    SectionNote { visible: Gear.st !== null && sec.st.plugged.length === 0; text: "No Harpoon v2 Wireless or K70 Core found. The mouse needs its USB receiver or its cable: Vertex can't change its settings over Bluetooth." }
+    SectionNote { visible: Gear.st !== null && sec.st.plugged.length === 0; text: "No Harpoon v2 Wireless or K70 Core found. The mouse needs its USB receiver or its cable: Alloy can't change its settings over Bluetooth." }
 
     SettingRow {
         visible: Gear.any
         title: "Set them up here"
-        detail: "Lights, DPI, buttons, keys and macros, from Vertex. Off, your mouse and keyboard use what's saved in their own memory."
+        detail: "Lights, DPI, buttons, keys and macros, from Alloy. Off, your mouse and keyboard use what's saved in their own memory."
         switchable: true
         checked: sec.st.use
         onToggled: on => Gear.send({ set: { use: on } })

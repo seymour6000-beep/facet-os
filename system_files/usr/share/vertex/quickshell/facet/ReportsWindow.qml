@@ -5,7 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 
 // 4.1: Your reports (Greg picked it from mock-ups): what you've sent and how far
-// each one is. reports.py reads it from Vertex's public bug list.
+// each one is. reports.py reads it from Alloy's public bug list.
 PanelWindow {
     id: win
 

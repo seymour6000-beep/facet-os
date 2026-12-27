@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 
-// Vertex 2 control deck switch (2.0.0): a wide tile with a cut corner, icon,
+// Alloy 2 control deck switch (2.0.0): a wide tile with a cut corner, icon,
 // label and a status line. Clicking the tile flips it (`clicked`); the "›" on
 // the right opens its details (`more`) when `hasMore` is set.
 Item {

@@ -30,7 +30,7 @@ class T(unittest.TestCase):
         self.assertIn("git -C /tmp/niri apply /src/niri-minimize.patch", stage)
         self.assertIn("cargo build --release --locked", stage)
         final = c[c.index("FROM ${BASE_IMAGE}\n"):]
-        self.assertNotIn("cargo", final.replace("# ", ""))  # no compilers in Vertex OS
+        self.assertNotIn("cargo", final.replace("# ", ""))  # no compilers in Alloy OS
         self.assertIn("COPY --from=niri /out/niri /usr/bin/niri", final)
         # copied after build.sh (which installs the package), then checked
         self.assertLess(final.index("bash /ctx/build_files/build.sh"), final.index("COPY --from=niri"))

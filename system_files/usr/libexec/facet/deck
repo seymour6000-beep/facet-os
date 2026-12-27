@@ -28,7 +28,7 @@ bt_state() {
 }
 
 night_state() {
-    # 3.6.0: on Niri, Vertex's own night light (Settings > Display)
+    # 3.6.0: on Niri, Alloy's own night light (Settings > Display)
     if [ "${VERTEX_COMPOSITOR:-}" = niri ]; then
         case "$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/facet/night-mode" 2>/dev/null)" in on|sunset) echo on ;; *) echo off ;; esac
         return
@@ -66,7 +66,7 @@ bright_set() {
 }
 
 dnd() {   # on|off — Plasma's "Do not disturb" during game mode (KDE only).
-    # 4.0: on Niri, Vertex's pop-ups already stay away in game mode by themselves,
+    # 4.0: on Niri, Alloy's pop-ups already stay away in game mode by themselves,
     # and touching your own Do not disturb here would switch it off after a game.
     [ "${VERTEX_COMPOSITOR:-}" = niri ] && return 0
     has kwriteconfig6 || return 0

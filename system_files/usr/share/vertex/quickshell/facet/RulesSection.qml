@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// 6.0: Settings > Rules: "when this, do that". Vertex Core runs them. Only the choices
+// 6.0: Settings > Rules: "when this, do that". Alloy Core runs them. Only the choices
 // here exist: a rule can never start a program or run a command.
 ColumnLayout {
     id: sec
@@ -57,7 +57,7 @@ ColumnLayout {
         Core.ask({ do: "rule", rule: { id: "r" + Date.now(), on: true, when: { type: when, value: v }, do: d } }, r => { if (r.ok) sec.reset(); else sec.said = r.error; });
     }
 
-    SectionNote { visible: !Core.on; text: "Rules need Vertex Core, which isn't running. Turn it on in This PC, Vertex Core." }
+    SectionNote { visible: !Core.on; text: "Rules need Alloy Core, which isn't running. Turn it on in This PC, Alloy Core." }
     SectionNote { visible: Core.on && Core.rules.length === 0 && !sec.adding; text: "No rules yet. For example: when a game starts, turn Do not disturb on and set the volume to 60%." }
 
     Repeater {

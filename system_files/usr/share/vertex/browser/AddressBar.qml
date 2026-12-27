@@ -91,7 +91,7 @@ Item {
     }
     MouseArea { id: hov; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
 
-    // what kind of page this is: secure, not secure, a Vertex page or a private window
+    // what kind of page this is: secure, not secure, a Alloy page or a private window
     IconBtn {
         id: siteBtn
         x: 4
@@ -100,7 +100,7 @@ Item {
         height: 30
         icon: bar.editing ? "search" : bar.internal || !bar.tab || bar.tab.page === "newtab" ? "" : bar.tab.secure ? "lock" : "shield-warn"
         iconSize: 15
-        tip: !bar.tab ? "" : bar.internal ? "A Vertex Browser page" : bar.tab.secure ? "Connection is secure" : "Not secure: things you type here could be seen by others"
+        tip: !bar.tab ? "" : bar.internal ? "A Alloy Browser page" : bar.tab.secure ? "Connection is secure" : "Not secure: things you type here could be seen by others"
         onClicked: bar.win.siteMenu(siteBtn)
         Image {
             visible: !bar.editing && (bar.internal || (bar.tab && bar.tab.page === "newtab"))

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 
 // A frosted-glass panel: translucent navy, soft edge, light sheen at the top.
-// Vertex 2 (2.0.0): unless Settings > Look & feel > Corner style is "Rounded",
+// Alloy 2 (2.0.0): unless Settings > Look & feel > Corner style is "Rounded",
 // every Glass panel is drawn as a Prism: cut corners at the logo's angle with a
 // blue lit edge at the top left and violet at the bottom right.
 Rectangle {
@@ -22,7 +22,6 @@ Rectangle {
         id: revealAnim
         NumberAnimation { target: glass; property: "scale"; from: 0.94; to: 1; duration: Theme.motionNormal; easing.type: Easing.OutBack; easing.overshoot: 1.3 }
         NumberAnimation { target: glass; property: "opacity"; from: 0; to: 1; duration: Theme.motionFast; easing.type: Easing.OutCubic }
-        NumberAnimation { target: glass; property: "sweepX"; from: -0.4; to: 1.4; duration: Theme.motionSlow; easing.type: Easing.OutCubic }
     }
 
     readonly property bool prism: !Theme.roundCorners
@@ -37,7 +36,7 @@ Rectangle {
     border.width: prism ? 0 : 1
     border.color: Theme.edge
 
-    // Vertex 2 cut-corner glass
+    // Alloy 2 cut-corner glass
     Shape {
         visible: glass.prism
         anchors.fill: parent
@@ -50,13 +49,13 @@ Rectangle {
         }
         ShapePath {
             strokeWidth: 1.5
-            strokeColor: Theme.lit(Theme.halo ? 0.9 : 0.6)
+            strokeColor: Theme.edge
             fillColor: "transparent"
             PathPolyline { path: Theme.litTL(Theme.cornerStyle, glass.cutSize, glass.width, glass.height) }
         }
         ShapePath {
             strokeWidth: 1.5
-            strokeColor: Theme.lit2(Theme.halo ? 0.2 : 0.6)   // 3.9.0: your accent's second colour
+            strokeColor: Theme.edge   // 3.9.0: your accent's second colour
             fillColor: "transparent"
             PathPolyline { path: Theme.litBR(Theme.cornerStyle, glass.cutSize, glass.width, glass.height) }
         }
@@ -97,18 +96,5 @@ Rectangle {
         }
     }
 
-    // the light sweep
-    Rectangle {
-        visible: glass.sweepX > -0.4 && glass.sweepX < 1.4
-        y: 1
-        height: glass.height - 2
-        width: glass.width * 0.32
-        x: glass.width * glass.sweepX - width / 2
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: "transparent" }
-            GradientStop { position: 0.5; color: Qt.rgba(0.75, 0.82, 1, 0.10) }
-            GradientStop { position: 1.0; color: "transparent" }
-        }
-    }
+
 }

@@ -48,7 +48,7 @@ QtObject {
     // it has to come from a WebEngineProfilePrototype; older Qt takes the old way.
     property var profile: makeProfile()
     function makeProfile() {
-        var props = "storageName: \"Vertex\"; persistentStoragePath: " + JSON.stringify(Host.dataDir + "/engine") +
+        var props = "storageName: \"Alloy\"; persistentStoragePath: " + JSON.stringify(Host.dataDir + "/engine") +
                     "; cachePath: " + JSON.stringify(Host.cacheDir) +
                     "; httpCacheType: WebEngineProfile.DiskHttpCache; persistentCookiesPolicy: WebEngineProfile.ForcePersistentCookies";
         var p = null;
@@ -329,7 +329,7 @@ QtObject {
         n.show();
     }
 
-    // 2.2.2: Chrome's bookmarks come across by themselves every time Vertex Browser
+    // 2.2.2: Chrome's bookmarks come across by themselves every time Alloy Browser
     // opens (bookmarks only, quietly; Settings > "Bring bookmarks from Chrome").
     function syncBookmarks() {
         if (Store.setting("chromeBookmarks", true) === false) return;

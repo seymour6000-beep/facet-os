@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# facet-files [FOLDER|file:///…] — open Vertex Files (4.0), the Vertex file manager.
-# A file (not a folder) opens its folder. Falls back to Dolphin if Vertex Files
+# facet-files [FOLDER|file:///…] — open Alloy Files (4.0), the Alloy file manager.
+# A file (not a folder) opens its folder. Falls back to Dolphin if Alloy Files
 # can't start (no Quickshell).
 arg="${1:-$HOME}"
 case "$arg" in file://*) arg="$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1][7:]))' "$arg")" ;; esac

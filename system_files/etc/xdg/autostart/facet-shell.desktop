@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Vertex Shell
-Comment=Vertex desktop shell (rail, top bar, launcher, control deck)
+Name=Alloy Shell
+Comment=Alloy desktop shell (rail, top bar, launcher, control deck)
 Exec=/usr/bin/facet-session
 Icon=facet
 OnlyShowIn=KDE;

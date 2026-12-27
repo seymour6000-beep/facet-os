@@ -1,6 +1,6 @@
-# Vertex Browser host: a small program that starts Qt WebEngine (Chromium)
+# Alloy Browser host: a small program that starts Qt WebEngine (Chromium)
 # and loads the browser's QML from /usr/share/vertex/browser. Built in its own
-# image stage like Vertex Prism, so no compilers end up in Vertex OS.
+# image stage like Alloy Prism, so no compilers end up in Alloy OS.
 cmake_minimum_required(VERSION 3.16)
 project(vertexbrowser LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)

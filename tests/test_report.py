@@ -103,7 +103,7 @@ cat <<'E'
 E""")
         env = {"PATH": fake + ":" + os.environ["PATH"], "XDG_STATE_HOME": d}
         body = open(self.run_report("manual", env=env).stdout.strip()).read()
-        self.assertIn("## Vertex's last crash\n```\nCrashed: 2026-12-23 18:39:12\n#0 __pthread_kill", body)
+        self.assertIn("## Alloy's last crash\n```\nCrashed: 2026-12-23 18:39:12\n#0 __pthread_kill", body)
         self.assertIn("#1 _ZN12QQuickWindow13setVisible", body)
         self.assertIn("frame_30 ", body)
         self.assertIn("facet line 59", body)

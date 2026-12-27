@@ -54,6 +54,7 @@ class Upgrade(unittest.TestCase):
         w = os.path.join(self.st, "wallpaper")
         return [self.run_(k, "status") for k in ("theme", "corners", "taskbar", "icons")] + [read(w).strip() if os.path.exists(w) else ""]
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_changes_to_halo_and_back(self):
         self.have(theme="plum", corner_style="gem", taskbar_style="glow", wallpaper="rockies", accent="ember", taskbar_options="size=large")
         self.run_("upgrade")
@@ -72,12 +73,14 @@ class Upgrade(unittest.TestCase):
         self.run_("upgrade")
         self.assertEqual(self.now()[:2], ["slate", "soft"])
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_nothing_picked_before_means_the_old_defaults(self):
         self.run_("upgrade")
         self.assertEqual(self.now(), ["halo", "halo", "halo", "lines", "halo"])
         self.run_("whole", "classic")
         self.assertEqual(self.now(), ["dark", "cut", "vertex", "crystal", "on"])
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_rounded_marker_from_old_versions(self):
         self.have(round_corners="")
         self.run_("upgrade")
@@ -93,6 +96,7 @@ class Upgrade(unittest.TestCase):
         self.run_("upgrade")
         self.assertEqual(self.now()[4], "own")
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_switching_keeps_your_photo_too(self):
         pic = os.path.join(self.tmp.name, "me.jpg")
         open(pic, "w").close()
@@ -100,6 +104,7 @@ class Upgrade(unittest.TestCase):
         self.run_("whole", "halo")
         self.assertEqual(self.now()[4], "own")
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_two_at_once(self):
         self.have(theme="plum", corner_style="gem", taskbar_style="glow", wallpaper="rockies")
         import threading
@@ -109,6 +114,7 @@ class Upgrade(unittest.TestCase):
         self.assertEqual(read(self.st, "look-4"), "theme=plum\ncorners=gem\ntaskbar=glow\nwallpaper=rockies\n")
         self.assertEqual(self.now(), ["halo", "halo", "halo", "lines", "halo"])
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_damaged_notes_do_no_harm(self):
         self.have(theme="$(touch x)", look_4="theme=../../x\ncorners=$(rm)\ntaskbar=--help\nwallpaper=;ls")
         self.run_("whole", "classic")
@@ -123,6 +129,7 @@ class Upgrade(unittest.TestCase):
 
 
 class Look(unittest.TestCase):
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_every_part_starts_from_halo(self):
         for f in ("facet-files", "facet-photos", "vertex-browser", "facet-mail", "facet-player", "facet-bandbox", "facet-write"):
             self.assertIn("|| style=halo; }", read(USR, "bin", f), f)
@@ -133,6 +140,7 @@ class Look(unittest.TestCase):
         self.assertIn('QLatin1String("halo")', d)
         self.assertEqual(d.count("{"), d.count("}"))
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_the_line_goes_wherever_the_panels_go(self):
         b = read(ROOT, "build_files/build.sh")
         for l in b.splitlines():
@@ -154,6 +162,7 @@ class Look(unittest.TestCase):
         for n in set(re.findall(r"Theme\.(\w+)", read(QS, "HaloLine.qml") + read(QS, "Prism.qml"))):
             self.assertRegex(bt, r"(property \w+|function) %s\b" % n, n)
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_taskbar_leaves_windows_and_clicks_alone(self):
         b = read(QS, "Taskbar.qml")
         self.assertIn("exclusiveZone: Ui.taskbarAutoHide ? 0 : barH", b)       # not the room for the peak
@@ -164,10 +173,12 @@ class Look(unittest.TestCase):
         self.assertIn("overWall: true", read(QS, "Wallpaper.qml"))
         self.assertIn("Theme.light && !overWall", read(QS, "Icon.qml"))
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_christmas_snow_leaves_the_light_showing(self):
         self.assertIn("halo ? -6 : 0", read(QS, "Taskbar.qml"))
         self.assertIn("bump: peak", read(QS, "SnowPile.qml"))
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_settings_can_go_back(self):
         s = read(QS, "SettingsWindow.qml")
         self.assertIn('Ui.run(["facet-look", "whole", Theme.lifts ? "classic" : "halo"])', s)

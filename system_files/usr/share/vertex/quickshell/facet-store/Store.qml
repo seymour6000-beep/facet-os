@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 
-// Vertex Store (5.3): find, install, open and remove apps from Flathub, in Vertex's look.
+// Alloy Store (5.3): find, install, open and remove apps from Flathub, in Alloy's look.
 // store.py asks Flathub and runs flatpak; this shows it. Installing goes on when you look
 // at something else, and closing the window waits for it out of sight.
 FloatingWindow {
@@ -435,7 +435,7 @@ FloatingWindow {
                                 FButton { visible: win.news.length > 0 && !win.jobs.all; text: win.news.length === 1 ? "Update 1 app" : "Update " + win.news.length + " apps"; primary: true; onClicked: win.updateAll() }
                                 Text { visible: win.jobs.all !== undefined; text: win.jobs.all ? win.jobs.all.step + "… " + win.jobs.all.pct + "%" : ""; color: Theme.accentLight; font.family: Theme.font; font.pixelSize: 13 }
                             }
-                            Text { Layout.fillWidth: true; text: "Apps from the Store. They also update by themselves. Steam, Chrome and Vertex's own apps may not be in this list."; wrapMode: Text.Wrap; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
+                            Text { Layout.fillWidth: true; text: "Apps from the Store. They also update by themselves. Steam, Chrome and Alloy's own apps may not be in this list."; wrapMode: Text.Wrap; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
                             Repeater {
                                 model: win.page === "installed" ? win.mine : []
                                 delegate: Rectangle {

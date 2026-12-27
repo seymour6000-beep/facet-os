@@ -259,9 +259,9 @@ def issue(n, state="open", reason=None, title="T", **k):
 class List(Case):
     def test_states(self):
         self.gh.issues = [issue(72), issue(70, title="a\nb"), issue(65, "closed", "completed"), issue(60, "closed", "not_planned"), issue(66, pull_request={})]
-        self.gh.pulls = [{"title": "Vertex OS 4.0.2", "body": "Fixes #70\nsee #72"}]
+        self.gh.pulls = [{"title": "Alloy OS 4.0.2", "body": "Fixes #70\nsee #72"}]
         me = {"login": "seymour6000-beep"}
-        self.gh.comments = {65: [{"user": {"login": "someone"}, "body": "Fixed in 9.9.9"}, {"user": me, "body": "Fixed in Vertex OS 4.0.1 — your PC gets it"}]}
+        self.gh.comments = {65: [{"user": {"login": "someone"}, "body": "Fixed in 9.9.9"}, {"user": me, "body": "Fixed in Alloy OS 4.0.1 — your PC gets it"}]}
         r = self.reports("list")
         self.assertEqual([(i["number"], i["state"], i["version"]) for i in r["items"]],
                          [(72, "sent", ""), (70, "fixing", ""), (65, "fixed", "4.0.1"), (60, "closed", "")])
@@ -307,11 +307,11 @@ class List(Case):
         self.reports("check")
         self.assertEqual(len(self.gh.seen), n)                              # at most once an hour
         self.gh.issues[0] = issue(72, "closed", "completed", "No sound")
-        self.gh.comments = {72: [{"user": {"login": "seymour6000-beep"}, "body": "Fixed in Vertex OS 4.1.1"}]}
+        self.gh.comments = {72: [{"user": {"login": "seymour6000-beep"}, "body": "Fixed in Alloy OS 4.1.1"}]}
         self.reports("list")                                                # seeing it in the list first doesn't lose the pop-up
         self.later()
         self.reports("check")
-        self.assertIn("Fixed: No sound|Fixed in Vertex OS 4.1.1.", self.logged())
+        self.assertIn("Fixed: No sound|Fixed in Alloy OS 4.1.1.", self.logged())
         n = len(self.gh.seen)
         self.later(4000)
         self.reports("check")
@@ -335,7 +335,7 @@ class List(Case):
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         self.gh.issues = [issue(72, "closed", "completed", closed_at=now)]
         self.assertEqual(self.reports("list")["items"][0]["version"], "")
-        self.gh.comments = {72: [{"user": {"login": "seymour6000-beep"}, "body": "Fixed in Vertex OS 4.1.1"}]}
+        self.gh.comments = {72: [{"user": {"login": "seymour6000-beep"}, "body": "Fixed in Alloy OS 4.1.1"}]}
         self.assertEqual(self.reports("list")["items"][0]["version"], "4.1.1")
 
     def test_service_runs_it(self):

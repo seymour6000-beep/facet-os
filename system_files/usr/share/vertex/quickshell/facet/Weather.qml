@@ -49,7 +49,7 @@ Singleton {
             onStreamFinished: { try { var d = JSON.parse(this.text); if (d && d.alerts) w.alertInfo = d; } catch (e) { } }
         }
     }
-    // 6.0: with Vertex Core running, it fetches the weather and the warnings and sends them
+    // 6.0: with Alloy Core running, it fetches the weather and the warnings and sends them
     Timer { interval: 10 * 60 * 1000; running: w.enabled && !Core.on; repeat: true; onTriggered: w.checkAlerts() }
     Connections {
         target: Core

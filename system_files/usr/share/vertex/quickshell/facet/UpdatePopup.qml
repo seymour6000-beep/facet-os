@@ -98,7 +98,7 @@ PanelWindow {
                     spacing: 2
                     Text {
                         Layout.fillWidth: true
-                        text: "Vertex OS " + pop.version + (Updates.ready ? " is ready" : " is available")
+                        text: "Alloy OS " + pop.version + (Updates.ready ? " is ready" : " is available")
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 16

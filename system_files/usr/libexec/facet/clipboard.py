@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Vertex 3.4.0: clipboard history (Super+V).
+"""Alloy 3.4.0: clipboard history (Super+V).
 
     clipboard.py store text|image   (run by wl-paste --watch) save what was copied
     clipboard.py list               JSON list for the panel, newest first

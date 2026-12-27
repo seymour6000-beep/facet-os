@@ -1,10 +1,10 @@
 {
   "KPlugin": {
     "Id": "VertexNeon",
-    "Name": "Vertex Neon",
+    "Name": "Alloy Neon",
     "Authors": [
       {
-        "Name": "Vertex OS"
+        "Name": "Alloy OS"
       }
     ],
     "License": "CC-BY-SA-4.0"

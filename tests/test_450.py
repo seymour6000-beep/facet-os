@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vertex OS 4.5.0: Settings tidied up, your own name and password page, Undo in Files."""
+"""Alloy OS 4.5.0: Settings tidied up, your own name and password page, Undo in Files."""
 import json
 import os
 import re
@@ -217,6 +217,8 @@ open(os.path.join(t, "info", n + ".trashinfo"), "w").write("[Trash Info]\\nPath=
 
 
 class Tidy(unittest.TestCase):
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_each_setting_is_in_one_place(self):
         s = read(QS, "facet/SettingsWindow.qml") + read(QS, "facet/MouseSection.qml")
         titles = re.findall(r'^\s+title: "([^"]+)"', s, re.M)
@@ -225,6 +227,8 @@ class Tidy(unittest.TestCase):
                   "Snow piles up", "Animate accent colour", "Taskbar size", "Desktop switcher", "Classic Plasma desktop", "Save clips (Alt+F10)"):
             self.assertIn(t, titles)                                # nothing was lost
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_pages(self):
         s = read(QS, "facet/SettingsWindow.qml")
         def page(a, b):

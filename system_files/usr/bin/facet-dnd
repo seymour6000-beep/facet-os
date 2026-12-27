@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# facet-dnd — Do not disturb (Vertex OS 2.0, game mode bar): hides notification pop-ups.
+# facet-dnd — Do not disturb (Alloy OS 2.0, game mode bar): hides notification pop-ups.
 #   on | off   switch it on (until you switch it off) or off; same switch as KDE's own
 #   status     prints "on" or "off"
 set -u
@@ -21,7 +21,7 @@ status() {
     [ "$when" -gt "$(date +%s)" ] && echo on || echo off
 }
 
-# 3.0: on Niri the Vertex shell shows notifications and watches this file.
+# 3.0: on Niri the Alloy shell shows notifications and watches this file.
 ST="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
 case "${1:-}" in on) mkdir -p "$ST"; touch "$ST/dnd" ;; off) rm -f "$ST/dnd" ;; esac
 if [ "${VERTEX_COMPOSITOR:-}" = niri ]; then

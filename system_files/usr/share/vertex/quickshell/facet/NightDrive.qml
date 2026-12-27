@@ -122,7 +122,7 @@ PanelWindow {
         property real dusk: win.dusk
         property real beam: win.beam ? 1 : 0
         property real town: Math.max(0, Math.min(1, 1 - Math.max(0, win.toTown) / 9000))
-        property real xmas: Theme.season === "christmas" ? 1 : 0
+        property real xmas: 0      // (the shader can light the trees; Alloy has no holiday extras)
         property real oncoming: win.oncoming
         property real ahead: win.gap
         property color accent: Theme.accent

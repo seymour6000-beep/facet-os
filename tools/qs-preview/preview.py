@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Vertex QML preview (4.0, for development; not part of the image).
+"""Alloy QML preview (4.0, for development; not part of the image).
 
-Loads pieces of the Vertex shell in PySide6 with small stand-ins for the
+Loads pieces of the Alloy shell in PySide6 with small stand-ins for the
 Quickshell types (tools/qs-preview/stubs), on a 3440x1440 "screen" with a
-Vertex wallpaper, runs a few steps, prints every QML warning and saves a PNG.
+Alloy wallpaper, runs a few steps, prints every QML warning and saves a PNG.
 Quickshell itself isn't needed, so this runs anywhere PySide6 does.
 
   xvfb-run -a python3 tools/qs-preview/preview.py OUT.png "Taskbar {}" [steps.json]
@@ -167,9 +167,9 @@ class Env(QObject):
     @Slot(result="QVariant")
     def apps(self):
         rows = [("google-chrome", "Google Chrome", "internet-web-browser"), ("steam", "Steam", "applications-games-app"), ("vertex-files", "Files", "system-file-manager"),
-                ("org.gnome.Ptyxis", "Terminal", "utilities-terminal"), ("facet-mail", "Vertex Mail", "internet-mail"), ("facet-photos", "Vertex Photos", "image-viewer"),
-                ("facet-player", "Vertex Player", "multimedia-video-player"), ("facet-write", "Vertex Write", "accessories-text-editor"), ("facet-bandbox", "BandBox", "facet-bandbox"),
-                ("vertex-browser", "Vertex Browser", "vertex-browser"), ("org.kde.kcalc", "KCalc", "accessories-calculator"), ("org.kde.ark", "Ark", "utilities-file-archiver"),
+                ("org.gnome.Ptyxis", "Terminal", "utilities-terminal"), ("facet-mail", "Alloy Mail", "internet-mail"), ("facet-photos", "Alloy Photos", "image-viewer"),
+                ("facet-player", "Alloy Player", "multimedia-video-player"), ("facet-write", "Alloy Write", "accessories-text-editor"), ("facet-bandbox", "BandBox", "facet-bandbox"),
+                ("vertex-browser", "Alloy Browser", "vertex-browser"), ("org.kde.kcalc", "KCalc", "accessories-calculator"), ("org.kde.ark", "Ark", "utilities-file-archiver"),
                 ("discord", "Discord", "internet-mail"), ("lutris", "Lutris", "applications-games-app"), ("org.kde.okular", "Okular", "document-viewer"),
                 ("org.kde.spectacle", "Spectacle", "accessories-screenshot"), ("missioncenter", "Mission Center", "utilities-system-monitor"), ("kdeconnect", "KDE Connect", "kdeconnect"),
                 ("weather", "Weather", "weather-app"), ("clocks", "Clocks", "preferences-system-time"), ("printers", "Printers", "printer-app")]
@@ -193,7 +193,7 @@ def fixtures(tmp):
     for f, n in (("Documents/Invoice 2026-12.pdf", 40000), ("Documents/Route plan.docx", 18000), ("Documents/Fuel.xlsx", 9000),
                  ("Downloads/bazzite.iso", 3000000), ("Documents/notes.txt", 300)):
         open(os.path.join(home, f), "wb").write(b"x" * n)
-    open(os.path.join(state, "facet", "accent"), "w").write(os.environ.get("VP_ACCENT", "vertex"))
+    open(os.path.join(state, "facet", "accent"), "w").write(os.environ.get("VP_ACCENT", "petrol"))
     for var, name in (("VP_THEME", "theme"), ("VP_BAR", "taskbar-style"), ("VP_BAROPT", "taskbar-options"), ("VP_SEASON", "season-preview"), ("VP_ICONS", "icon-style")):
         if os.environ.get(var):
             open(os.path.join(state, "facet", name), "w").write(os.environ[var])
@@ -221,7 +221,7 @@ def fixtures(tmp):
     canned["/usr/libexec/facet/reports.py list"] = {"ok": True, "items": [
         {"number": 71, "title": "Sound: No sound from my headset after I woke the PC up", "when": now, "state": "sent", "version": ""},
         {"number": 66, "title": "Screen: The taskbar slid away over the previews", "when": now - 2 * 86400, "state": "fixing", "version": ""},
-        {"number": 35, "title": "The Vertex desktop crashed", "when": now - 3 * 86400, "state": "fixed", "version": "3.9.4"}]}
+        {"number": 35, "title": "The Alloy desktop crashed", "when": now - 3 * 86400, "state": "fixed", "version": "3.9.4"}]}
     canned["facet-report quick-send"] = {"ok": True, "number": 72}
     canned["facet-recent-files"] = [
         {"path": "/home/greg/Documents/Invoice 2026-12.pdf", "name": "Invoice 2026-12.pdf", "folder": "Documents", "when": "2 hours ago", "kind": "document"},
@@ -254,12 +254,12 @@ def fixtures(tmp):
     canned["facet-system mouse"] = {"speed": 20, "scroll": 150, "left": False}
     canned["facet-system startup"] = {
         "apps": [{"id": "discord.desktop", "name": "Discord", "icon": "discord", "on": False}, {"id": "steam.desktop", "name": "Steam", "icon": "applications-games-app", "on": True}],
-        "more": [{"id": n.lower() + ".desktop", "name": n, "icon": ""} for n in ("BandBox", "Lutris", "Mission Center", "OBS Studio", "Spotify", "Vertex Mail")]}
+        "more": [{"id": n.lower() + ".desktop", "name": n, "icon": ""} for n in ("BandBox", "Lutris", "Mission Center", "OBS Studio", "Spotify", "Alloy Mail")]}
     canned["/usr/libexec/facet/backup.py places"] = [{"id": "/home/greg/Documents/Vertex backups", "name": "Documents"}, {"id": "/run/media/greg/GREG USB/Vertex backups", "name": "GREG USB"}]
     canned["/usr/libexec/facet/backup.py list"] = [
-        {"path": "/a", "name": "Vertex settings 2026-12-24 01-10", "where": "GREG USB", "made": now, "version": "4.2.0"},
-        {"path": "/b", "name": "Vertex settings 2026-12-20 18-30", "where": "Documents", "made": now - 3 * 86400, "version": "4.2.0"}]
-    canned["/usr/libexec/facet/backup.py save"] = {"ok": True, "path": "/a", "name": "Vertex settings 2026-12-24 01-15"}
+        {"path": "/a", "name": "Alloy settings 2026-12-24 01-10", "where": "GREG USB", "made": now, "version": "4.2.0"},
+        {"path": "/b", "name": "Alloy settings 2026-12-20 18-30", "where": "Documents", "made": now - 3 * 86400, "version": "4.2.0"}]
+    canned["/usr/libexec/facet/backup.py save"] = {"ok": True, "path": "/a", "name": "Alloy settings 2026-12-24 01-15"}
     canned["/usr/libexec/facet/backup.py restore"] = {"ok": True, "skipped": ["Spotify isn't installed, so it won't open at sign-in"], "undo": "Before restoring 2026-12-24 01-16", "now": {}}
     # 6.1: the equalizer
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../system_files/usr/libexec/facet"))
@@ -279,16 +279,16 @@ def fixtures(tmp):
         "macros": [{"id": "m-1", "name": "Hello", "steps": [{"text": "Hi there!"}, {"wait": 250}, {"keys": [28]}]}]}))
     _s.update(plugged=["keyboard", "mouse"], keyboard={"brightness": 80}, mouse={"awake": True, "wired": False, "battery": 87, "step": 1, "dpi": 800, "last": 0, "presses": 0})
     canned["/usr/libexec/facet/gear.py status"] = canned["/usr/libexec/facet/gear.py edit"] = _s
-    # 6.0: Vertex Core
+    # 6.0: Alloy Core
     parts = [("windows", "Windows", "Taskbar windows, snapping, lock screen and clipboard"), ("look", "Look", "Night light, screen off and sleep, and going back"),
              ("drives", "Drives", "USB sticks and other drives"), ("mail", "Mail", "New email"), ("weather", "Weather", "Forecast and storm warnings"),
-             ("updates", "Updates", "New versions of Vertex, and the check after one"), ("games", "Games", "Rules, settings per game and save backups"),
+             ("updates", "Updates", "New versions of Alloy, and the check after one"), ("games", "Games", "Rules, settings per game and save backups"),
              ("guard", "Guard", "Watches the other parts, and looks for problems")]
     canned["facet-core status"] = "on"
     canned["vertex-core watch"] = {"event": "state", "version": "6.0.0", "quiet": True, "saves": True, "gaming": False, "game": None,
         "parts": [{"id": i, "name": n, "detail": d, "state": "ok", "restarts": i not in ("drives", "updates", "games")} for i, n, d in parts],
         "log": [{"t": now - k * 1500, "text": t} for k, t in enumerate(("Saved a copy of your American Truck Simulator saves", "Your usual settings are back", "You closed American Truck Simulator",
-                "Changed: Accent colour. You can go back in Settings", "Drives saw “GREG USB”", "Vertex 6.0.0 is in, and everything works"))],
+                "Changed: Accent colour. You can go back in Settings", "Drives saw “GREG USB”", "Alloy 6.0.0 is in, and everything works"))],
         "rules": [{"id": "r1", "on": True, "when": {"type": "game", "value": "any"}, "do": {"dnd": True, "volume": 60}},
                   {"id": "r2", "on": True, "when": {"type": "time", "value": "21:30"}, "do": {"night": "on"}}],
         "games": {"270880": {"volume": 60, "sound": "alsa_output.headset"}},
@@ -330,7 +330,7 @@ def fixtures(tmp):
         "net": {"down": 2.4e6 * (1 + (i * 5) % 9), "up": 4e5 * (1 + i % 3)}, "disk": {"read": 6e6 * ((i * 3) % 8), "write": 3e6 * (i % 4)}, "uptime": 19520, "count": 412,
         "items": [task("game:1551360", "Forza Horizon 5", "applications-games-app", "app", 31.2, 9200), task("app:google-chrome", "Google Chrome", "internet-web-browser", "app", 3.4, 2650),
                   task("app:steam", "Steam", "applications-games-app", "app", 1.1, 780), task("app:discord", "Discord", "internet-mail", "app", 0.6, 510), task("app:vertex-files", "Files", "system-file-manager", "app", 0, 140),
-                  task("vertex", "Vertex desktop", "facet", "vertex", 1.8, 620, False), task("bg:kdeconnectd", "kdeconnectd", "", "background", 0, 48), task("system:NetworkManager", "NetworkManager", "", "system", 0, 22, False)]}) + "\n" for i in range(40))
+                  task("vertex", "Alloy desktop", "facet", "vertex", 1.8, 620, False), task("bg:kdeconnectd", "kdeconnectd", "", "background", 0, 48), task("system:NetworkManager", "NetworkManager", "", "system", 0, 22, False)]}) + "\n" for i in range(40))
     json.dump(canned, open(os.path.join(tmp, "canned.json"), "w"))
     json.dump([
         {"description": "Speakers (Realtek ALC897)", "name": "alsa_output.analog", "isSink": True, "isStream": False, "volume": 0.62},
@@ -347,7 +347,7 @@ def fixtures(tmp):
     pick = None
     for dirpath, _, files in os.walk(wp):
         for f in sorted(files):
-            if f.startswith("3440x1440") and os.environ.get("VP_WALL", "Halo/") in dirpath + "/":
+            if f.startswith("3440x1440") and os.environ.get("VP_WALL", "AlloyMetal/") in dirpath + "/":
                 pick = os.path.join(dirpath, f)
     if not pick:
         for dirpath, _, files in os.walk(wp):

@@ -1,5 +1,5 @@
 [Unit]
-Description=Vertex Open and Save windows
+Description=Alloy Open and Save windows
 PartOf=graphical-session.target
 
 [Service]

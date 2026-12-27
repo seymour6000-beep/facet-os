@@ -26,14 +26,6 @@ ShellRoot {
                         screen: perScreen.modelData
                     }
                 }
-                // 4.3: snow that settles on the taskbar and on windows at Christmas
-                LazyLoader {
-                    active: Quickshell.env("VERTEX_COMPOSITOR") === "niri" && Theme.season === "christmas"
-                    SnowPile {
-                        screen: perScreen.modelData
-                        first: perScreen.modelData === Quickshell.screens[0]
-                    }
-                }
                 // 6.3: swiping in from the edges, in tablet mode
                 LazyLoader {
                     active: Theme.touchSwipe && Quickshell.env("VERTEX_COMPOSITOR") === "niri"
@@ -68,7 +60,7 @@ ShellRoot {
     CalendarFlyout {}
     GameBar {}
 
-    // Phone link (2.0.1): one Vertex 2 window per paired phone.
+    // Phone link (2.0.1): one Alloy 2 window per paired phone.
     Variants {
         model: Phone.ids
         delegate: Component {

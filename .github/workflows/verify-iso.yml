@@ -81,7 +81,7 @@ jobs:
 
       - name: Copy the full Facet OS image out of the ISO (what the installer does)
         run: |
-          sudo skopeo copy "containers-storage:[overlay@$ROOT/var/lib/containers/storage+/tmp/runroot:overlay.mount_program=]ghcr.io/seymour6000-beep/facet-os:stable" oci:/mnt/copy:facet 2>&1 | tail -15 \
+          sudo skopeo copy "containers-storage:[overlay@$ROOT/var/lib/containers/storage+/tmp/runroot:overlay.mount_program=]ghcr.io/seymour6000-beep/alloy-os:stable" oci:/mnt/copy:facet 2>&1 | tail -15 \
             || sudo podman --root $ROOT/var/lib/containers/storage --runroot /tmp/runroot --storage-opt overlay.mount_program= images 2>&1 | tail
           sudo du -sh /mnt/copy || true
           sudo dmesg | grep -iE "squashfs|erofs|i/o error|decompress" | tail -20 || true

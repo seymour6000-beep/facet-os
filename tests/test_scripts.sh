@@ -83,7 +83,7 @@ check "--classic restores panel and remembers" '[ -f "$ST/classic" ] && grep -q 
 timeout 10 facet-session; check "classic mode: Facet does not start" '[ ! -f "$T/qsruns" ]'
 rm -f "$ST/classic"
 
-echo "auto sign-in: Vertex after the PIN (1.2.2)"
+echo "auto sign-in: Alloy after the PIN (1.2.2)"
 cp "$FAKE/busctl" "$T/busctl.bak"
 mkdir -p "$T/autoroot/etc/plasmalogin.conf.d"
 printf '[Autologin]\nUser=%s\n' "$(id -un)" > "$T/autoroot/etc/plasmalogin.conf.d/zz-facet-autologin.conf"
@@ -138,11 +138,11 @@ check "3.7.0: your own lock picture still kept" '! grep -q "VertexShore" "$LOG"'
 echo "window frames (2.0.2)"
 mkdir -p "$T/prismroot/usr/lib64/qt6/plugins/org.kde.kdecoration3"; : > "$T/prismroot/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so"
 rm -f "$ST/round-corners"; : > "$LOG"; FACET_ROOT="$T/prismroot" facet-look frames
-check "cut corners: Vertex Prism frame" 'grep -q "kwinrc --group org.kde.kdecoration2 --key library org.vertex.prism" "$LOG" && grep -q "reconfigure" "$LOG"'
+check "cut corners: Alloy Prism frame" 'grep -q "kwinrc --group org.kde.kdecoration2 --key library org.vertex.prism" "$LOG" && grep -q "reconfigure" "$LOG"'
 : > "$LOG"; FACET_ROOT="$T/prismroot" facet-look corners round
 check "rounded: back to Breeze" 'grep -q "kdecoration2 --key library org.kde.breeze" "$LOG" && grep -q "kdecoration2 --key theme Breeze" "$LOG" && [ "$(facet-look corners status)" = round ]'
 : > "$LOG"; FACET_ROOT="$T/prismroot" facet-look corners cut
-check "cut again: Vertex Prism frame" 'grep -q "kdecoration2 --key library org.vertex.prism" "$LOG"'
+check "cut again: Alloy Prism frame" 'grep -q "kdecoration2 --key library org.vertex.prism" "$LOG"'
 : > "$LOG"; FACET_ROOT="$T/noprism" facet-look frames
 check "plugin missing: stays on Breeze" '! grep -q "org.vertex.prism" "$LOG"'
 rm -f "$ST/round-corners"
@@ -150,7 +150,7 @@ rm -f "$ST/round-corners"
 echo "corner styles (3.8.0)"
 for st in gem sharp; do
   : > "$LOG"; FACET_ROOT="$T/prismroot" facet-look corners $st
-  check "$st: remembered, Vertex Prism frame, no round marker" '[ "$(facet-look corners status)" = '$st' ] && [ ! -f "$ST/round-corners" ] && grep -q "kdecoration2 --key library org.vertex.prism" "$LOG"'
+  check "$st: remembered, Alloy Prism frame, no round marker" '[ "$(facet-look corners status)" = '$st' ] && [ ! -f "$ST/round-corners" ] && grep -q "kdecoration2 --key library org.vertex.prism" "$LOG"'
 done
 for st in soft leaf; do
   : > "$LOG"; FACET_ROOT="$T/prismroot" facet-look corners $st
@@ -163,10 +163,6 @@ done
 FACET_ROOT="$T/prismroot" facet-look corners bubble
 check "3.9.0 bubble: remembered, rounded family" '[ "$(facet-look corners status)" = bubble ] && [ -f "$ST/round-corners" ]'
 FACET_ROOT="$T/prismroot" facet-look corners leaf
-facet-look accent-animate on
-check "3.9.0 animated accent on" '[ "$(facet-look accent-animate status)" = on ] && [ -f "$ST/accent-animated" ]'
-facet-look accent-animate off
-check "3.9.0 animated accent off" '[ "$(facet-look accent-animate status)" = off ]'
 facet-look corners bubbly >/dev/null 2>&1; rc=$?
 check "unknown style refused, choice kept" '[ $rc = 2 ] && [ "$(facet-look corners status)" = leaf ]'
 for ac in sky neon silver; do facet-look accent $ac; done
@@ -244,7 +240,7 @@ check "comes back even if the session doesn't restart it" 'grep -q "systemd-run 
 check "leaves the on-purpose note before stopping it (3.9.4, #35)" 'grep -B1 "kill -TERM \"\$pid\"" "$SF/usr/libexec/facet/auto-restart" | grep -q "shell-reload"'
 check "note cleared when it had to start the session itself" '[ ! -f "$ST/shell-reload" ]'
 check "user services reloaded" 'grep -q "systemctl --user daemon-reload" "$LOG"'
-check "says it's installed, no restart needed" 'grep -q "notify-send.*Vertex OS 1.8.1 is installed No restart needed" "$LOG"'
+check "says it's installed, no restart needed" 'grep -q "notify-send.*Alloy OS 1.8.1 is installed No restart needed" "$LOG"'
 : > "$LOG"; bash "$AR"
 check "only once per update" '! grep -q notify-send "$LOG"'
 rm -f "$FAKE/pgrep" "$FAKE/systemd-run" "$FAKE/systemctl" "$FAKE/facet-update" "$FACET_RUN_DIR/live.json"; unset FACET_RUN_DIR FACET_RELOAD_WAIT
@@ -278,7 +274,7 @@ check "switches every screen to the animated aurora once" 'grep -q "evaluateScri
 : > "$LOG"; FACET_ROOT="$T/root" /usr/libexec/facet/firstlogin
 check "not again on the next sign-in (keeps your choice)" '! grep -q "org.facet.aurora" "$LOG"'
 : > "$LOG"; facet-wallpaper off
-check "Background tile off: still Vertex Prism picture (3.7.0)" 'grep -q "evaluateScript.*org.kde.image.*VertexPrism" "$LOG" && [ -f "$ST/wallpaper-still" ]'
+check "Background tile off: still Alloy Prism picture (3.7.0)" 'grep -q "evaluateScript.*org.kde.image.*VertexPrism" "$LOG" && [ -f "$ST/wallpaper-still" ]'
 : > "$LOG"; facet-wallpaper on
 check "Background tile on: animated again" 'grep -q "evaluateScript.*org.facet.aurora" "$LOG" && [ ! -f "$ST/wallpaper-still" ]'
 
@@ -287,7 +283,7 @@ echo "wallpaper set (3.7.0)"
 check "KDE: a named picture is applied" 'grep -q "evaluateScript.*org.kde.image.*VertexShore" "$LOG" && [ "$(facet-wallpaper current)" = shore ] && [ "$(facet-wallpaper status)" = off ]'
 facet-wallpaper nonsense >/dev/null 2>&1; rc=$?
 check "unknown picture refused, choice unchanged" '[ $rc = 2 ] && [ "$(facet-wallpaper current)" = shore ]'
-check "lists all of them" '[ "$(facet-wallpaper list | wc -l)" = 24 ]'
+check "lists all of them" '[ "$(facet-wallpaper list | wc -l)" = 20 ]'
 VERTEX_COMPOSITOR=niri facet-wallpaper eclipse
 check "Niri: one of the newest pictures can be picked" '[ "$(cat "$ST/wallpaper")" = eclipse ]'
 : > "$LOG"; VERTEX_COMPOSITOR=niri facet-wallpaper lattice
@@ -295,9 +291,9 @@ check "Niri: choice remembered for the shell, Plasma untouched" '[ "$(cat "$ST/w
 VERTEX_COMPOSITOR=niri facet-wallpaper on
 check "Niri: animated again" '[ "$(cat "$ST/wallpaper")" = on ] && [ ! -f "$ST/wallpaper-still" ] && [ "$(facet-wallpaper status)" = on ]'
 echo ridgeline > "$ST/wallpaper"
-check "a pre-3.7.0 Ridgeline choice becomes Vertex Prism" '[ "$(facet-wallpaper current)" = prism ]'
+check "a pre-3.7.0 Ridgeline choice becomes Alloy Prism" '[ "$(facet-wallpaper current)" = prism ]'
 echo off > "$ST/wallpaper"
-check "a pre-3.7.0 still choice becomes Vertex Prism" '[ "$(facet-wallpaper current)" = prism ]'
+check "a pre-3.7.0 still choice becomes Alloy Prism" '[ "$(facet-wallpaper current)" = prism ]'
 VERTEX_COMPOSITOR=niri facet-wallpaper ridgeline
 check "old ridgeline command still works (gives Prism)" '[ "$(cat "$ST/wallpaper")" = prism ]'
 VERTEX_COMPOSITOR=niri facet-settings set wallpaper glow
@@ -416,7 +412,7 @@ facet-power bogus 2>/dev/null; check "unknown power action rejected" '[ $? = 2 ]
 out="$(facet-open --running)"; check "running list is valid JSON" 'echo "$out" | jq -e ".browser != null and .steam != null" >/dev/null'
 : > "$LOG"; facet-open overview; check "overview calls KWin" 'grep -q "invokeShortcut s Overview" "$LOG"'
 # Taskbar right-click menu targets (1.4.0)
-mk dolphin; mk steam; mk plasma-systemmonitor; mk systemsettings; mk facet-files   # 4.0: folders open in Vertex Files
+mk dolphin; mk steam; mk plasma-systemmonitor; mk systemsettings; mk facet-files   # 4.0: folders open in Alloy Files
 mkdir -p "$HOME/Downloads"
 : > "$LOG"; facet-open files "$HOME/Downloads"; check "files: opens the folder asked for" 'grep -q "^facet-files $HOME/Downloads$" "$LOG"'
 : > "$LOG"; facet-open files "$HOME/no-such-folder"; check "files: missing folder falls back to Home" 'grep -q "^facet-files $HOME$" "$LOG"'

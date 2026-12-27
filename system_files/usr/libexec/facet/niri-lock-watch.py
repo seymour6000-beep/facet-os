@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Vertex 3.0 (Niri): shows the Vertex lock screen whenever the system asks
+"""Alloy 3.0 (Niri): shows the Alloy lock screen whenever the system asks
 for the screen to be locked: "loginctl lock-session", your phone's "Lock PC",
 and just before the PC goes to sleep (so it is locked when it wakes, like
 KDE's "lock on resume"). KDE did this itself; on Niri the shell draws the lock.
@@ -29,7 +29,7 @@ def take_inhibitor():
     """Hold the PC from sleeping for a moment, until the lock is up."""
     if STATE["fd"] is None and STATE["mgr"] is not None:
         try:
-            STATE["fd"] = STATE["mgr"].Inhibit("sleep", "Vertex", "Locking the screen first", "delay")
+            STATE["fd"] = STATE["mgr"].Inhibit("sleep", "Alloy", "Locking the screen first", "delay")
         except dbus.DBusException:
             STATE["fd"] = None
 

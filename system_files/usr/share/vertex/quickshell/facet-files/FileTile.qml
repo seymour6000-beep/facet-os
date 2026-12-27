@@ -1,6 +1,6 @@
 import QtQuick
 
-// Vertex Files (4.0): one file or folder, as a big tile (grid) or a row (list).
+// Alloy Files (4.0): one file or folder, as a big tile (grid) or a row (list).
 // Works for the folder itself (FolderListModel) and for search results (a list).
 Item {
     id: tile

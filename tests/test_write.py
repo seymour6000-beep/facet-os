@@ -1,7 +1,7 @@
-"""Vertex Write (1.6.0): every format saves and opens back with its formatting.
+"""Alloy Write (1.6.0): every format saves and opens back with its formatting.
 
 Round trips run with the standard library only. When LibreOffice, python-docx,
-odfpy or pandoc happen to be installed (not needed by Vertex OS), the files are
+odfpy or pandoc happen to be installed (not needed by Alloy OS), the files are
 also checked with them, so Word/LibreOffice really open what we write.
 """
 import importlib.util

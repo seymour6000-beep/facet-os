@@ -54,7 +54,7 @@ def main(argv):
         got = set()
     domains |= got
     with open(dest, "w", encoding="utf-8") as f:
-        f.write("# Vertex Browser ad blocker: %d domains\n" % len(domains))
+        f.write("# Alloy Browser ad blocker: %d domains\n" % len(domains))
         for d in sorted(domains):
             f.write(d + "\n")
     print("adblock: %d domains" % len(domains))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""6.0.0: Vertex Core, for real: the engine is built and run with stand-in programs."""
+"""6.0.0: Alloy Core, for real: the engine is built and run with stand-in programs."""
 import importlib.util
 import json
 import os

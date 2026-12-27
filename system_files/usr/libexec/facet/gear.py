@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """6.2: Corsair lights, DPI, buttons, keys and macros (Settings > Corsair).
 
-  gear.py run          keep it going (Vertex Core starts this; the fallback too)
+  gear.py run          keep it going (Alloy Core starts this; the fallback too)
   gear.py status       everything Settings shows
   gear.py edit         the same after each line of JSON on stdin: {"set": {...}}, {"button": "16", "act": {...}}, {}
   gear.py get lights|dpi        what a rule or a game has set now, or "mine"
@@ -9,9 +9,9 @@
   gear.py accent #RRGGBB        the shell says which accent is showing
   gear.py export | import       for backups and going back
 
-OpenLinkHub does the talking to the mouse and keyboard: built into Vertex, with its web
+OpenLinkHub does the talking to the mouse and keyboard: built into Alloy, with its web
 page taken out. It listens on a private socket only this account can open, and touches only
-the devices named in KINDS. It runs only while one of them is plugged in and Vertex is
+the devices named in KINDS. It runs only while one of them is plugged in and Alloy is
 switched on for them; when it stops, they go back to what's saved in their own memory.
 """
 import colorsys
@@ -483,7 +483,7 @@ class Battery:
         elif b <= 20 and (self.said > 20 or (b <= 10 < self.said)):
             self.said = b
             try:
-                subprocess.run(["notify-send", "-a", "Vertex OS", "-i", "battery-low", "--", "Mouse battery: %d%%" % b, "Plug in its cable to charge it. You can keep using it."], timeout=10)
+                subprocess.run(["notify-send", "-a", "Alloy OS", "-i", "battery-low", "--", "Mouse battery: %d%%" % b, "Plug in its cable to charge it. You can keep using it."], timeout=10)
             except (OSError, subprocess.TimeoutExpired):
                 pass
 
@@ -520,7 +520,7 @@ def run():
                 if devs:
                     hub.problem = ""
                 elif now - hub.since > 25:
-                    hub.problem = "Vertex can't reach it. Unplug it, plug it in again, then wait a few seconds."
+                    hub.problem = "Alloy can't reach it. Unplug it, plug it in again, then wait a few seconds."
                 if now - kept > 60:
                     kept = now
                     hub.remember()
@@ -529,7 +529,7 @@ def run():
                 hub.tries += 1
                 hub.again = now + (2 if hub.tries < 4 else 60)
                 if hub.tries >= 4:
-                    hub.problem = "The part that talks to it keeps stopping. Vertex keeps trying."
+                    hub.problem = "The part that talks to it keeps stopping. Alloy keeps trying."
                 hub.start()
             v = shows(devs, kinds, hub.problem)
             battery.look(v["mouse"])
@@ -598,7 +598,7 @@ def change(d, q):
         if (k not in dict(BUTTONS)) if mouse else not (k.isdigit() and int(k) in PLACES.values()):
             return "That key can't be changed." if not mouse else "That button can't be changed."
         if a is None and q.get("act") is not None:
-            return "Vertex doesn't know that key."
+            return "Alloy doesn't know that key."
         where = d["buttons" if mouse else "keys"]
         if a is None or (not mouse and a == {"do": "keys", "keys": [int(k)]}):
             where.pop(k, None)
@@ -623,7 +623,7 @@ def change(d, q):
         if "add" in q:
             s = step(q["add"])
             if s is None:
-                return "Text can have letters, numbers and signs from an English keyboard." if isinstance(q["add"], dict) and "text" in q["add"] else "Vertex doesn't know that key."
+                return "Text can have letters, numbers and signs from an English keyboard." if isinstance(q["add"], dict) and "text" in q["add"] else "Alloy doesn't know that key."
             if len(m["steps"]) >= 50:
                 return "A macro can have 50 steps."
             m["steps"].append(s)

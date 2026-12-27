@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# facet-record — record your screen or one window to a video (Vertex 3.6.0).
+# facet-record — record your screen or one window to a video (Alloy 3.6.0).
 #   toggle         start, or stop if already recording (Super+Alt+R)
 #   start          asks which screen or window, then records (with the PC's sound)
 #   stop           stops and saves to ~/Videos/Recordings

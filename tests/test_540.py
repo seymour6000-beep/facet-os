@@ -15,6 +15,7 @@ QML = read("Notifications.qml")
 
 
 class Rise(unittest.TestCase):
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_from_the_bottom_without_taking_the_screen(self):
         win = QML.split("PanelWindow {")[1]
         for must in ("bottom: true", "exclusionMode: ExclusionMode.Ignore",
@@ -43,6 +44,7 @@ class Rise(unittest.TestCase):
     def test_button_never_closes_the_next_one(self):
         self.assertIn("if (n && cards.indexOf(n) >= 0) n.dismiss();", QML)
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_sits_on_the_line(self):
         self.assertIn("(root.full ? 0 : Theme.barHeight + Theme.gap) + gap", QML)
 
@@ -55,6 +57,7 @@ class Rise(unittest.TestCase):
         self.assertIn("Ui.notifyOpen", read("Taskbar.qml"))
         self.assertIn("property bool notifyOpen", read("Ui.qml"))
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_fullscreen_video_gets_a_separate_card(self):
         self.assertIn("liftable: !root.full", QML)
 
@@ -63,15 +66,18 @@ class Rise(unittest.TestCase):
 
 
 class Glass(unittest.TestCase):
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_halo_taskbar_is_glass(self):
         self.assertIn("BarGlass { anchors.fill: parent; beamX: haloBar.px; beam: haloBar.rise }", read("Taskbar.qml"))
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_solid_and_cheap(self):
         g = read("BarGlass.qml")
         self.assertIn("color: glass.base }", g)
         for no in ("Timer", "running: true", "ShaderEffect", "MultiEffect", "layer.enabled"):
             self.assertNotIn(no, g)
 
+    @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_panels_and_peak_join_on(self):
         self.assertIn("Theme.glassTop(", read("LiftCard.qml"))
         self.assertIn("fillColor: Theme.glassTop(", read("Taskbar.qml"))

@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 
-// Right-click menus for the taskbar (1.4.0), Vertex 2 style (2.0.3): a cut-corner
+// Right-click menus for the taskbar (1.4.0), Alloy 2 style (2.0.3): a cut-corner
 // Prism card that rises from where you right-clicked, with a small heading, rows
 // that light up with a blue-to-violet bar, and arrow keys + Enter to pick.
 // Ui.openMenu(items, x) fills it; items are { label, facet, checked, action },
@@ -165,7 +165,7 @@ PanelWindow {
                         radius: Theme.cornerR(10, 2)
                         color: rm.pressed ? Theme.pressed : (row.lit ? Theme.hover : "transparent")
                         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                        // Vertex 2: a lit bar on the left of the row you're on
+                        // Alloy 2: a lit bar on the left of the row you're on
                         Rectangle {
                             visible: !Theme.roundCorners
                             anchors.left: parent.left

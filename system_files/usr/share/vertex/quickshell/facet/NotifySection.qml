@@ -32,6 +32,6 @@ ColumnLayout {
     SectionNote {
         text: Quickshell.env("VERTEX_COMPOSITOR") === "niri"
             ? "Do not disturb (in the control deck) quiets every app at once."
-            : "These work on Vertex's new desktop. On KDE, use KDE's notification settings."
+            : "These work on Alloy's new desktop. On KDE, use KDE's notification settings."
     }
 }

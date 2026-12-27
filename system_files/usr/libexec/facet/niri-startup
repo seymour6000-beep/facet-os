@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vertex 3.0 (Niri): the background helpers that Plasma used to start for you.
+# Alloy 3.0 (Niri): the background helpers that Plasma used to start for you.
 # Run once by Niri at sign-in (config.kdl). Each one is optional: a missing
 # helper is skipped, never stops the desktop.
 set -u
@@ -29,7 +29,7 @@ systemctl --user start facet-windows.service 2>/dev/null
 # 3.6.0: share your accent colour with the sign-in screen
 start /usr/bin/facet-look share
 
-# 6.0: Vertex Core keeps the rest running (taskbar windows, snapping, night light, screen
+# 6.0: Alloy Core keeps the rest running (taskbar windows, snapping, night light, screen
 # off and sleep, clipboard history, the lock screen, mail, weather, updates). If it can't
 # start, or you switched it off, core-fallback starts the same helpers one by one.
 if [ -e "$FACET_STATE/core-off" ] || ! timeout 20 systemctl --user start vertex-core.service 2>/dev/null || ! vertex-core ping; then
@@ -39,7 +39,7 @@ fi
 # Password prompts: the shell asks itself since 5.1 (PasswordPrompt.qml), and starts
 # KDE's helper (polkit-fallback) if it can't.
 
-# 5.1: the Vertex mouse pointer in KDE, GTK and Flatpak apps too (one you picked yourself stays).
+# 5.1: the Alloy mouse pointer in KDE, GTK and Flatpak apps too (one you picked yourself stays).
 case "$(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme 2>/dev/null)" in
     ""|breeze_cursors|Breeze_Light) kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme Vertex 2>/dev/null ;;
 esac
@@ -47,7 +47,7 @@ case "$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null)" in
     "'Adwaita'"|"'breeze_cursors'"|"'Breeze_Light'"|"''") gsettings set org.gnome.desktop.interface cursor-theme Vertex 2>/dev/null ;;
 esac
 
-start /usr/libexec/facet/terminal-look          # 5.2: the terminal in Vertex's colours
+start /usr/libexec/facet/terminal-look          # 5.2: the terminal in Alloy's colours
 
 # KDE Connect (Phone link) and the KDE Wallet service, as on KDE.
 if a="$(first /usr/bin/kdeconnectd /usr/libexec/kdeconnectd)"; then
@@ -63,9 +63,9 @@ for a in "${XDG_CONFIG_HOME:-$HOME/.config}"/autostart/*hrome*.desktop; do
     grep -q -- "--no-startup-window" "$a" && continue
     systemctl --user mask --runtime "app-$(systemd-escape -- "$(basename "$a" .desktop)")@autostart.service" >/dev/null 2>&1
 done
-# Bazzite's own news window: Vertex says what's new itself.
+# Bazzite's own news window: Alloy says what's new itself.
 systemctl --user mask --runtime 'app-bazzite\x2dannouncement@autostart.service' >/dev/null 2>&1
-# Cinnamon's tray service: the Vertex taskbar is the tray here, and a second one could
+# Cinnamon's tray service: the Alloy taskbar is the tray here, and a second one could
 # take apps' tray icons away from it. (It never ran on Niri before 4.0 either.)
 systemctl --user mask --runtime 'app-xapp\x2dsn\x2dwatcher@autostart.service' >/dev/null 2>&1
 systemctl --user start vertex-session.target 2>/dev/null

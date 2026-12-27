@@ -3,9 +3,9 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 
-// Vertex 5.0 "Halo": the sign-in screen's layout, shared by the sign-in screen
+// Alloy 5.0 "Halo": the sign-in screen's layout, shared by the sign-in screen
 // (/usr/share/vertex/greeter) and the lock screen (LockScreen.qml).
-// Big clock with date and weather, your name, the password in the line of light, the Vertex mark and version bottom-left, and network, power and
+// Big clock with date and weather, your name, the password in the line of light, the Alloy mark and version bottom-left, and network, power and
 // "Restart into Windows" bottom-right.
 Item {
     id: view
@@ -47,14 +47,16 @@ Item {
     function focusPassword() { pw.forceActiveFocus(); }
 
     readonly property real s: Math.max(0.5, height / 1440)
+    // Alloy: the dark ends of the strip, when the screen is wide enough for them
+    readonly property bool ends: main && width >= 1500 * s
+    readonly property color endText: ends ? Theme.plateText : Theme.text
+    readonly property color endDim: ends ? Theme.plateDim : Theme.dim
 
-    Rectangle { anchors.fill: parent; color: Theme.ink }
+    Rectangle { anchors.fill: parent; color: Theme.light ? "#c9ced2" : "#1d252a" }
     Image {
         id: pic
         width: parent.width
         height: parent.height
-        // 5.0: a little lower than on the desktop, so the light isn't behind the password
-        y: Math.round(view.height * 0.25)
         source: Theme.wallpaperFile(Theme.signInWallpaper, view.width, view.height)
         fillMode: Image.PreserveAspectCrop
         sourceSize: Qt.size(view.width, view.height)
@@ -64,25 +66,15 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Theme.motionSlow; easing.type: Easing.OutCubic } }
     }
 
-    Rectangle {
-        y: pic.y - 1
-        width: parent.width
-        height: view.height * 0.16
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.ink }
-            GradientStop { position: 1; color: "transparent" }
-        }
-    }
-
     SystemClock { id: now; precision: SystemClock.Minutes }
     Text {
         id: clock
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 225 * view.s - Math.min(view.lift, 190 * view.s)
+        y: 250 * view.s - Math.min(view.lift, 190 * view.s)
         opacity: view.lift > 330 * view.s ? 0 : 1
         // 12-hour clock without AM/PM, as in the design ("3:48")
         text: (view.clock24 ? now.date.getHours() : (now.date.getHours() + 11) % 12 + 1) + ":" + ("0" + now.date.getMinutes()).slice(-2)
-        color: "#f4f6ff"
+        color: Theme.text
         font.family: Theme.font
         font.weight: Font.ExtraLight
         font.pixelSize: 222 * view.s
@@ -107,67 +99,32 @@ Item {
         Text {
             visible: view.weather !== null
             text: view.weather ? (view.weather.current.temp + "° " + view.weather.place) : ""
-            color: "#e6ebff"
+            color: Theme.text
             font.family: Theme.font
             font.pixelSize: 31 * view.s
         }
     }
 
-    // 3.2.0: holiday greeting under the date (Christmas, New Year)
-    Text {
-        visible: Theme.seasonGreeting !== ""
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: clock.y + clock.height + 56 * view.s
-        text: Theme.seasonGreeting
-        color: Theme.accentLight
-        font.family: Theme.font
-        font.weight: Font.DemiBold
-        font.pixelSize: 26 * view.s
-        font.letterSpacing: 1.5 * view.s
-    }
-    Seasonal {
-        anchors.fill: parent
-        season: Theme.season
-        running: true
-    }
-
-    // 5.0 "Halo": one line of light right across the screen, lifted in the middle to
-    // hold your password. Your name is just above it, messages just below.
+    // Alloy: the taskbar's cut metal, made tall: dark ends, your name and password in the middle
     Item {
         id: halo
-        readonly property real restY: Math.round(1000 * view.s)
+        readonly property real restY: Math.round(1240 * view.s)
         readonly property real lineY: Math.round(restY - view.lift)
-        readonly property real w: Math.round(560 * view.s)
+        readonly property real w: Math.round(Math.min(1000 * view.s, view.width - 60 * view.s))
         readonly property real h: Math.round(104 * view.s)
-        readonly property real c: Math.round(24 * view.s)
         readonly property real l: Math.round((view.width - w) / 2)
-        readonly property real r: l + w
-        function t(px) { return px / Math.max(1, view.width); }
         anchors.fill: parent
-        Shape {
+        BarCut {
             visible: view.main
-            anchors.fill: parent
-            antialiasing: true
-            ShapePath {
-                strokeWidth: 0
-                strokeColor: "transparent"
-                fillColor: Theme.panelStrong
-                PathPolyline {
-                    path: [Qt.point(halo.l - halo.c, halo.lineY), Qt.point(halo.l, halo.lineY - halo.c), Qt.point(halo.l, halo.lineY - halo.h + halo.c), Qt.point(halo.l + halo.c, halo.lineY - halo.h),
-                           Qt.point(halo.r - halo.c, halo.lineY - halo.h), Qt.point(halo.r, halo.lineY - halo.h + halo.c), Qt.point(halo.r, halo.lineY - halo.c), Qt.point(halo.r + halo.c, halo.lineY), Qt.point(halo.l - halo.c, halo.lineY)]
-                }
-            }
+            readonly property real tall: Math.round(468 * view.s)
+            y: Math.round(view.height - tall - view.lift)
+            width: view.width
+            height: tall
+            // (a narrow or upright screen has no room for the dark ends)
+            readonly property real side: Math.max(0, halo.l - 60 * view.s)
+            leftEnd: !view.ends ? -20 : Math.min(1000 * view.s, side)
+            rightStart: !view.ends ? width + slant + 20 : width - Math.min(740 * view.s, side)
         }
-        HaloLine { visible: !view.main; y: halo.lineY - 1; width: view.width }
-        HaloLine { visible: view.main; y: halo.lineY - 1; width: halo.l - halo.c; t1: halo.t(width) }
-        HaloLine { visible: view.main; x: halo.r + halo.c; y: halo.lineY - 1; width: view.width - x; t0: halo.t(x) }
-        HaloLine { visible: view.main; x: halo.l + halo.c; y: halo.lineY - halo.h - 1; width: halo.w - halo.c * 2; t0: halo.t(x); t1: halo.t(x + width) }
-        HaloStroke { visible: view.main; x1: halo.l - halo.c; y1: halo.lineY; x2: halo.l; y2: halo.lineY - halo.c; t: halo.t(halo.l) }
-        HaloStroke { visible: view.main; x1: halo.l; y1: halo.lineY - halo.c; x2: halo.l; y2: halo.lineY - halo.h + halo.c; t: halo.t(halo.l) }
-        HaloStroke { visible: view.main; x1: halo.l; y1: halo.lineY - halo.h + halo.c; x2: halo.l + halo.c; y2: halo.lineY - halo.h; t: halo.t(halo.l) }
-        HaloStroke { visible: view.main; x1: halo.r - halo.c; y1: halo.lineY - halo.h; x2: halo.r; y2: halo.lineY - halo.h + halo.c; t: halo.t(halo.r) }
-        HaloStroke { visible: view.main; x1: halo.r; y1: halo.lineY - halo.h + halo.c; x2: halo.r; y2: halo.lineY - halo.c; t: halo.t(halo.r) }
-        HaloStroke { visible: view.main; x1: halo.r; y1: halo.lineY - halo.c; x2: halo.r + halo.c; y2: halo.lineY; t: halo.t(halo.r) }
     }
     // your name (click it to sign in as someone else, when there is someone else)
     Text {
@@ -175,7 +132,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: halo.lineY - halo.h - 62 * view.s
         text: view.userName
-        color: "#f4f6ff"
+        color: Theme.text
         font.family: Theme.font
         font.weight: Font.DemiBold
         font.pixelSize: 32 * view.s
@@ -199,8 +156,8 @@ Item {
             width: parent.width - 36 * view.s
             height: 60 * view.s
             id: field
-            color: "transparent"
-            radius: Theme.cornerR(12, 4)
+            color: Theme.light ? "#ffffff" : Qt.rgba(1, 1, 1, 0.08)
+            radius: 4
             // a wrong password gives the field a small shake
             transform: Translate { id: nudge }
             SequentialAnimation {
@@ -214,8 +171,8 @@ Item {
                 target: view
                 function onFailedChanged() { if (view.failed && !Theme.reduceMotion) shake.restart(); }
             }
-            border.width: view.failed ? 1 : 0
-            border.color: Theme.bad
+            border.width: view.failed ? 2 : 1
+            border.color: view.failed ? Theme.bad : Theme.over(0.35)
 
             TextInput {
                 id: pw
@@ -286,6 +243,7 @@ Item {
                     anchors.centerIn: parent
                     facet: "chevron-right"
                     size: 20 * view.s
+                    tint: Theme.plateText
                 }
                 MouseArea {
                     id: goMouse
@@ -301,12 +259,12 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: halo.lineY + 26 * view.s
         text: view.busy ? view.busyText : view.message
-        color: view.failed ? "#fca5a5" : Theme.dim
+        color: view.failed ? Theme.bad : Theme.dim
         font.family: Theme.font
         font.pixelSize: 18 * view.s
     }
 
-    // bottom-left: the Vertex mark and version
+    // bottom-left: the Alloy mark and version
     Row {
         visible: view.main && !view.keysOpen
         anchors.left: parent.left
@@ -317,12 +275,13 @@ Item {
         FacetLogo {
             width: 38 * view.s
             height: 38 * view.s
+            ink: view.endText
             anchors.verticalCenter: parent.verticalCenter
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: "Vertex"
-            color: "#f4f6ff"
+            text: "Alloy"
+            color: view.endText
             font.family: Theme.font
             font.weight: Font.DemiBold
             font.pixelSize: 24 * view.s
@@ -330,7 +289,7 @@ Item {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: view.version + (view.desktopNote !== "" ? "  ·  " + view.desktopNote : "")
-            color: view.desktopNote !== "" ? Theme.warn : Theme.faint
+            color: view.desktopNote !== "" ? "#f0c33c" : view.endDim
             font.family: Theme.font
             font.pixelSize: 19 * view.s
             MouseArea {
@@ -376,14 +335,14 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             facet: "net-wired"
             size: 22 * view.s
-            tint: Theme.dim
+            tint: view.endDim
         }
         Item {
             visible: view.hasTouch
             width: 24 * view.s
             height: 24 * view.s
             anchors.verticalCenter: parent.verticalCenter
-            Icon { anchors.centerIn: parent; facet: "keyboard"; size: 22 * view.s; tint: Theme.dim }
+            Icon { anchors.centerIn: parent; facet: "keyboard"; size: 22 * view.s; tint: view.endDim }
             MouseArea { anchors.fill: parent; anchors.margins: -14; onClicked: view.keysOpen = true }
         }
         Item {
@@ -391,7 +350,7 @@ Item {
             width: 24 * view.s
             height: 24 * view.s
             anchors.verticalCenter: parent.verticalCenter
-            Icon { anchors.centerIn: parent; facet: "power"; size: 22 * view.s; tint: Theme.dim }
+            Icon { anchors.centerIn: parent; facet: "power"; size: 22 * view.s; tint: view.endDim }
             MouseArea {
                 anchors.fill: parent
                 anchors.margins: -10
@@ -443,10 +402,10 @@ Item {
             Row {
                 id: wrow
                 spacing: 10 * view.s
-                Icon { facet: "windows"; size: 20 * view.s; tint: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
+                Icon { facet: "windows"; size: 20 * view.s; tint: view.endDim; anchors.verticalCenter: parent.verticalCenter }
                 Text {
                     text: "Restart into Windows"
-                    color: wma.containsMouse ? Theme.text : Theme.dim
+                    color: wma.containsMouse ? view.endText : view.endDim
                     font.family: Theme.font
                     font.pixelSize: 19 * view.s
                     anchors.verticalCenter: parent.verticalCenter

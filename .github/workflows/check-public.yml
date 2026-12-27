@@ -13,10 +13,10 @@ jobs:
       - name: Download the image manifest without any login
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
-          ref="docker://ghcr.io/${owner}/facet-os:stable"
+          ref="docker://ghcr.io/${owner}/alloy-os:stable"
           if skopeo inspect --no-creds "$ref" --format 'Public ✔  created {{.Created}}  digest {{.Digest}}'; then
-            echo "::notice::The image is public. 'sudo bootc switch ghcr.io/${owner}/facet-os:stable' will work."
+            echo "::notice::The image is public. 'sudo bootc switch ghcr.io/${owner}/alloy-os:stable' will work."
           else
-            echo "::error::The image is not public yet: Packages > facet-os > Package settings > Change visibility > Public."
+            echo "::error::The image is not public yet: Packages > alloy-os > Package settings > Change visibility > Public."
             exit 1
           fi

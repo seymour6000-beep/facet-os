@@ -124,7 +124,7 @@ RUN --mount=type=cache,dst=/var/cache \
 
 FROM ${BASE_IMAGE}
 
-ARG IMAGE_REF=ghcr.io/example/facet-os:stable
+ARG IMAGE_REF=ghcr.io/example/alloy-os:stable
 ARG SOURCE_URL=https://github.com/example/facet-os
 ARG ENABLE_PLYMOUTH=1
 ARG FACET_VERSION=0.0.0

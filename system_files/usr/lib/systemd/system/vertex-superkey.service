@@ -1,5 +1,5 @@
 [Unit]
-Description=Vertex: tap the Windows key to open Start (Niri)
+Description=Alloy: tap the Windows key to open Start (Niri)
 After=systemd-udev-settle.service
 
 [Service]

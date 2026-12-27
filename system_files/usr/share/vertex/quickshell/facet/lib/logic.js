@@ -129,7 +129,7 @@ function greeting(hour) {
     return "Good evening";
 }
 
-// 4.0: release notes (CHANGELOG markdown) as blocks for Vertex Updates:
+// 4.0: release notes (CHANGELOG markdown) as blocks for Alloy Updates:
 //   { kind: "version" | "heading" | "bullet" | "sub" | "text", html }
 // Only bold and plain text survive; everything else is escaped, so nothing in
 // the notes can load a picture or a link.

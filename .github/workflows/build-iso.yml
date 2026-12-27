@@ -1,4 +1,4 @@
-name: Build Facet OS installer ISO
+name: Build Alloy OS installer ISO
 
 # Builds a Facet OS live USB image with the same tools Bazzite uses for its own
 # ISOs (Titanoboa). Run it by hand: Actions > "Build Facet OS installer ISO" >
@@ -55,10 +55,10 @@ jobs:
         id: meta
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
-          echo "image=ghcr.io/${owner}/facet-os:stable" >> "$GITHUB_OUTPUT"
-          echo "live=ghcr.io/${owner}/facet-os-live:stable" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${owner}/alloy-os:stable" >> "$GITHUB_OUTPUT"
+          echo "live=ghcr.io/${owner}/alloy-os-live:stable" >> "$GITHUB_OUTPUT"
           kind=live; [ "${{ inputs.net_install }}" = "true" ] && kind=net
-          echo "iso=Facet-OS-$(date -u +%Y%m%d)-${kind}-amd64.iso" >> "$GITHUB_OUTPUT"
+          echo "iso=Alloy-OS-$(date -u +%Y%m%d)-${kind}-amd64.iso" >> "$GITHUB_OUTPUT"
 
       - name: Build the installer image
         run: |

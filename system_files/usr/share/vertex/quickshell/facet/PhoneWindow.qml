@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 
-// Phone link, Vertex 2 (2.0.1): a Prism window in the middle of the screen with
+// Phone link, Alloy 2 (2.0.1): a Prism window in the middle of the screen with
 // your phone on the left (its lock screen with the latest notifications) and,
 // on the right, its name and battery, six big actions and "Latest from your
 // phone". One per paired phone; opened from the phone's island on the taskbar

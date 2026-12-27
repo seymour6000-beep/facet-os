@@ -2,7 +2,7 @@
 name = "vertex-core"
 version = "6.3.0"
 edition = "2021"
-description = "Vertex Core: the engine behind Vertex OS"
+description = "Alloy Core: the engine behind Alloy OS"
 publish = false
 
 [dependencies]

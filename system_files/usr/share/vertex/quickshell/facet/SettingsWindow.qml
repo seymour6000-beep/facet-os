@@ -5,11 +5,11 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Vertex Settings: one calm place for the things you change. 5.5 "Lift" (Greg picked it
+// Alloy Settings: one calm place for the things you change. 5.5 "Lift" (Greg picked it
 // from four mock-ups): it rises out of the taskbar's line of light, as Start does. Six
 // groups on the left, the group's pages beside them, the page on the right. The taskbar
 // stays usable, and the desktop above it stays in view. (Until 6.0.1 a row here opened
-// KDE's System Settings; every page people need is Vertex's own now.)
+// KDE's System Settings; every page people need is Alloy's own now.)
 PanelWindow {
     id: win
 
@@ -45,7 +45,7 @@ PanelWindow {
         { id: "display",      label: "Display",          facet: "display",         group: "screen",   blurb: "Screen, resolution and night light" },
         { id: "sound",        label: "Sound",            facet: "sound",           group: "screen",   blurb: "Speakers, microphone and each app's volume" },
         { id: "power",        label: "Power & sleep",    facet: "power",           group: "screen",   blurb: "Screen off, sleep and waking from the network" },
-        { id: "look",         label: "Theme & colours",  facet: "palette",         group: "look",     blurb: "Theme, accent colour, corner style, motion and holidays" },
+        { id: "look",         label: "Theme & colours",  facet: "palette",         group: "look",     blurb: "Theme, accent colour, corner style and motion" },
         { id: "appearance",   label: "Background",       facet: "background",      group: "look",     blurb: "Background pictures, and your own photo" },
         { id: "taskbar",      label: "Taskbar",          facet: "taskbar",         group: "look",     blurb: "Style, size, and what's on it" },
         { id: "weather",      label: "Weather",          facet: "weather-partly",  group: "look",     blurb: "Your town, °C or °F, on or off" },
@@ -67,12 +67,12 @@ PanelWindow {
         { id: "security",     label: "Security",         facet: "shield-ok",       group: "net",      blurb: "Firewall and protection" },
         { id: "account",      label: "Account",          facet: "user",            group: "net",      blurb: "Your name and password" },
         { id: "backup",       label: "Backup",           facet: "save",            group: "net",      blurb: "Your settings in one file, and back again" },
-        { id: "updates",      label: "Updates",          facet: "update",          group: "pc",       blurb: "Vertex OS version and automatic updates" },
+        { id: "updates",      label: "Updates",          facet: "update",          group: "pc",       blurb: "Alloy OS version and automatic updates" },
         { id: "storage",      label: "Storage",          facet: "drive",           group: "pc",       blurb: "How full your drives are, and cleaning up" },
         { id: "files",        label: "Files & search",   facet: "files",           group: "pc",       blurb: "Fast file search" },
         { id: "time",         label: "Date & time",      facet: "clock",           group: "pc",       blurb: "24-hour clock and time zone" },
         { id: "access",       label: "Accessibility",    facet: "eye",             group: "pc",       blurb: "Bigger text and a bigger pointer" },
-        { id: "core",         label: "Vertex Core",      facet: "chip",            group: "pc",       blurb: "The engine behind Vertex, part by part" },
+        { id: "core",         label: "Alloy Core",      facet: "chip",            group: "pc",       blurb: "The engine behind Alloy, part by part" },
         { id: "about",        label: "About",            facet: "display",         group: "pc",       blurb: "This PC, bug reports and the tour" }
     ]
     // 4.0: words the search at the top of the list finds each page by
@@ -82,8 +82,8 @@ PanelWindow {
         power: "sleep screen off idle wake network lan suspend night drive screensaver",
         bluetooth: "headphones controller pair device battery connect",
         internet: "wifi wi-fi ethernet cable network password ip connect",
-        look: "look & feel theme light mode dark mode black accent colour color corner style motion animation holiday christmas snow new year",
-        appearance: "appearance christmas background wallpaper picture photo animated",
+        look: "look & feel theme light mode dark mode black accent colour color corner style motion animation",
+        appearance: "appearance background wallpaper picture photo animated",
         taskbar: "taskbar bar style floating islands dock glow size icons centre center search clock date weather town desktops auto-hide hide",
         weather: "town city temperature celsius fahrenheit forecast storm warning snow alert",
         gaming: "clips record fps overlay controller dlss windows anti-cheat boost steam",
@@ -580,17 +580,9 @@ PanelWindow {
                     Layout.fillWidth: true
                     visible: Ui.settingsPage === "look"
                     spacing: 10
-                    // 5.0: the whole look at once
-                    SettingRow {
-                        title: Theme.lifts ? "Halo, the Vertex 5 look" : "The Vertex 5 look"
-                        detail: Theme.lifts ? "One line of light along the taskbar that lifts up to make Start and the other panels. You can go back to exactly how Vertex looked before 5.0; your accent colour stays either way."
-                                            : "Halo: one line of light along the taskbar that lifts up to make Start and the other panels. Changes the theme, corners, taskbar, icons and background."
-                        action: Theme.lifts ? "Back to the Vertex 4 look" : "Switch to Halo"
-                        onActivated: Ui.run(["facet-look", "whole", Theme.lifts ? "classic" : "halo"])
-                    }
                     SettingRow {
                         title: "Line icons"
-                        detail: "Vertex's own apps, folders and files as simple lines. Off: the crystal icons from Vertex 4."
+                        detail: "Alloy's own apps, folders and files as simple lines. Off: crystal icons."
                         switchable: true
                         checked: Theme.iconStyle === "lines"
                         onToggled: on => { Theme.iconStyle = on ? "lines" : "crystal"; Ui.run(["facet-look", "icons", on ? "lines" : "crystal"]); }
@@ -620,7 +612,7 @@ PanelWindow {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: "The colour of the glass itself. Your accent colour goes on top. Other apps and websites that can be light or dark follow along the next time they open."
+                                text: "The colour of the metal. Your accent colour goes on top. Other apps and websites that can be light or dark follow along the next time they open."
                                 color: Theme.dim
                                 font.family: Theme.font
                                 font.pixelSize: 13
@@ -719,7 +711,7 @@ PanelWindow {
                                 }
                                 Text {
                                     Layout.fillWidth: true
-                                    text: "The colour of edges, glows, switches, buttons and the Vertex mark. Changes right away."
+                                    text: "The colour of buttons, switches and the app you're using. Changes right away."
                                     color: Theme.dim
                                     font.family: Theme.font
                                     font.pixelSize: 13
@@ -752,7 +744,7 @@ PanelWindow {
                                             }
                                             border.width: sw.on ? 2 : 0
                                             border.color: Theme.text
-                                            // the Vertex cut on the top-left corner
+                                            // the Alloy cut on the top-left corner
                                             Rectangle {
                                                 visible: !Theme.roundCorners
                                                 width: 14
@@ -790,17 +782,6 @@ PanelWindow {
                                     }
                                 }
                             }
-                        }
-                    }
-                    // 3.9.0: animated versions of every accent colour
-                    SettingRow {
-                        title: "Animate accent colour"
-                        detail: "Your colour slowly shimmers between its two tones on every edge, glow and button. Holds still during games and with Reduce motion on."
-                        switchable: true
-                        checked: Theme.accentAnimate
-                        onToggled: on => {
-                            Theme.accentAnimate = on;
-                            Ui.run(["facet-look", "accent-animate", on ? "on" : "off"]);
                         }
                     }
                     // 3.8.0: six corner styles, each with a small preview
@@ -924,54 +905,6 @@ PanelWindow {
                         checked: win.cfg.motion === "reduced"
                         onToggled: on => win.set("motion", on ? "reduced" : "full")
                     }
-                    SectionHeading { text: "Holidays" }
-                    // 3.2.0: holiday themes
-                    SettingRow {
-                        title: "Holiday themes"
-                        detail: Theme.season !== "" && Theme.seasonPreview === ""
-                            ? (Theme.season === "christmas" ? "Christmas is on now (Dec 24–26): red and green, with snow on the desktop." : "New Year is on now (Dec 30 – Jan 2): gold and violet, with fireworks on the desktop.")
-                            : "Christmas from Dec 24 to 26 (red and green, snow) and New Year from Dec 30 to Jan 2 (gold and violet, fireworks). Your own colour comes back after."
-                        switchable: true
-                        checked: Theme.holidaysOn
-                        onToggled: on => Ui.run(["facet-look", "holidays", on ? "on" : "off"])
-                    }
-                    SettingRow {        // 4.3
-                        title: "Snow piles up"
-                        detail: "At Christmas, snow settles on the taskbar and on top of windows that aren't maximized. It falls off when you move them."
-                        switchable: true
-                        checked: Theme.snowPile
-                        onToggled: on => Ui.run(["facet-look", "snow", on ? "on" : "off"])
-                    }
-                    Item {
-                        Layout.fillWidth: true
-                        implicitHeight: 40
-                        Row {
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 8
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "Try it now:"
-                                color: Theme.dim
-                                font.family: Theme.font
-                                font.pixelSize: 13
-                            }
-                            FButton {
-                                text: Theme.seasonPreview === "christmas" ? "Christmas ✓" : "Christmas"
-                                onClicked: Ui.run(["facet-look", "preview", "christmas"])
-                            }
-                            FButton {
-                                text: Theme.seasonPreview === "newyear" ? "New Year ✓" : "New Year"
-                                onClicked: Ui.run(["facet-look", "preview", "newyear"])
-                            }
-                            FButton {
-                                visible: Theme.seasonPreview !== ""
-                                text: "Stop"
-                                primary: true
-                                onClicked: Ui.run(["facet-look", "preview", "off"])
-                            }
-                        }
-                    }
                 }
 
                 // 4.5: the taskbar's own page (it was in Look & feel)
@@ -1033,7 +966,7 @@ PanelWindow {
                                             color: Theme.over(0.04)
                                             border.width: tb.on ? 2 : 1.5
                                             border.color: tb.on ? Theme.text : (tbHover.hovered ? Theme.lit(0.6) : Theme.edge)
-                                            // edge to edge (Vertex, Clear, Solid)
+                                            // edge to edge (Alloy, Clear, Solid)
                                             Rectangle {
                                                 visible: ["vertex", "clear", "solid", "tinted", "glow"].indexOf(tb.sid) >= 0
                                                 anchors.left: parent.left
@@ -1153,7 +1086,7 @@ PanelWindow {
                     }
                     SettingRow {
                         title: "Search on the taskbar"
-                        detail: "The Vertex button opens search too, so you can hide this one."
+                        detail: "The Alloy button opens search too, so you can hide this one."
                         action: ({ box: "Search box", icon: "Just the icon", off: "Hidden" })[Theme.barOption("search")]
                         onActivated: win.nextBar("search", ["box", "icon", "off"])
                     }
@@ -1193,7 +1126,7 @@ PanelWindow {
                 }
 
                 DisplaySection { Layout.fillWidth: true; visible: Ui.settingsPage === "display" }
-                // 3.6.0: night light (Vertex on Niri; KDE has its own)
+                // 3.6.0: night light (Alloy on Niri; KDE has its own)
                 ColumnLayout {
                     Layout.fillWidth: true
                     visible: Ui.settingsPage === "display" && Quickshell.env("VERTEX_COMPOSITOR") === "niri"
@@ -1255,7 +1188,7 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         visible: Quickshell.env("VERTEX_COMPOSITOR") !== "niri"
-                        text: "These work on Vertex's new desktop. On KDE, use KDE's power settings."
+                        text: "These work on Alloy's new desktop. On KDE, use KDE's power settings."
                         color: Theme.faint
                         font.family: Theme.font
                         font.pixelSize: 12
@@ -1287,13 +1220,13 @@ PanelWindow {
                     SectionHeading { text: "Chrome" }
                     SettingRow {
                         title: "Faster first start"
-                        detail: "After you sign in, Vertex quietly reads Chrome's files into memory so the first time you open it is quicker."
+                        detail: "After you sign in, Alloy quietly reads Chrome's files into memory so the first time you open it is quicker."
                         switchable: true
                         checked: win.cfg.warm !== "off"
                         onToggled: on => win.set("warm", on ? "on" : "off")
                     }
                 }
-                // 6.0: Vertex Core's pages, and going back to before a change
+                // 6.0: Alloy Core's pages, and going back to before a change
                 CoreSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "core" }
                 EachGameSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "eachgame" }
                 RulesSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "rules" }
@@ -1326,7 +1259,7 @@ PanelWindow {
                     visible: Ui.settingsPage === "appearance"
                     spacing: 10
                     // 3.7.0: pick your background. "Animated" drifts slowly over
-                    // Vertex Glow; the rest are still pictures (Theme.wallpapers).
+                    // Alloy Glow; the rest are still pictures (Theme.wallpapers).
                     // Christmas snow and New Year fireworks show over any of them.
                     Rectangle {
                         Layout.fillWidth: true
@@ -1366,7 +1299,7 @@ PanelWindow {
                                     delegate: Item {
                                         id: wp
                                         required property var modelData
-                                        readonly property bool on: Theme.shownWall(win.cfg.background || (win.cfg.wallpaper === "off" ? "prism" : "on")) === modelData.id
+                                        readonly property bool on: (win.cfg.background || ("alloy")) === modelData.id
                                         width: 172
                                         height: 112
                                         Rectangle {
@@ -1422,20 +1355,12 @@ PanelWindow {
                                                 win.cfg = s;
                                                 Ui.run(["facet-wallpaper", wp.modelData.id]);
                                                 // 4.3: your pick beats this year's Christmas background
-                                                if (Theme.holidayWall !== "") Ui.run(["facet-look", "holiday-background", "skip"]);
                                             }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
-                    SettingRow {
-                        title: "Christmas background"
-                        detail: "A Christmas picture from Dec 24 to 26, a different one each day. Yours comes back after. Never over a photo of your own."
-                        switchable: true
-                        checked: Theme.holidayBackground !== "off" && Theme.holidayBackground !== String(Theme.seasonClock.date.getFullYear())
-                        onToggled: on => Ui.run(["facet-look", "holiday-background", on ? "on" : "off"])
                     }
                 }
 
@@ -1610,7 +1535,7 @@ PanelWindow {
                             required property var modelData
                             title: modelData.full !== modelData.name ? modelData.full + " (" + modelData.name + ")" : modelData.name
                             detail: win.confirmRemove === modelData.name
-                                ? "Remove " + modelData.name + "? Vertex only does it if the account holds nothing of its own, and keeps a backup."
+                                ? "Remove " + modelData.name + "? Alloy only does it if the account holds nothing of its own, and keeps a backup."
                                 : (modelData.signed_in ? "Another account on this PC (signed in right now)." : "Another account on this PC.")
                             action: win.confirmRemove === modelData.name ? "Yes, remove" : "Remove"
                             onActivated: {
@@ -1638,14 +1563,14 @@ PanelWindow {
                     visible: Ui.settingsPage === "updates"
                     spacing: 10
                     SettingRow {
-                        title: "Vertex OS " + Ui.version
-                        detail: Updates.ready ? "Vertex OS " + Updates.stagedVersion + " is ready. Restart your PC to install it." : "Check for updates, see what's new, or go back a version."
-                        action: "Open Vertex Updates"
+                        title: "Alloy OS " + Ui.version
+                        detail: Updates.ready ? "Alloy OS " + Updates.stagedVersion + " is ready. Restart your PC to install it." : "Check for updates, see what's new, or go back a version."
+                        action: "Open Alloy Updates"
                         onActivated: Ui.openUpdates()
                     }
                     SettingRow {
                         title: "Install updates automatically"
-                        detail: "Vertex looks every few minutes and downloads quietly. A pop-up tells you when it's ready."
+                        detail: "Alloy looks every few minutes and downloads quietly. A pop-up tells you when it's ready."
                         switchable: true
                         checked: Updates.autoOn
                         onToggled: on => Updates.act(on ? "auto-on" : "auto-off")
@@ -1662,14 +1587,14 @@ PanelWindow {
                         FacetLogo { implicitWidth: 64; implicitHeight: 64 }
                         ColumnLayout {
                             spacing: 2
-                            Text { text: "Vertex OS " + Ui.version; color: Theme.text; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold }
+                            Text { text: "Alloy OS " + Ui.version; color: Theme.text; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold }
                             Text { text: "Built on Bazzite · " + (Quickshell.env("VERTEX_COMPOSITOR") === "niri" ? "Niri" : "KDE Plasma") + " · Linux"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
                         }
                     }
                     AboutSection { Layout.fillWidth: true; shown: win.visible && Ui.settingsPage === "about" }
                     SettingRow {
                         title: "Report a problem"
-                        detail: "Say what went wrong in a line. Also under a right-click on the Vertex button."
+                        detail: "Say what went wrong in a line. Also under a right-click on the Alloy button."
                         action: "Report"
                         onActivated: Ui.reportProblem()
                     }
@@ -1687,7 +1612,7 @@ PanelWindow {
                     SettingRow {
                         visible: Quickshell.env("VERTEX_COMPOSITOR") !== "niri"
                         title: "Classic Plasma desktop"
-                        detail: "Turns Vertex off for this account (run facet-session --facet to come back)."
+                        detail: "Turns Alloy off for this account (run facet-session --facet to come back)."
                         action: "Switch"
                         onActivated: { Ui.settingsOpen = false; Ui.run(["facet-session", "--classic"]); }
                     }
