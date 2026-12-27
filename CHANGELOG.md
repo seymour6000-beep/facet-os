@@ -3,6 +3,11 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 6.5.0 — December 27, 2026
+**Upgrade to Alloy**
+- Alloy, the system after Vertex, is offered here once it's out: "Upgrade to Alloy 1.0.0". Nothing changes until you press Upgrade and restart.
+- Your files, games, apps and settings come along, and you can go back to Vertex from Alloy's Updates window. Your old look comes back with it.
+
 ## 6.4.0 — December 27, 2026
 **A new boot screen**
 - The two halves of the Vertex mark close up, the gem drops into place, and a line of light opens underneath and grows as your PC starts. The sign-in screen's line is at the same height, so one leads into the other.

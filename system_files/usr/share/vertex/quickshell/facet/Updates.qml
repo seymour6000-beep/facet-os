@@ -12,6 +12,8 @@ Singleton {
 
     property string stagedVersion: ""     // downloaded, used after the next restart
     property string availableVersion: ""  // on the update server (when checked)
+    property string moving: ""            // "Alloy" or "Vertex": what's downloaded is the other system
+    readonly property string readyName: (moving || "Vertex") + " OS"
     property bool popup: false            // facet-update decides (once per version, not during games)
     property bool autoOn: true
     property bool busy: false             // a download is running (ours or the automatic one)
@@ -23,6 +25,10 @@ Singleton {
     property bool messageIsError: false
     property string notes: ""             // release notes being shown
     property string notesVersion: ""
+
+    property string offerVersion: ""      // 6.5.0: Alloy is out ("Upgrade to Alloy 1.0.0")
+    property bool offerPopup: false
+    readonly property bool offered: offerVersion !== "" && moving === ""
 
     readonly property bool ready: stagedVersion !== ""
     readonly property bool canDownload: availableVersion !== "" && !ready
@@ -36,11 +42,12 @@ Singleton {
     function act(action) {
         if (actProc.running) return;
         working = true;
-        downloading = action === "download" || action === "everything";
+        downloading = action === "download" || action === "everything" || action === "alloy";
         progress = -1;
         progressText = "";
         message = action === "check" ? "Checking…"
                 : action === "download" || action === "everything" ? "Downloading… This can take a few minutes."
+                : action === "alloy" ? "Downloading Alloy… This can take a while: it's a whole system."
                 : action === "apps" ? "Updating apps…" : "One moment…";
         messageIsError = false;
         actProc.command = ["facet-update", action];
@@ -50,6 +57,18 @@ Singleton {
         var v = stagedVersion !== "" ? stagedVersion : availableVersion;
         popup = false;
         if (v !== "") Quickshell.execDetached(["facet-update", "later", v]);
+    }
+    function offerLater() {
+        offerPopup = false;
+        if (offerVersion !== "") Quickshell.execDetached(["facet-update", "offer-later", offerVersion]);
+    }
+    function showAlloy() {
+        notes = "";
+        notesVersion = "Alloy " + offerVersion;
+        whatsNewOpen = false;
+        notesProc.running = false;
+        notesProc.command = ["facet-update", "offer-notes"];
+        notesProc.running = true;
     }
     function loadNotes(version) {
         notesVersion = version || "";
@@ -104,6 +123,7 @@ Singleton {
                 var r = Logic.parse(this.text, null);
                 if (!r) return;
                 upd.stagedVersion = r.staged || "";
+                upd.moving = r.moving || "";
                 upd.autoOn = r.auto === true;
                 upd.busy = r.busy === true;
                 upd.popup = r.popup === true;
@@ -122,6 +142,26 @@ Singleton {
                 if (r.popup === true && !upd.autoOn) upd.popup = true;
             }
         }
+    }
+    Process {
+        id: offerProc
+        command: ["facet-update", "offer"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var r = Logic.parse(this.text, null);
+                if (!r || !r.ok) return;
+                upd.offerVersion = r.offer === true ? (r.version || "") : "";
+                upd.offerPopup = r.popup === true;
+            }
+        }
+    }
+    Timer {
+        // Alloy: a minute after sign-in, then every 30 minutes
+        property bool first: true
+        interval: first ? 60 * 1000 : 30 * 60 * 1000
+        running: true
+        repeat: true
+        onTriggered: { first = false; if (!offerProc.running && !upd.working) offerProc.running = true; }
     }
     Process {
         id: actProc

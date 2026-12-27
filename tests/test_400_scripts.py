@@ -341,7 +341,7 @@ class Updates(Case):
         self.assertIn("facet-update download", self.logged())
 
     def test_update_checks_cannot_hang(self):
-        self.assertEqual(read("usr/bin/facet-update").count("timeout 60 skopeo inspect"), 2)
+        self.assertEqual(read("usr/bin/facet-update").count("timeout 60 skopeo inspect"), 3)
         self.assertIn("timeout 300 bootc upgrade --check", read("usr/libexec/facet/update-watch"))
         self.assertIn("timeout 300 bootc upgrade --check", read("usr/libexec/facet/update"))
 

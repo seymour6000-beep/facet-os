@@ -141,6 +141,9 @@ def plan():
     if not sr or not os.path.isdir(sr):
         return {"live": False, "reason": "nothing downloaded", "version": ""}
     version = read(sr + SHARE + "/version").strip()
+    here, there = (read(r + SHARE + "/image-ref").strip().rpartition(":")[0] for r in (ROOT, sr))
+    if here and there and here != there:        # Vertex to Alloy or back: a whole other system
+        return {"live": False, "reason": "another system is downloaded", "version": version}
     if not newer(version, live_version):
         return {"live": False, "reason": "already up to date", "version": version}
     res = {"live": False, "version": version, "restart": True}

@@ -187,6 +187,16 @@ case "${1:-}:${2:-}" in
         t="$(old theme)"; c="$(old corners)"; b="$(old taskbar)"; w="$(old wallpaper)"
         wear "${t:-dark}" "${c:-cut}" "${b:-vertex}" crystal "${w:-on}" ;;
     upgrade:)
+        # 6.5.0: back from Alloy: the look you had here before you left
+        if [ -f "$FACET_STATE/look-alloy" ] && [ -f "$FACET_STATE/look-vertex" ]; then
+            was() { sed -n "s/^$1=\([a-z0-9]\{1,32\}\)\$/\1/p" "$FACET_STATE/look-vertex" | head -1; }
+            rm -f "$FACET_STATE/look-alloy"                      # first; Alloy puts its own look on again if you return
+            c="$(was corner-style)"; t="$(was theme)"; b="$(was taskbar-style)"; i="$(was icon-style)"; w="$(was wallpaper)"; a="$(was accent)"
+            "$0" theme "${t:-halo}"; "$0" corners "${c:-halo}"; "$0" taskbar "${b:-halo}"; "$0" icons "${i:-lines}"; "$0" accent "${a:-vertex}"
+            apply_theme "${t:-halo}"                              # Alloy is light: other apps go back too
+            printf '%s\n' "${w:-halo}" > "$FACET_STATE/wallpaper"
+            rm -f "$FACET_STATE/look-vertex"
+        fi
         [ -f "$FACET_STATE/look-5" ] && exit 0
         mkdir -p "$FACET_STATE"
         exec 8> "$FACET_STATE/look-5.lock"; flock -w 15 8 2>/dev/null     # one at a time

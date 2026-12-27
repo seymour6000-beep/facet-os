@@ -12,6 +12,10 @@
 #   facet-update newer A B         exit 0 if version A is newer than B
 #   facet-update gaming            exit 0 if a game is running (pop-ups wait)
 #   facet-update check|download|apps|everything|live   (through pkexec, no password; live = 1.8.0 install without a restart)
+#   facet-update alloy               switch this PC to Alloy at the next restart (through pkexec, no password)
+#   facet-update stay                changed your mind before restarting: drop the downloaded Alloy
+#   facet-update offer             JSON: is Alloy 1.0.0 or newer out? ("Upgrade to Alloy")
+#   facet-update offer-later VERSION   "Later" on the Alloy card
 #   facet-update rollback|auto-on|auto-off          (through pkexec, asks for the password)
 set -u
 
@@ -77,9 +81,10 @@ busy() {
 
 # Pop-up rules: once per version; "Later" snoozes 4 hours the first time and
 # until the next day after that; never while a game runs.
+# (Alloy has its own version numbers, so "any" skips the is-it-newer check.)
 want_popup() {
-    local v="$1" now snooze f="$STATE/update-popup"
-    newer "$v" "$(booted_version)" || return 1
+    local v="$1" now snooze f="${POPUP_NOTE:-$STATE/update-popup}"
+    [ "${2:-}" = any ] || newer "$v" "$(booted_version)" || return 1
     gaming && return 1
     now="${FACET_NOW:-$(date +%s)}"
     if [ -f "$f" ]; then
@@ -93,7 +98,7 @@ want_popup() {
 }
 
 later() {
-    local v="${1:?version}" now f="$STATE/update-popup" count=0
+    local v="${1:?version}" now f="${POPUP_NOTE:-$STATE/update-popup}" count=0
     mkdir -p "$STATE"
     now="${FACET_NOW:-$(date +%s)}"
     if [ -f "$f" ]; then
@@ -108,16 +113,30 @@ later() {
 
 json_str() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1"; }
 
+# Vertex and Alloy are two systems with their own addresses. The name of the other
+# one when that's what is downloaded, or nothing for an ordinary update.
+moving_to() {
+    local sr r
+    sr="$(staged_root)"; [ -n "$sr" ] || return 0
+    r="$(cat "$sr/usr/share/facet/image-ref" 2>/dev/null | tr -d '[:space:]')"
+    [ "${r%:*}" = "$(cat "$SHARE/image-ref" 2>/dev/null | tr -d '[:space:]' | sed 's/:[^:/]*$//')" ] && return 0
+    case "$r" in */alloy-os:*) echo Alloy ;; */facet-os:*) echo Vertex ;; esac
+}
+
 status() {
-    local b s popup=false a=false bz=false
+    local b s m popup=false a=false bz=false
     b="$(booted_version)"
     s="$(staged_version)"
-    newer "$s" "$b" || s=""
-    [ -n "$s" ] && want_popup "$s" && popup=true
+    m="$(moving_to)"
+    if [ -n "$m" ]; then want_popup "$s" any && popup=true
+    else
+        newer "$s" "$b" || s=""
+        [ -n "$s" ] && want_popup "$s" && popup=true
+    fi
     auto_on && a=true
     busy && bz=true
-    printf '{"booted": %s, "staged": %s, "popup": %s, "auto": %s, "busy": %s}\n' \
-        "$(json_str "$b")" "$(json_str "$s")" "$popup" "$a" "$bz"
+    printf '{"booted": %s, "staged": %s, "popup": %s, "auto": %s, "busy": %s, "moving": %s}\n' \
+        "$(json_str "$b")" "$(json_str "$s")" "$popup" "$a" "$bz" "$(json_str "$m")"
 }
 
 available() {
@@ -136,6 +155,20 @@ available() {
         echo '{"ok": false, "message": "Couldn’t reach the update server. Check your internet connection and try again."}'
         return 1
     fi
+}
+
+# 6.5.0: Alloy, the system after Vertex. Only offered once 1.0.0 is out: the test
+# builds before it (0.x) are never shown.
+offer() {
+    local ref v="" popup=false no='{"ok": true, "offer": false, "version": "", "popup": false}'
+    ref="$(tr -d '[:space:]' < "$SHARE/image-ref" 2>/dev/null)"
+    case "$ref" in */facet-os:stable) ref="${ref%/facet-os:stable}/alloy-os:stable" ;; *) echo "$no"; return 0 ;; esac
+    [ -z "$(moving_to)" ] || { echo "$no"; return 0; }
+    v="$(timeout 60 skopeo inspect --retry-times 1 "docker://$ref" 2>/dev/null \
+        | python3 -c 'import json,re,sys; v=json.load(sys.stdin).get("Labels",{}).get("org.opencontainers.image.version",""); print(v if re.fullmatch(r"\d+\.\d+\.\d+", v) else "")' 2>/dev/null)"
+    if [ -z "$v" ] || newer 1.0.0 "$v"; then echo "$no"; return 0; fi
+    POPUP_NOTE="$STATE/alloy-popup" want_popup "$v" any && popup=true
+    printf '{"ok": true, "offer": true, "version": %s, "popup": %s}\n' "$(json_str "$v")" "$popup"
 }
 
 # 1.7.1: updates can ask to be installed with a restart. Only the image itself can
@@ -159,6 +192,8 @@ restart_wanted() {
     local booted sv sr flag="" v="" lab=""
     booted="$(booted_version)"
     sv="$(staged_version)"
+    # a switch between Vertex and Alloy never restarts the PC by itself
+    if [ -n "$(moving_to)" ]; then echo '{"want": false, "stage": "staged", "version": "", "snoozed": false}'; return 0; fi
     if [ -n "$sv" ] && newer "$sv" "$booted"; then
         sr="$(staged_root)"
         flag="$(tr -d '[:space:]' < "$sr/usr/share/facet/restart-after" 2>/dev/null)"
@@ -246,6 +281,10 @@ for dep in d.get("deployments", []):
 whatsnew() {
     local to="${1:-}" from text="" cl
     from="$(booted_version)"
+    if [ -n "$(moving_to)" ]; then
+        cl="$(staged_changelog)"; [ -r "$cl" ] && text="$(section "$(staged_version)" < "$cl")"
+        printf '%s\n' "${text:-$(cat "$SHARE/alloy-notes.md" 2>/dev/null)}"; return 0
+    fi
     [ -n "$to" ] || to="$(staged_version)"
     cl="$(staged_changelog)"
     if [ -n "$cl" ] && [ -r "$cl" ]; then text="$(sections_between "$from" "$to" < "$cl")"; fi
@@ -275,13 +314,16 @@ case "${1:-}" in
     restart-wanted) restart_wanted ;;
     restart-later)  restart_later "${2:-}" ;;
     later)     later "${2:-}" ;;
+    offer)     offer ;;
+    offer-later) POPUP_NOTE="$STATE/alloy-popup" later "${2:-}" ;;
+    offer-notes) cat "$SHARE/alloy-notes.md" ;;
     newer)     newer "${2:-}" "${3:-}" ;;
     gaming)    gaming ;;
-    check|download|apps|everything|live)
+    check|download|apps|everything|live|alloy|stay)
         exec pkexec /usr/libexec/facet/update "$1" ;;
     rollback|auto-on|auto-off)
         exec pkexec /usr/libexec/facet/update-admin "$1" ;;
     *)
-        echo "usage: facet-update status|available|notes [V]|later V|newer A B|gaming|check|download|apps|everything|live|rollback|auto-on|auto-off" >&2
+        echo "usage: facet-update status|available|notes [V]|later V|newer A B|gaming|check|download|apps|everything|live|alloy|stay|rollback|auto-on|auto-off" >&2
         exit 2 ;;
 esac
