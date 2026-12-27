@@ -1,8 +1,8 @@
 ## Alloy 1.0.0
 **The system after Vertex**
-- A new look: light brushed metal, with a dark version for night.
-- The Cut taskbar: slanted ends, your apps in the middle, and a solid block on the app you're using.
-- A Start drawer as wide as the screen, and a new games screen.
+- A layout of its own: light brushed metal, with a dark version for night. Everything is cut on the same slant.
+- The taskbar shows your open apps by name on slanted plates. Start is a sheet from the left, with your recent files and games beside your apps.
+- Its own Settings, Files, games screen, lock screen, lettering and icons.
 - Every Vertex feature comes along, minus the holiday themes and the accent lighting.
 **What happens to your PC**
 - Your files, games, apps, accounts and settings stay where they are.
