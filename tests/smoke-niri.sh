@@ -127,13 +127,14 @@ $Q ipc call weather open >> $L 2>&1; shot storm-warning 3; $Q ipc call weather c
 step "power & sleep page (3.4.0)"; $Q ipc call settings page power >> $L 2>&1; shot settings-power 3; $Q ipc call settings close >> $L 2>&1
 step "file search in Start (3.6.0)"
 mkdir -p "$HOME/Documents"; : > "$HOME/Documents/Budget 2026.xlsx"; : > "$HOME/Documents/Budget notes.txt"
+shown() { $Q ipc call launcher shown 2>/dev/null | tail -1; }        # (Quickshell can print a warning first)
 $Q ipc call launcher search budget >> $L 2>&1; shot start-search 3
-[ "$($Q ipc call launcher shown 2>/dev/null)" = budget ] && echo "START-SEARCH-OK" >> $L || echo "START-SEARCH-WRONG got=$($Q ipc call launcher shown 2>&1)" >> $L
+[ "$(shown)" = budget ] && echo "START-SEARCH-OK" >> $L || echo "START-SEARCH-WRONG got=$(shown)" >> $L
 $Q ipc call launcher close >> $L 2>&1; sleep 2
 # a real keyboard, twice: Start as it opens, and again
 for n in 1 2; do
     $Q ipc call launcher toggle >> $L 2>&1; sleep 2; wtype -d 60 "files" >> $L 2>&1; sleep 2
-    [ "$($Q ipc call launcher shown 2>/dev/null)" = files ] && echo "START-KEYS-OK $n" >> $L || echo "START-KEYS-WRONG $n got=$($Q ipc call launcher shown 2>&1)" >> $L
+    [ "$(shown)" = files ] && echo "START-KEYS-OK $n" >> $L || echo "START-KEYS-WRONG $n got=$(shown)" >> $L
     [ $n = 1 ] && shot start-typed 0
     $Q ipc call launcher close >> $L 2>&1; sleep 1
 done
