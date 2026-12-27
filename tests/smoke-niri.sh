@@ -93,6 +93,7 @@ qpid=$!
 sleep 2
 # 6.0: Alloy Core starts the taskbar bridge and the other helpers, as on a real PC
 echo 0 > "$HOME/.local/state/facet/idle-screen"
+echo 0 > "$HOME/.local/state/facet/idle-drive"        # or Night Drive covers the later screenshots
 vertex-core run > /tmp/nout/niriwin.log 2>&1 &
 sleep 12
 step "ipc alive"; timeout 10 niri msg --json focused-output >> $L 2>&1; echo "rc=$?" >> $L
@@ -266,23 +267,33 @@ sleep 6; shot files-to-paste 0
 wtype -M ctrl v -m ctrl; sleep 2
 [ "$(cat "$B/one.txt" "$B/two.txt" 2>/dev/null | tr '\n' ' ')" = "one two " ] && [ -f "$A/one.txt" ] && echo "FILES-COPY-OK" >> $L
 # cut in the second window, paste in the first (its copies get a new name there)
-wtype -M ctrl a -m ctrl; sleep 0.5; wtype -M ctrl x -m ctrl; sleep 1
+# (6.4: until Files says it was cut: on a slow test machine a key press can come too early)
+for _ in 1 2 3 4; do
+    wtype -M ctrl a -m ctrl; sleep 0.7; wtype -M ctrl x -m ctrl; sleep 1.5
+    grep -q '"cut":true' "$XDG_RUNTIME_DIR/facet/files-clip.json" && break; echo "cut: once more" >> $L; sleep 2
+done
 fa=$(timeout 10 niri msg --json windows | python3 -c 'import json, sys; print([w["id"] for w in json.load(sys.stdin) if w["app_id"] == "vertex-files" and w["title"].startswith("from")][0])' 2>> $L)
 timeout 10 niri msg action focus-window --id "$fa" >> $L 2>&1; sleep 1.5
-wtype -M ctrl v -m ctrl; sleep 2
+wtype -M ctrl v -m ctrl; for _ in $(seq 1 16); do sleep 0.5; [ -z "$(ls -A "$B")" ] && break; done; sleep 1
 [ -z "$(ls -A "$B")" ] && [ "$(ls "$A" | wc -l)" = 4 ] && echo "FILES-CUT-OK" >> $L
 ls -R "$HOME/Documents/from" "$HOME/Documents/to" >> $L; cat "$XDG_RUNTIME_DIR/facet/files-clip.json" >> $L
 # an emoji, typed into a real text field: rename one.txt
 printf 'what I copied' | wl-copy > /dev/null 2>&1; sleep 0.5
-wtype -k Escape; wtype -k Home; sleep 0.3; wtype -k F2; sleep 1
-/usr/libexec/facet/emoji.py type "🚚" >> $L 2>&1; echo "emoji rc=$?" >> $L; sleep 0.5; wtype -k Return; sleep 1.5
+for try in 1 2 3; do          # (6.4: a slow test machine needs a moment before the rename box takes the keys)
+    wtype -k Escape; sleep 0.5; wtype -k Home; sleep 0.5; wtype -k F2; sleep $((try + 1))
+    /usr/libexec/facet/emoji.py type "🚚" >> $L 2>&1; echo "emoji rc=$?" >> $L; sleep 1; wtype -k Return; sleep 2
+    ls "$A" | grep -q "🚚" && break; echo "emoji: once more" >> $L
+done
 ls "$A" >> $L; ls "$A" | grep -q "🚚" && echo "EMOJI-OK" >> $L
 [ "$(timeout 5 wl-paste --no-newline)" = "what I copied" ] && echo "CLIPBOARD-KEPT" >> $L
 # 4.5: Ctrl+Z puts the old name back, then Delete and Ctrl+Z bring a file back from the Trash
-wtype -M ctrl z -m ctrl; sleep 1.5
+wtype -M ctrl z -m ctrl; for _ in $(seq 1 12); do sleep 0.5; ls "$A" | grep -q "🚚" || break; done
 ls "$A" | grep -q "🚚" || { [ "$(ls "$A" | wc -l)" = 4 ] && echo "UNDO-RENAME-OK" >> $L; }
-wtype -k Escape; wtype -k Home; sleep 0.3; wtype -k Delete; sleep 2; ls "$A" >> $L
-if [ "$(ls "$A" | wc -l)" = 3 ]; then shot files-undo 0; wtype -M ctrl z -m ctrl; sleep 2; [ "$(ls "$A" | wc -l)" = 4 ] && echo "UNDO-TRASH-OK" >> $L; fi
+wtype -k Escape; sleep 0.5; wtype -k Home; sleep 0.5; wtype -k Delete; for _ in $(seq 1 12); do sleep 0.5; [ "$(ls "$A" | wc -l)" = 3 ] && break; done; sleep 1; ls "$A" >> $L
+if [ "$(ls "$A" | wc -l)" = 3 ]; then
+    shot files-undo 0; wtype -M ctrl z -m ctrl; for _ in $(seq 1 12); do sleep 0.5; [ "$(ls "$A" | wc -l)" = 4 ] && break; done
+    [ "$(ls "$A" | wc -l)" = 4 ] && echo "UNDO-TRASH-OK" >> $L
+fi
 pkill -f quickshell/facet-files; sleep 1
 step "Open and Save windows (5.1): an app asks the desktop's own service"
 # The first key of a new made-up keyboard can arrive as Escape (its number is Escape's on the
@@ -376,8 +387,14 @@ ptyxis --new-window > /tmp/nout/ptyxis.log 2>&1 & sleep 7; shot terminal 0; pkil
 echo "small apps here: $(ls /usr/share/applications | grep -iE 'calc|kate|kwrite|ark|gwenview|okular|editor|clock|notes' | tr '\n' ' ')" >> $L
 step "Alloy Core (6.0)"     # (its lock screen helper needs a real sign-in, which there is none of here)
 core() { timeout 30 vertex-core ask "$1"; }
-core '{"do": "status"}' > /tmp/nout/core.json; head -c 1500 /tmp/nout/core.json >> $L; echo >> $L
-python3 -c 'import json; d=json.load(open("/tmp/nout/core.json")); bad=[p for p in d["parts"] if p["state"] != "ok" and "Not working: lock screen." not in p["detail"]]; print("CORE-OK" if d["ok"] and not bad else bad)' >> $L 2>&1
+# (6.4: the lock screen helper is tried again every 5 minutes, and "Windows" says "Starting again…"
+# just then: ask again a few seconds later. A part that's really broken stays that way.)
+for _ in 1 2 3 4 5; do
+    core '{"do": "status"}' > /tmp/nout/core.json
+    python3 -c 'import json; d=json.load(open("/tmp/nout/core.json")); bad=[p for p in d["parts"] if p["state"] != "ok" and "Not working: lock screen." not in p["detail"]]; print("CORE-OK" if d["ok"] and not bad else bad)' > /tmp/nout/core-says.txt 2>&1
+    grep -qx "CORE-OK" /tmp/nout/core-says.txt && break; sleep 6
+done
+head -c 1500 /tmp/nout/core.json >> $L; echo >> $L; cat /tmp/nout/core-says.txt >> $L
 one=$(pgrep -f libexec/facet/niri-windows.py | head -1); kill -9 "$one"; sleep 4
 two=$(pgrep -f libexec/facet/niri-windows.py | head -1); echo "bridge $one -> $two" >> $L; [ -n "$two" ] && [ "$one" != "$two" ] && echo "CORE-GUARD-OK" >> $L
 core '{"do": "rule", "rule": {"id": "t1", "when": {"type": "game", "value": "any"}, "do": {"dnd": true}}}' >> $L

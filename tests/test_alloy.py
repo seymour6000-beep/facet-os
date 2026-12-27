@@ -157,6 +157,11 @@ class Readable(unittest.TestCase):
         self.assertNotIn("haloAt", read("system_files/usr/share/vertex/quickshell/facet-tasks/LoadTile.qml"))
 
 
+class Drawer(unittest.TestCase):
+    def test_every_app_once_the_width_is_known(self):
+        self.assertIn('onWideChanged: if (visible && query === "") showAll = wide', read(QML + "Launcher.qml"))
+
+
 class Alerts(unittest.TestCase):
     def test_kinds_and_quiet(self):
         n = read(QML + "Notifications.qml")

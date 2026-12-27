@@ -101,6 +101,7 @@ PanelWindow {
             refresh();
         }
     }
+    onWideChanged: if (visible && query === "") showAll = wide      // a window only gets its width just after it opens
     Component.onCompleted: refresh()
 
     function refresh() {
