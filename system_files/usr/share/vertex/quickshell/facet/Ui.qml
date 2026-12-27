@@ -35,6 +35,8 @@ Singleton {
     property bool reportQuick: false
     property string reportPicture: ""
     property bool reportsOpen: false
+    property bool driveOpen: false      // Night Drive, over the whole screen
+    property bool driveMine: false      // … opened by hand (you drive), not because the PC was idle
     property bool bigOpen: false        // 4.1: Big screen (your games, for a controller)
     onWelcomeOpenChanged: Theme.onPicture = welcomeOpen
     // 4.3: the taskbar's pieces for the snow on top: { screen name: [{x, y, w}] }
@@ -276,6 +278,19 @@ Singleton {
         target: "welcome"
         function open(): void { ui.closeAll(); ui.welcomeOpen = true; }
         function close(): void { ui.welcomeOpen = false; }
+    }
+
+    IpcHandler {
+        target: "drive"
+        function open(): void { ui.closeAll(); ui.settingsOpen = false; ui.driveMine = true; ui.driveOpen = true; }
+        // nobody has touched the PC for a while: not over a game or Big screen
+        function idle(): void {
+            if (ui.driveOpen || ui.bigOpen || (Core.on && Core.st && Core.st.gaming === true)) return;
+            ui.driveMine = false;
+            ui.driveOpen = true;
+        }
+        function close(): void { ui.driveOpen = false; }
+        function shown(): bool { return ui.driveOpen; }
     }
 
     IpcHandler {

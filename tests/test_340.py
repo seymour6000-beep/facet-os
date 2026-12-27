@@ -76,10 +76,10 @@ class Clipboard(unittest.TestCase):
 
 
 class Idle(unittest.TestCase):
-    def args(self, screen=None, sleep=None):
+    def args(self, screen=None, sleep=None, drive="0"):
         tmp = tempfile.mkdtemp()
         os.makedirs(os.path.join(tmp, "facet"))
-        for name, v in (("idle-screen", screen), ("idle-sleep", sleep)):
+        for name, v in (("idle-screen", screen), ("idle-sleep", sleep), ("idle-drive", drive)):
             if v is not None:
                 with open(os.path.join(tmp, "facet", name), "w") as f:
                     f.write(v)
