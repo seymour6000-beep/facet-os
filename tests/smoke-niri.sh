@@ -266,10 +266,14 @@ sleep 6; shot files-to-paste 0
 wtype -M ctrl v -m ctrl; sleep 2
 [ "$(cat "$B/one.txt" "$B/two.txt" 2>/dev/null | tr '\n' ' ')" = "one two " ] && [ -f "$A/one.txt" ] && echo "FILES-COPY-OK" >> $L
 # cut in the second window, paste in the first (its copies get a new name there)
-wtype -M ctrl a -m ctrl; sleep 0.5; wtype -M ctrl x -m ctrl; sleep 1
+# (6.4: until Files says it was cut: on a slow test machine a key press can come too early)
+for _ in 1 2 3 4; do
+    wtype -M ctrl a -m ctrl; sleep 0.7; wtype -M ctrl x -m ctrl; sleep 1.5
+    grep -q '"cut":true' "$XDG_RUNTIME_DIR/facet/files-clip.json" && break; echo "cut: once more" >> $L; sleep 2
+done
 fa=$(timeout 10 niri msg --json windows | python3 -c 'import json, sys; print([w["id"] for w in json.load(sys.stdin) if w["app_id"] == "vertex-files" and w["title"].startswith("from")][0])' 2>> $L)
 timeout 10 niri msg action focus-window --id "$fa" >> $L 2>&1; sleep 1.5
-wtype -M ctrl v -m ctrl; sleep 2
+wtype -M ctrl v -m ctrl; for _ in $(seq 1 16); do sleep 0.5; [ -z "$(ls -A "$B")" ] && break; done; sleep 1
 [ -z "$(ls -A "$B")" ] && [ "$(ls "$A" | wc -l)" = 4 ] && echo "FILES-CUT-OK" >> $L
 ls -R "$HOME/Documents/from" "$HOME/Documents/to" >> $L; cat "$XDG_RUNTIME_DIR/facet/files-clip.json" >> $L
 # an emoji, typed into a real text field: rename one.txt
@@ -376,8 +380,14 @@ ptyxis --new-window > /tmp/nout/ptyxis.log 2>&1 & sleep 7; shot terminal 0; pkil
 echo "small apps here: $(ls /usr/share/applications | grep -iE 'calc|kate|kwrite|ark|gwenview|okular|editor|clock|notes' | tr '\n' ' ')" >> $L
 step "Vertex Core (6.0)"     # (its lock screen helper needs a real sign-in, which there is none of here)
 core() { timeout 30 vertex-core ask "$1"; }
-core '{"do": "status"}' > /tmp/nout/core.json; head -c 1500 /tmp/nout/core.json >> $L; echo >> $L
-python3 -c 'import json; d=json.load(open("/tmp/nout/core.json")); bad=[p for p in d["parts"] if p["state"] != "ok" and "Not working: lock screen." not in p["detail"]]; print("CORE-OK" if d["ok"] and not bad else bad)' >> $L 2>&1
+# (6.4: the lock screen helper is tried again every 5 minutes, and "Windows" says "Starting again…"
+# just then: ask again a few seconds later. A part that's really broken stays that way.)
+for _ in 1 2 3 4 5; do
+    core '{"do": "status"}' > /tmp/nout/core.json
+    python3 -c 'import json; d=json.load(open("/tmp/nout/core.json")); bad=[p for p in d["parts"] if p["state"] != "ok" and "Not working: lock screen." not in p["detail"]]; print("CORE-OK" if d["ok"] and not bad else bad)' > /tmp/nout/core-says.txt 2>&1
+    grep -qx "CORE-OK" /tmp/nout/core-says.txt && break; sleep 6
+done
+head -c 1500 /tmp/nout/core.json >> $L; echo >> $L; cat /tmp/nout/core-says.txt >> $L
 one=$(pgrep -f libexec/facet/niri-windows.py | head -1); kill -9 "$one"; sleep 4
 two=$(pgrep -f libexec/facet/niri-windows.py | head -1); echo "bridge $one -> $two" >> $L; [ -n "$two" ] && [ "$one" != "$two" ] && echo "CORE-GUARD-OK" >> $L
 core '{"do": "rule", "rule": {"id": "t1", "when": {"type": "game", "value": "any"}, "do": {"dnd": true}}}' >> $L
