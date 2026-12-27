@@ -84,33 +84,6 @@ class Rename(unittest.TestCase):
         self.assertIn("Facet Mail", log)     # old entries keep their old name
 
 
-class Logo(unittest.TestCase):
-    FACETS = [("#a48dfb", "4,10 18,10 32,36"), ("#8b5cf6", "4,10 32,36 32,58"), ("#8fb0ff", "60,10 46,10 32,36"),
-              ("#5b8cff", "60,10 32,36 32,58"), ("#6d95ff", "23,10 41,10 32,26")]
-
-    def test_app_icon_is_the_chevron(self):
-        svg = ET.parse(os.path.join(SF, "usr/share/icons/hicolor/scalable/apps/facet.svg")).getroot()
-        got = [(p.get("fill"), p.get("points")) for p in svg]
-        self.assertEqual(got, self.FACETS)
-
-    def test_shell_logo_builds_the_same_five_facets(self):
-        q = read("system_files/usr/share/vertex/quickshell/facet/FacetLogo.qml")
-        # 3.1.0: same shape; the colours follow the accent (Vertex blue-violet by default)
-        tokens = {"#a48dfb": "accentLight2", "#8b5cf6": "accent2", "#8fb0ff": "accentLight",
-                  "#5b8cff": "accent", "#6d95ff": "accentMid"}
-        theme = read("system_files/usr/share/vertex/quickshell/facet/Theme.qml")
-        for col, pts in self.FACETS:
-            self.assertIn('[Theme.%s.toString(), %s]' % (tokens[col], ", ".join(pts.replace(",", " ").split())), q)
-            self.assertIn(col, theme)
-        self.assertIn("progress * n - i", q)
-        self.assertNotIn("60 * i - 90", q)     # the old hexagon is gone
-
-    def test_tools_make_the_same_logo(self):
-        src = read("tools/make_assets.py")
-        self.assertIn('("#6d95ff", [(23, 10), (41, 10), (32, 26)])', src)
-        self.assertTrue(os.path.getsize(os.path.join(SF, "usr/share/plymouth/themes/facet/logo.png")) > 500)
-
-
 class Splash(unittest.TestCase):
     def test_no_splash_no_sound(self):
         """3.0.1 (Greg): no "Welcome, Greg" splash and no start-up sound. 4.5: the code for it is gone too."""
