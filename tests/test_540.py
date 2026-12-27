@@ -30,7 +30,7 @@ class Rise(unittest.TestCase):
 
     def test_countdown_and_pause(self):
         self.assertIn("root.leftOf(win.front)) / root.life", QML)
-        self.assertIn("root.held = hovered;", QML)
+        self.assertIn("root.held = true; left.restart();", QML)
         # hidden while the pointer was on it: it must not stay paused for ever
         self.assertIn("if (!shown) held = false;", QML)
 
