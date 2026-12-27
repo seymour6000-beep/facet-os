@@ -401,6 +401,9 @@ $Q ipc call drive open >> $L 2>&1; sleep 9; [ "$($Q ipc call drive shown 2>/dev/
 wtype -k Escape >> $L 2>&1; sleep 6; [ "$($Q ipc call drive shown 2>/dev/null | tail -1)" = false ] && echo "DRIVE-ESC-OK" >> $L
 $Q ipc call drive idle >> $L 2>&1; sleep 6; wtype -k a >> $L 2>&1; sleep 6; [ "$($Q ipc call drive shown 2>/dev/null | tail -1)" = false ] && echo "DRIVE-ANYKEY-OK" >> $L
 $Q ipc call drive close >> $L 2>&1
+# 6.2.2: the lock screen's check must let the right password in, and only that one
+useradd -M locktest 2>/dev/null; echo "locktest:Prism-Halo-42" | chpasswd 2>/dev/null
+python3 /t/pam_lock.py locktest "Prism-Halo-42" >> $L 2>&1 && echo "LOCK-PASSWORD-OK" >> $L || echo "LOCK-PASSWORD-WRONG" >> $L
 step "lock"; $Q ipc call lock lock >> $L 2>&1; shot lock-screen 3
 # 4.0: the shell stops while the screen is locked: the next one must bring the lock screen back
 kill -9 $qpid 2>/dev/null; sleep 2
@@ -608,6 +611,7 @@ grep -q DESKTOPS-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: virtual desktops 
 grep -q SHOWDESK-OK /tmp/nout/desks.txt || { echo "SMOKE FAIL: Show desktop didn't hide and bring back the windows"; fail=1; }
 grep -q '"app_id":"vertex-files"' /tmp/nout/windows-vfiles.json || { echo "SMOKE FAIL: Vertex Files doesn't have its own taskbar name: $(head -c 400 /tmp/nout/windows-vfiles.json)"; fail=1; }
 for d in OPENS ESC ANYKEY ROAD; do grep -q "^DRIVE-$d-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: Night Drive ($d)"; fail=1; }; done
+grep -q "^LOCK-PASSWORD-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock screen's check refuses the right password (or lets a wrong one in)"; fail=1; }
 grep -q "^RELOCKED=true" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock screen didn't come back after the shell stopped while locked"; fail=1; }
 grep -q "^UNLOCKED=false note=gone" /tmp/nout/steps.log || { echo "SMOKE FAIL: the lock left its note behind"; fail=1; }
 grep -q FILES-ENDED /tmp/nout/steps.log || { echo "SMOKE FAIL: Vertex Files kept running after its window closed"; fail=1; }

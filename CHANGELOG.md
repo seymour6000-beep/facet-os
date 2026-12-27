@@ -3,6 +3,10 @@
 Version numbers: MAJOR.MINOR.PATCH — new features raise MINOR, fixes raise PATCH.
 Your PC shows its version in the control deck (under your name).
 
+## 6.2.2 — December 26, 2026
+**The lock screen takes your password again**
+- Fixed: the lock screen refused your password even when it was right, so the only way back in was to restart.
+
 ## 6.2.1 — December 26, 2026
 **Night Drive**
 - Leave the PC alone for 5 minutes and a quiet road at night takes over the screen, until it goes off as usual. Any key or the mouse brings you back.
