@@ -117,8 +117,8 @@ Singleton {
             seen[key] = true;
             var e = entryFor(key);
             var tail = key.split(".").pop();
-            out.push({ id: "win:" + key, app: key, name: e ? String(e.name) : tail.charAt(0).toUpperCase() + tail.substring(1),
-                       icons: [e ? String(e.icon) : "", key, "application-x-executable"] });
+            out.push({ id: "win:" + key, app: key, name: e ? String(e.name) : key === "vertex-picker" ? "Choose a file" : tail.charAt(0).toUpperCase() + tail.substring(1),
+                       icons: [e ? String(e.icon) : key === "vertex-picker" ? "folder" : "", key, "application-x-executable"] });
         }
         return out;
     }

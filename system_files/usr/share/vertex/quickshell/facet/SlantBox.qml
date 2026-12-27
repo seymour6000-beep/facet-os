@@ -13,7 +13,21 @@ Item {
     property bool flatRight: false
     property color edge: "transparent"
     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+    // Without a graphics card Qt draws a Shape even where it's scrolled out of sight, so
+    // there it's a picture of the same plate.
+    readonly property bool soft: GraphicsInfo.api === GraphicsInfo.Software
+    function rgb(c) { return "rgb(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255) + ")"; }
+    Image {
+        anchors.fill: parent
+        visible: box.soft
+        sourceSize: Qt.size(Math.ceil(box.width), Math.ceil(box.height))
+        source: !box.soft || box.width < 1 || box.height < 1 ? "" : "data:image/svg+xml;utf8," + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="' + box.width + '" height="' + box.height + '"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'
+            + '<stop offset="0" stop-color="' + box.rgb(box.color) + '" stop-opacity="' + box.color.a + '"/><stop offset="1" stop-color="' + box.rgb(box.color2) + '" stop-opacity="' + box.color2.a + '"/></linearGradient></defs>'
+            + '<polygon fill="url(#g)"' + (box.edge.a > 0 ? ' stroke="' + box.rgb(box.edge) + '" stroke-opacity="' + box.edge.a + '"' : '') + ' points="' + (box.flatLeft ? 0 : box.slant) + ',0 ' + box.width + ',0 ' + (box.width - (box.flatRight ? 0 : box.slant)) + ',' + box.height + ' 0,' + box.height + '"/></svg>')
+    }
     Shape {
+        visible: !box.soft
         anchors.fill: parent
         antialiasing: true
         preferredRendererType: Shape.CurveRenderer

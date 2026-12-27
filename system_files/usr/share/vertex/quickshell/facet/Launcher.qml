@@ -101,7 +101,13 @@ PanelWindow {
             refresh();
         }
     }
-    onSheetChanged: if (visible && query === "") { showAll = sheet; box.forceActiveFocus(); settle(); }      // a window only gets its width just after it opens
+    onSheetChanged: if (visible) {      // a window only gets its width just after it opens
+        var said = query;               // anything typed (or searched for) before that comes along
+        showAll = sheet && said === "";
+        if (box.text !== said) box.text = said;
+        box.forceActiveFocus();
+        settle();
+    }
     Component.onCompleted: refresh()
     function settle() { selected = sheet && query === "" ? view.first() : 0; }      // the first one in the sheet's own order
     function typed(text) { query = text; settle(); Ui.launcherTyped = text; }
