@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# The right password was typed on the sign-in screen over a desktop that was already loaded
+# (greeter/early.qml). The password comes on stdin: it opens your saved passwords. Then the rest
+# of signing in goes on (niri-startup waits for this): the helpers, and apps that start by themselves.
+set -u
+RUN="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet"
+timeout 14 "${ALLOY_WALLET_OPEN:-/usr/libexec/facet/wallet-open.py}" 2>/dev/null
+rm -f "$RUN/early"
+shared="${VERTEX_ACCENT_SHARE:-/var/lib/vertex/accent}"
+[ -d "$shared" ] && ( umask 022; : > "$shared/$(id -un).early-ok" ) 2>/dev/null       # it works here (greetd-setup)
+exit 0

@@ -40,6 +40,7 @@ Singleton {
     readonly property bool light: look.light
     property FileView themeFile: FileView {
         path: stateDir + "/theme"
+        blockLoading: true           // the first thing drawn is already in your theme
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

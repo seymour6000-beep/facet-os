@@ -11,6 +11,15 @@ STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
 mkdir -p "$CONF" "$STATE"
 OUT="$CONF/niri.kdl"
 
+RUN="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet"
+mkdir -p "$RUN" && rm -f "$RUN/shell-ready" "$RUN/early" "$RUN/early-locked" "$RUN/signed-in"
+if [ "${ALLOY_EARLY:-}" = 1 ]; then      # 1.2: nobody has typed a password yet: locked first (curtain), the rest behind it
+    : > "$RUN/early" || exit 1
+    systemctl --user --no-block stop facet-mail-check.timer facet-report.timer facet-auto-restart.timer 2>/dev/null
+else
+    : > "$RUN/signed-in"                 # 1.1.1: for the sheet over the screen (curtain, shell-ready)
+fi
+unset ALLOY_EARLY
 /usr/libexec/facet/niri-config
 
 # The background you had on KDE, the first time you sign in on Niri.
@@ -25,8 +34,6 @@ fi
 VERTEX_COMPOSITOR=niri timeout 20 /usr/bin/facet-look upgrade 2>/dev/null       # Alloy's look, once
 
 rm -f "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet/locked"     # you just signed in: not locked
-RUN="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet"          # 1.1.1: for the sheet over the screen (curtain)
-mkdir -p "$RUN" && rm -f "$RUN/shell-ready" && : > "$RUN/signed-in"
 export VERTEX_COMPOSITOR=niri
 [ -f "$STATE/round-corners" ] && export VERTEX_ROUND_CORNERS=1
 # 3.8.0: the six corner styles

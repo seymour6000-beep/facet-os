@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Runs as root just before greetd (greetd.service.d). 1.2: with one account on the PC, its
+# desktop loads while the PC starts, locked behind the sign-in screen (start-session vertex
+# early); your password only slides that away. Otherwise, or if you switched it off (Settings >
+# Account), or if it didn't get to a sign-in three starts in a row, greetd shows the ordinary
+# sign-in screen as before. Writes greetd's settings; if anything here fails they stay as they are.
+set -u
+ROOT="${FACET_ROOT:-}"
+BASE="$ROOT/usr/share/vertex/greetd.toml"
+CONF="$ROOT/etc/greetd/config.toml"
+SHARED="$ROOT/var/lib/vertex/accent"
+TRIES="$ROOT/var/lib/facet/early-tries"
+[ -s "$BASE" ] || exit 0
+
+who() {      # the account to load, or nothing
+    local people u home n
+    [ -f "$ROOT/etc/facet-live" ] && return
+    people="$(awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1 ":" $6 }' "$ROOT/etc/passwd")"
+    [ -n "$people" ] && [ "$(wc -l <<<"$people")" = 1 ] || return
+    u="${people%%:*}"; home="${people#*:}"
+    [[ "$u" =~ ^[a-z_][a-z0-9_-]*$ ]] || return
+    # someone who has signed in here before, to Alloy (not KDE), and hasn't switched this off
+    [ "$(head -c 64 "$ROOT/var/lib/vertex-greeter/last-user" 2>/dev/null)" = "$u" ] || return
+    [ "$(head -c 8 "$ROOT$home/.local/state/facet/desktop" 2>/dev/null)" = vertex ] || return
+    [ "$(head -c 3 "$SHARED/$u.early" 2>/dev/null)" = off ] && return
+    n="$(head -c 2 "$TRIES" 2>/dev/null | tr -cd 0-9)"; n="${n:-0}"
+    [ "$SHARED/$u.early-ok" -nt "$TRIES" ] && n=0
+    if [ "$n" -ge 3 ]; then rm -f "$TRIES"; return; fi
+    mkdir -p "${TRIES%/*}" && echo "$((n + 1))" > "$TRIES" || return
+    echo "$u"
+}
+
+u="$(who)"
+new="$(cat "$BASE")" || exit 0
+[ -n "$u" ] && new="$new
+
+[initial_session]
+command = \"/usr/libexec/facet/start-session vertex early\"
+user = \"$u\""
+[ "$new" = "$(cat "$CONF" 2>/dev/null)" ] && exit 0
+printf '%s\n' "$new" > "$CONF.new" || exit 0
+[ "$new" = "$(cat "$CONF.new")" ] || { rm -f "$CONF.new"; exit 0; }
+chmod 0644 "$CONF.new"
+chcon --reference="$CONF" "$CONF.new" 2>/dev/null
+mv -f "$CONF.new" "$CONF"
+exit 0

@@ -366,5 +366,125 @@ class WayIn(unittest.TestCase):
         self.assertIn('background-color "#1a2126"', read("system_files/usr/share/vertex/niri/config.kdl"))
 
 
+class LoadedFirst(unittest.TestCase):
+    """1.2: the desktop loads while the PC starts, locked behind the sign-in screen."""
+    LIB = os.path.join(ROOT, "system_files/usr/libexec/facet/")
+
+    def root(self, d, passwd="greg:x:1000:1000:Greg:/home/greg:/bin/bash\n", last="greg", desktop="vertex"):
+        for p, text in (("etc/passwd", "root:x:0:0:root:/root:/bin/bash\ngreetd:x:980:980::/var/lib/greetd:/sbin/nologin\n" + passwd),
+                        ("usr/share/vertex/greetd.toml", '[terminal]\nvt = 1\n\n[default_session]\ncommand = "x"\nuser = "greetd"\n'), ("etc/greetd/config.toml", "old\n"),
+                        ("var/lib/vertex-greeter/last-user", last + "\n"), ("home/greg/.local/state/facet/desktop", desktop + "\n"), ("var/lib/vertex/accent/greg", "petrol\n")):
+            os.makedirs(os.path.dirname(os.path.join(d, p)), exist_ok=True)
+            with open(os.path.join(d, p), "w") as f:
+                f.write(text)
+
+    def setup(self, d):
+        subprocess.run(["bash", self.LIB + "greetd-setup"], check=True, env=dict(os.environ, FACET_ROOT=d))
+        with open(d + "/etc/greetd/config.toml") as f:
+            c = f.read()
+        self.assertIn('[default_session]\ncommand = "x"', c)          # the ordinary sign-in is always there
+        m = re.search(r'\[initial_session\]\ncommand = "/usr/libexec/facet/start-session vertex early"\nuser = "(\w+)"\n$', c)
+        self.assertEqual("initial_session" in c, bool(m), c)
+        return m.group(1) if m else None
+
+    def test_whose_desktop(self):
+        two = "greg:x:1000:1000:Greg:/home/greg:/bin/bash\nsam:x:1001:1001::/home/sam:/bin/bash\n"
+        for want, how in (("greg", {}), (None, {"passwd": two}), (None, {"last": "sam"}), (None, {"last": ""}), (None, {"desktop": "kde"}), (None, {"passwd": ""})):
+            with tempfile.TemporaryDirectory() as d:
+                self.root(d, **how)
+                self.assertEqual(self.setup(d), want, how)
+
+    def test_switched_off_and_the_usb(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.root(d)
+            with open(d + "/var/lib/vertex/accent/greg.early", "w") as f:
+                f.write("off\n")
+            self.assertIsNone(self.setup(d))
+            os.remove(d + "/var/lib/vertex/accent/greg.early")
+            self.assertEqual(self.setup(d), "greg")
+            open(d + "/etc/facet-live", "w").close()
+            self.assertIsNone(self.setup(d))
+
+    def test_three_starts_without_a_sign_in_go_back_to_the_ordinary_screen(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.root(d)
+            self.assertEqual([self.setup(d) for _ in range(5)], ["greg", "greg", "greg", None, "greg"])
+            ok = d + "/var/lib/vertex/accent/greg.early-ok"
+            for _ in range(6):          # signing in counts as working
+                open(ok, "w").close()
+                os.utime(ok, (4e9, 4e9))
+                self.assertEqual(self.setup(d), "greg")
+
+    def config(self, d, *flags):
+        os.makedirs(d + "/run/facet", exist_ok=True)
+        for f in ("early", "early-locked"):
+            p = d + "/run/facet/" + f
+            if f in flags:
+                open(p, "w").close()
+            elif os.path.exists(p):
+                os.remove(p)
+        s = read("system_files/usr/libexec/facet/niri-config").replace("/usr/share/vertex/niri/config.kdl", os.path.join(ROOT, "system_files/usr/share/vertex/niri/config.kdl"))
+        subprocess.run(["bash", "-c", s], check=True, env=dict(os.environ, HOME=d, XDG_CONFIG_HOME=d + "/conf", XDG_STATE_HOME=d + "/state", XDG_RUNTIME_DIR=d + "/run", VERTEX_NIRI="true", VERTEX_ACCENT_SHARE=d + "/no"))
+        with open(d + "/conf/vertex/niri.kdl") as f:
+            return f.read()
+
+    def test_no_keys_until_it_is_locked(self):
+        with tempfile.TemporaryDirectory() as d:
+            before = self.config(d, "early")
+            self.assertEqual(re.findall(r"^binds.*", before, re.M), ["binds { }"])
+            self.assertNotIn("Mod+", re.sub(r"//.*", "", before))
+            self.assertIn("libexec/facet/curtain", before)
+            after = self.config(d, "early", "early-locked")
+            self.assertIn("Mod+Space", after)
+            self.assertEqual(after, self.config(d))
+
+    def curtain(self, d, qs):
+        os.makedirs(d + "/run/facet", exist_ok=True)
+        open(d + "/run/facet/early", "w").close()
+        for n, body in (("qs", qs), ("niri", 'echo "$@" >> %s/niri.log' % d)):
+            with open(d + "/" + n, "w") as f:
+                f.write("#!/bin/bash\necho run >> %s/%s.runs\nR=%s/run/facet\n%s\n" % (d, n, d, body))
+            os.chmod(d + "/" + n, 0o755)
+        subprocess.run(["bash", self.LIB + "curtain"], timeout=30, env=dict(os.environ, HOME=d, XDG_RUNTIME_DIR=d + "/run", FACET_QS=d + "/qs", VERTEX_NIRI=d + "/niri", ALLOY_LOCK_WAIT="5"))
+        with open(d + "/qs.runs") as f:
+            runs = len(f.read().split())
+        return runs, os.path.exists(d + "/niri.log")
+
+    def test_it_never_leaves_the_desktop_open(self):
+        for qs, want in (("exit 1", (3, True)), ("exec sleep 20", (3, True)),                         # can't lock: the session ends
+                         ('touch "$R/early-locked"; exit 1', (3, True)),                               # keeps stopping
+                         ('touch "$R/early-locked"; sleep 0.3; rm "$R/early"', (1, False)),            # signed in
+                         ('touch "$R/early-locked"; sleep 0.3; [ $(wc -l < "$R/../../qs.runs") = 2 ] && rm "$R/early"', (2, False))):
+            with tempfile.TemporaryDirectory() as d:
+                self.assertEqual(self.curtain(d, qs), want, qs)
+
+    def test_only_a_right_password_opens_it(self):
+        e = read("system_files/usr/share/vertex/greeter/early.qml")
+        self.assertEqual(re.findall(r".*root\.pass\(\).*", e), ["                root.pass();", '        function pass(): void { if (Quickshell.env("FACET_SMOKE") === "1") root.pass(); }'])
+        self.assertIn("if (result === PamResult.Success) {\n                root.pass();", e)
+        self.assertEqual(e.count("lock.locked = false"), 1)
+        self.assertIn('config: "vertex-lock"', e)
+        self.assertNotIn("FACET_SMOKE", read("system_files/usr/bin/vertex-niri-session") + read("system_files/usr/libexec/facet/start-session"))
+        # what waits for the password
+        n = read("system_files/usr/libexec/facet/niri-startup")
+        self.assertLess(n.index('while [ -e "$RUN/early" ]'), n.index("pam_kwallet_init"))
+        self.assertLess(n.index('while [ -e "$RUN/early" ]'), n.index("start vertex-session.target"))
+
+    def test_the_wallet_gets_the_password_and_the_rest_goes_on(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(d + "/run/facet")
+            os.makedirs(d + "/share")
+            open(d + "/run/facet/early", "w").close()
+            with open(d + "/wallet", "w") as f:
+                f.write("#!/bin/sh\ncat > %s/got\nexit 1\n" % d)
+            os.chmod(d + "/wallet", 0o755)
+            subprocess.run(["bash", self.LIB + "early-unlocked"], input="p w\n", text=True, check=True,
+                           env=dict(os.environ, XDG_RUNTIME_DIR=d + "/run", ALLOY_WALLET_OPEN=d + "/wallet", VERTEX_ACCENT_SHARE=d + "/share"))
+            with open(d + "/got") as f:
+                self.assertEqual(f.read(), "p w\n")
+            self.assertFalse(os.path.exists(d + "/run/facet/early"))
+            self.assertTrue(os.listdir(d + "/share")[0].endswith(".early-ok"))
+
+
 if __name__ == "__main__":
     unittest.main()

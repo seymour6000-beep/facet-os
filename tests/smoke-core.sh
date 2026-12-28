@@ -63,7 +63,19 @@ echo "opened: $(cat /tmp/opens)"
 pkill -u coretest ksecretd; pkill -u coretest kwalletd6; sleep 2
 opens && bad "it opens without a password too, so this test proves nothing"
 echo "without the sign-in: $(cat /tmp/opens)"
+echo "== and when the desktop was loaded before the password (1.2)"
+pkill -u coretest ksecretd; pkill -u coretest kwalletd6; sleep 2; rm -f "/run/user/$U/kwallet5.socket"
+echo 'Tr0ub4dor-vertex' | as env QT_QPA_PLATFORM=offscreen timeout 20 /usr/libexec/facet/wallet-open.py || bad "wallet-open gave up"
+sleep 3; [ "$(locked)" = "b false" ] && opens || { bad "wallet-open didn't open the wallet: $(locked 2>&1) $(cat /tmp/opens)"; journalctl --no-pager -t python3 -t ksecretd -t kwalletd6 -t pam_kwallet_init | tail -20; }
 [ "$fail" = 0 ] && echo "WALLET-OK"
+echo "== whose desktop loads while the PC starts (1.2)"
+systemctl cat greetd.service | grep -q "greetd-setup" || bad "greetd doesn't run greetd-setup"
+cp /etc/greetd/config.toml /tmp/greetd-before; mkdir -p /var/lib/vertex-greeter /var/lib/vertex/accent /home/coretest/.local/state/facet
+echo coretest > /var/lib/vertex-greeter/last-user; echo vertex > /home/coretest/.local/state/facet/desktop
+people="$(awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/' /etc/passwd | wc -l)"; echo "accounts here: $people"
+/usr/libexec/facet/greetd-setup; tail -n 4 /etc/greetd/config.toml; ls -Z /etc/greetd/config.toml
+[ "$people" != 1 ] || grep -qx 'user = "coretest"' /etc/greetd/config.toml || bad "greetd-setup didn't pick the only account"
+rm -f /var/lib/vertex-greeter/last-user; /usr/libexec/facet/greetd-setup; cmp /etc/greetd/config.toml /tmp/greetd-before || bad "greetd's settings didn't go back"
 echo "== the equalizer changes the sound (6.1)"
 sc start pipewire.socket pipewire-pulse.socket pipewire.service wireplumber.service pipewire-pulse.service 2>&1; sleep 4
 as pactl load-module module-null-sink sink_name=test_speakers; sleep 1; as pactl set-default-sink test_speakers; sleep 1

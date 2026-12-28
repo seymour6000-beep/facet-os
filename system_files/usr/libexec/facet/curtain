@@ -1,11 +1,44 @@
 #!/usr/bin/env bash
-# The sheet that covers the screen from signing in until the desktop is ready
-# (greeter/curtain.qml). Niri starts it first. However it goes, it's gone after 20 seconds.
+# What's on the screen first in a session; Niri starts it before anything else.
+#
+# After an ordinary sign-in: the sheet that covers the screen until the desktop is ready
+# (greeter/curtain.qml). However it goes, it's gone after 20 seconds.
+#
+# When the desktop loads before you sign in (facet/early is there): the sign-in screen itself
+# (greeter/early.qml), which locks the session. Until it says the lock holds, nothing else
+# starts and no keys work. If it stops, it's started again (Niri keeps the screen locked
+# meanwhile); if it can't lock, the session ends and greetd shows its own sign-in screen.
 set -u
 [ -f "${FACET_ROOT:-}/etc/facet-live" ] && exit 0                          # the USB: nobody signed in
-logger -t alloy-signin niri 2>/dev/null
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
+RUN="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet"
+QS="${FACET_QS:-qs}"; NIRI="${VERTEX_NIRI:-niri}"
+LOG="${FACET_CURTAIN_LOG:-/dev/null}"
 [ -f "$STATE/reduce-motion" ] && export FACET_REDUCE_MOTION=1
 ALLOY_NAME="$(getent passwd "$(id -u)" | cut -d: -f5 | cut -d, -f1)"
 export ALLOY_NAME="${ALLOY_NAME:-$(id -un)}"
-exec timeout -k 2 20 "${FACET_QS:-qs}" -p /usr/share/vertex/greeter/curtain.qml >"${FACET_CURTAIN_LOG:-/dev/null}" 2>&1 </dev/null
+
+if [ ! -e "$RUN/early" ]; then
+    logger -t alloy-signin niri 2>/dev/null
+    exec timeout -k 2 20 "$QS" -p /usr/share/vertex/greeter/curtain.qml >"$LOG" 2>&1 </dev/null
+fi
+
+for _ in 1 2 3; do
+    rm -f "$RUN/early-locked"
+    "$QS" -p /usr/share/vertex/greeter/early.qml >>"$LOG" 2>&1 </dev/null &
+    pid=$!
+    for _ in $(seq 1 "${ALLOY_LOCK_WAIT:-100}"); do
+        [ -e "$RUN/early-locked" ] && break
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.1
+    done
+    if [ -e "$RUN/early-locked" ]; then
+        /usr/libexec/facet/niri-config 2>/dev/null          # locked: the keys may work again
+        wait "$pid"
+        [ -e "$RUN/early" ] || exit 0                        # signed in
+    else
+        kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+    fi
+done
+"$NIRI" msg action quit --skip-confirmation
+exit 1

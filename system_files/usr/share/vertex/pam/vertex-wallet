@@ -1,0 +1,11 @@
+# 1.2: opens your saved passwords with the password you just signed in with (wallet-open.py).
+# It decides nothing: the password was already checked (vertex-lock).
+auth     required  pam_permit.so
+-auth    optional  pam_kwallet5.so
+-auth    optional  pam_gnome_keyring.so
+-auth    optional  pam_oo7.so
+account  required  pam_permit.so
+session  required  pam_permit.so
+-session optional  pam_gnome_keyring.so auto_start
+-session optional  pam_oo7.so auto_start
+-session optional  pam_kwallet5.so auto_start force_run

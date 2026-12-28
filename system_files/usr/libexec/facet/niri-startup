@@ -11,6 +11,18 @@ start() { setsid "$@" >/dev/null 2>&1 < /dev/null & }
 systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_ID VERTEX_COMPOSITOR NIRI_SOCKET 2>/dev/null
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP VERTEX_COMPOSITOR NIRI_SOCKET 2>/dev/null
 
+# 1.2: the desktop is loading before your password: what follows waits for it (the wallet, the
+# helpers, apps that start by themselves). early-unlocked opens the wallet itself.
+RUN="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet"
+if [ -e "$RUN/early" ]; then
+    niri msg action focus-workspace 2 >/dev/null 2>&1
+    while [ -e "$RUN/early" ]; do
+        sleep 0.2
+        [ -S "${NIRI_SOCKET:-/none}" ] || exit 0             # the session ended instead
+    done
+    unset PAM_KWALLET5_LOGIN
+fi
+
 # 6.0.1: open the wallet (saved passwords) with your sign-in password. The sign-in screen
 # started it (pam_kwallet5) and it waits for the desktop's settings, which only a program
 # inside the session can hand over. First, before any app asks for a password.

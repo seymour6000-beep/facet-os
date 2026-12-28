@@ -27,7 +27,7 @@ PanelWindow {
     WlrLayershell.namespace: "facet-settings"
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-    property var cfg: ({ wallpaper: "on", background: "on", mouse: "flat", search: "on", motion: "full", warm: "on",
+    property var cfg: ({ wallpaper: "on", background: "on", mouse: "flat", search: "on", motion: "full", warm: "on", early: "on",
                          clips: "off", cliplen: "30", overlay: "off", needswindows: "on",
                          screenoff: "15", sleep: "0", drive: "5", wol: "none", nightmode: "off", nightwarm: "3500" })
 
@@ -105,7 +105,7 @@ PanelWindow {
         security: "firewall virus scan secure boot hosting encrypted",
         time: "clock 24-hour time zone date",
         access: "bigger text pointer cursor size reduce motion accessibility",
-        account: "name password user remove change sign-in",
+        account: "name password user remove change sign-in faster start load desktop early",
         updates: "update version download automatic roll back what's new",
         about: "version report problem bug tour"
     })
@@ -1446,6 +1446,14 @@ PanelWindow {
                     visible: Ui.settingsPage === "account"
                     spacing: 10
                     AccountSection { Layout.fillWidth: true; shown: win.visible && Ui.settingsPage === "account" }
+                    SettingRow {
+                        visible: win.accounts.length < 2
+                        title: "Load my desktop while the PC starts"
+                        detail: "It loads locked, behind the sign-in screen, so it's there the moment you type your password. Apps that start by themselves still wait for you. Changes from the next start."
+                        switchable: true
+                        checked: win.cfg.early !== "off"
+                        onToggled: on => win.set("early", on ? "on" : "off")
+                    }
 
                     // 1.3.3: other accounts on this PC; an empty extra one can be removed.
                     Repeater {

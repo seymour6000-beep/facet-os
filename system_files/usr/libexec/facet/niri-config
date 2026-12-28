@@ -12,6 +12,7 @@ STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
 mkdir -p "$CONF" "$STATE"
 OUT="$CONF/niri.kdl"
 NIRI="${VERTEX_NIRI:-niri}"
+LOCKING="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet/early"
 
 # 3.3.0: the Alt+Tab highlight in your accent colour (the light shade)
 highlight() {
@@ -109,6 +110,11 @@ base() {
         -e "s/xcursor-size 24/xcursor-size $(cursor_size)/" "$SYS" |
     if [ -f "$STATE/reduce-motion" ]; then      # Alloy: "Reduce motion" is for app windows too
         sed -e 's/^animations {$/&\n    off/'
+    else
+        cat
+    fi |
+    if [ -e "$LOCKING" ] && [ ! -e "$LOCKING-locked" ]; then      # 1.2: no keys until the sign-in screen has locked the session
+        awk '/^binds \{/ { print "binds { }"; skip = 1; next } skip && /^\}/ { skip = 0; next } !skip'
     else
         cat
     fi |

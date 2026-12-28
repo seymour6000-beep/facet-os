@@ -333,7 +333,7 @@ chmod 0755 /usr/bin/vertex-niri-session /usr/bin/vertex-niri-display /usr/libexe
     /usr/libexec/facet/niri-config /usr/libexec/facet/desktop-items.py \
     /usr/bin/vertex-snap /usr/libexec/facet/superkey.py \
     /usr/libexec/facet/start-session /usr/libexec/facet/restart-windows \
-    /usr/libexec/facet/greeter-start /usr/libexec/facet/signin-times.py /usr/libexec/facet/curtain /usr/libexec/facet/shell-ready /usr/libexec/facet/boot-full
+    /usr/libexec/facet/greeter-start /usr/libexec/facet/greetd-setup /usr/libexec/facet/early-unlocked /usr/libexec/facet/wallet-open.py /usr/libexec/facet/signin-times.py /usr/libexec/facet/curtain /usr/libexec/facet/shell-ready /usr/libexec/facet/boot-full
 # Both settings files must be valid, or the build stops here (never on the PC).
 niri validate -c /usr/share/vertex/niri/config.kdl
 niri validate -c /usr/share/vertex/greeter/niri.kdl
@@ -350,6 +350,8 @@ GREETER="$(getent passwd greetd >/dev/null && echo greetd || echo greeter)"
 getent passwd "$GREETER" >/dev/null
 sed "s/@GREETER@/$GREETER/" /etc/greetd/vertex.toml > /etc/greetd/config.toml
 sed -i "s/@GREETER@/$GREETER/g" /usr/lib/tmpfiles.d/vertex-greeter.conf
+cp /etc/greetd/config.toml /usr/share/vertex/greetd.toml          # what greetd-setup starts from at every boot
+systemctl cat greetd.service
 # KDE Wallet opens with your sign-in password (no extra wallet prompt), as with KDE's sign-in.
 # 6.0.1: Fedora's own file (in /usr/lib/pam.d now) has the wallet's lines, but skips it when
 # it doesn't know the session is a desktop, and greetd doesn't say. It must work, or the build stops.
@@ -364,6 +366,7 @@ echo "== /etc/pam.d/greetd"; cat /etc/pam.d/greetd
 for a in /etc/pam.d/system-auth /usr/lib/pam.d/system-auth; do [ -e "$a" ] && break; done
 [ -e "$a" ]
 sed -i "s#/etc/pam.d/system-auth#$a#" /usr/share/vertex/pam/vertex-lock
+python3 -m py_compile /usr/libexec/facet/wallet-open.py /usr/libexec/facet/signin-times.py
 echo "== the lock screen's check"; cat /usr/share/vertex/pam/vertex-lock "$a"
 # KDE's sign-in program off, greetd on.
 for dm in plasmalogin sddm; do systemctl disable "$dm.service" 2>/dev/null || true; done

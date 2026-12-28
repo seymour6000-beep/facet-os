@@ -87,11 +87,12 @@ hammer() {
 }
 step "outputs"; timeout 10 niri msg outputs >> $L 2>&1
 step "version"; timeout 10 niri msg version >> $L 2>&1
-# 1.1.1: the sheet from signing in: it's up first, alone, and goes once the desktop is drawn
-rm -f "$XDG_RUNTIME_DIR/facet/shell-ready"
-FACET_CURTAIN_LOG=/tmp/nout/curtain.log /usr/libexec/facet/curtain & cpid=$!
-shot curtain 4
-kill -0 $cpid 2>/dev/null && echo CURTAIN-UP >> $L || echo CURTAIN-MISSING >> $L
+# 1.2: the desktop loads behind the sign-in screen, which has locked the session first
+R="$XDG_RUNTIME_DIR/facet"; mkdir -p "$R"; rm -f "$R/shell-ready" "$R/early-locked"; : > "$R/early"
+E="qs -p /usr/share/vertex/greeter/early.qml ipc call early"
+FACET_CURTAIN_LOG=/tmp/nout/early.log /usr/libexec/facet/curtain & cpid=$!
+for _ in $(seq 1 100); do [ -e "$R/early-locked" ] && break; sleep 0.1; done
+[ "$($E locked 2>/dev/null)" = true ] && echo EARLY-LOCKED >> $L || echo "EARLY-NOT-LOCKED" >> $L
 $Q > /tmp/nout/qs.log 2>&1 &
 qpid=$!
 /usr/libexec/facet/windows.py > /tmp/nout/winsvc.log 2>&1 &
@@ -101,8 +102,12 @@ echo 0 > "$HOME/.local/state/facet/idle-screen"
 echo 0 > "$HOME/.local/state/facet/idle-drive"        # or Night Drive covers the later screenshots
 vertex-core run > /tmp/nout/niriwin.log 2>&1 &
 sleep 12
-[ -e "$XDG_RUNTIME_DIR/facet/shell-ready" ] && echo CURTAIN-TOLD >> $L
-for _ in $(seq 1 10); do kill -0 $cpid 2>/dev/null || { echo CURTAIN-GONE >> $L; break; }; sleep 0.5; done
+[ -e "$R/shell-ready" ] && echo EARLY-LOADED >> $L          # the desktop is drawn behind the lock
+shot early-sign-in 1
+pkill -f greeter/early.qml; sleep 6                          # it stops (a crash): still locked, and back again
+[ "$($E locked 2>/dev/null)" = true ] && [ -e "$R/early" ] && echo EARLY-BACK >> $L || echo "EARLY-NOT-BACK" >> $L
+$E pass >> $L 2>&1; for _ in $(seq 1 20); do kill -0 $cpid 2>/dev/null || { echo EARLY-GONE >> $L; break; }; sleep 0.5; done
+[ -e "$R/early" ] && echo EARLY-FLAG-LEFT >> $L
 step "ipc alive"; timeout 10 niri msg --json focused-output >> $L 2>&1; echo "rc=$?" >> $L
 shot desktop 1
 step "desktop menu"; $Q ipc call taskbarmenu desktop >> $L 2>&1; shot desktop-menu 2; $Q ipc call taskbarmenu close >> $L 2>&1
@@ -469,9 +474,16 @@ echo "UNLOCKED=$($Q ipc call lock locked 2>&1 | tail -1) note=$([ -e "$XDG_RUNTI
 
 step "the desktop again, drawn with the GPU path"
 kill $qpid 2>/dev/null; sleep 2
+# 1.1.1: the sheet after an ordinary sign-in: up first, and gone once the desktop is drawn
+rm -f "$R/shell-ready" "$R/early"
+FACET_CURTAIN_LOG=/tmp/nout/curtain.log /usr/libexec/facet/curtain & cpid=$!
+shot curtain 4
+kill -0 $cpid 2>/dev/null && echo CURTAIN-UP >> $L || echo CURTAIN-MISSING >> $L
 env -u QT_QUICK_BACKEND $Q > /tmp/nout/qs-gpu.log 2>&1 &
 qpid=$!
 sleep 14
+[ -e "$R/shell-ready" ] && echo CURTAIN-TOLD >> $L
+for _ in $(seq 1 10); do kill -0 $cpid 2>/dev/null || { echo CURTAIN-GONE >> $L; break; }; sleep 0.5; done
 shot gpu-desktop 1
 $Q ipc call launcher open >> $L 2>&1; shot gpu-start-menu 2; $Q ipc call launcher close >> $L 2>&1
 $Q ipc call lock lock >> $L 2>&1; shot gpu-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
@@ -676,11 +688,13 @@ for ok in THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "S
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }
+for ok in EARLY-LOCKED EARLY-LOADED EARLY-BACK EARLY-GONE; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: loading behind the sign-in screen, no $ok: $(grep '^EARLY' /tmp/nout/steps.log | tr '\n' ' ')"; tail -n 30 /tmp/nout/early.log; fail=1; }; done
+grep -q "^EARLY-FLAG-LEFT" /tmp/nout/steps.log && { echo "SMOKE FAIL: signed in, but the rest still waits"; fail=1; }
 for ok in CURTAIN-UP CURTAIN-TOLD CURTAIN-GONE; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: the sheet from signing in: $(grep '^CURTAIN' /tmp/nout/steps.log | tr '\n' ' ')"; tail -n 20 /tmp/nout/curtain.log; fail=1; }; done
 grep -q GREETER-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the sign-in screen stopped"; fail=1; }
-if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-gpu.log /tmp/nout/greeter.log /tmp/nout/curtain.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log /tmp/nout/tasks.log /tmp/nout/store.log /tmp/nout/store-app.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
+if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-gpu.log /tmp/nout/greeter.log /tmp/nout/curtain.log /tmp/nout/early.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log /tmp/nout/tasks.log /tmp/nout/store.log /tmp/nout/store-app.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
     echo "SMOKE FAIL: QML problems on Niri:"
-    grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-gpu.log /tmp/nout/greeter.log /tmp/nout/curtain.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
+    grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-gpu.log /tmp/nout/greeter.log /tmp/nout/curtain.log /tmp/nout/early.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
     fail=1
 fi
 [ "$fail" = 0 ] && echo "SMOKE OK: Alloy on Niri"

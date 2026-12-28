@@ -2,10 +2,13 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
-## 1.1.2 — December 27, 2026
-**Less black after your password**
-- The sign-in screen runs your monitor at the same size and refresh rate as your desktop, so it doesn't go dark to switch between them. (From the second restart: the desktop has to tell the sign-in screen first.)
-- A problem report says how long each part of signing in took, so what's left can be shortened too.
+## 1.2.0 — December 27, 2026
+**Your desktop is there when you type your password**
+- The desktop loads while the PC starts, locked behind the sign-in screen. Your password slides the sign-in screen away, with no black screen in between.
+- It's locked for real, like Windows key + L. Shortcuts don't work until it is, and apps that start by themselves and your saved passwords wait for your password.
+- For a PC with one account, from the second start after this update. Settings, Account has a switch for it. Clicking the version number on the sign-in screen gives the ordinary one, where KDE can be picked.
+- The ordinary sign-in screen runs your monitor at the same size and refresh rate as your desktop, so it doesn't go dark to switch between them.
+- A problem report says how long each part of signing in took.
 
 ## 1.1.1 — December 27, 2026
 **A smoother way in**
