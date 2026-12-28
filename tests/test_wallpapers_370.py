@@ -48,8 +48,17 @@ def theme_wallpapers():
 class T(unittest.TestCase):
     def test_old_wallpapers_removed(self):
         walls, _, _ = theme_wallpapers()
-        self.assertEqual(sorted(os.listdir(WALLS)), sorted(w[2] for w in walls))
+        self.assertEqual(sorted(os.listdir(WALLS)), sorted({w[2] for w in walls}))
         self.assertTrue(all(d.startswith("Alloy") for d in os.listdir(WALLS)))
+
+    def test_no_two_choices_look_the_same(self):
+        """1.3.1: "Match my theme" follows the theme, everything else is always its own picture."""
+        t = read("system_files/usr/share/vertex/quickshell/facet/Theme.qml")
+        self.assertIn('{ id: "alloy", label: "Match my theme"', t)
+        self.assertIn('id === "alloy" ? metalWall : id', t)
+        self.assertIn('shown === "alloy" ? Theme.metalWall', read("system_files/usr/share/vertex/quickshell/facet/Wallpaper.qml"))
+        dirs = [w[2] for w in theme_wallpapers()[0] if w[0] != "alloy"]
+        self.assertEqual(len(dirs), len(set(dirs)))
 
     def test_old_choices_agree(self):
         """1.3: the shell and the helper give someone with an old picture the same new one."""
@@ -62,12 +71,13 @@ class T(unittest.TestCase):
 
     def test_every_picture_every_size(self):
         walls, sizes, _ = theme_wallpapers()
-        self.assertEqual(len(walls), 13)
+        self.assertEqual(len(walls), 14)
         self.assertGreaterEqual(len(sizes), 8)
         for wid, label, d in walls:
             meta = json.load(open(os.path.join(WALLS, d, "metadata.json")))
             self.assertEqual(meta["KPlugin"]["Id"], d)
-            self.assertEqual(meta["KPlugin"]["Name"], label)
+            if wid != "alloy":
+                self.assertEqual(meta["KPlugin"]["Name"], label)
             self.assertTrue(os.path.isfile(os.path.join(WALLS, d, "contents", "screenshot.jpg")))
             for w, h in sizes:
                 p = os.path.join(WALLS, d, "contents", "images", "%dx%d.jpg" % (w, h))

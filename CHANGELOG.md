@@ -2,6 +2,11 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 1.3.1 — December 28, 2026
+**Every background is its own picture**
+- Alloy and Alloy Night looked the same on a dark theme, because Alloy followed the theme. Now Alloy is always the light aluminium, and "Match my theme" is a choice of its own that shows what you'll get.
+- Night, Copper and Steel have their own designs: black blades, rolled copper and machined steel blocks.
+
 ## 1.3.0 — December 28, 2026
 **A new logo, a new start-up screen and all new wallpapers**
 - The logo is two blades leaning into an A over a copper peak, in real brushed metal on the start-up screen, while you sign in and in Settings.

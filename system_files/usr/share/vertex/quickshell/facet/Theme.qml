@@ -343,7 +343,8 @@ Singleton {
     // 1.3: the backgrounds, every one a real 3D render (tools/renders; facet-wallpaper NAME).
     // "sizes" are the shapes each one comes in; the closest shape to the screen is used.
     readonly property var wallpapers: [
-        { id: "alloy", label: "Alloy", dir: "AlloyMetal" },
+        { id: "alloy", label: "Match my theme", dir: "AlloyMetal" },        // the metal that goes with the theme (metalWall)
+        { id: "aluminium", label: "Alloy", dir: "AlloyMetal" },              // 1.3.1: always the light one
         { id: "alloynight", label: "Alloy Night", dir: "AlloyNight" },
         { id: "alloycopper", label: "Alloy Copper", dir: "AlloyCopper" },
         { id: "alloysteel", label: "Alloy Steel", dir: "AlloySteel" },
@@ -392,8 +393,9 @@ Singleton {
         }
         return "file:///usr/share/wallpapers/" + dir + "/contents/images/" + best[0] + "x" + best[1] + ".jpg";
     }
+    // a small one, for picking: "Match my theme" shows what it is right now
     function wallpaperThumb(id) {
-        return "file:///usr/share/wallpapers/" + (wallpaperDir(id) || "AlloyMetal") + "/contents/screenshot.jpg";
+        return "file:///usr/share/wallpapers/" + (wallpaperDir(id === "alloy" ? metalWall : id) || "AlloyMetal") + "/contents/screenshot.jpg";
     }
 
     readonly property color good: light ? "#0b7a55" : "#34d399"

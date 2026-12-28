@@ -6,8 +6,7 @@ def studio(stops, strength=1., axis=2):
     n = N(bpy.context.scene.world.node_tree); d = n("ShaderNodeTexCoord", _out=0); v = n.sep(d)[axis]
     n("ShaderNodeOutputWorld", _out=None, Surface=n("ShaderNodeBackground", Color=n.ramp(n.m("ADD", n.m("MULTIPLY", v, .5), .5), stops), Strength=strength))
 METALS = {   # base colour, roughness, key light, fill, exposure
-    "aluminium": ("dfe3e6", .30, 1.0, ("c4cdd3", "ffffff"), 1.0), "night": ("4a555d", .30, 1.25, ("1a2227", "7d8c96"), .1),
-    "copper": ("e29a6c", .28, 1.0, ("a8623e", "ffeadb"), .5), "steel": ("77848d", .28, .95, ("28323a", "b9c6ce"), .1)}
+    "aluminium": ("dfe3e6", .30, 1.0, ("c4cdd3", "ffffff"), 1.0)}
 def sheets(w, h, spp, out, which):
     """thick folded sheets of brushed metal, one leaning over the next"""
     col, rough, key, (lo, hi), ex = METALS[which]; s = reset(w, h, spp, look="AgX - Base Contrast", exposure=ex); s.cycles.caustics_reflective = False
@@ -38,9 +37,64 @@ def sheets(w, h, spp, out, which):
     softbox((-6, 3, 7), (0, 0, 0), 5, 420 * key, (1, .98, .95), 9); softbox((8, -5, 6), (2, 0, 0), 3, 160 * key, (.9, .95, 1), 8); softbox((0, 9, 3), (0, 0, 0), 9, 120 * key, size_y=1.2)
     camera((-.4, -1.2, 9.5), (.25, .1, 0), 50, portrait_lens=52); render(out)
 def aluminium(*a): sheets(*a, "aluminium")
-def night(*a): sheets(*a, "night")
-def copper(*a): sheets(*a, "copper")
-def steel(*a): sheets(*a, "steel")
+def brush(name, col, rough, ang, dark=.84, bump=.10, scale=1., rnd=0.):
+    """brushed metal, the lines running at `ang`; `rnd` tints each piece a little differently"""
+    m, n = material(name); tc = n("ShaderNodeTexCoord", _out=3)
+    v = n("ShaderNodeMapping", Vector=tc, Rotation=(0, 0, ang), Scale=(.35 * scale, 90 * scale, 1)); v2 = n("ShaderNodeMapping", Vector=tc, Rotation=(0, 0, ang), Scale=(1.2 * scale, 420 * scale, 1))
+    g = n.m("ADD", n.m("MULTIPLY", n.noise(v, 1., 7, .7), .6), n.m("MULTIPLY", n.noise(v2, 1., 4, .6), .4))
+    c = n.mix(n.step(g, .3, .7), c3(col, dark), c3(col, 1.05))
+    if rnd: c = n.vm("MULTIPLY", c, n("ShaderNodeCombineXYZ", **{k: n.m("ADD", 1. - rnd, n.m("MULTIPLY", n("ShaderNodeObjectInfo", _out=5), 2 * rnd)) for k in "XYZ"}))
+    n.end(n("ShaderNodeBsdfPrincipled", Base_Color=c, Metallic=1., Roughness=n.m("ADD", rough - .05, n.m("MULTIPLY", g, .14)), Anisotropic=.6,
+            Tangent=n("ShaderNodeCombineXYZ", X=math.cos(-ang), Y=math.sin(-ang), Z=0.), Normal=n("ShaderNodeBump", Strength=bump, Distance=.004, Height=g)))
+    return m
+def edges(o, th, width=.02):
+    a = o.modifiers.new("t", "SOLIDIFY"); a.thickness = th; a.offset = -1
+    b = o.modifiers.new("b", "BEVEL"); b.width = width; b.segments = 4; b.limit_method = "ANGLE"
+def night(w, h, spp, out):
+    """black blades, one over the next, each catching the light along its edge"""
+    reset(w, h, spp, look="AgX - Medium High Contrast", exposure=.7)
+    m = brush("n", "66737c", .27, math.radians(60), rnd=.12)
+    lean = math.tan(math.radians(30)); u, v = np.meshgrid(np.linspace(0, 1, 60), np.linspace(-9, 9, 40))
+    for k in range(-9, 12):
+        wid = 2.35; X = k * 1.28 + u * wid + v * lean; Z = -.62 * u - .30 * u * u + .05 * np.sin(k * 1.7)
+        edges(grid("b%d" % k, X[:, ::-1], v[:, ::-1], Z[:, ::-1], m), .07, .016)
+    studio([(0., c3("11181c")), (.30, c3("1a242a")), (.47, c3("3c4a53")), (.56, c3("8c9ca6")), (.68, c3("55646e")), (1., c3("10171b"))], .8, axis=0)
+    softbox((-5, 3, 8), (-1, 0, 0), 3.0, 700, (.92, .97, 1), 6); softbox((7, 5, 5), (0, 0, 0), 1.2, 150, (1, .72, .5), 8)
+    camera((-.6, -1.6, 9.5), (.2, .1, 0), 50, portrait_lens=52); render(out)
+def copper(w, h, spp, out):
+    """broad rolls of copper sheet"""
+    reset(w, h, spp, look="AgX - Medium High Contrast", exposure=.75)
+    m = brush("c", "e6ab8a", .25, math.radians(-24), dark=.8, scale=.8)
+    u, v = np.meshgrid(np.linspace(0, 1, 160), np.linspace(-11, 11, 200))
+    rot = math.radians(-24); cr, sr = math.cos(rot), math.sin(rot)
+    for k in range(-4, 5):
+        # each sheet comes up from under the last one, rolls over and goes flat
+        a = v; b = k * 2.3 + u * 4.4 + .55 * np.sin(v * .22 + k * .9); Z = 1.15 * np.sin(np.clip(u * 1.9, 0, 1) * math.pi * .5) ** .8 - .95 * u ** 1.4 - .16 * k + .12 * np.sin(v * .35 + k)
+        o = grid("c%d" % k, (a * cr - b * sr), (a * sr + b * cr), Z, m); edges(o, .06, .014)
+    studio([(0., c3("6b4a3c")), (.36, c3("b08a78")), (.56, c3("fff4ec")), (.74, c3("e6c4b0")), (1., c3("7a5444"))], .8, axis=1)
+    softbox((-6, 5, 7), (0, 0, 0), 4, 420, (1, .95, .9), 9); softbox((7, -5, 6), (0, 0, 0), 2.5, 170, (1, .85, .72), 8)
+    camera((0, -2.2, 10.5), (0, .1, 0), 50, portrait_lens=50); render(out)
+def steel(w, h, spp, out):
+    """slanted machined blocks, standing at different heights"""
+    reset(w, h, spp, look="AgX - Medium High Contrast", exposure=.15)
+    ms = [brush("s%d" % i, "8c99a2", .25, math.radians(a), rnd=.07, scale=.9) for i, a in enumerate((0, 90 - 28.8, 0))]
+    rng = np.random.default_rng(11); lean = .55; H, W, gap = 1.75, 2.9, .035
+    for j in range(-5, 6):
+        x = -13 + rng.uniform(0, 2); 
+        while x < 13:
+            wd = W * rng.choice([.62, 1., 1.45]); y0, y1 = j * H + gap, (j + 1) * H - gap; z = rng.choice([0, .16, .34, .62], p=[.36, .3, .22, .12]) + rng.uniform(-.02, .02); tx, ty = rng.normal(0, .014, 2)
+            P = np.array([[x + gap + lean * y0, y0], [x + wd - gap + lean * y0, y0], [x + wd - gap + lean * y1, y1], [x + gap + lean * y1, y1]])
+            import bmesh
+            me = bpy.data.meshes.new("k"); bm = bmesh.new(); cx, cy = P.mean(0)
+            t = [bm.verts.new((px - cx, py - cy, z + (px - cx) * tx + (py - cy) * ty)) for px, py in P]; b = [bm.verts.new((px - cx, py - cy, -1.2)) for px, py in P]
+            bm.faces.new(t)
+            for q in range(4): bm.faces.new((t[q], b[q], b[(q + 1) % 4], t[(q + 1) % 4]))
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); me.materials.append(ms[rng.integers(0, 3)]); o = obj("k", me); o.location = (cx, cy, 0)
+            bv = o.modifiers.new("b", "BEVEL"); bv.width = .035; bv.segments = 4; bv.limit_method = "ANGLE"
+            x += wd
+    studio([(0., c3("131b20")), (.42, c3("27333b")), (.6, c3("9badb8")), (.78, c3("dbe5ea")), (1., c3("1b252b"))], .7, axis=0)
+    softbox((-7, 4, 5.5), (0, 0, 0), 3, 520, (1, .98, .95), 8); softbox((8, -3, 4), (0, 0, 0), 1.6, 160, (.75, .88, 1), 8)
+    camera((-.4, -2.6, 10.2), (.1, -.05, 0), 48, portrait_lens=48); render(out)
 def bearings(w, h, spp, out):
     s = reset(w, h, spp, exposure=.1); s.cycles.glossy_bounces = 7; s.cycles.max_bounces = 8
     rng = np.random.default_rng(2); m, n = material("ball"); p = n("ShaderNodeTexCoord", _out=3)
