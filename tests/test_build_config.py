@@ -228,12 +228,10 @@ class AnimatedWallpaper(unittest.TestCase):
         # pauses during games (maximised / full-screen windows)
         self.assertIn("IsFullScreen", qml)
         self.assertIn("IsMaximized", qml)
-        self.assertGreaterEqual(qml.count("paused: !root.moving"), 4)
-        for img in re.findall(r'img: "(\w+)"', qml):
-            self.assertTrue(os.path.exists(os.path.join(base, "contents/images", img + ".png")), img)
-        # every Alloy Glow size it may pick really exists (3.7.0)
-        for w, h in re.findall(r"\[(\d+), (\d+)\]", qml):
-            self.assertTrue(os.path.exists(os.path.join(SF, "usr/share/wallpapers/VertexGlow/contents/images/%sx%s.jpg" % (w, h))))
+        self.assertIn("paused: !root.moving", qml)
+        n = int(re.search(r"count: (\d+)", qml).group(1))
+        self.assertEqual(sorted(os.listdir(os.path.join(base, "contents/images"))), ["sky-%d.jpg" % i for i in range(n)])
+        self.assertIn("readonly property int count: %d" % n, read("system_files", "usr", "share", "vertex", "quickshell", "facet", "Wallpaper.qml"))
         # balanced braces
         depth = 0
         for ch in re.sub(r'"[^"\n]*"', '""', qml):
@@ -540,13 +538,13 @@ class Release201(unittest.TestCase):
 
     def test_signin_and_lock_picture(self):
         g = read("system_files", "etc", "plasmalogin.conf.d", "50-facet-greeter.conf")
-        self.assertIn("/usr/share/wallpapers/VertexShore/contents/images/3440x1440.jpg", g)   # 3.7.0
+        self.assertIn("/usr/share/wallpapers/AlloyNight/contents/images/3440x1440.jpg", g)   # 3.7.0
         for line in g.splitlines():
             if line.startswith(("Image=", "PreviewImage=")):
                 self.assertTrue(os.path.isfile(os.path.join(SF, line.split("file:///", 1)[1])), line)
         lock = read("system_files", "etc", "xdg", "kscreenlockerrc")
-        self.assertIn("Image=file:///usr/share/wallpapers/VertexShore/", lock)
-        self.assertIn("PreviewImage=file:///usr/share/wallpapers/VertexShore/contents/screenshot.jpg", lock)
+        self.assertIn("Image=file:///usr/share/wallpapers/AlloyNight/", lock)
+        self.assertIn("PreviewImage=file:///usr/share/wallpapers/AlloyNight/contents/screenshot.jpg", lock)
         self.assertIn("Autolock=false", lock)   # 1.0.1 setting kept
 
     def test_phone_link_window(self):
@@ -563,7 +561,7 @@ class Release201(unittest.TestCase):
             self.assertIn('"' + cmd + '"', helper, cmd)
         # 3.7.0: the sign-in picture (Northern Shore), in its 21:9 size
         self.assertIn("source: Theme.wallpaperFile(Theme.signInWallpaper, 2560, 1080)", q)
-        self.assertTrue(os.path.isfile(os.path.join(SF, "usr/share/wallpapers/VertexShore/contents/images/2560x1080.jpg")))
+        self.assertTrue(os.path.isfile(os.path.join(SF, "usr/share/wallpapers/AlloyNight/contents/images/2560x1080.jpg")))
 
 
 class Release202(unittest.TestCase):

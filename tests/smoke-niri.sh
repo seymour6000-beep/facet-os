@@ -507,6 +507,7 @@ for th in light cream black pine; do facet-look theme $th >> $L 2>&1; sleep 2
     $Q ipc call deck open >> $L 2>&1; shot theme-$th 2; $Q ipc call deck close >> $L 2>&1; done
 for th in copper steel; do facet-look theme $th >> $L 2>&1; facet-files "$HOME" > /tmp/nout/files-$th.log 2>&1 & sleep 7; shot theme-$th 1; pkill -f quickshell/facet-files; sleep 1
     $Q ipc call launcher open >> $L 2>&1; shot theme-$th-start 2; $Q ipc call launcher close >> $L 2>&1; done
+facet-wallpaper nighthaul; shot wall-nighthaul 3; facet-wallpaper on; shot wall-animated 5; facet-wallpaper alloy
 facet-look theme light; facet-look taskbar dock; $Q ipc call launcher open >> $L 2>&1; shot theme-light-start 2; $Q ipc call launcher close >> $L 2>&1
 $Q ipc call settings page look >> $L 2>&1; shot theme-light-settings 3; $Q ipc call settings close >> $L 2>&1
 facet-files "$HOME" > /tmp/nout/files-light.log 2>&1 & sleep 5; shot theme-light-files 1; pkill -f quickshell/facet-files; sleep 1

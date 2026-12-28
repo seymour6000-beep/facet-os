@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlloyRedRock",
+    "Name": "Red Rock",
+    "Authors": [
+      {
+        "Name": "Alloy OS"
+      }
+    ],
+    "License": "CC-BY-SA-4.0"
+  }
+}

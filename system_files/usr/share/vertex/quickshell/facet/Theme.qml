@@ -340,33 +340,25 @@ Singleton {
         }
         onLoadFailed: accentName = "petrol"
     }
-    // 3.7.0: the Alloy wallpaper set (facet-wallpaper NAME). "sizes" are the
-    // shapes each one is drawn in; the closest shape to the screen is used.
+    // 1.3: the backgrounds, every one a real 3D render (tools/renders; facet-wallpaper NAME).
+    // "sizes" are the shapes each one comes in; the closest shape to the screen is used.
     readonly property var wallpapers: [
-        { id: "alloy",   label: "Alloy",          dir: "AlloyMetal" },
+        { id: "alloy", label: "Alloy", dir: "AlloyMetal" },
         { id: "alloynight", label: "Alloy Night", dir: "AlloyNight" },
         { id: "alloycopper", label: "Alloy Copper", dir: "AlloyCopper" },
         { id: "alloysteel", label: "Alloy Steel", dir: "AlloySteel" },
-        { id: "halo",    label: "Halo",           dir: "VertexHalo" },          // 5.0
-        { id: "halorise", label: "Halo Rise",     dir: "VertexHaloRise" },
-        { id: "prism",   label: "Alloy Prism",   dir: "VertexPrism" },
-        { id: "lattice", label: "Alloy Lattice", dir: "VertexLattice" },
-        { id: "horizon", label: "Alloy Horizon", dir: "VertexHorizon" },
-        { id: "shards",  label: "Crystal Shards", dir: "VertexShards" },
-        { id: "shore",   label: "Northern Shore", dir: "VertexShore" },
-        { id: "glow",    label: "Alloy Glow",    dir: "VertexGlow" },
-        { id: "constellation", label: "Alloy Constellation", dir: "VertexConstellation" },
-        { id: "neon",    label: "Alloy Neon",    dir: "VertexNeon" },
-        { id: "eclipse", label: "Eclipse",        dir: "VertexEclipse" },
-        { id: "peaks",   label: "Violet Peaks",   dir: "VertexPeaks" },
-        { id: "waves",   label: "Silk Waves",     dir: "VertexWaves" },
-        { id: "dunes",   label: "Moonlit Dunes",  dir: "VertexDunes" },
-        // 3.9.1: trucking scenes
-        { id: "redrock", label: "Red Rock Sunset", dir: "VertexRedRock" },
-        { id: "rockies", label: "Rocky Mountain Morning", dir: "VertexRockies" },
-        { id: "coasthwy", label: "Coast Highway", dir: "VertexCoastHighway" },
-        { id: "motherroad", label: "Mother Road Night", dir: "VertexMotherRoad" }
+        { id: "nighthaul", label: "Night Haul", dir: "AlloyNightHaul" },
+        { id: "firstlight", label: "First Light", dir: "AlloyFirstLight" },
+        { id: "aurora", label: "Northern Lights", dir: "AlloyAurora" },
+        { id: "redrock", label: "Red Rock", dir: "AlloyRedRock" },
+        { id: "dunes", label: "Golden Dunes", dir: "AlloyDunes" },
+        { id: "ocean", label: "Open Ocean", dir: "AlloyOcean" },
+        { id: "liquid", label: "Liquid Metal", dir: "AlloyLiquid" },
+        { id: "heat", label: "Heat Tint", dir: "AlloyHeat" },
+        { id: "turned", label: "Turned Metal", dir: "AlloyTurned" }
     ]
+    // what someone who had one of the old drawn ones gets instead (facet-wallpaper has the same)
+    readonly property var oldWallpapers: ({ rockies: "firstlight", peaks: "firstlight", shore: "aurora", halo: "aurora", halorise: "aurora", motherroad: "nighthaul", coasthwy: "nighthaul", waves: "liquid" })
     readonly property var wallpaperSizes: [
         [3440, 1440], [5120, 1440], [2560, 1080], [3840, 2160], [2560, 1600],
         [2048, 1536], [1440, 2560], [2160, 3840]
@@ -385,14 +377,6 @@ Singleton {
     readonly property string signInWallpaper: metalWall
     // the metal background that goes with the theme
     readonly property string metalWall: (themes[themeName] || themes.alloy).wall || (light ? "alloy" : "alloynight")
-    // where its folds are, for Grain.qml (tools/make_alloy_wallpapers.py draws them; its pictures
-    // fit these shapes exactly, and on any other the brushing just runs straight across)
-    function wallFolds(w, h) {
-        var ok = wallpaperSizes.some(function (z) { return Math.abs((z[0] / z[1]) / (w / Math.max(1, h)) - 1) < 0.012; });
-        if (!ok || w < 1) return Qt.vector4d(0, 0, 0, 0);
-        var k = h / 720, wide = w > h, n = wide ? 1 : 0.5;
-        return Qt.vector4d(w * (wide ? 0.36 : 0.18), 560 * k * n, w * (wide ? 0.72 : 0.66), 560 * k * 0.46 * n);
-    }
     function wallpaperDir(id) {
         for (var i = 0; i < wallpapers.length; i++)
             if (wallpapers[i].id === id) return wallpapers[i].dir;

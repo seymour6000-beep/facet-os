@@ -17,10 +17,10 @@ def read(*p):
 
 class Mark(unittest.TestCase):
     def test_same_shape_in_the_shell_the_icon_and_the_boot_screen(self):
-        want = [[0, 18, 10, 0, 16, 0, 6, 18], [11, 18, 18, 5, 26, 18]]
+        want = [[0, 18, 10, 0, 16, 0, 6, 18], [17.3, 1.75, 26.35, 18, 19.75, 18, 14, 7.7], [9.4, 18, 12.9, 11.7, 16.4, 18]]
         qml = read("system_files/usr/share/vertex/quickshell/facet/FacetLogo.qml")
-        self.assertIn("[[[0, 18], [10, 0], [16, 0], [6, 18]], [[11, 18], [18, 5], [26, 18]]]", qml)
-        self.assertIn('BAR, PEAK = "0,18 10,0 16,0 6,18", "11,18 18,5 26,18"', read("tools/make_alloy_boot.py"))
+        self.assertIn("[[[0, 18], [10, 0], [16, 0], [6, 18]], [[17.3, 1.75], [26.35, 18], [19.75, 18], [14, 7.7]], [[9.4, 18], [12.9, 11.7], [16.4, 18]]]", qml)
+        self.assertIn('LEFT, RIGHT, PEAK = "0,18 10,0 16,0 6,18", "17.3,1.75 26.35,18 19.75,18 14,7.7", "9.4,18 12.9,11.7 16.4,18"', read("tools/make_alloy_boot.py"))
         for f in ("usr/share/icons/hicolor/scalable/apps/facet.svg", "usr/share/vertex/browser/logo.svg"):
             root = ET.parse(os.path.join(SF, f)).getroot()
             got = [[float(x) for x in re.split(r"[ ,]", p.get("points"))] for p in root.iter() if p.tag.endswith("polygon")]
@@ -30,12 +30,14 @@ class Mark(unittest.TestCase):
 class Boot(unittest.TestCase):
     def test_every_picture_is_there(self):
         s = read("system_files/usr/share/plymouth/themes/facet/facet.script")
-        names = set(re.findall(r'"([\w-]+\.png)"', s)) 
-        self.assertGreater(len(names), 6)
+        names = set(re.findall(r'"([\w-]+\.png)"', s))
+        self.assertIn('pic("mark-" + i + ".png")', s)
+        names |= {"mark-%d.png" % i for i in range(int(re.search(r"FRAMES = (\d+)", s).group(1)))}
+        self.assertGreater(len(names), 40)
         for n in names:
             self.assertTrue(os.path.getsize(os.path.join(PLY, n)) > 100, n)
         self.assertEqual({f for f in os.listdir(PLY) if f.endswith(".png")}, names)      # and nothing left over
-        self.assertLess(sum(os.path.getsize(os.path.join(PLY, f)) for f in os.listdir(PLY)), 600_000)     # (it's in the boot image)
+        self.assertLess(sum(os.path.getsize(os.path.join(PLY, f)) for f in os.listdir(PLY)), 5_000_000)     # (it's in the boot image)
 
     def test_brackets(self):
         s = re.sub(r"//.*|\"[^\"]*\"", "", read("system_files/usr/share/plymouth/themes/facet/facet.script"))

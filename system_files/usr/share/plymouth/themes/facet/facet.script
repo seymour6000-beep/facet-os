@@ -1,6 +1,7 @@
-// Alloy's boot screen. The mark's bar slides in along its own slant, the peak comes up
-// beside it, and a row of slanted plates fills in as the PC starts. Flat colours, no
-// glow. Pictures: tools/make_alloy_boot.py, drawn for a 1440-line screen.
+// Alloy's boot screen. The metal blades of the mark slide together over the copper peak, a
+// light runs across them every few seconds, and a row of plates turns to copper as the PC
+// starts. The mark is a 3D render, frame by frame (tools/renders/logo.py: 0-15 come together,
+// 16-35 the light); the rest is tools/make_alloy_boot.py. Drawn for a 1440-line screen.
 
 W = Window.GetWidth();
 H = Window.GetHeight();
@@ -32,15 +33,20 @@ if (mode == "shutdown") { starting = 0; note.image = pic("off.png"); }
 if (mode == "reboot") { starting = 0; note.image = pic("restart.png"); }
 if (mode == "updates" || mode == "system-upgrade") note.image = pic("update.png");
 
-bar.image = pic("bar.png");
-peak.image = pic("peak.png");
+TOGETHER = 15;
+FRAMES = 36;
+for (i = 0; i < FRAMES; i++) {
+    if (starting == 1 || i == TOGETHER) mark[i] = pic("mark-" + i + ".png");
+}
+shown = TOGETHER;
 word.image = pic("word.png");
-mx = CX - bar.image.GetWidth() / 2;
-my = Y + H * 0.36 - bar.image.GetHeight() / 2;
-bar.sprite = Sprite(bar.image);
-peak.sprite = Sprite(peak.image);
+mx = CX - mark[TOGETHER].GetWidth() / 2;
+my = Y + H * 0.36 - mark[TOGETHER].GetHeight() / 2;
+logo = Sprite(mark[TOGETHER]);
+logo.SetPosition(mx, my, 10);
+logo.SetOpacity(0);
 word.sprite = Sprite(word.image);
-word.sprite.SetPosition(CX - word.image.GetWidth() / 2, my + bar.image.GetHeight() + 26 * S, 10);
+word.sprite.SetPosition(CX - word.image.GetWidth() / 2, my + mark[TOGETHER].GetHeight() - 4 * S, 10);
 
 // the plates
 COUNT = 22;
@@ -68,15 +74,21 @@ fun refresh_callback() {
     t++;
     s = t / 50;                                   // seconds
     if (s < 3) {
-        a = ease(s / 0.8);
-        bar.sprite.SetPosition(mx + (1 - a) * 50 * S, my - (1 - a) * 90 * S, 10);      // down its own slant
-        bar.sprite.SetOpacity(a);
-        g = ease((s - 0.35) / 0.7);
-        peak.sprite.SetPosition(mx, my + (1 - g) * 40 * S, 10);
-        peak.sprite.SetOpacity(g);
-        word.sprite.SetOpacity(ease((s - 0.7) / 0.8));
+        logo.SetOpacity(ease(s / 0.5));
+        word.sprite.SetOpacity(ease((s - 0.9) / 0.8));
         if (note.image) note.sprite.SetOpacity(ease((s - 0.4) / 0.6));
         for (i = 0; i < COUNT; i++) plate[i].SetOpacity(ease((s - 0.5 - i * 0.02) / 0.4));
+    }
+    if (starting == 1) {
+        f = Math.Int(s * 18);                          // together in about a second
+        if (f > TOGETHER) {
+            f = TOGETHER;
+            r = s - 1.3;                               // then the light, every 3.4 seconds
+            r = r - Math.Int(r / 3.4) * 3.4;
+            if (s > 1.3 && r < 0.95) f = TOGETHER + 1 + Math.Int(r * 21);
+            if (f > FRAMES - 1) f = TOGETHER;
+        }
+        if (f != shown) { logo.SetImage(mark[f]); shown = f; }
     }
     if (starting == 0) goal = 1 - ease(s / 2.6);       // going off: they empty again
     if (full == 1) {                                   // the last plates run in, one after the other

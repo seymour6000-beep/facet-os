@@ -106,14 +106,14 @@ PanelWindow {
             color2: Theme.plateBottom
         }
 
-        FacetLogo {
+        Image {
+            source: "mark.png"
+            mipmap: true
             visible: tour.cur.art === "logo"
             x: (plate.width - plate.slant / 2 - width) / 2
             anchors.verticalCenter: plate.verticalCenter
-            width: 190
-            height: 132
-            ink: Theme.plateText
-            progress: tour.visible ? 1 : 0
+            width: 266
+            height: 184
         }
 
         // a small desktop, with the part being talked about in colour

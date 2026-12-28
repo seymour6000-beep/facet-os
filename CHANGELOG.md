@@ -2,6 +2,14 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 1.3.0 — December 28, 2026
+**A new logo, a new start-up screen and all new wallpapers**
+- The logo is two blades leaning into an A over a copper peak, in real brushed metal on the start-up screen, while you sign in and in Settings.
+- The start-up screen: the blades slide together, light runs across the metal, and the plates turn to copper as the PC starts.
+- Every drawn wallpaper is gone. There are 13 new ones, all realistic 3D pictures: Night Haul, First Light, Northern Lights, Red Rock, Golden Dunes, Open Ocean, Liquid Metal, Heat Tint, Turned Metal, and new Alloy, Night, Copper and Steel.
+- The Animated background is the northern lights, moving slowly.
+- If you had one of the old ones, you get the nearest new one. Your own picture stays.
+
 ## 1.2.0 — December 27, 2026
 **Your desktop is there when you type your password**
 - The desktop loads while the PC starts, locked behind the sign-in screen. Your password slides the sign-in screen away, with no black screen in between.

@@ -10,5 +10,5 @@ LockGrace=5
 WallpaperPlugin=org.kde.image
 
 [Greeter][Wallpaper][org.kde.image][General]
-Image=file:///usr/share/wallpapers/VertexShore/
-PreviewImage=file:///usr/share/wallpapers/VertexShore/contents/screenshot.jpg
+Image=file:///usr/share/wallpapers/AlloyNight/
+PreviewImage=file:///usr/share/wallpapers/AlloyNight/contents/screenshot.jpg

@@ -42,17 +42,19 @@ Item {
         height: parent.height
         x: curtain.lift * curtain.width * 0.25
         opacity: Math.max(0, Math.min(1, (curtain.cover - 0.55) / 0.45)) * Math.max(0, 1 - curtain.lift * 2.6)
-        FacetLogo {
+        Image {                              // where the start-up screen has it, at the same size
             id: mark
-            width: 234 * curtain.s
-            height: 162 * curtain.s
+            source: "mark.png"
+            width: 468 * curtain.s
+            height: 324 * curtain.s
+            smooth: true
+            mipmap: true
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height * 0.36 - height / 2
-            ink: Theme.plateText
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: mark.y + mark.height + 40 * curtain.s
+            y: mark.y + mark.height + 34 * curtain.s
             width: parent.width * 0.8
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
@@ -89,7 +91,7 @@ Item {
                     width: 40 * curtain.s
                     height: row.height
                     SlantBox { anchors.fill: parent; metal: false; color: Qt.alpha(Theme.plateDim, 0.2) }
-                    SlantBox { anchors.fill: parent; metal: false; color: Theme.accentOnDark; opacity: Theme.reduceMotion ? 1 : Math.max(0, 1 - Math.abs(plate.index - row.at) / 4) }
+                    SlantBox { anchors.fill: parent; metal: false; color: "#dd8a58"; opacity: Theme.reduceMotion ? 1 : Math.max(0, 1 - Math.abs(plate.index - row.at) / 4) }
                 }
             }
         }

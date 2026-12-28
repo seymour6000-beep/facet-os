@@ -174,7 +174,7 @@ class Own(unittest.TestCase):
     def test_every_app_gets_the_shapes(self):
         b = read("build_files/build.sh")
         self.assertIn("{Shapes.js,grain.frag.qsb} /usr/share/vertex/quickshell/facet/{SlantBox,MenuStrip,Grain}.qml", b)
-        self.assertIn("facet/{Shapes.js,grain.frag.qsb} /usr/share/vertex/greeter/", b)
+        self.assertIn("facet/{Shapes.js,grain.frag.qsb,mark.png} /usr/share/vertex/greeter/", b)
 
     def test_apps_start_from_the_left(self):
         self.assertIn('apps: ["left", "center"]', read(QML + "Theme.qml"))
@@ -239,7 +239,7 @@ class Brushed(unittest.TestCase):
         b = read("build_files/build.sh")
         for line in ("{Shapes.js,grain.frag.qsb} /usr/share/vertex/quickshell/facet/{SlantBox,MenuStrip,Grain}.qml",
                      "{Shapes.js,grain.frag.qsb,SlantBox.qml,Grain.qml} /usr/share/vertex/browser/",
-                     "{Shapes.js,grain.frag.qsb} /usr/share/vertex/greeter/", "SlantBox Grain Curtain; do"):
+                     "{Shapes.js,grain.frag.qsb,mark.png} /usr/share/vertex/greeter/", "SlantBox Grain Curtain; do"):
             self.assertIn(line, b)
 
     def test_copper_and_steel(self):

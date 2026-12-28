@@ -69,8 +69,6 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Theme.motionSlow; easing.type: Easing.OutCubic } }
     }
 
-    Grain { anchors.fill: parent; strength: Theme.grain * 0.8; sheen: Theme.sheen * 0.3; folds: Theme.wallFolds(view.width, view.height) }
-
     SystemClock { id: now; precision: SystemClock.Minutes }
     // the light edge, then the sheet itself
     SlantBox {

@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlloyFirstLight",
+    "Name": "First Light",
+    "Authors": [
+      {
+        "Name": "Alloy OS"
+      }
+    ],
+    "License": "CC-BY-SA-4.0"
+  }
+}

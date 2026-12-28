@@ -1177,8 +1177,8 @@ PanelWindow {
                     Layout.fillWidth: true
                     visible: Ui.settingsPage === "appearance"
                     spacing: 10
-                    // 3.7.0: pick your background. "Animated" drifts slowly over
-                    // Alloy Glow; the rest are still pictures (Theme.wallpapers).
+                    // 3.7.0: pick your background. "Animated" is the northern
+                    // lights, moving; the rest are still pictures (Theme.wallpapers).
                     // Christmas snow and New Year fireworks show over any of them.
                     Rectangle {
                         Layout.fillWidth: true
@@ -1204,7 +1204,7 @@ PanelWindow {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: "Animated slowly drifts and stops during games. The others are still pictures. For one of your own, open it in Photos and click the background button."
+                                text: "Animated is the northern lights, moving slowly; it stops during games. The others are still pictures. For one of your own, open it in Photos and click the background button."
                                 color: Theme.dim
                                 font.family: Theme.font
                                 font.pixelSize: 15
@@ -1236,7 +1236,7 @@ PanelWindow {
                                                 anchors.margins: wp.on ? 2 : 1
                                                 autoTransform: true
                                                 sourceSize.width: 344
-                                                source: wp.modelData.id === "own" ? Theme.ownPicture : Theme.wallpaperThumb(wp.modelData.id === "on" ? "glow" : wp.modelData.id)
+                                                source: wp.modelData.id === "own" ? Theme.ownPicture : Theme.wallpaperThumb(wp.modelData.id === "on" ? "aurora" : wp.modelData.id)
                                                 fillMode: Image.PreserveAspectCrop
                                                 asynchronous: true
                                                 smooth: true
@@ -1511,7 +1511,7 @@ PanelWindow {
                     spacing: 10
                     RowLayout {
                         spacing: 16
-                        FacetLogo { implicitWidth: 64; implicitHeight: 64 }
+                        Image { source: "mark.png"; Layout.preferredWidth: 104; Layout.preferredHeight: 72; sourceSize.width: 208; smooth: true; mipmap: true }
                         ColumnLayout {
                             spacing: 2
                             Text { text: "Alloy OS " + Ui.version; color: Theme.text; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold }

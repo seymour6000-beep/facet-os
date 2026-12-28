@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""3.7.0: the old wallpapers are gone and the new Alloy set is complete,
-everywhere refers to it, and the Christmas / New Year themes are untouched."""
+"""The wallpaper set (1.3: 3D renders) is complete, everywhere refers to it, and nothing
+points at one that is gone."""
 import json
 import os
 import re
@@ -47,15 +47,22 @@ def theme_wallpapers():
 
 class T(unittest.TestCase):
     def test_old_wallpapers_removed(self):
-        self.assertEqual(sorted(os.listdir(WALLS)),
-                         sorted(["VertexHalo", "VertexHaloRise", "VertexPrism", "VertexLattice", "VertexHorizon", "VertexShards", "VertexShore", "VertexGlow",
-                                 "VertexConstellation", "VertexNeon", "VertexEclipse", "VertexPeaks", "VertexWaves", "VertexDunes",
-                             "VertexRedRock", "VertexRockies", "VertexCoastHighway", "VertexMotherRoad",  # 3.9.1
-                             "AlloyMetal", "AlloyNight", "AlloyCopper", "AlloySteel"]))  # 4.3.0
+        walls, _, _ = theme_wallpapers()
+        self.assertEqual(sorted(os.listdir(WALLS)), sorted(w[2] for w in walls))
+        self.assertTrue(all(d.startswith("Alloy") for d in os.listdir(WALLS)))
+
+    def test_old_choices_agree(self):
+        """1.3: the shell and the helper give someone with an old picture the same new one."""
+        t, h = read("system_files/usr/share/vertex/quickshell/facet/Theme.qml"), read("system_files/usr/bin/facet-wallpaper")
+        shell = dict(re.findall(r'(\w+): "(\w+)"', re.search(r"oldWallpapers: \(\{(.*?)\}\)", t).group(1)))
+        block = h[h.index("old_name() {"):]
+        helper = {o: n for olds, n in re.findall(r"^        ([\w|]+)\) echo (\w+) ;;", block[:block.index("esac")], re.M) for o in olds.split("|")}
+        self.assertEqual(shell, helper)
+        self.assertTrue(set(shell.values()) <= {w[0] for w in theme_wallpapers()[0]})
 
     def test_every_picture_every_size(self):
         walls, sizes, _ = theme_wallpapers()
-        self.assertEqual(len(walls), 22)
+        self.assertEqual(len(walls), 13)
         self.assertGreaterEqual(len(sizes), 8)
         for wid, label, d in walls:
             meta = json.load(open(os.path.join(WALLS, d, "metadata.json")))
@@ -84,7 +91,7 @@ class T(unittest.TestCase):
         self.assertIn('signInWallpaper: metalWall', t)
 
     def test_nothing_points_at_old_pictures(self):
-        bad = re.compile(r"wallpapers/(FacetAurora|FacetSignIn|VertexRidgeline)")
+        bad = re.compile(r"wallpapers/(FacetAurora|FacetSignIn|Vertex[A-Z])")
         for top in ("system_files", "build_files", "installer"):   # tests feed old paths in on purpose
             for dp, _, files in os.walk(os.path.join(ROOT, top)):
                 for f in files:

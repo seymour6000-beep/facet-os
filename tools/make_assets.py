@@ -4,7 +4,7 @@ import json, math, os, sys
 from PIL import Image, ImageDraw, ImageFilter
 root = sys.argv[1]
 
-# 3.7.0: the wallpapers are drawn by tools/make_wallpapers.py.
+# 3.7.0: the wallpapers are 3D renders, tools/renders.
 
 # The Vertex mark (1.6.0): split chevron + small floating facet, viewBox 64.
 VERTEX = [("#a48dfb", [(4, 10), (18, 10), (32, 36)]), ("#8b5cf6", [(4, 10), (32, 36), (32, 58)]),

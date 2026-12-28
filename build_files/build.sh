@@ -92,7 +92,7 @@ for w in /usr/share/wallpapers/*; do
 done
 echo "facet: removed $removed unused stock wallpapers"
 set -x
-for w in AlloyMetal AlloyNight AlloyCopper AlloySteel VertexHalo VertexHaloRise VertexPrism VertexLattice VertexHorizon VertexShards VertexShore VertexGlow VertexConstellation VertexNeon VertexEclipse VertexPeaks VertexWaves VertexDunes VertexRedRock VertexRockies VertexCoastHighway VertexMotherRoad; do test -f /usr/share/wallpapers/$w/contents/images/3440x1440.jpg; done
+for w in AlloyMetal AlloyNight AlloyCopper AlloySteel AlloyNightHaul AlloyFirstLight AlloyAurora AlloyRedRock AlloyDunes AlloyOcean AlloyLiquid AlloyHeat AlloyTurned; do test -f /usr/share/wallpapers/$w/contents/images/3440x1440.jpg; done
 
 # 1.0.3: don't pop up the "Bazzite Portal" welcome app for new accounts (Facet has
 # its own welcome). The app itself stays available in the launcher.
@@ -344,7 +344,7 @@ niri validate -c /tmp/greeter-test.kdl && rm -f /tmp/greeter-test.kdl
 for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView BarCut Osk SlantBox Grain Curtain; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/greeter/$f.qml
 done
-cp /usr/share/vertex/quickshell/facet/{Shapes.js,grain.frag.qsb} /usr/share/vertex/greeter/
+cp /usr/share/vertex/quickshell/facet/{Shapes.js,grain.frag.qsb,mark.png} /usr/share/vertex/greeter/
 # greetd's account for the sign-in screen (the package makes "greetd" or "greeter").
 GREETER="$(getent passwd greetd >/dev/null && echo greetd || echo greeter)"
 getent passwd "$GREETER" >/dev/null
