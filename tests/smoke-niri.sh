@@ -92,7 +92,7 @@ R="$XDG_RUNTIME_DIR/facet"; mkdir -p "$R"; rm -f "$R/shell-ready" "$R/early-lock
 E="qs -p /usr/share/vertex/greeter/early.qml ipc call early"
 FACET_CURTAIN_LOG=/tmp/nout/early.log /usr/libexec/facet/curtain & cpid=$!
 for _ in $(seq 1 100); do [ -e "$R/early-locked" ] && break; sleep 0.1; done
-[ "$($E locked 2>/dev/null)" = true ] && echo EARLY-LOCKED >> $L || echo "EARLY-NOT-LOCKED" >> $L
+[ "$($E locked 2>/dev/null | tail -1)" = true ] && echo EARLY-LOCKED >> $L || echo "EARLY-NOT-LOCKED" >> $L
 $Q > /tmp/nout/qs.log 2>&1 &
 qpid=$!
 /usr/libexec/facet/windows.py > /tmp/nout/winsvc.log 2>&1 &
@@ -104,8 +104,12 @@ vertex-core run > /tmp/nout/niriwin.log 2>&1 &
 sleep 12
 [ -e "$R/shell-ready" ] && echo EARLY-LOADED >> $L          # the desktop is drawn behind the lock
 shot early-sign-in 1
+# what's typed goes to the password box, not to the desktop, even with Start's search box open behind it
+$Q ipc call launcher open >> $L 2>&1; sleep 2; wtype -d 60 "leak" >> $L 2>&1; sleep 1
+[ -z "$($Q ipc call launcher shown 2>/dev/null | tail -1 | grep leak)" ] && echo "EARLY-KEYS-OK" >> $L || echo "EARLY-KEYS-LEAK" >> $L
+$Q ipc call launcher close >> $L 2>&1
 pkill -f greeter/early.qml; sleep 6                          # it stops (a crash): still locked, and back again
-[ "$($E locked 2>/dev/null)" = true ] && [ -e "$R/early" ] && echo EARLY-BACK >> $L || echo "EARLY-NOT-BACK" >> $L
+[ "$($E locked 2>/dev/null | tail -1)" = true ] && [ -e "$R/early" ] && echo EARLY-BACK >> $L || echo "EARLY-NOT-BACK" >> $L
 $E pass >> $L 2>&1; for _ in $(seq 1 20); do kill -0 $cpid 2>/dev/null || { echo EARLY-GONE >> $L; break; }; sleep 0.5; done
 [ -e "$R/early" ] && echo EARLY-FLAG-LEFT >> $L
 step "ipc alive"; timeout 10 niri msg --json focused-output >> $L 2>&1; echo "rc=$?" >> $L
@@ -688,7 +692,7 @@ for ok in THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "S
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }
-for ok in EARLY-LOCKED EARLY-LOADED EARLY-BACK EARLY-GONE; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: loading behind the sign-in screen, no $ok: $(grep '^EARLY' /tmp/nout/steps.log | tr '\n' ' ')"; tail -n 30 /tmp/nout/early.log; fail=1; }; done
+for ok in EARLY-LOCKED EARLY-LOADED EARLY-KEYS-OK EARLY-BACK EARLY-GONE; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: loading behind the sign-in screen, no $ok: $(grep '^EARLY' /tmp/nout/steps.log | tr '\n' ' ')"; tail -n 30 /tmp/nout/early.log; fail=1; }; done
 grep -q "^EARLY-FLAG-LEFT" /tmp/nout/steps.log && { echo "SMOKE FAIL: signed in, but the rest still waits"; fail=1; }
 for ok in CURTAIN-UP CURTAIN-TOLD CURTAIN-GONE; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: the sheet from signing in: $(grep '^CURTAIN' /tmp/nout/steps.log | tr '\n' ' ')"; tail -n 20 /tmp/nout/curtain.log; fail=1; }; done
 grep -q GREETER-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the sign-in screen stopped"; fail=1; }
