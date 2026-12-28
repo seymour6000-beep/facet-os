@@ -40,7 +40,7 @@ layout {
         offset x=0 y=22      // from below: a window's top strip is see-through beside its tab
         color "#00000070"
     }
-    background-color "#070a16"          // Theme.ink, only seen for a moment while the wallpaper loads
+    background-color "#1a2126"          // only seen for a moment at sign-in (niri-config: your theme's)
     struts { }
 }
 
@@ -191,6 +191,7 @@ environment {
 // (Niri starts xwayland-satellite by itself for older X11 apps and games.)
 // Started once at sign-in, in this order. facet-session starts the shell (with
 // its splash) and restarts it if it ever stops, same as on KDE.
+spawn-at-startup "/usr/libexec/facet/curtain"       // first: covers the screen until the desktop is ready
 spawn-at-startup "/usr/bin/facet-session"
 spawn-at-startup "/usr/libexec/facet/niri-startup"
 

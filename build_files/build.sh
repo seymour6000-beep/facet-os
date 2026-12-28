@@ -332,12 +332,13 @@ chmod 0755 /usr/bin/vertex-niri-session /usr/bin/vertex-niri-display /usr/libexe
     /usr/libexec/facet/clipboard.py /usr/libexec/facet/idle /usr/libexec/facet/nightlight \
     /usr/libexec/facet/niri-config /usr/libexec/facet/desktop-items.py \
     /usr/bin/vertex-snap /usr/libexec/facet/superkey.py \
-    /usr/libexec/facet/start-session /usr/libexec/facet/restart-windows
+    /usr/libexec/facet/start-session /usr/libexec/facet/restart-windows \
+    /usr/libexec/facet/curtain /usr/libexec/facet/shell-ready /usr/libexec/facet/boot-full
 # Both settings files must be valid, or the build stops here (never on the PC).
 niri validate -c /usr/share/vertex/niri/config.kdl
 niri validate -c /usr/share/vertex/greeter/niri.kdl
 # The sign-in screen shares the shell's look.
-for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView BarCut Osk SlantBox Grain; do
+for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView BarCut Osk SlantBox Grain Curtain; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/greeter/$f.qml
 done
 cp /usr/share/vertex/quickshell/facet/{Shapes.js,grain.frag.qsb} /usr/share/vertex/greeter/

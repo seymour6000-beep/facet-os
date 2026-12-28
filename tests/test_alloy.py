@@ -239,7 +239,7 @@ class Brushed(unittest.TestCase):
         b = read("build_files/build.sh")
         for line in ("{Shapes.js,grain.frag.qsb} /usr/share/vertex/quickshell/facet/{SlantBox,MenuStrip,Grain}.qml",
                      "{Shapes.js,grain.frag.qsb,SlantBox.qml,Grain.qml} /usr/share/vertex/browser/",
-                     "{Shapes.js,grain.frag.qsb} /usr/share/vertex/greeter/", "SlantBox Grain; do"):
+                     "{Shapes.js,grain.frag.qsb} /usr/share/vertex/greeter/", "SlantBox Grain Curtain; do"):
             self.assertIn(line, b)
 
     def test_copper_and_steel(self):
@@ -252,6 +252,71 @@ class Brushed(unittest.TestCase):
             self.assertIn('QLatin1String("%s")' % n, read("build_files/vertex-qtdeco/vertexdeco.cpp"))
         # copper is a light theme: other apps go light with it
         self.assertEqual(read("system_files/usr/bin/facet-look").count("alloy|copper|light|cream)"), 3)
+
+
+class WayIn(unittest.TestCase):
+    """1.1.1: the start-up bar fills, and no black screen after your password."""
+    LIB = "system_files/usr/libexec/facet/"
+    GREETER = "system_files/usr/share/vertex/greeter/"
+
+    def test_the_bar_goes_by_time_and_fills(self):
+        s = read("system_files/usr/share/plymouth/themes/facet/facet.script")
+        self.assertNotIn("progress > goal", s)              # Plymouth's guess is a minute
+        self.assertIn('status == "alloy-full"', s)
+        self.assertIn("ExecStartPre=-/usr/libexec/facet/boot-full", read("system_files/usr/lib/systemd/system/plymouth-quit.service.d/50-alloy-full.conf"))
+
+    def boot_full(self, answers):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "ply")
+            with open(p, "w") as f:
+                f.write('#!/bin/sh\necho "$@" >> %s/log\nexit %d\n' % (d, answers))
+            os.chmod(p, 0o755)
+            r = subprocess.run(["bash", os.path.join(ROOT, self.LIB, "boot-full")], timeout=10,
+                               env=dict(os.environ, FACET_PLYMOUTH_CMD=p, FACET_BOOT_FULL_WAIT="0"))
+            with open(os.path.join(d, "log")) as f:
+                return r.returncode, f.read().split("\n")[:-1]
+
+    def test_boot_full_never_stops_the_start(self):
+        self.assertEqual(self.boot_full(0), (0, ["--ping", "update --status=alloy-full"]))
+        self.assertEqual(self.boot_full(1), (0, ["--ping"]))
+
+    def test_the_sheet_is_first_and_always_goes(self):
+        k = read("system_files/usr/share/vertex/niri/config.kdl")
+        self.assertLess(k.index("libexec/facet/curtain"), k.index("\"/usr/bin/facet-session"))
+        c = read(self.GREETER + "curtain.qml")
+        self.assertIn("interval: 12000", c)
+        self.assertIn("WlrKeyboardFocus.None", c)
+        self.assertIn("mask: Region {}", c)
+        self.assertIn("timeout -k 2 20", read(self.LIB + "curtain"))
+        self.assertIn("facet/shell-ready", read(QML + "Wallpaper.qml"))
+        self.assertIn('rm -f "$RUN/shell-ready"', read("system_files/usr/bin/vertex-niri-session"))
+
+    def test_ready_is_said_once_and_timed(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(d + "/facet")
+            with open("/proc/uptime") as f:
+                up = float(f.read().split()[0])
+            with open(d + "/facet/signed-in", "w") as f:
+                f.write("%.2f\n" % (up - 3))
+            s = read(self.LIB + "shell-ready").replace("/usr/libexec/facet/common.sh", os.path.join(ROOT, self.LIB, "common.sh"))
+            for _ in (1, 2):
+                subprocess.run(["bash", "-c", s], check=True, env=dict(os.environ, HOME=d, XDG_RUNTIME_DIR=d, XDG_STATE_HOME=d + "/state"), stderr=subprocess.DEVNULL)
+            self.assertTrue(os.path.exists(d + "/facet/shell-ready"))
+            with open(d + "/state/facet/signin-times") as f:
+                rows = f.read().split("\n")[:-1]
+            self.assertEqual(len(rows), 1)
+            self.assertTrue(2.9 <= float(rows[0].split()[-1]) < 8, rows)
+
+    def test_the_colour_behind_is_the_sheets(self):
+        t = read(QML + "Theme.qml")
+        c = read(self.LIB + "niri-config")
+        for n in ("copper", "steel"):
+            colour = re.search(r"\n        %s: \{.*?plateBottom: \"#(\w+)\"" % n, t, re.S).group(1)
+            self.assertIn("%s) echo %s" % (n, colour), c)
+        light, dark = re.search(r'plateBottom: look.plateBottom \|\| \(light \? "#(\w+)" : "#(\w+)"\)', t).groups()
+        self.assertIn('""|alloy|light|cream) echo %s' % light, c)
+        self.assertIn("*) echo %s" % dark, c)
+        self.assertIn('background-color "#1a2126"', read("system_files/usr/share/vertex/niri/config.kdl"))
 
 
 if __name__ == "__main__":

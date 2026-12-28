@@ -59,7 +59,10 @@ PanelWindow {
     readonly property bool animated: shown === "on"
     readonly property bool moving: animated && !hold && !Theme.reduceMotion
 
+    // 1.1.1: the background is drawn: the sheet from signing in may slide away
+    Timer { interval: 200; running: backdrop.status === Image.Ready || backdrop.status === Image.Error; onTriggered: Quickshell.execDetached(["/usr/libexec/facet/shell-ready"]) }
     Image {
+        id: backdrop
         anchors.fill: parent
         source: root.picture
         autoTransform: true          // your own photos: the right way up

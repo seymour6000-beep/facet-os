@@ -2,6 +2,12 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 1.1.1 — December 27, 2026
+**A smoother way in**
+- After your password, the dark sheet slides across the whole screen with "Welcome" and your name, and slides away again when your desktop is ready. Before, the screen was black while everything loaded.
+- The bar on the start-up screen fills all the way now. It used to go by a guess of one minute, so on a quick PC it stopped near the start.
+- The sign-in screen has the metal of the theme you picked, Copper and Steel too.
+
 ## 1.1.0 — December 27, 2026
 **Real brushed metal, copper and steel**
 - The metal looks brushed now: fine streaks and soft bands of light on the background, the taskbar, Start, the panels, the buttons and every window's name tab. It's lighter where you read.

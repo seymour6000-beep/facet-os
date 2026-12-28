@@ -62,6 +62,7 @@ if (note.image) {
     note.sprite.SetPosition(CX - note.image.GetWidth() / 2, ROWY + 52 * S, 10);
 }
 
+full = 0;                // 1 when the sign-in screen is next (boot-full says so)
 t = 0;
 fun refresh_callback() {
     t++;
@@ -78,7 +79,10 @@ fun refresh_callback() {
         for (i = 0; i < COUNT; i++) plate[i].SetOpacity(ease((s - 0.5 - i * 0.02) / 0.4));
     }
     if (starting == 0) goal = 1 - ease(s / 2.6);       // going off: they empty again
-    now = now + (goal - now) * 0.06;
+    if (full == 1) {                                   // the last plates run in, one after the other
+        now = now + 0.07;
+        if (now > 1) now = 1;
+    } else now = now + (goal - now) * 0.06;
     want = Math.Int(COUNT * now + 0.5);
     if (starting == 0 && t == 1) want = COUNT;
     while (filled < want) { plate[filled].SetImage(on.image); filled++; }
@@ -87,8 +91,17 @@ fun refresh_callback() {
 Plymouth.SetRefreshFunction(refresh_callback);
 if (starting == 0) now = 1;
 
+// How long a start takes isn't known, and Plymouth's own guess is a minute, so on a quick
+// PC its bar stopped near the start. This one goes by the seconds that have really passed:
+// half full after about 5, nearly there after 12, then only creeping until boot-full (run just
+// before the sign-in screen) sends the word that fills it.
 fun progress_callback(duration, progress) {
-    if (starting == 1 && progress > goal) goal = progress;
+    if (starting == 0) return;
+    left = 1 - duration / 14;
+    if (left < 0) left = 0;
+    g = 0.92 * (1 - left * left);
+    if (duration > 14) g = 0.92 + 0.05 * (1 - 14 / duration);
+    if (g > goal) goal = g;
 }
 Plymouth.SetBootProgressFunction(progress_callback);
 
@@ -96,6 +109,11 @@ fun update_callback(percent) {
     if (percent / 100 > goal) goal = percent / 100;
 }
 Plymouth.SetSystemUpdateFunction(update_callback);
+
+fun status_callback(status) {
+    if (status == "alloy-full" && starting == 1) full = 1;
+}
+Plymouth.SetUpdateStatusFunction(status_callback);
 
 // ---- a password for an encrypted disk ----
 prompt.sprite = Sprite();

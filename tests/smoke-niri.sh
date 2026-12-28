@@ -87,6 +87,11 @@ hammer() {
 }
 step "outputs"; timeout 10 niri msg outputs >> $L 2>&1
 step "version"; timeout 10 niri msg version >> $L 2>&1
+# 1.1.1: the sheet from signing in: it's up first, alone, and goes once the desktop is drawn
+rm -f "$XDG_RUNTIME_DIR/facet/shell-ready"
+FACET_CURTAIN_LOG=/tmp/nout/curtain.log /usr/libexec/facet/curtain & cpid=$!
+shot curtain 4
+kill -0 $cpid 2>/dev/null && echo CURTAIN-UP >> $L || echo CURTAIN-MISSING >> $L
 $Q > /tmp/nout/qs.log 2>&1 &
 qpid=$!
 /usr/libexec/facet/windows.py > /tmp/nout/winsvc.log 2>&1 &
@@ -96,6 +101,8 @@ echo 0 > "$HOME/.local/state/facet/idle-screen"
 echo 0 > "$HOME/.local/state/facet/idle-drive"        # or Night Drive covers the later screenshots
 vertex-core run > /tmp/nout/niriwin.log 2>&1 &
 sleep 12
+[ -e "$XDG_RUNTIME_DIR/facet/shell-ready" ] && echo CURTAIN-TOLD >> $L
+for _ in $(seq 1 10); do kill -0 $cpid 2>/dev/null || { echo CURTAIN-GONE >> $L; break; }; sleep 0.5; done
 step "ipc alive"; timeout 10 niri msg --json focused-output >> $L 2>&1; echo "rc=$?" >> $L
 shot desktop 1
 step "desktop menu"; $Q ipc call taskbarmenu desktop >> $L 2>&1; shot desktop-menu 2; $Q ipc call taskbarmenu close >> $L 2>&1
@@ -667,10 +674,11 @@ for ok in THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "S
 grep -q "snip rc=0" /tmp/nout/steps.log || { echo "SMOKE FAIL: the screenshot tool didn't open"; fail=1; }
 grep -q DONE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the Niri test didn't finish"; fail=1; }
 grep -q SHELL-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the shell stopped on Niri"; fail=1; }
+for ok in CURTAIN-UP CURTAIN-TOLD CURTAIN-GONE; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: the sheet from signing in: $(grep '^CURTAIN' /tmp/nout/steps.log | tr '\n' ' ')"; tail -n 20 /tmp/nout/curtain.log; fail=1; }; done
 grep -q GREETER-ALIVE /tmp/nout/steps.log 2>/dev/null || { echo "SMOKE FAIL: the sign-in screen stopped"; fail=1; }
-if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-gpu.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log /tmp/nout/tasks.log /tmp/nout/store.log /tmp/nout/store-app.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
+if grep -E "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-gpu.log /tmp/nout/greeter.log /tmp/nout/curtain.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log /tmp/nout/tasks.log /tmp/nout/store.log /tmp/nout/store-app.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20 | grep -q .; then
     echo "SMOKE FAIL: QML problems on Niri:"
-    grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-gpu.log /tmp/nout/greeter.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
+    grep -hE "(/usr/share/vertex/[^ ]*\.qml)[^ ]*:[0-9]+" /tmp/nout/qs.log /tmp/nout/qs-gpu.log /tmp/nout/greeter.log /tmp/nout/curtain.log /tmp/nout/files.log /tmp/nout/files-light.log /tmp/nout/files-a.log /tmp/nout/files-b.log 2>/dev/null | grep -iE "error|unavailable|not a type|is not defined|cannot" | head -20
     fail=1
 fi
 [ "$fail" = 0 ] && echo "SMOKE OK: Alloy on Niri"

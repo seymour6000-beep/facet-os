@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# The PC has started: fill the last plates on the boot screen, and give them just long enough
+# to be seen. Run by plymouth-quit.service right before the boot screen closes. Never waits
+# when there is no boot screen, and never stops the sign-in screen from starting.
+PLY="${FACET_PLYMOUTH_CMD:-plymouth}"
+timeout 2 "$PLY" --ping 2>/dev/null || exit 0
+timeout 2 "$PLY" update --status=alloy-full 2>/dev/null || exit 0
+sleep "${FACET_BOOT_FULL_WAIT:-0.6}"
+exit 0

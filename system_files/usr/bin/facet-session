@@ -50,7 +50,15 @@ LIVE=0
 exec 9>"$FACET_STATE/session.lock"
 flock -n 9 || { facet_log "already running"; exit 0; }
 
-[ "$LIVE" = 1 ] || /usr/libexec/facet/firstlogin || true
+# 1.1.1: its one-time steps were already done by this version? Then it runs beside the desktop
+# starting, not before it.
+now_v="$(cat "${FACET_ROOT:-}/usr/share/facet/version" 2>/dev/null)"
+if [ "$LIVE" = 1 ]; then :
+elif [ "$NIRI" = 1 ] && [ -n "$now_v" ] && [ "$(cat "$FACET_STATE/firstlogin-for" 2>/dev/null)" = "$now_v" ]; then
+    /usr/libexec/facet/firstlogin 9>&- &
+else
+    /usr/libexec/facet/firstlogin && printf '%s\n' "$now_v" > "$FACET_STATE/firstlogin-for"
+fi
 
 # 1.2.2: with automatic sign-in the lock comes first. Start Facet
 # right after you unlock.

@@ -34,6 +34,12 @@ highlight() {
         *) echo 8fc3cd ;;
     esac
 }
+# 1.1.1: behind everything, the colour of the sheet you signed in on (Theme.plateBottom)
+behind() {
+    case "$(head -c 16 "$STATE/theme" 2>/dev/null | tr -cd a-z)" in
+        copper) echo 2a160c ;; steel) echo 0d1114 ;; ""|alloy|light|cream) echo 161c20 ;; *) echo 080b0d ;;
+    esac
+}
 # 3.5.0: Settings > Keyboard (layout, key repeat, Num Lock) and
 # Accessibility (pointer size). Anything odd in the files is ignored.
 kb_layout() {
@@ -97,6 +103,7 @@ base() {
     mouse="$(mouse_extra)"
     sed -e "s/accel-profile \"flat\"/accel-profile \"$accel\"/" \
         -e "s/active-color \"#8fb0ffcc\"/active-color \"#$(highlight)cc\"/" \
+        -e "s/background-color \"#1a2126\"/background-color \"#$(behind)\"/" \
         -e "s/^        xkb { }\$/        xkb { $(kb_layout) }/" \
         -e "s|^        numlock\$|        $numlock|" \
         -e "s/xcursor-size 24/xcursor-size $(cursor_size)/" "$SYS" |

@@ -80,6 +80,13 @@ share_accent() {
     ( umask 022; printf '%s\n' "$1" > "$dir/$me" ) 2>/dev/null || true
 }
 
+share_theme() {      # 1.1.1: and the theme, so the sign-in screen is the same metal
+    local dir="${VERTEX_ACCENT_SHARE:-/var/lib/vertex/accent}" me
+    me="$(id -un 2>/dev/null)" || return 0
+    [ -d "$dir" ] && [ -w "$dir" ] || return 0
+    ( umask 022; printf '%s\n' "$1" > "$dir/$me.theme" ) 2>/dev/null || true
+}
+
 themes=" alloy night copper steel dark black slate plum pine cocoa light cream "
 theme_now() { local t; t="$(head -c 16 "$FACET_STATE/theme" 2>/dev/null | tr -cd a-z)"; [[ -n "$t" && "$themes" == *" $t "* ]] && echo "$t" || echo alloy; }
 apply_theme() {      # the rest of the PC: Chrome and other apps, then KDE's
@@ -114,6 +121,7 @@ case "${1:-}:${2:-}" in
         was="$(theme_now)"
         mkdir -p "$FACET_STATE"
         printf '%s\n' "$2" > "$FACET_STATE/theme.tmp" && mv -f "$FACET_STATE/theme.tmp" "$FACET_STATE/theme"
+        share_theme "$2"
         # only when it goes from dark to light or back: your own KDE colours stay otherwise
         case "$was" in alloy|copper|light|cream) a=light ;; *) a=dark ;; esac
         case "$2" in alloy|copper|light|cream) b=light ;; *) b=dark ;; esac
@@ -127,7 +135,7 @@ case "${1:-}:${2:-}" in
         mkdir -p "$FACET_STATE"
         { grep -E '^[a-z]+=[a-z]+$' "$FACET_STATE/taskbar-options" 2>/dev/null | grep -v "^$2="; printf '%s=%s\n' "$2" "$3"; } > "$FACET_STATE/taskbar-options.tmp"
         mv -f "$FACET_STATE/taskbar-options.tmp" "$FACET_STATE/taskbar-options" ;;
-    share:*)        share_accent "$(cat "$ACCENT" 2>/dev/null || echo petrol)" ;;
+    share:*)        share_accent "$(cat "$ACCENT" 2>/dev/null || echo petrol)"; share_theme "$(theme_now)" ;;
     accent:status)  a="$(cat "$ACCENT" 2>/dev/null)"; accent_rgb "$a" >/dev/null && echo "$a" || echo petrol ;;
     accent:*)
         rgb="$(accent_rgb "$2")" || { echo "facet-look: unknown accent: $2" >&2; exit 2; }

@@ -26,6 +26,8 @@ ShellRoot {
     property bool failed: false
     property var weather: null
     property string pending: ""
+    property bool up: false                  // the sheet has drawn back from the start-up screen
+    property bool leaving: false             // signed in: it slides out again
     readonly property bool testMode: Quickshell.env("VERTEX_GREETER_TEST") === "1"
     readonly property string stateDir: Quickshell.env("VERTEX_GREETER_STATE") || "/var/lib/vertex-greeter"
 
@@ -66,6 +68,17 @@ ShellRoot {
         }
         onLoadFailed: Theme.accentOverride = "petrol"
     }
+    // 1.1.1: and its theme, so the metal here is the metal of the desktop that opens
+    property string theme: "alloy"
+    onThemeChanged: Theme.themeName = theme
+    Connections { target: Theme; function onThemeNameChanged() { if (Theme.themeName !== shell.theme) Theme.themeName = shell.theme; } }
+    FileView {
+        path: shell.current.user !== "" ? (Quickshell.env("VERTEX_GREETER_ACCENTS") || "/var/lib/vertex/accent") + "/" + shell.current.user + ".theme" : ""
+        printErrors: false
+        onLoaded: { var n = text().trim(); shell.theme = Theme.themeOrder.indexOf(n) >= 0 ? n : "alloy"; }
+        onLoadFailed: shell.theme = "alloy"
+    }
+    Timer { interval: 350; running: true; onTriggered: shell.up = true }
     FileView {
         path: "/usr/share/facet/version"
         onLoaded: {
@@ -129,13 +142,20 @@ ShellRoot {
             Greetd.cancelSession();
         }
         function onReadyToLaunch() {
+            shell.leaving = true;
             saveUser.running = true;
             Greetd.launch(["/usr/libexec/facet/start-session", shell.desktop], [], false);
         }
         function onLaunched() {
-            // greetd starts your desktop once this sign-in screen has closed.
-            Quickshell.execDetached(["niri", "msg", "action", "quit", "--skip-confirmation"]);
+            // greetd starts your desktop once this sign-in screen has closed: after the
+            // sheet has covered the screen (greetd itself waits up to 5 seconds)
+            closing.start();
         }
+    }
+    Timer {
+        id: closing
+        interval: 560
+        onTriggered: Quickshell.execDetached(["niri", "msg", "action", "quit", "--skip-confirmation"])
     }
     Process {
         id: saveUser
@@ -157,6 +177,7 @@ ShellRoot {
                 color: Theme.ink
 
                 SignInView {
+                    id: view
                     anchors.fill: parent
                     main: win.modelData === Quickshell.screens[0]
                     userName: shell.current.name
@@ -173,6 +194,14 @@ ShellRoot {
                     onShutDown: Quickshell.execDetached(["systemctl", "poweroff"])
                     onRestart: Quickshell.execDetached(["systemctl", "reboot"])
                     onRestartWindows: Quickshell.execDetached(["pkexec", "/usr/libexec/facet/restart-windows"])
+                }
+                Curtain {
+                    anchors.fill: parent
+                    from: win.modelData === Quickshell.screens[0] ? view.sheetW : -46 * s
+                    name: shell.leaving ? shell.current.name : ""
+                    greeting: shell.leaving
+                    cover: shell.leaving || !shell.up ? 1 : 0
+                    Behavior on cover { NumberAnimation { duration: 520; easing.type: Easing.InOutCubic } }
                 }
             }
         }

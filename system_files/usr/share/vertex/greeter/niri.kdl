@@ -12,7 +12,7 @@ input {
     disable-power-key-handling
 }
 layout {
-    background-color "#070a16"
+    background-color "#1a2126"       // the start-up screen's, until the sign-in screen is drawn
     focus-ring { off; }
     border { off; }
 }
