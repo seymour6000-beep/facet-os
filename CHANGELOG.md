@@ -2,6 +2,11 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 1.1.2 — December 27, 2026
+**Less black after your password**
+- The sign-in screen runs your monitor at the same size and refresh rate as your desktop, so it doesn't go dark to switch between them. (From the second restart: the desktop has to tell the sign-in screen first.)
+- A problem report says how long each part of signing in took, so what's left can be shortened too.
+
 ## 1.1.1 — December 27, 2026
 **A smoother way in**
 - After your password, the dark sheet slides across the whole screen with "Welcome" and your name, and slides away again when your desktop is ready. Before, the screen was black while everything loaded.

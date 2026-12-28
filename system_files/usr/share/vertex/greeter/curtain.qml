@@ -17,6 +17,7 @@ ShellRoot {
     property bool waited: false              // (no theme file: you never picked one)
     readonly property bool dressed: waited || Theme.themeFile.loaded      // never a flash of another theme's metal
     Timer { interval: 200; running: true; onTriggered: root.waited = true }
+    onDressedChanged: Quickshell.execDetached(["logger", "-t", "alloy-signin", "sheet"])
 
     FileView {
         id: note

@@ -143,6 +143,7 @@ ShellRoot {
         }
         function onReadyToLaunch() {
             shell.leaving = true;
+            Quickshell.execDetached(["logger", "-t", "alloy-signin", "password"]);
             saveUser.running = true;
             Greetd.launch(["/usr/libexec/facet/start-session", shell.desktop], [], false);
         }
@@ -155,7 +156,10 @@ ShellRoot {
     Timer {
         id: closing
         interval: 560
-        onTriggered: Quickshell.execDetached(["niri", "msg", "action", "quit", "--skip-confirmation"])
+        onTriggered: {
+            Quickshell.execDetached(["logger", "-t", "alloy-signin", "closing"]);
+            Quickshell.execDetached(["niri", "msg", "action", "quit", "--skip-confirmation"]);
+        }
     }
     Process {
         id: saveUser

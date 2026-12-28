@@ -3,6 +3,7 @@
 # (greeter/curtain.qml). Niri starts it first. However it goes, it's gone after 20 seconds.
 set -u
 [ -f "${FACET_ROOT:-}/etc/facet-live" ] && exit 0                          # the USB: nobody signed in
+logger -t alloy-signin niri 2>/dev/null
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
 [ -f "$STATE/reduce-motion" ] && export FACET_REDUCE_MOTION=1
 ALLOY_NAME="$(getent passwd "$(id -u)" | cut -d: -f5 | cut -d, -f1)"

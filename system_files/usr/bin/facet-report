@@ -65,8 +65,8 @@ try:
     print(", ".join("%s %sx%s@%dHz scale %s" % (x["name"], x["current"]["w"], x["current"]["h"], round(x["current"]["hz"]), x.get("scale")) for x in o if x.get("enabled") and x.get("current")))
 except Exception: print("unknown")' 2>/dev/null)"
     echo "- Plasma: $(plasmashell --version 2>/dev/null | awk '{print $2}')"
-    local si; si="$(tail -n 5 "${XDG_STATE_HOME:-$HOME/.local/state}/facet/signin-times" 2>/dev/null | awk '{print $NF "s"}' | paste -sd ' ' -)"
-    [ -n "$si" ] && echo "- Signing in to desktop ready: $si"
+    local si; si="$(tail -n 3 "${XDG_STATE_HOME:-$HOME/.local/state}/facet/signin-times" 2>/dev/null)"
+    [ -n "$si" ] && printf '%s\n' "$si" | sed 's/^/- Signing in, seconds: /'
     return 0
 }
 

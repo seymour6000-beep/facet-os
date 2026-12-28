@@ -520,6 +520,8 @@ kill $qpid 2>/dev/null
 echo DONE >> $L
 timeout 10 niri msg action quit --skip-confirmation
 IN
+p0=$(date +%s%N); sh -c '. /etc/profile' >/dev/null 2>&1; echo "PROFILE-MS=$(( ($(date +%s%N) - p0) / 1000000 ))"      # greetd reads it before the desktop
+for f in /etc/profile.d/*.sh; do p0=$(date +%s%N); sh -c ". $f" >/dev/null 2>&1; ms=$(( ($(date +%s%N) - p0) / 1000000 )); [ "$ms" -ge 60 ] && echo "PROFILE-SLOW $f ${ms}ms"; done
 mkdir -p /tmp/gstate/config /tmp/gstate/cache
 
 # KWin: make Niri's window fill the virtual screen, no frame. KWin here is only

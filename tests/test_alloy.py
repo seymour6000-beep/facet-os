@@ -294,18 +294,65 @@ class WayIn(unittest.TestCase):
     def test_ready_is_said_once_and_timed(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(d + "/facet")
-            with open("/proc/uptime") as f:
-                up = float(f.read().split()[0])
-            with open(d + "/facet/signed-in", "w") as f:
-                f.write("%.2f\n" % (up - 3))
+            open(d + "/facet/signed-in", "w").close()
+            with open(d + "/times", "w") as f:
+                f.write("#!/bin/sh\necho session'>'niri 1.0 total 3.0\n")
+            os.chmod(d + "/times", 0o755)
             s = read(self.LIB + "shell-ready").replace("/usr/libexec/facet/common.sh", os.path.join(ROOT, self.LIB, "common.sh"))
             for _ in (1, 2):
-                subprocess.run(["bash", "-c", s], check=True, env=dict(os.environ, HOME=d, XDG_RUNTIME_DIR=d, XDG_STATE_HOME=d + "/state"), stderr=subprocess.DEVNULL)
+                subprocess.run(["bash", "-c", s], check=True, stderr=subprocess.DEVNULL,
+                               env=dict(os.environ, HOME=d, XDG_RUNTIME_DIR=d, XDG_STATE_HOME=d + "/state", FACET_READY_WAIT="0", FACET_SIGNIN_TIMES=d + "/times"))
             self.assertTrue(os.path.exists(d + "/facet/shell-ready"))
             with open(d + "/state/facet/signin-times") as f:
                 rows = f.read().split("\n")[:-1]
             self.assertEqual(len(rows), 1)
-            self.assertTrue(2.9 <= float(rows[0].split()[-1]) < 8, rows)
+            self.assertTrue(rows[0].endswith("total 3.0"), rows)
+
+    def times(self, *steps):
+        log = "".join("%.6f pc alloy-signin[%d]: %s\n" % (t, 100 + i, s) for i, (t, s) in enumerate(steps))
+        return subprocess.run(["python3", "-I", os.path.join(ROOT, self.LIB, "signin-times.py"), "-"], input=log, capture_output=True, text=True, check=True).stdout.strip()
+
+    def test_each_part_of_signing_in(self):
+        one = [(10, "password"), (10.6, "closing"), (12.1, "session"), (14, "niri"), (14.5, "sheet"), (16.5, "desktop")]
+        want = "password>closing 0.6 closing>session 1.5 session>niri 1.9 niri>sheet 0.5 sheet>desktop 2.0 total 6.5"
+        self.assertEqual(self.times(*one), want)
+        self.assertEqual(self.times(*([(t - 9, s) for t, s in one] + one)), want)      # only the last sign-in
+        self.assertEqual(self.times(*one[2:]), "session>niri 1.9 niri>sheet 0.5 sheet>desktop 2.0 total 4.4")
+        self.assertEqual(self.times(), "")
+
+    def greeter(self, d, screens, valid=True):
+        os.makedirs(d + "/share", exist_ok=True)
+        os.makedirs(d + "/state", exist_ok=True)
+        for p, text in (("/state/last-user", "greg\n"), ("/share/greg.screens", screens), ("/base.kdl", "binds { }\n")):
+            with open(d + p, "w") as f:
+                f.write(text)
+        with open(d + "/niri", "w") as f:
+            f.write('#!/bin/sh\n[ "$1" = validate ] && exit %d\ncat "$2"\n' % (0 if valid else 1))
+        os.chmod(d + "/niri", 0o755)
+        return subprocess.run(["bash", os.path.join(ROOT, self.LIB, "greeter-start")], capture_output=True, text=True, check=True,
+                              env=dict(os.environ, ALLOY_GREETER_CONF=d + "/base.kdl", VERTEX_GREETER_STATE=d + "/state", VERTEX_ACCENT_SHARE=d + "/share", VERTEX_NIRI=d + "/niri")).stdout
+
+    def test_the_sign_in_screen_runs_the_monitor_like_the_desktop(self):
+        self.assertIn('command = "/usr/libexec/facet/greeter-start"', read("system_files/etc/greetd/vertex.toml"))
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.greeter(d, "DP-2 3440x1440@165.000\n"), 'binds { }\noutput "DP-2" { mode "3440x1440@165.000"; }\n')
+            # nothing else gets through from an account's file, and trouble means the plain settings
+            for bad in ("", 'x" { } spawn-at-startup "sh" 1x1@60\n', "DP-2 $(id)\n", 'DP-2 3440x1440@165"; }\n'):
+                self.assertEqual(self.greeter(d, bad), "binds { }\n", bad)
+            self.assertEqual(self.greeter(d, "DP-2 3440x1440@165.000\n", valid=False), "binds { }\n")
+
+    def test_the_desktop_shares_its_screens(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(d + "/conf/vertex")
+            os.makedirs(d + "/share")
+            with open(d + "/conf/vertex/niri-outputs.kdl", "w") as f:
+                f.write('output "DP-2" {\n    mode "3440x1440@164.999"\n    variable-refresh-rate on-demand=true\n}\noutput "HDMI-A-1" {\n    off\n}\n')
+            s = read(self.LIB + "niri-config").replace("/usr/share/vertex/niri/config.kdl", os.path.join(ROOT, "system_files/usr/share/vertex/niri/config.kdl"))
+            subprocess.run(["bash", "-c", s], check=True, env=dict(os.environ, HOME=d, XDG_CONFIG_HOME=d + "/conf", XDG_STATE_HOME=d + "/state", VERTEX_NIRI="true", VERTEX_ACCENT_SHARE=d + "/share"))
+            files = os.listdir(d + "/share")
+            self.assertEqual(len(files), 1)
+            with open(os.path.join(d, "share", files[0])) as f:
+                self.assertEqual(f.read(), "DP-2 3440x1440@164.999\n")
 
     def test_the_colour_behind_is_the_sheets(self):
         t = read(QML + "Theme.qml")

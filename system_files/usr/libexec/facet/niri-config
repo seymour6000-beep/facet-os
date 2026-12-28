@@ -148,3 +148,13 @@ if "$NIRI" validate -c "$OUT.tmp" >/dev/null 2>&1; then
 else
     base > "$OUT.tmp" && mv -f "$OUT.tmp" "$OUT"
 fi
+
+# 1.1.2: the sign-in screen starts each screen the same way (greeter-start), so the monitor
+# doesn't go dark to change its refresh rate between the two.
+share="${VERTEX_ACCENT_SHARE:-/var/lib/vertex/accent}"
+if [ -d "$share" ] && [ -w "$share" ] && [ -s "$CONF/niri-outputs.kdl" ]; then
+    ( umask 022
+      awk '/^[ \t]*output "/ { split($0, q, "\""); name = q[2] }
+           /^[ \t]*mode "/ && name != "" { split($0, q, "\""); print name, q[2]; name = "" }' "$CONF/niri-outputs.kdl" > "$share/$(id -un).screens" ) 2>/dev/null
+fi
+exit 0

@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # The desktop is drawn: the sheet from signing in can slide away (libexec/facet/curtain).
-# Also notes how long signing in took, for a problem report.
+# Also notes how long each part of signing in took, for a problem report.
 set -u
 source /usr/libexec/facet/common.sh
 D="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet"
 [ -e "$D/shell-ready" ] && exit 0
 mkdir -p "$D" && : > "$D/shell-ready"
-began="$(cat "$D/signed-in" 2>/dev/null)"
-now="$(cut -d' ' -f1 /proc/uptime)"
-[[ "$began" =~ ^[0-9.]+$ ]] || exit 0
-took="$(awk -v a="$began" -v b="$now" 'BEGIN { printf "%.1f", b - a }')"
-facet_log "desktop ready ${took}s after signing in"
+[ -e "$D/signed-in" ] || exit 0          # (the shell started again, not a sign-in)
+rm -f "$D/signed-in"
+logger -t alloy-signin desktop 2>/dev/null
+sleep "${FACET_READY_WAIT:-3}"
+took="$("${FACET_SIGNIN_TIMES:-/usr/libexec/facet/signin-times.py}")"
+[ -n "$took" ] || exit 0
+facet_log "signing in: $took"
 { tail -n 9 "$FACET_STATE/signin-times" 2>/dev/null; echo "$(date +%F\ %R) $took"; } > "$FACET_STATE/signin-times.tmp" \
     && mv -f "$FACET_STATE/signin-times.tmp" "$FACET_STATE/signin-times"
 exit 0

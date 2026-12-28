@@ -5,6 +5,7 @@
 # Niri reads one settings file: niri-config puts together your private copy
 # (Alloy's settings + your screens, mouse and Corner style choices).
 set -u
+logger -t alloy-signin session 2>/dev/null          # (signin-times)
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/vertex"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
 mkdir -p "$CONF" "$STATE"
@@ -25,7 +26,7 @@ VERTEX_COMPOSITOR=niri timeout 20 /usr/bin/facet-look upgrade 2>/dev/null       
 
 rm -f "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet/locked"     # you just signed in: not locked
 RUN="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet"          # 1.1.1: for the sheet over the screen (curtain)
-mkdir -p "$RUN" && rm -f "$RUN/shell-ready" && cut -d' ' -f1 /proc/uptime > "$RUN/signed-in"
+mkdir -p "$RUN" && rm -f "$RUN/shell-ready" && : > "$RUN/signed-in"
 export VERTEX_COMPOSITOR=niri
 [ -f "$STATE/round-corners" ] && export VERTEX_ROUND_CORNERS=1
 # 3.8.0: the six corner styles

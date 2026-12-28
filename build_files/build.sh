@@ -333,10 +333,13 @@ chmod 0755 /usr/bin/vertex-niri-session /usr/bin/vertex-niri-display /usr/libexe
     /usr/libexec/facet/niri-config /usr/libexec/facet/desktop-items.py \
     /usr/bin/vertex-snap /usr/libexec/facet/superkey.py \
     /usr/libexec/facet/start-session /usr/libexec/facet/restart-windows \
-    /usr/libexec/facet/curtain /usr/libexec/facet/shell-ready /usr/libexec/facet/boot-full
+    /usr/libexec/facet/greeter-start /usr/libexec/facet/signin-times.py /usr/libexec/facet/curtain /usr/libexec/facet/shell-ready /usr/libexec/facet/boot-full
 # Both settings files must be valid, or the build stops here (never on the PC).
 niri validate -c /usr/share/vertex/niri/config.kdl
 niri validate -c /usr/share/vertex/greeter/niri.kdl
+# (and with a screen's size and refresh rate added, as greeter-start does)
+{ cat /usr/share/vertex/greeter/niri.kdl; echo 'output "DP-2" { mode "3440x1440@165.000"; }'; } > /tmp/greeter-test.kdl
+niri validate -c /tmp/greeter-test.kdl && rm -f /tmp/greeter-test.kdl
 # The sign-in screen shares the shell's look.
 for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView BarCut Osk SlantBox Grain Curtain; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/greeter/$f.qml
