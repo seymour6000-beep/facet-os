@@ -484,6 +484,7 @@ FACET_CURTAIN_LOG=/tmp/nout/curtain.log /usr/libexec/facet/curtain & cpid=$!
 shot curtain 4
 kill -0 $cpid 2>/dev/null && echo CURTAIN-UP >> $L || echo CURTAIN-MISSING >> $L
 # 2.1: with sound, so the equalizer's page can be seen at work
+mkdir -p /run/systemd/{seats,sessions,users,machines}          # (WirePlumber stops without them)
 { pipewire & sleep 1; wireplumber & pipewire-pulse & sleep 3; } > /tmp/nout/sound.log 2>&1
 { pactl load-module module-null-sink sink_name=test_headset sink_properties=device.description=Headset; sleep 1; pactl set-default-sink test_headset; } >> $L 2>&1; sleep 1
 EQPY=/usr/libexec/facet/eq.py
