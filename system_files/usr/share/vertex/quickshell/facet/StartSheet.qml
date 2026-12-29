@@ -121,8 +121,8 @@ Item {
             model: 6
             SlantBox {
                 required property int index
-                x: sheet.topW - sheet.height * sheet.k + 60
-                width: sheet.stripW - 54 + index * 7 + slant
+                x: sheet.topW - sheet.height * sheet.k + sheet.stripW      // (only beside it: the sheet is glass)
+                width: 6 + index * 7 + slant
                 height: parent.height
                 slant: sheet.height * sheet.k
                 color: Qt.rgba(0.04, 0.07, 0.09, 0.045)
@@ -133,8 +133,16 @@ Item {
             width: sheet.stripW + slant
             height: parent.height
             slant: sheet.height * sheet.k
-            color: Theme.metalTop
-            color2: Theme.light ? Theme.sheetBottom : Theme.metalBottom
+            color: Theme.sheetTop
+            color2: Theme.sheetBottom
+        }
+        SlantBox {      // its polished edge
+            x: sheet.topW - sheet.height * sheet.k + sheet.stripW - 5
+            width: 5 + slant
+            height: parent.height
+            slant: sheet.height * sheet.k
+            color: Theme.rail
+            color2: Theme.rail2
         }
         SlantBox {
             width: sheet.topW
@@ -143,6 +151,15 @@ Item {
             flatLeft: true
             color: Theme.deepTop
             color2: Theme.deepBottom
+        }
+        Grain { width: sheet.topW; height: parent.height; slantRight: sheet.height * sheet.k; strength: 0; sheen: Theme.gloss }
+        SlantBox {      // a metal rail between the two sheets of glass
+            x: sheet.topW - sheet.height * sheet.k - 4
+            width: 10 + slant
+            height: parent.height
+            slant: sheet.height * sheet.k
+            color: Theme.metalTop
+            color2: Theme.metalBottom
         }
 
         Text {
@@ -301,7 +318,7 @@ Item {
                     x: -index * 28
                     width: 290
                     height: 48
-                    SlantBox { anchors.fill: parent; color: optHit.containsMouse ? Theme.accentOnDark : Qt.lighter(Theme.deepTop, 1.6) }
+                    SlantBox { anchors.fill: parent; color: optHit.containsMouse ? Theme.accentOnDark : Qt.lighter(Theme.solidOf(Theme.deepTop), 1.6) }
                     Icon { id: optPic; x: 42; anchors.verticalCenter: parent.verticalCenter; facet: opt.modelData.facet; size: 18; ownInk: Theme.plateText }
                     Text { anchors.left: optPic.right; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: opt.modelData.label; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.Medium }
                     MouseArea { id: optHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { var a = menu.app; menu.app = null; opt.modelData.act(a); } }
@@ -494,7 +511,7 @@ Item {
                     required property int index
                     width: label.implicitWidth + (sheet.edgeAt(sheet.height) < 900 ? 48 : 74)
                     height: 54
-                    SlantBox { anchors.fill: parent; flatLeft: pw.index === 0; loose: true; color: pwHit.pressed ? Theme.accentOnDark : pwHit.containsMouse ? Qt.lighter(Theme.deepTop, 1.75) : Qt.lighter(Theme.deepTop, 1.35) }
+                    SlantBox { anchors.fill: parent; flatLeft: pw.index === 0; loose: true; color: pwHit.pressed ? Theme.accentOnDark : pwHit.containsMouse ? Qt.rgba(1, 1, 1, 0.26) : Qt.rgba(1, 1, 1, 0.14) }
                     Text { id: label; anchors.centerIn: parent; anchors.horizontalCenterOffset: pw.index === 0 ? -8 : 0; text: pw.modelData[0]; color: Theme.plateText; font.family: Theme.font; font.pixelSize: sheet.edgeAt(sheet.height) < 900 ? 17 : 20; font.weight: Font.Medium }
                     MouseArea { id: pwHit; anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sheet.start.power(pw.modelData[1]) }
                 }

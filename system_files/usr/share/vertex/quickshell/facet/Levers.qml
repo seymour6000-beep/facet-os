@@ -53,7 +53,7 @@ Item {
             SlantBox {
                 required property int index
                 x: sheet.width - sheet.footW - (index + 1) * 7
-                width: sheet.footW - 60
+                width: (index + 1) * 7 + slant
                 height: parent.height
                 slant: sheet.slantW
                 color: Qt.rgba(0.04, 0.07, 0.09, 0.045)
@@ -68,6 +68,15 @@ Item {
             color: Theme.sheetTop
             brushing: 0.6                // (you read on it)
             color2: Theme.sheetBottom
+        }
+        Grain { x: sheet.width - sheet.footW; width: sheet.footW; height: parent.height; slantLeft: sheet.slantW; strength: 0; sheen: Theme.gloss * 1.3 }
+        SlantBox {      // its metal edge
+            x: sheet.width - sheet.footW - 4
+            width: 10 + slant
+            height: parent.height
+            slant: sheet.slantW
+            color: Theme.metalTop
+            color2: Theme.metalBottom
         }
 
         // a page (Internet, Display, Security, More) uses the straight part on the right
@@ -111,7 +120,7 @@ Item {
                 SlantBox {
                     anchors.fill: parent
                     round: 10
-                    color: line.lit ? (lineHit.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent) : lineHit.containsMouse ? Theme.plateHover : Theme.light ? "#ffffff" : Theme.plateLight
+                    color: line.lit ? (lineHit.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent) : lineHit.containsMouse ? Theme.plateHover : Theme.light ? Qt.rgba(1, 1, 1, 0.62) : Qt.rgba(1, 1, 1, 0.12)
                     color2: line.lit ? Qt.darker(Theme.accent, 1.2) : color
                 }
                 Icon { id: lineIcon; x: 58; anchors.verticalCenter: parent.verticalCenter; facet: line.facet; size: 30; tint: line.lit ? "#ffffff" : "transparent" }

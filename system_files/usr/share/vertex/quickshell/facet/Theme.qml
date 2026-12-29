@@ -13,7 +13,7 @@ Singleton {
     // 5.0: "halo", nearly black with a touch of blue, is Alloy's look now. "dark" is 4.x's navy.
     // Alloy 0.0.1: "alloy" (light brushed metal) and "night" (dark metal) are Alloy's own.
     readonly property var themes: ({
-        alloy: { label: "Alloy", blurb: "Light brushed metal", light: true, panel: [0.914, 0.929, 0.937, 1], strong: [0.945, 0.953, 0.961, 1], win: "#f4f6f7", win2: "#e3e7ea", solid: "#e9edef", text: "#1c2328", dim: "#4f5c64", faint: "#6a777f" },
+        alloy: { label: "Alloy", blurb: "Light brushed metal", light: true, panel: [0.914, 0.929, 0.937, 1], strong: [0.945, 0.953, 0.961, 1], win: "#f4f6f7", win2: "#e3e7ea", solid: "#e9edef", text: "#141b20", dim: "#3c4951", faint: "#526068" },
         night: { label: "Night", blurb: "Dark metal, easier in the evening", light: false, panel: [0.149, 0.192, 0.220, 1], strong: [0.129, 0.165, 0.188, 1], win: "#263138", win2: "#1c2328", solid: "#1c2328", text: "#eef1f3", dim: "#b3bec4", faint: "#87949b" },
         // 1.1: copper and steel. A theme can bring its own metal (`wall` is its background)
         copper: { label: "Copper", blurb: "Warm brushed copper", light: true, panel: [0.949, 0.871, 0.820, 1], strong: [0.965, 0.902, 0.859, 1], win: "#faf0e9", win2: "#f0dccf", solid: "#f3e0d3", text: "#2b160c", dim: "#5f3d2b", faint: "#84614d",
@@ -54,13 +54,13 @@ Singleton {
     readonly property color panelStrong: four(look.strong)
     readonly property color win: look.win               // an app's window, top and bottom
     readonly property color win2: look.win2
-    readonly property color room: themeName === "dark" ? "#0a0d17" : look.win2     // a plain app window
+    readonly property color room: thin(Qt.color(look.win2), light ? 0.50 : 0.60)     // a plain app window
     readonly property color solid: look.solid
     readonly property color edge: over(light ? 0.19 : 0.11)
     readonly property color hover: over(0.08)
     readonly property color pressed: over(0.14)
     readonly property color field: over(0.06)
-    readonly property color card: light ? "#ffffff" : over(0.07)      // Alloy: a card in an app's window
+    readonly property color card: light ? Qt.rgba(1, 1, 1, 0.62) : over(0.09)      // Alloy: a card in an app's window
     readonly property color text: look.text
     readonly property color dim: look.dim
     readonly property color faint: look.faint
@@ -230,10 +230,19 @@ Singleton {
     // your accent as a solid plate on the dark metal: a touch lighter so it stands out
     readonly property color accentOnDark: { var y = 0.299 * accent.r + 0.587 * accent.g + 0.114 * accent.b; return y < 0.30 ? Qt.lighter(accent, 1.3) : y > 0.5 ? Qt.darker(accent, y / 0.5) : accent; }
     // a sheet that comes up (light), and Start's (dark), top to bottom
-    readonly property color sheetTop: look.sheetTop || (light ? "#f7f9fa" : "#2b363c")
-    readonly property color sheetBottom: look.sheetBottom || (light ? "#d0d8dc" : "#1d252a")
-    readonly property color deepTop: look.deepTop || (light ? "#323e45" : "#1b2328")
-    readonly property color deepBottom: look.deepBottom || (light ? "#1a2126" : "#0b0f12")
+    // Glass: sheets are see-through (niri blurs what's behind them); frames, keys and edges stay metal.
+    function thin(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
+    function solidOf(c) { return Qt.rgba(c.r, c.g, c.b, 1); }
+    readonly property color sheetTop: thin(Qt.color(look.sheetTop || (light ? "#fbfdfe" : "#2b363c")), light ? 0.60 : 0.52)
+    readonly property color sheetBottom: thin(Qt.color(look.sheetBottom || (light ? "#dfe9ed" : "#1d252a")), light ? 0.46 : 0.62)
+    readonly property color deepTop: thin(Qt.color(look.deepTop || (light ? "#17252c" : "#161e23")), light ? 0.77 : 0.60)
+    readonly property color deepBottom: thin(Qt.color(look.deepBottom || (light ? "#0a1318" : "#0a0e11")), light ? 0.84 : 0.72)
+    readonly property color deepIn: thin(deepTop, 0.84)            // the dark side of a window: glass on glass
+    readonly property color deepIn2: thin(deepBottom, 0.88)
+    readonly property color rail: light ? "#fbfcfd" : "#8f9da5"    // polished metal edges
+    readonly property color rail2: light ? "#93a0a7" : "#3a464d"
+    readonly property real gloss: light ? 0.30 : 0.16              // soft bands of light across a sheet of glass
+    readonly property color glint: Qt.rgba(1, 1, 1, light ? 0.95 : 0.34)
     readonly property color deepMid: Qt.rgba((deepTop.r + deepBottom.r) / 2, (deepTop.g + deepBottom.g) / 2, (deepTop.b + deepBottom.b) / 2, 1)
     readonly property color metalMid: Qt.rgba((metalTop.r + metalBottom.r) / 2, (metalTop.g + metalBottom.g) / 2, (metalTop.b + metalBottom.b) / 2, 1)
     // 1.1: how strongly the metal is brushed (Grain.qml) and its bands of light, for a plate
@@ -247,10 +256,10 @@ Singleton {
     readonly property color plateLight: look.plateLight || (light ? "#e6ebed" : "#46545c")          // a plate on the metal, and under the pointer
     readonly property color plateLight2: look.plateLight2 || (light ? "#b7c1c6" : "#323e45")
     readonly property color plateHover: look.plateHover || (light ? "#f7f9fa" : "#56656e")
-    readonly property color paper: look.paper || (light ? "#f7f9fa" : "#20292e")               // what you read and work on
-    readonly property color page: Qt.darker(paper, light ? 1.045 : 1.2)          // 2.0: behind the cards in Settings
+    readonly property color paper: thin(Qt.color(look.paper || (light ? "#f7f9fa" : "#20292e")), light ? 0.66 : 0.62)               // what you read and work on
+    readonly property color page: thin(Qt.darker(paper, light ? 1.02 : 1.2), light ? 0.56 : 0.60)          // 2.0: behind the cards in Settings
     readonly property color rule: over(light ? 0.13 : 0.12)                     // the line under a setting
-    readonly property color band: look.band || (light ? "#dfe5e8" : "#2b363c")                // the strip of tabs above it
+    readonly property color band: thin(Qt.color(look.band || (light ? "#ffffff" : "#54656e")), light ? 0.34 : 0.30)                // the strip of tabs above it
     readonly property color bandTab: look.bandTab || (light ? "#eef2f3" : "#36434a")
     readonly property color picked: look.picked || (light ? "#d5e2e5" : "#3a4a52")
     readonly property color seam: look.seam || (light ? "#8d9aa1" : "#0f1518")

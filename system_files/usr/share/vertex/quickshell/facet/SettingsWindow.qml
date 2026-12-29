@@ -393,7 +393,7 @@ PanelWindow {
             width: win.listWidth + 96
             height: card.body.height - 58
             readonly property real lean: 84
-            SlantBox { width: parent.width; height: parent.height; slant: side.lean; flatLeft: true; color: Theme.deepTop; color2: Theme.deepBottom }
+            SlantBox { width: parent.width; height: parent.height; slant: side.lean; flatLeft: true; color: Theme.deepIn; color2: Theme.deepIn2 }
             // your desktop, as it will look
             Item {
                 id: mini

@@ -33,10 +33,12 @@ Item {
         Rectangle {
             required property int index
             readonly property int d: 2 + index * 5
-            x: -d; y: frame.tabH - d + 14
+            x: -d; y: frame.tabH - d
             width: frame.width + d * 2; height: frame.height - frame.tabH + d * 2
             radius: d
-            color: Qt.rgba(0.08, 0.12, 0.15, 0.021)
+            color: "transparent"                 // only around it: the window is glass
+            border.width: d
+            border.color: Qt.rgba(0.05, 0.09, 0.12, 0.024)
         }
     }
     SlantBox {
@@ -65,8 +67,8 @@ Item {
         antialiasing: true
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            strokeWidth: 0
-            strokeColor: "transparent"
+            strokeWidth: 2
+            strokeColor: Theme.glint
             fillColor: frame.paper
             PathSvg {      // 2.0: softened corners, and the cut one
                 readonly property real w: frame.width
@@ -77,5 +79,6 @@ Item {
         }
     }
     Grain { visible: false && frame.metal; y: frame.tabH; width: frame.width; height: frame.height - frame.tabH; corner: frame.cutCorner; strength: Theme.grainOn(frame.paper) * 0.36; sheen: 0 }
+    Grain { y: frame.tabH; width: frame.width; height: frame.height - frame.tabH; corner: frame.cutCorner; strength: 0; sheen: Theme.gloss }
     Item { id: holder; y: frame.tabH; width: frame.width; height: frame.height - frame.tabH }
 }
