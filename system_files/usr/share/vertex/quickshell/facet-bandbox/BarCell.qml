@@ -8,10 +8,13 @@ Rectangle {
     property string chords: ""
     property bool current: false        // the band is playing this bar
     property bool looped: false         // inside the loop range
+    property string part: ""            // A or B, in a song that has parts
+    property bool partStart: false      // the part begins on this bar
     property string problem: ""         // a chord that couldn't be read
     signal edited(string text)
     signal numberClicked(bool shift)
     signal playFrom()
+    signal menuWanted(real mx, real my)
     signal goNext()
     signal goPrev()
     signal goUp()
@@ -26,6 +29,33 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: 90 } }
 
     HoverHandler { id: hover }
+
+    // the B part has a coloured edge
+    Rectangle {
+        visible: cell.part === "B"
+        x: 3
+        anchors.verticalCenter: parent.verticalCenter
+        width: 3
+        height: parent.height - 20
+        radius: 1.5
+        color: Theme.accent
+    }
+    SlantBox {
+        visible: cell.partStart
+        x: num.x + num.width + 5
+        y: 6
+        width: 26
+        height: 20
+        color: cell.part === "B" ? Theme.accent : Theme.picked
+        Text {
+            anchors.centerIn: parent
+            text: cell.part
+            color: cell.part === "B" ? "white" : Theme.text
+            font.family: Theme.font
+            font.pixelSize: 13
+            font.weight: Font.Bold
+        }
+    }
 
     // bar number: click to loop this bar, shift-click (or a second click) for a range
     Rectangle {
@@ -113,6 +143,13 @@ Rectangle {
             color: Theme.faint
             font: input.font
         }
+    }
+
+    // right-click: parts, copy and paste, insert and delete
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        onClicked: mouse => cell.menuWanted(mouse.x, mouse.y)
     }
 
     Text {

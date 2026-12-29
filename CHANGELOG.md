@@ -2,6 +2,18 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 2.2.0 — December 29, 2026
+**BandBox, upgraded**
+- 15 new styles, 32 in all: Gypsy Jazz, Samba, Cha-Cha, Rock 'n' Roll, Punk Rock, Metal, Synthwave, House, Lo-Fi Hip-Hop, Boogie-Woogie, Soul Ballad 6/8, Motown, Country Train Beat, Bluegrass and Irish Jig. Each has an example song under Songs.
+- See what's playing: the chord, the next one and the beat, on a piano or a guitar neck. The soloist's notes light up as they're played.
+- Write one: BandBox writes a whole new song in the style you've picked.
+- Parts: right-click a bar to start an A part (calmer) or a B part (fuller). The drummer plays a fill into each one.
+- Practice: loop some bars slowly and they speed up by themselves, or change key every chorus. Tap sets the tempo.
+- Undo and Redo. Right-click bars to copy, paste, add or delete them.
+- The soloist can play in two voices, and New tune gives you another melody over the same chords.
+- Export an MP3, each player's own track, or a chord chart to print.
+- Better balanced sound: every instrument is about as loud as the others, and nothing distorts. Exported songs are at a normal volume (they were quiet).
+
 ## 2.1.0 — December 29, 2026
 **A much better equalizer, on its own page (Settings > Equalizer)**
 - Your headphones: type your model and Alloy evens out its sound, from AutoEq's measurements of about 6,000 headphones and headsets. Your preset comes on top.

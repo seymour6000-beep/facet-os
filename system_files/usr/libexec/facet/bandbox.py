@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# BandBox (Alloy OS 2.1.0): the music engine behind the BandBox app.
+# BandBox (Alloy OS 2.2.0): the music engine behind the BandBox app.
 #
 # Type chords into a grid, pick a style, and a six-piece band (drums, bass,
 # piano, guitar, strings and a soloist) plays along. This helper writes the
@@ -10,13 +10,20 @@
 #   info                     styles, instruments, demo songs, whether sound works
 #   render                   song -> {"wav", "bars": [[seconds, chartBar, label], ...], ...}
 #                            song may carry "loop": [fromBar, toBar] (chart bars, 0-based)
+#                            and "trainer": 60 (start that loop at 60% and speed it up)
+#   compose                  song -> song with a new chart in the same style
 #   transpose SEMITONES      song -> song with the chart rewritten in the new key
 #   load FILE                a .bbox file -> song
 #   save FILE [new]          song -> .bbox file
 #   export-midi FILE [new]   song -> MIDI file
 #   export-wav FILE [new]    song -> WAV file
+#   export-mp3 FILE [new]    song -> MP3 file (needs ffmpeg)
+#   export-stems DIR [new]   song -> a folder with one WAV per player
+#   export-pdf FILE [new]    song -> the chord chart, ready to print
 #                            "new": never over an existing file, use "FILE (2)" and so on
 #   remember / last          keep / bring back the song you had open
+import array
+import bisect
 import glob
 import hashlib
 import json
@@ -65,9 +72,10 @@ def parse_root(s):
 
 
 class Chord:
-    __slots__ = ("root", "bass", "tones", "scale", "kind", "name", "ok", "rest")
+    __slots__ = ("root", "bass", "tones", "scale", "kind", "name", "ok", "rest", "moved")
 
-    def __init__(self, root, bass, tones, scale, kind, name, ok=True, rest=False):
+    def __init__(self, root, bass, tones, scale, kind, name, ok=True, rest=False, moved=0):
+        self.moved = moved
         self.root, self.bass, self.tones, self.scale = root, bass, tones, scale
         self.kind, self.name, self.ok, self.rest = kind, name, ok, rest
 
@@ -91,7 +99,18 @@ class Chord:
 
     def transposed(self, n):
         return Chord((self.root + n) % 12, (self.bass + n) % 12, self.tones, self.scale,
-                     self.kind, self.name, self.ok, self.rest)
+                     self.kind, self.name, self.ok, self.rest, self.moved + n)
+
+    def shown(self, flats):
+        """The chord's name as it sounds now (after transposing and key changes)."""
+        if self.rest:
+            return "N.C."
+        if self.name:
+            return transpose_token(self.name, self.moved, flats) if self.moved % 12 else self.name
+        end = {"min": "m", "hdim": "m7b5", "dom": "7"}.get(self.kind, "")
+        if self.kind == "min" and 10 in self.tones:
+            end = "m7"
+        return spell(self.root, flats) + end
 
 
 def parse_quality(q):
@@ -267,7 +286,7 @@ def parse_chord(tok):
     tok = tok.strip()
     if tok.upper() in ("NC", "N.C.", "N.C"):
         return Chord(0, 0, [0], "ionian", "rest", tok, rest=True)
-    bass = None
+    bass, full = None, tok
     if "/" in tok and not tok.endswith("/9") and "6/9" not in tok:
         tok, b = tok.rsplit("/", 1)
         pb = parse_root(b)
@@ -282,7 +301,7 @@ def parse_chord(tok):
     if q is None:
         return None
     tones, scale, kind = q
-    return Chord(root, root if bass is None else bass, tones, scale, kind, tok)
+    return Chord(root, root if bass is None else bass, tones, scale, kind, full)
 
 
 def spell(pc, flats):
@@ -327,16 +346,26 @@ PAN = {"bass": 64, "piano": 50, "guitar": 80, "strings": 44, "soloist": 66, "dru
 LABEL = {"drums": "Drums", "bass": "Bass", "piano": "Keys", "guitar": "Guitar", "strings": "Strings", "soloist": "Soloist"}
 
 INSTRUMENTS = {
-    "drums": [("Standard kit", 0), ("Room kit", 8), ("Power kit", 16), ("Jazz kit", 32), ("Brushes", 40), ("Electronic kit", 24)],
-    "bass": [("Acoustic bass", 32), ("Fingered bass", 33), ("Picked bass", 34), ("Fretless bass", 35), ("Slap bass", 36), ("Synth bass", 38)],
+    "drums": [("Standard kit", 0), ("Room kit", 8), ("Power kit", 16), ("Jazz kit", 32), ("Brushes", 40), ("Electronic kit", 24), ("Drum machine", 25)],
+    "bass": [("Acoustic bass", 32), ("Fingered bass", 33), ("Picked bass", 34), ("Fretless bass", 35), ("Slap bass", 36), ("Synth bass", 38), ("Deep synth bass", 39)],
     "piano": [("Grand piano", 0), ("Bright piano", 1), ("Electric piano", 4), ("Electric piano 2", 5), ("Honky-tonk piano", 3),
-              ("Clavinet", 7), ("Jazz organ", 16), ("Percussive organ", 17), ("Rock organ", 18), ("Vibraphone", 11)],
+              ("Clavinet", 7), ("Jazz organ", 16), ("Percussive organ", 17), ("Rock organ", 18), ("Vibraphone", 11), ("Harpsichord", 6), ("Synth keys", 81)],
     "guitar": [("Nylon guitar", 24), ("Steel acoustic", 25), ("Jazz guitar", 26), ("Clean electric", 27), ("Muted electric", 28),
                ("Overdrive guitar", 29), ("Distortion guitar", 30), ("Banjo", 105)],
     "strings": [("Strings", 48), ("Slow strings", 49), ("Synth strings", 50), ("Choir", 52), ("Warm pad", 89), ("Brass section", 61), ("Jazz organ", 16), ("Church organ", 19)],
     "soloist": [("Alto sax", 65), ("Tenor sax", 66), ("Soprano sax", 64), ("Trumpet", 56), ("Muted trumpet", 59), ("Trombone", 57),
                 ("Flute", 73), ("Clarinet", 71), ("Vibraphone", 11), ("Harmonica", 22), ("Accordion", 21), ("Fiddle", 110),
                 ("Clean guitar", 27), ("Overdrive guitar", 29), ("Distortion guitar", 30), ("Grand piano", 0), ("Brass section", 61), ("Synth lead", 81)],
+}
+
+# How far each instrument is turned up or down (dB) so they're all about as loud as each
+# other: the soundfont's own levels are up to 20 dB apart. Measured on real takes (2.2).
+TRIM = {
+    "bass": {32: 0.3, 33: 1.1, 34: 1.8, 35: 1, 36: 3, 38: -0.2, 39: -5.6},
+    "piano": {0: 2.2, 1: 2.7, 4: -6.6, 5: -4.5, 3: 3, 7: -1.2, 16: -4.8, 17: -4.1, 18: -2.3, 11: 2.4, 6: 0.2, 81: -15},
+    "guitar": {24: -1.7, 25: 0, 26: -4.3, 27: -5.1, 28: 3, 29: -1, 30: -3.3, 105: 3},
+    "strings": {48: 1.1, 49: -1.3, 50: -13.7, 52: 2, 89: -1.6, 61: -0.7, 16: -2.9, 19: 0.8},
+    "soloist": {65: 0.6, 66: 1.4, 64: -0.3, 56: 3, 59: 2.1, 57: -2.4, 73: 0.4, 71: -1.2, 11: 3, 22: 3, 21: 3, 110: 1.1, 27: -1, 29: 0.1, 30: -1.8, 0: 3, 61: 1.2, 81: -13.2},
 }
 
 # Where each soloist instrument sounds good (lowest, highest MIDI note).
@@ -380,7 +409,42 @@ STYLES = [
          inst=dict(bass=33, piano=3, guitar=25, strings=48, soloist=110), on=dict(strings=False), reverb=30, feel="country"),
     dict(id="folk-waltz", name="Folk Waltz", group="Country & Folk", meter=3, tempo=120, swing=0.5, kit=40,
          inst=dict(bass=32, piano=0, guitar=25, strings=48, soloist=21), on=dict(), reverb=45, feel="fwaltz"),
+    # 2.2: these play from RECIPES; "like" is the older feel their soloist, strings and fills follow
+    dict(id="gypsy-jazz", name="Gypsy Jazz", group="Jazz", meter=4, tempo=200, swing=0.6, kit=40, like="swing",
+         inst=dict(bass=32, piano=0, guitar=25, strings=48, soloist=110), on=dict(piano=False, strings=False), reverb=35, feel="gypsy"),
+    dict(id="samba", name="Samba", group="Latin", meter=4, tempo=200, swing=0.5, kit=0, like="bossa",
+         inst=dict(bass=33, piano=0, guitar=24, strings=61, soloist=73), on=dict(strings=False), reverb=35, feel="samba"),
+    dict(id="cha-cha", name="Cha-Cha", group="Latin", meter=4, tempo=120, swing=0.5, kit=0, like="salsa",
+         inst=dict(bass=32, piano=0, guitar=24, strings=61, soloist=56), on=dict(guitar=False, strings=False), reverb=38, feel="chacha"),
+    dict(id="rock-n-roll", name="Rock 'n' Roll", group="Pop & Rock", meter=4, tempo=168, swing=0.56, kit=0, like="shuffle",
+         inst=dict(bass=32, piano=3, guitar=27, strings=61, soloist=66), on=dict(strings=False), reverb=38, feel="rnr"),
+    dict(id="punk-rock", name="Punk Rock", group="Pop & Rock", meter=4, tempo=184, swing=0.5, kit=16, like="hardrock",
+         inst=dict(bass=34, piano=18, guitar=30, strings=48, soloist=29), on=dict(piano=False, strings=False), reverb=22, feel="punk"),
+    dict(id="metal", name="Metal", group="Pop & Rock", meter=4, tempo=150, swing=0.5, kit=16, like="hardrock",
+         inst=dict(bass=34, piano=18, guitar=30, strings=52, soloist=30), on=dict(piano=False, strings=False), reverb=26, feel="metal"),
+    dict(id="synthwave", name="Synthwave", group="Electronic", meter=4, tempo=104, swing=0.5, kit=24, like="poprock",
+         inst=dict(bass=38, piano=81, guitar=28, strings=89, soloist=81), on=dict(guitar=False), reverb=60, feel="synthwave"),
+    dict(id="house", name="House", group="Electronic", meter=4, tempo=124, swing=0.5, kit=25, like="disco",
+         inst=dict(bass=39, piano=1, guitar=28, strings=89, soloist=81), on=dict(guitar=False), reverb=40, feel="house"),
+    dict(id="lofi", name="Lo-Fi Hip-Hop", group="Electronic", meter=4, tempo=78, swing=0.5, swing16=0.6, kit=25, like="neosoul",
+         inst=dict(bass=35, piano=4, guitar=26, strings=89, soloist=11), on=dict(strings=False), reverb=50, feel="lofi"),
+    dict(id="boogie-woogie", name="Boogie-Woogie", group="Blues", meter=4, tempo=150, swing=0.66, kit=32, like="shuffle",
+         inst=dict(bass=32, piano=0, guitar=26, strings=16, soloist=66), on=dict(guitar=False, strings=False), reverb=32, feel="boogie"),
+    dict(id="soul-ballad", name="Soul Ballad 6/8", group="Groove", meter=4, tempo=62, swing=0.5, kit=8, triplet=True, like="slowblues",
+         inst=dict(bass=33, piano=0, guitar=27, strings=48, soloist=66), on=dict(), reverb=52, feel="soul68"),
+    dict(id="motown", name="Motown", group="Groove", meter=4, tempo=124, swing=0.5, kit=0, like="disco",
+         inst=dict(bass=33, piano=0, guitar=27, strings=48, soloist=66), on=dict(), reverb=36, feel="motown"),
+    dict(id="train-beat", name="Country Train Beat", group="Country & Folk", meter=4, tempo=200, swing=0.5, kit=40, like="country",
+         inst=dict(bass=32, piano=3, guitar=25, strings=48, soloist=27), on=dict(piano=False, strings=False), reverb=30, feel="train"),
+    dict(id="bluegrass", name="Bluegrass", group="Country & Folk", meter=4, tempo=216, swing=0.5, kit=40, like="country",
+         inst=dict(bass=32, piano=0, guitar=105, strings=48, soloist=110), on=dict(piano=False, strings=False), reverb=28, feel="bluegrass"),
+    dict(id="irish-jig", name="Irish Jig", group="Country & Folk", meter=4, tempo=112, swing=0.5, kit=40, triplet=True, like="fwaltz",
+         inst=dict(bass=32, piano=0, guitar=25, strings=48, soloist=110), on=dict(piano=False, strings=False), reverb=40, feel="jig"),
 ]
+GROUPS = ["Jazz", "Latin", "Pop & Rock", "Electronic", "Blues", "Groove", "Country & Folk"]
+STYLES.sort(key=lambda s: GROUPS.index(s["group"]))
+for _s in STYLES:
+    _s.setdefault("like", _s["feel"])
 STYLE = {s["id"]: s for s in STYLES}
 
 DEMOS = [
@@ -426,7 +490,44 @@ DEMOS = [
          bars=["D", "D", "G", "D", "Bm", "Em", "A7", "D", "D", "G", "D", "Bm", "G", "A7", "D", "D"]),
     dict(title="Island Morning", style="reggae", key="C", tempo=76, choruses=3,
          bars=["C", "F", "G", "F", "Am", "F", "G", "G"]),
+    # 2.2
+    dict(title="Rue du Soleil", style="gypsy-jazz", key="Am", tempo=200, choruses=3, marks={"8": "B"},
+         bars=["Am6", "Am6", "E7", "E7", "Dm6", "Am6", "E7", "Am6", "Dm6", "Am6", "E7", "Am6", "Dm6", "Am6", "B7 E7", "Am6"]),
+    dict(title="Copa Parade", style="samba", key="G", tempo=200, choruses=3, marks={"8": "B"},
+         bars=["Gmaj7", "Gmaj7", "Am7", "D7", "Bm7", "E7", "Am7", "D7", "Cmaj7", "C#dim7", "Gmaj7", "E7", "Am7", "D7", "Gmaj7", "Am7 D7"]),
+    dict(title="Dos Pasos", style="cha-cha", key="Dm", tempo=120, choruses=3,
+         bars=["Dm7", "G7", "Dm7", "G7", "Gm7", "C7", "Fmaj7", "A7"]),
+    dict(title="Jukebox Jenny", style="rock-n-roll", key="A", tempo=168, choruses=4, keys="last",
+         bars=["A", "A", "A", "A7", "D7", "D7", "A", "A", "E7", "D7", "A", "E7"]),
+    dict(title="Three Minute Riot", style="punk-rock", key="D", tempo=184, choruses=3, marks={"8": "B"},
+         bars=["D", "A", "Bm", "G", "D", "A", "G", "G", "Bm", "G", "D", "A", "Bm", "G", "A", "A"]),
+    dict(title="Forge", style="metal", key="Em", tempo=150, choruses=3, marks={"8": "B"},
+         bars=["E5", "E5", "C5", "D5", "E5", "E5", "G5", "F#5", "C5", "D5", "E5", "E5", "C5", "D5", "B5", "B5"]),
+    dict(title="Neon Overpass", style="synthwave", key="Am", tempo=104, choruses=3, marks={"8": "B"},
+         bars=["Am", "F", "C", "G", "Am", "F", "C", "G", "F", "G", "Am", "Am", "F", "G", "C", "E7"]),
+    dict(title="Warehouse Lights", style="house", key="Fm", tempo=124, choruses=3, marks={"8": "B"},
+         bars=["Fm7", "Fm7", "Dbmaj7", "Eb", "Fm7", "Fm7", "Dbmaj7", "Eb", "Bbm7", "Cm7", "Fm7", "Fm7", "Bbm7", "Cm7", "Dbmaj7", "Eb"]),
+    dict(title="Rainy Window", style="lofi", key="C", tempo=78, choruses=3,
+         bars=["Fmaj7", "Em7", "Dm9", "Cmaj7", "Fmaj7", "Em7 A7", "Dm9", "G13"]),
+    dict(title="Left Hand Express", style="boogie-woogie", key="C", tempo=150, choruses=4,
+         bars=["C7", "C7", "C7", "C7", "F7", "F7", "C7", "C7", "G7", "F7", "C7", "G7"]),
+    dict(title="Stay a While", style="soul-ballad", key="G", tempo=62, choruses=2, marks={"8": "B"}, keys="last",
+         bars=["G", "B7", "C", "Cm", "G", "Em", "Am7", "D7", "C", "Cm6", "Bm7", "E7", "Am7", "D7", "G C", "G D7"]),
+    dict(title="Corner Store Girl", style="motown", key="C", tempo=124, choruses=3, marks={"8": "B"}, keys="last",
+         bars=["C", "Am", "F", "G", "C", "Am", "F", "G", "Dm7", "G", "Em7", "Am", "Dm7", "Em7", "F", "G"]),
+    dict(title="Night Freight", style="train-beat", key="E", tempo=200, choruses=3,
+         bars=["E", "E", "E", "E7", "A", "A", "E", "E", "B7", "B7", "E", "E", "A", "B7", "E", "E"]),
+    dict(title="Foggy Hollow", style="bluegrass", key="G", tempo=216, choruses=3, marks={"8": "B"},
+         bars=["G", "G", "C", "G", "G", "G", "D", "G", "Em", "Em", "G", "G", "C", "G", "D", "G"]),
+    dict(title="The Tantramar Jig", style="irish-jig", key="D", tempo=112, choruses=3, marks={"8": "B"},
+         bars=["D", "G", "D", "A7", "D", "G", "A7", "D", "Bm", "G", "D", "A7", "Bm", "G", "A7", "D"]),
 ]
+for _d in DEMOS:                       # the older ones with a real middle part
+    if _d["title"] == "Rhythm in Bb":
+        _d["marks"] = {"16": "B", "24": "A"}
+    elif _d["title"] in ("Paper Boats", "Open Road", "Dusty Boots", "Harbour Lights", "Sunday Waltz", "Lagoa", "Amber Avenue"):
+        _d["marks"] = {"8": "B"}
+KEY_CHANGES = ("same", "last", "step", "fourths")
 
 
 def default_song():
@@ -450,6 +551,12 @@ def normalise(song):
         bars = ["C"] * 8
     s["bars"] = [str(b)[:60] for b in bars][:256]
     s["choruses"] = max(1, min(12, int(s.get("choruses") or 3)))
+    n = len(s["bars"])
+    marks = s.get("marks") if isinstance(s.get("marks"), dict) else {}
+    s["marks"] = {str(int(k)): v for k, v in sorted(((k, v) for k, v in marks.items() if str(k).isdecimal()), key=lambda m: int(m[0]))
+                  if v in ("A", "B") and int(k) < n}
+    s["keys"] = s.get("keys") if s.get("keys") in KEY_CHANGES else "same"
+    s["tune"] = int(s.get("tune") or 0)
     for k, dv in (("intro", True), ("ending", True), ("countIn", True), ("click", False)):
         s[k] = bool(s.get(k, dv))
     s["seed"] = int(s.get("seed") or 1)
@@ -469,9 +576,10 @@ def normalise(song):
     s["parts"] = out
     so = s.get("soloist") if isinstance(s.get("soloist"), dict) else {}
     mode = so.get("mode") if so.get("mode") in ("head-solo", "melody", "solo") else "head-solo"
-    s["soloist"] = dict(mode=mode, intensity=max(0.0, min(1.0, float(so.get("intensity", 0.5)))))
+    s["soloist"] = dict(mode=mode, intensity=max(0.0, min(1.0, float(so.get("intensity", 0.5)))),
+                        harmony=so.get("harmony") if so.get("harmony") in ("none", "thirds", "octave") else "none")
     keep = ("title", "style", "key", "tempo", "bars", "choruses", "intro", "ending", "countIn", "click",
-            "seed", "transpose", "parts", "soloist")
+            "seed", "transpose", "parts", "soloist", "marks", "keys", "tune")
     return {k: s[k] for k in keep}
 
 
@@ -524,6 +632,37 @@ def parse_chart(song, meter, shift):
     return bars, bad
 
 
+def part_of(song, n):
+    """Part letter of every bar in the chart: each mark holds until the next one."""
+    out, cur = [], "A"
+    for i in range(n):
+        cur = song["marks"].get(str(i), cur)
+        out.append(cur)
+    return out
+
+
+def chorus_shift(song, ch):
+    """How many half steps this chorus is moved, for a key change along the way."""
+    how = song["keys"]
+    if how == "last":
+        return 1 if ch == song["choruses"] and ch > 1 else 0
+    if how == "step":
+        return (ch - 1) % 12
+    if how == "fourths":
+        return (ch - 1) * 5 % 12
+    return 0
+
+
+def moved(pieces, n):
+    return [(b, l, c.transposed(n)) for b, l, c in pieces] if n else pieces
+
+
+def trainer_steps(start):
+    """Speeds a practice loop goes through, in per cent."""
+    start = max(40, min(95, int(start)))
+    return list(range(start, 100, 5)) + [100, 100]
+
+
 def first_chord(bars):
     return bars[0][0][2]
 
@@ -547,21 +686,29 @@ def build_timeline(song, style, mode):
     """Every bar the band will play, in order, with where fills and cymbal crashes go.
 
     mode: "play" (count-in, intro, choruses, ending), "export" (no count-in or click),
-    or ("loop", a, b)."""
+    ("loop", a, b), or ("train", a, b, percent): the loop, a bit faster each time round."""
     meter = style["meter"]
     chart, bad = parse_chart(song, meter, song["transpose"])
     bars = []
 
-    def add(pieces, section, idx, chorus):
-        bars.append(dict(pieces=pieces, section=section, idx=idx, chorus=chorus, fill=False, crash=False, final=False))
+    letters = part_of(song, len(chart))
+
+    def add(pieces, section, idx, chorus, shift=0):
+        bars.append(dict(pieces=moved(pieces, shift), section=section, idx=idx, chorus=chorus, fill=False, crash=False,
+                         final=False, shift=shift, part=letters[idx] if idx >= 0 else "", speed=100))
 
     if isinstance(mode, tuple):
         a, b = max(0, mode[1]), min(len(chart) - 1, mode[2])
         if b < a:
             a, b = b, a
-        for rep in range(3):                     # three copies; the middle one is kept
+        train = mode[0] == "train"
+        if train:
+            add([(0, meter, chart[a][0][2])], "count", -1, 0)
+            bars[-1].update(countPart=1, speed=trainer_steps(mode[3])[0])
+        for speed in trainer_steps(mode[3]) if train else (100, 100, 100):     # a loop: three copies; the middle one is kept
             for i in range(a, b + 1):
                 add(chart[i], "loop", i, 1)
+                bars[-1]["speed"] = speed
             bars[-1]["fill"] = (b - a) >= 1
             bars[-(b - a + 1)]["crash"] = True
     else:
@@ -577,17 +724,21 @@ def build_timeline(song, style, mode):
         for ch in range(1, song["choruses"] + 1):
             start = len(bars)
             for i, p in enumerate(chart):
-                add(p, "chorus", i, ch)
+                add(p, "chorus", i, ch, chorus_shift(song, ch))
+                if i and letters[i] != letters[i - 1]:          # a new part: a fill into it, a crash on it
+                    bars[-2]["fill"] = True
+                    bars[-1]["crash"] = True
                 if (i + 1) % 8 == 0 and i != len(chart) - 1:
                     bars[-1]["fill"] = True
             bars[start]["crash"] = True
             bars[-1]["fill"] = True
         tonic = first_chord(chart)
         if song["ending"]:
-            add([(0, meter, tonic)], "ending", -1, 99)
+            last = chorus_shift(song, song["choruses"])
+            add([(0, meter, tonic)], "ending", -1, 99, last)
             bars[-1]["crash"] = True
             bars[-1]["fill"] = True
-            add([(0, meter, tonic)], "ending", -1, 99)
+            add([(0, meter, tonic)], "ending", -1, 99, last)
             bars[-1]["final"] = True
             bars[-1]["crash"] = True
     t = 0
@@ -746,7 +897,144 @@ DRUMS = {
     "country": {KICK: "x.......x.......", SNARE: "gggxgggggggxgggg", HHC: "o.o.o.o.o.o.o.o."},
     "fwaltz": {KICK: "x...........", SNARE: "....g...g...", HHP: "....o...o..."},
     "reggae": {KICK: "........x.......", SIDE: "........x.......", HHC: "o.g.o.g.o.g.o.g."},
+    # 2.2
+    "gypsy": {SNARE: "g...o...g...o...", HHP: "....o.......o..."},
+    "samba": {KICK: "o..ox..oo..ox..o", 70: "xggoxggoxggoxggo", SNARE: "o.gg.o.go.gg.o.g", 67: "x.x..x.x.x..x...|x..x.x..x.x..x.."},
+    "chacha": {56: "x...x...x...x...", 73: "....x.......x...", 74: "x.......x.......", 62: "....o.......o...", 64: "............x.x.", KICK: "o.....o.o......."},
+    "rnr": {RIDE: "x.x.x.x.x.x.x.x.", SNARE: "....X..o....X...", KICK: "x.....x.x......."},
+    "punk": {KICK: "x...x.x.x...x.x.", SNARE: "....X.......X...", HHO: "x.x.x.x.x.x.x.x."},
+    "metal": {KICK: "x.xxx.xxx.xxx.xx", SNARE: "....X.......X...", RIDE: "x...x...x...x..."},
+    "synthwave": {KICK: "x...x...x...x...", SNARE: "....X.......X...", HHC: "o.o.o.o.o.o.o.o.", 45: "................|.............x.x"},
+    "house": {KICK: "X...X...X...X...", CLAP: "....x.......x...", HHO: "..x...x...x...x.", HHC: "g.gg..gg..gg..gg", 70: "gggggggggggggggg"},
+    "lofi": {KICK: "x......x..x.....|x..x......x.....", SNARE: "....x.......x...", HHC: "o.g.o.g.o.g.o.gg"},
+    "boogie": {RIDE: "x...x.o.x...x.o.", SNARE: "....x.......x...", KICK: "o...o...o...o..."},
+    "soul68": {HHC: "xooxooxooxoo", SNARE: "...x.....x..", KICK: "x....ox....o"},
+    "motown": {SNARE: "x...x...x...x...", KICK: "x..x..x.x..x..x.", 54: "..o...o...o...o.", HHC: "o.o.o.o.o.o.o.o."},
+    "train": {SNARE: "ggxgggxgggxgggxg", KICK: "x...o...x...o..."},
+    "bluegrass": {SNARE: "....o.......o...", KICK: "o.......o......."},
+    "jig": {41: "x..o..x..o..", 54: "g.gg.gg.gg.g"},
 }
+
+# How the 2.2 styles' bass, keys and guitar play, one or two bars at a time.
+# Bass: "step note length" (R root, 3 5 6 7 8 the chord's own steps, a = lead into the next chord).
+# Keys and guitar: (how, pattern, loudness). X x o g are hits from loud to faint, = holds, . rests.
+#   how: chord, high (small, up the neck), low, power (root, fifth, octave), arp, strum
+RECIPES = {
+    "gypsy": dict(bass="0R4 854", guitar=("strum", "o===X...o===X.g.", 78), piano=("chord", "....o.......o...", 58)),
+    "samba": dict(bass="0R3 3R1 453 751 8R3 11R1 1253 15a1", guitar=("chord", "x..x..x...x..x..|..x..x...x.x..x.", 62),
+                  piano=("chord", "x..x....x.x...x.|..x...x..x..x...", 60)),
+    "chacha": dict(bass="0R5 652 883 1252 14R2", piano=("high", "x...x.x=....x.x=|x.x...x=x...x.x=", 74), guitar=("chord", "..o...o...o...o.", 54)),
+    "rnr": dict(bass="0R4 434 854 1264|084 464 854 1234", piano=("high", "x.x.x.x.x.x.x.x.", 66), guitar=("boogie", "x.x.x.x.x.x.x.x.", 82)),
+    "punk": dict(bass="0R2 2R2 4R2 6R2 8R2 10R2 12R2 14a2", guitar=("power", "x=x=x=x=x=x=x=x=", 92), piano=("chord", "x===============", 58)),
+    "metal": dict(bass="0R2 2R1 3R1 4R2 6R1 7R1 8R2 10R1 11R1 12R2 14R1 15R1", guitar=("power", "X=ooo.ooo.ooX.oo", 96), piano=("chord", "x===============", 58)),
+    "synthwave": dict(bass="0R1 1R1 2R1 3R1 481 5R1 6R1 7R1 8R1 9R1 10R1 11R1 1281 13R1 14R1 15R1",
+                      piano=("arp", "x.x.x.x.x.x.x.x.", 50), guitar=("high", "x..x..x.x..x..x.", 60)),
+    "house": dict(bass="2R2 6R2 10R2 1482|2R2 6R2 951 10R2 1472", piano=("chord", "x..x..x...x..x..|..x..x..x..x..x.", 74), guitar=("high", "..x...x...x...x.", 62)),
+    "lofi": dict(bass="0R6 752 1083 14a2", piano=("chord", "x=====..o===....|x===....x=====..", 60), guitar=("high", "......x=........|......x=..o=....", 46)),
+    "boogie": dict(bass="0R4 434 854 1264|084 464 854 1234", piano=("boogie-piano", "x.x.x.x.x.x.x.x.", 76), guitar=("chord", "....x.......x...", 62)),
+    "soul68": dict(bass="0R3 332 531 653 962 1151", piano=("chord", "xooxooxooxoo", 58), guitar=("arp", "xooxooxooxoo", 52)),
+    "motown": dict(bass="0R2 3R1 452 662 882 1062 1252 14a2", piano=("chord", "x...x...x...x...", 68), guitar=("high", "....X.......X...", 82)),
+    "train": dict(bass="0R4 454 8R4 1254|0R4 454 8R4 12a4", guitar=("strum", "b.o.x.o.b.o.x.oo", 76), piano=("high", "..x...x...x...x.", 60)),
+    "bluegrass": dict(bass="0R4 854|0R4 854", guitar=("roll", "xoxoxoxoxoxoxoxo", 70), piano=("chord", "....x.......x...", 60)),
+    "jig": dict(bass="0R3 653", guitar=("strum", "b.ox.ob.ox.o", 70), piano=("chord", "x....ox....o", 56)),
+}
+
+
+def recipe_bass(text):
+    """'0R3 854' -> bars of (step, note, length). Lengths are the last digit, steps the first number."""
+    out = []
+    for bar in text.split("|"):
+        row = []
+        for tok in bar.split():
+            k = 2 if len(tok) > 3 else 1
+            row.append((int(tok[:k]), tok[k], int(tok[k + 1:])))
+        out.append(row)
+    return out
+
+
+def play_recipe_bass(part, p, b, nc, style, prev, rng):
+    steps, st = step_ticks(style)
+    c, t, ln = p["chord"], p["t"], p["len"]
+    pats = recipe_bass(RECIPES[style["feel"]]["bass"])
+    pat = pats[max(0, b.get("idx", 0)) % len(pats)]
+    off = p["beat"] * TPB // st
+    root = nearest(c.bass, prev, 28, 45)
+    third = c.third() if c.third() in (3, 4) else 5
+    fifth = next((i for i in (7, 6, 8) if i in c.tones), 7)
+    if off:                                            # a chord in the middle of the bar starts on its own root
+        part.note(t, 2 * st - 20, root, 98)
+    for step, what, dur in pat:
+        at = step - off
+        if at < (2 if off else 0) or at * st >= ln:
+            continue
+        if what == "a":
+            pitch = approach(nc, root, rng, 28, 50) if nc.root != c.root else root
+        else:
+            pitch = root + {"R": 0, "3": third, "5": fifth, "6": 9 if c.kind != "hdim" else 8, "7": c.seventh() or 10, "8": 12}[what]
+        part.note(t + at * st, min(dur * st, ln - at * st) - 20, pitch, (104 if step % 8 == 0 else 94) + rng.randint(-5, 5))
+    return root
+
+
+def play_recipe(part, name, p, b, style, v, rng):
+    how, text, vel = RECIPES[style["feel"]][name]
+    steps, st = step_ticks(style)
+    pats = text.split("|")
+    pat = pats[max(0, b.get("idx", 0)) % len(pats)]
+    c, t, ln = p["chord"], p["t"], p["len"]
+    off = p["beat"] * TPB // st
+    n = ln // st
+    low = nearest(c.root, 43, 40, 51)
+    high = voice(c.pcs(colours(c, style["group"] == "Latin" or style["feel"] in ("lofi", "house"))), 60, 77, None, None)
+    line = pat[off:off + n]
+    hits = [i for i, ch in enumerate(line) if ch not in ".="]
+    if off and line[:1] in (".", "=") and (not hits or hits[0] > 1):      # don't miss a chord change
+        line, hits = "x" + line[1:], [0] + hits
+    for i in hits:
+        ch = line[i]
+        hold = 1
+        while i + hold < len(line) and line[i + hold] == "=":
+            hold += 1
+        loud = max(1, min(127, int(vel * {"X": 1.18, "x": 1.0, "b": 1.05, "o": 0.8, "g": 0.5}[ch]) + rng.randint(-4, 4)))
+        at, dur = t + i * st, max(50, int(hold * st * (0.92 if hold > 1 else 0.8)))
+        step = i + off
+        if how == "chord":
+            part.chord(at, dur, v, loud, roll=5)
+        elif how == "high":
+            part.chord(at, dur, high, loud, roll=3)
+        elif how == "power":
+            part.chord(at, dur, [low, low + (6 if c.kind in ("dim", "hdim") else 7), low + 12], loud, roll=2)
+        elif how == "arp":
+            seq = sorted(v) + [min(v) + 12]
+            seq = seq + seq[-2:0:-1]
+            part.note(at, int(st * 1.8), seq[(step if style.get("triplet") else step // 2) % len(seq)], loud)
+        elif how == "strum":
+            full = [low] + [x for x in voice(c.pcs(colours(c, False)), 52, 69, None, None) if x > low + 4]
+            if ch == "b":
+                part.note(at, 2 * st, low if step < steps // 2 else (low + 7 if low + 7 <= 55 else low - 5), loud)
+            else:
+                part.chord(at, dur if hold > 1 else int(st * 1.6), full, loud, roll=6, up=step % 4 != 2)
+        elif how == "boogie":                          # the two-string Chuck shuffle: fifth, sixth
+            part.chord(at, int(st * 1.6), [low, low + (9 if step // 2 % 4 in (2, 3) else 7)], loud, roll=2)
+        elif how == "boogie-piano":                    # rolling left hand, chords on the off-beats
+            seq = [0, c.third(), 7, 9, 12 if c.third() == 3 else 10, 9, 7, c.third()]
+            part.note(at, int(st * 1.7), nearest(c.root, 40, 36, 47) + seq[step // 2 % 8], loud - 6)
+            if step % 8 == 4 or (step == 10 and rng.random() < 0.5):
+                part.chord(at, 180, high, loud, roll=3)
+        elif how == "roll":                            # a forward banjo roll
+            seq = (sorted(high) + [min(high) + 12])[:3]
+            part.note(at, st * 2, seq[[0, 1, 2][step % 3]] if step % 8 != 7 else min(high) + 12, loud)
+
+
+def shape_parts(part, bars):
+    """In a song with A and B parts, A sits back a little and B opens up."""
+    if not any(b["part"] == "B" for b in bars):
+        return
+    starts = [b["start"] for b in bars]
+    for i, e in enumerate(part.ev):
+        if e[0] == "n":
+            letter = bars[max(0, bisect.bisect_right(starts, e[1]) - 1)]["part"]
+            v = e[4] + {"A": -5, "B": 9}.get(letter, 0)
+            part.ev[i] = ("n", e[1], e[2], e[3], max(1, min(127, v)))
 
 
 def step_ticks(style):
@@ -756,10 +1044,10 @@ def step_ticks(style):
 
 def drums_part(bars, style, song, rng, mode):
     part = Part("drums", rng)
-    feel = style["feel"]
-    pat = DRUMS[feel]
+    pat = DRUMS[style["feel"]]
+    feel = style["like"] if style["feel"] in RECIPES else style["feel"]
     steps, st = step_ticks(style)
-    swing_jazz = feel in ("swing", "bebop", "jwaltz", "ballad")
+    swing_jazz = style["feel"] not in RECIPES and feel in ("swing", "bebop", "jwaltz", "ballad")
     for bi, b in enumerate(bars):
         t0 = b["start"]
         if b["section"] == "count":
@@ -789,6 +1077,8 @@ def drums_part(bars, style, song, rng, mode):
                 if ch == "." or (fill_steps and i >= steps - fill_steps and drum not in (HHP, RIDE)):
                     continue
                 v = VEL[ch] + rng.randint(-6, 6)
+                if b["part"] == "B" and drum == HHC and feel in ("poprock", "pballad", "country", "shuffle", "hardrock", "neosoul", "slowblues"):
+                    drum = RIDE                         # the B part moves from the hi-hat to the ride
                 # sections get a bit louder through the solos
                 if b["section"] == "chorus" and 1 < b["chorus"] < song["choruses"]:
                     v += 4
@@ -799,7 +1089,7 @@ def drums_part(bars, style, song, rng, mode):
                 if rng.random() < (0.13 if feel == "bebop" else 0.09):
                     part.note(t0 + k * 240 + (0 if k % 2 == 0 else 0), 120, SNARE if rng.random() < 0.7 else KICK,
                               rng.randint(46, 78))
-        if feel in ("funk", "neosoul") and rng.random() < 0.3 and not fill_steps:
+        if style["feel"] in ("funk", "neosoul") and rng.random() < 0.3 and not fill_steps:
             part.note(t0 + 14 * st, st, SNARE, 34)
         if b["crash"]:
             part.note(t0, TPB * 2, CRASH, 100 if feel not in ("ballad", "pballad", "fwaltz") else 76)
@@ -813,7 +1103,7 @@ def drums_part(bars, style, song, rng, mode):
 
 
 def drum_fill(part, t, n, st, style, rng):
-    feel = style["feel"]
+    feel = style["like"]
     if feel in ("ballad", "fwaltz", "pballad"):
         for i in range(0, n, 2):
             part.note(t + i * st, st, SNARE, 50 + i * 4)
@@ -856,10 +1146,13 @@ def bass_part(bars, flat, style, song, rng):
             part.note(t, TPB * 3, nearest(c.bass, prev, 28, 45), 100)
             continue
         beats = ln // TPB
-        two_feel = (feel == "swing" and b["section"] in ("intro",)) or \
+        if feel in RECIPES:
+            prev = play_recipe_bass(part, p, b, nc, style, prev, rng)
+            continue
+        two_feel = b["part"] != "B" and ((feel == "swing" and b["section"] in ("intro",)) or \
                    (feel == "swing" and b["chorus"] == 1 and song["choruses"] > 2 and b["section"] == "chorus") or \
-                   (feel == "ballad" and not (1 < b.get("chorus", 0) < song["choruses"]))
-        if feel in ("swing", "bebop", "jwaltz", "ballad") and not two_feel and not (feel == "jwaltz" and b["chorus"] == 1):
+                   (feel == "ballad" and not (1 < b.get("chorus", 0) < song["choruses"])))
+        if feel in ("swing", "bebop", "jwaltz", "ballad") and not two_feel and not (feel == "jwaltz" and b["chorus"] == 1 and b["part"] != "B"):
             prev = walk(part, t, beats, c, nc, prev, rng, lo, hi, swing=True)
         elif feel in ("swing", "ballad", "jwaltz"):
             # two-feel: half notes (dotted half + walk-up in waltz)
@@ -1051,7 +1344,7 @@ def comp_part(name, bars, flat, style, song, rng):
     feel = style["feel"]
     prev = None
     lo, hi = 50, 74
-    rich = feel in ("swing", "bebop", "ballad", "jwaltz", "bossa", "neosoul")
+    rich = style["like"] in ("swing", "bebop", "ballad", "jwaltz", "bossa", "neosoul")
     for p in flat:
         b = bars[p["bar"]]
         if b["section"] == "count" or p["chord"].rest:
@@ -1065,7 +1358,9 @@ def comp_part(name, bars, flat, style, song, rng):
             low = [nearest(c.root, 40, 36, 47)] if name == "piano" else []
             part.chord(t, TPB * 4, v + low, 82, roll=12)
             continue
-        if feel in ("swing", "bebop", "jwaltz"):
+        if feel in RECIPES:
+            play_recipe(part, name, p, b, style, v, rng)
+        elif feel in ("swing", "bebop", "jwaltz"):
             # Charleston-ish comping figures, sometimes pushed ahead of the beat
             figs4 = [[0], [1.5], [0, 2.5], [1.5, 3], [2.5], [0, 1.5], [0.5, 2], [3.5], [0, 2], [1, 2.5]]
             figs2 = [[0], [0.5], [1.5], [0, 1.5], []]
@@ -1254,7 +1549,7 @@ def power_or_strum(part, t, beats, c, rng, pattern, vel):
 def strings_part(bars, flat, style, song, rng):
     part = Part("strings", rng)
     prev = None
-    feel = style["feel"]
+    feel = style["like"]
     for p in flat:
         b = bars[p["bar"]]
         if b["section"] == "count" or p["chord"].rest:
@@ -1270,6 +1565,8 @@ def strings_part(bars, flat, style, song, rng):
             for k, x in enumerate(range(min(v), min(v) + 12, 2)):
                 part.note(t + 3 * TPB + k * 80, 80, x + 12, 70)
         part.chord(t, ln + 20, v, vel)
+        if b["part"] == "B" and max(v) + 12 <= 91:          # the B part opens up an octave
+            part.note(t, ln + 20, max(v) + 12, vel - 8)
     return part
 
 
@@ -1277,7 +1574,7 @@ def strings_part(bars, flat, style, song, rng):
 
 def solo_scale(style, song, c, key_pc, key_minor):
     """Pitch classes a soloist uses over chord c."""
-    feel = style["feel"]
+    feel = style["like"]
     if feel in ("shuffle", "slowblues"):
         return [(key_pc + i) % 12 for i in (0, 3, 5, 6, 7, 10)], {(key_pc + 3) % 12, (key_pc + 6) % 12}
     if feel in ("poprock", "hardrock"):
@@ -1295,9 +1592,10 @@ def soloist_part(bars, flat, style, song, rng, prog, melody_seed):
     legato = LEGATO.get(prog, 0.95)
     key_pc, key_minor = parse_key(song["key"])
     key_pc = (key_pc + song["transpose"]) % 12
+    harmony = song["soloist"]["harmony"]
     mode = song["soloist"]["mode"]
     inten = song["soloist"]["intensity"]
-    bend_ok = prog in (22, 27, 29, 30, 110) and style["feel"] in ("shuffle", "slowblues", "poprock", "hardrock", "country")
+    bend_ok = prog in (22, 27, 29, 30, 110) and style["like"] in ("shuffle", "slowblues", "poprock", "hardrock", "country")
 
     def chord_at(t):
         best = flat[0]
@@ -1330,24 +1628,40 @@ def soloist_part(bars, flat, style, song, rng, prog, melody_seed):
                 kind = "melody"
             else:
                 kind = "solo"
-        if cur is None or kind != cur[0] or (kind == "melody" and b["section"] == "chorus" and b["idx"] == 0):
+        if cur is None or kind != cur[0] or b["shift"] != cur[3][-1]["shift"] or (kind == "melody" and b["section"] == "chorus" and b["idx"] == 0):
             cur = [kind, b["start"], b["start"] + b["ticks"], []]
             sections.append(cur)
         else:
             cur[2] = b["start"] + b["ticks"]
         cur[3].append(b)
 
-    mel = None
+    mel, mel_shift = None, 0
     for kind, t0, t1, sbars in sections:
+        shift = sbars[0]["shift"]
+        key_now = (key_pc + shift) % 12
         if kind == "melody":
             if mel is None:
-                mel = make_melody(sbars, flat, style, song, random.Random(melody_seed), lo, hi, key_pc, key_minor, chord_at)
+                mel = make_melody(sbars, flat, style, song, random.Random(melody_seed), lo, hi, key_now, key_minor, chord_at)
+                mel_shift = shift
             base = sbars[0]["start"]
+            up = (shift - mel_shift) % 12               # the same tune in the new key, up or down, whichever fits
+            if up and sum(max(0, m[2] + up - hi) for m in mel) > sum(max(0, lo - m[2] - up + 12) for m in mel):
+                up -= 12
             for (dt, dur, pitch, vel) in mel:
                 if base + dt < t1:
+                    pitch = pitch + up
+                    pitch += 12 if pitch < lo else (-12 if pitch > hi else 0)
                     part.note(base + dt, int(dur * legato), pitch, vel)
+                    if harmony != "none":
+                        c = chord_at(base + dt)
+                        under = pitch - 12
+                        if harmony == "thirds":
+                            pool = [q for q in chord_pitches(c, pitch - 6, pitch - 3)] or [q for q in scale_pitches(c, pitch - 4, pitch - 3)]
+                            under = max(pool) if pool else pitch - 12
+                        if under >= lo - 12:
+                            part.note(base + dt, int(dur * legato), under, vel - 16)
         elif kind == "solo":
-            improvise(part, t0, t1, style, song, rng, lo, hi, key_pc, key_minor, chord_at, inten, legato, bend_ok)
+            improvise(part, t0, t1, style, song, rng, lo, hi, key_now, key_minor, chord_at, inten, legato, bend_ok)
         elif kind == "end":
             # hold a pretty note over the last chord
             fb = [b for b in bars if b["final"]]
@@ -1372,7 +1686,7 @@ def make_melody(sbars, flat, style, song, rng, lo, hi, key_pc, key_minor, chord_
     else:
         cells = [[(0, 2), (2, 1)], [(0, 1), (1, 1), (2, 1)], [(0, 1.5), (1.5, 0.5), (2, 1)], [(1, 1), (2, 1)], [(0, 3)]]
         ends = [[(0, 3)], [(0, 2)], [(0, 1), (1, 2)]]
-    if style["feel"] in ("funk", "disco", "neosoul", "salsa", "reggae"):
+    if style["like"] in ("funk", "disco", "neosoul", "salsa", "reggae"):
         cells += [[(0.5, 0.5), (1, 0.5), (1.5, 1), (3, 0.5), (3.5, 0.5)][:5]] if meter == 4 else []
     ideas = [(rng.choice(cells), rng.choice(ends), [rng.choice([-2, -1, 1, 2, 0, 1, -1]) for _ in range(12)]) for _ in range(3)]
     plan = [0, 0, 1, 2]
@@ -1409,7 +1723,7 @@ def make_melody(sbars, flat, style, song, rng, lo, hi, key_pc, key_minor, chord_
 
 
 def improvise(part, t0, t1, style, song, rng, lo, hi, key_pc, key_minor, chord_at, inten, legato, bend_ok):
-    feel = style["feel"]
+    feel = style["like"]
     if style.get("triplet"):
         units = [160, 160, 320, 480]
     elif feel in ("funk", "neosoul", "ballad", "pballad"):
@@ -1556,11 +1870,31 @@ def track_bytes(events):
     return b"MTrk" + struct.pack(">I", len(data)) + bytes(data)
 
 
-def write_midi(path, parts, song, style, mix, end_ticks):
+def tempo_map(song, bars):
+    """[(tick, beats per minute), ...]: one entry, unless a practice loop speeds up."""
+    out = []
+    for b in bars:
+        bpm = song["tempo"] * b["speed"] / 100.0
+        if not out or out[-1][1] != bpm:
+            out.append((b["start"], bpm))
+    return out
+
+
+def clock(tempos, ticks):
+    """Seconds from the start of the song to a tick."""
+    secs = 0.0
+    for i, (at, bpm) in enumerate(tempos):
+        end = tempos[i + 1][0] if i + 1 < len(tempos) else ticks
+        if ticks <= at:
+            break
+        secs += (min(ticks, end) - at) / TPB * 60.0 / bpm
+    return secs
+
+
+def write_midi(path, parts, song, style, mix, end_ticks, tempos):
     tracks = []
-    tempo = int(60_000_000 / song["tempo"])
-    meta = [(0, 0, b"\xFF\x51\x03" + tempo.to_bytes(3, "big")),
-            (0, 0, b"\xFF\x58\x04" + bytes([style["meter"], 2, 24, 8])),
+    meta = [(at, 0, b"\xFF\x51\x03" + int(60_000_000 / bpm).to_bytes(3, "big")) for at, bpm in tempos]
+    meta += [(0, 0, b"\xFF\x58\x04" + bytes([style["meter"], 2, 24, 8])),
             (0, 0, b"\xFF\x03" + vlq(len(song["title"].encode()[:60])) + song["title"].encode()[:60])]
     meta.append((end_ticks, 0, b"\xFF\x01\x00"))
     tracks.append(track_bytes(meta))
@@ -1602,13 +1936,15 @@ def arrange(song, mode):
         raise ValueError("The song has no bars.")
     song["_click"] = song["click"] and mode == "play" or (song["click"] and isinstance(mode, tuple))
     seed = song["seed"]
-    melody_seed = int(hashlib.sha256(("|".join(song["bars"]) + song["style"]).encode()).hexdigest()[:8], 16)
+    again = "" if not song["tune"] else "#%d" % song["tune"]      # "New tune" asks for another melody
+    melody_seed = int(hashlib.sha256(("|".join(song["bars"]) + song["style"] + again).encode()).hexdigest()[:8], 16)
     any_solo = any(song["parts"][p]["solo"] for p in PARTS)
     mix, parts = {}, []
     for i, name in enumerate(PARTS):
         o = song["parts"][name]
         prog = o["inst"] if o["inst"] is not None else o["default"]
-        mix[name] = (prog, int(round(127 * (o["vol"] ** 0.8))))
+        level = 127 * (o["vol"] ** 0.8) * 10 ** (TRIM.get(name, {}).get(prog, 0) / 40.0)       # MIDI volume is 40 dB per decade
+        mix[name] = (prog, max(0, min(127, int(round(level)))))
         audible = o["on"] and (o["solo"] or not any_solo)
         if name == "drums" and song["_click"] and not audible:
             audible = True                      # the click still plays when the drums are muted
@@ -1630,6 +1966,8 @@ def arrange(song, mode):
             p = strings_part(bars, flat, style, song, rng)
         else:
             p = soloist_part(bars, flat, style, song, rng, prog, melody_seed)
+        if name != "soloist":
+            shape_parts(p, bars)
         loose = {"drums": 4, "bass": 6, "soloist": 10}.get(name, 8)
         lay = 12 if style["feel"] in ("neosoul",) and name != "drums" else 0
         finish(p, make_groove(style), random.Random(seed + i), loose, lay)
@@ -1691,7 +2029,35 @@ def fluid_render(mid, wav, gain=0.42):
         raise RuntimeError("FluidSynth couldn't make the sound: " + r.stderr.decode(errors="replace")[-300:])
 
 
-def trim_wav(src, dst, start_s, end_s, fade_s=0.0):
+def peak_of(wav):
+    """The loudest moment, 0..1."""
+    top = 0
+    with wave.open(wav, "rb") as w:
+        while True:
+            a = array.array("h", w.readframes(RATE * 4))
+            if not a:
+                break
+            if sys.byteorder == "big":
+                a.byteswap()
+            top = max(top, max(a), -min(a))
+    return top / 32768.0
+
+
+def render_level(mid, wav, full):
+    """Never distorted; `full` (for WAV and MP3 files) also turns a quiet song up to a normal level."""
+    gain = 0.42
+    fluid_render(mid, wav, gain)
+    top = peak_of(wav)
+    if top >= 0.98:                          # it may have been cut off: find out by how much, quietly
+        gain *= 0.4
+        fluid_render(mid, wav, gain)
+        top = peak_of(wav)
+    elif not full or top > 0.8 or top <= 0:
+        return
+    fluid_render(mid, wav, gain * min(3.0, 0.89 / max(top, 0.01)))
+
+
+def trim_wav(src, dst, start_s, end_s, exact=False):
     with wave.open(src, "rb") as w:
         params = w.getparams()
         a = max(0, int(start_s * params.framerate))
@@ -1701,10 +2067,29 @@ def trim_wav(src, dst, start_s, end_s, fade_s=0.0):
     with wave.open(dst, "wb") as o:
         o.setparams(params)
         o.writeframes(data)
+        if exact:                                       # quiet up to the length asked for
+            missing = int(end_s * params.framerate) - a - len(data) // (params.sampwidth * params.nchannels)
+            o.writeframes(b"\0" * max(0, missing) * params.sampwidth * params.nchannels)
 
 
-def seconds(ticks, tempo):
-    return ticks / TPB * 60.0 / tempo
+def on_screen(song, parts, bars, tempos, first, last):
+    """What the live keyboard shows: every chord, and every note the soloist plays, in seconds."""
+    pc, minor = parse_key(song["key"])
+    chords, solo = [], []
+    zero = clock(tempos, first)
+    for b in bars:
+        if not first <= b["start"] < last or b["section"] == "count":
+            continue
+        name = key_name(pc + song["transpose"] + b["shift"], minor)
+        flats = name in FLAT_KEYS or name[1:2] == "b"
+        for beat, _, c in b["pieces"]:
+            chords.append([round(clock(tempos, b["start"] + beat * TPB) - zero, 3), c.shown(flats),
+                           [] if c.rest else sorted({(c.root + i) % 12 for i in c.tones}), c.root, c.bass])
+    for p in parts:
+        if p.name == "soloist":
+            for e in sorted(e for e in p.ev if e[0] == "n" and first <= e[1] < last):
+                solo.append([round(clock(tempos, e[1]) - zero, 3), round(clock(tempos, e[1] + e[2]) - zero, 3), e[3]])
+    return chords, solo
 
 
 def render(song, out_wav=None, mode="play"):
@@ -1712,40 +2097,52 @@ def render(song, out_wav=None, mode="play"):
     if not ok:
         return dict(ok=False, message=why)
     loop = song.get("loop") if isinstance(song.get("loop"), list) and len(song.get("loop")) == 2 else None
-    m = ("loop", int(loop[0]), int(loop[1])) if loop and mode == "play" else mode
+    if loop and mode == "play":
+        m = ("loop", int(loop[0]), int(loop[1]))
+        if song.get("trainer"):
+            m = ("train", m[1], m[2], int(song["trainer"]))
+    else:
+        m = mode
     song, style, parts, mix, bars, bad, total = arrange(song, m)
+    tempos = tempo_map(song, bars)
+    looping = m[0] == "loop"
     tail = TPB * 4
     d = cache_dir()
     for left in glob.glob(os.path.join(d, "tmp*")):          # from a take that was cut short (the app was closed)
         if os.path.isdir(left) and time.time() - os.path.getmtime(left) > 3600:
             shutil.rmtree(left, ignore_errors=True)
-    key = hashlib.sha256(json.dumps([song, m], sort_keys=True, default=str).encode()).hexdigest()[:16]
+    key = hashlib.sha256(json.dumps(["2.2", song, m], sort_keys=True, default=str).encode()).hexdigest()[:16]
     wav = out_wav or os.path.join(d, "take-%s.wav" % key)
     bar_list = []
     labels = {"count": "Count-in", "intro": "Intro", "ending": "Ending", "loop": "Loop"}
-    if isinstance(m, tuple):
-        n = (len(bars)) // 3
-        first = bars[n]["start"]
-        last = bars[2 * n]["start"]
-        for b in bars[n:2 * n]:
-            bar_list.append([round(seconds(b["start"] - first, song["tempo"]), 4), b["idx"], "Loop"])
-        length = seconds(last - first, song["tempo"])
-    else:
-        for b in bars:
+    first, last = 0, total
+    if looping:
+        n = len(bars) // 3
+        first, last = bars[n]["start"], bars[2 * n]["start"]
+    zero = clock(tempos, first)
+    for b in bars:
+        if first <= b["start"] < last:
             label = labels.get(b["section"]) or ("Chorus %d" % b["chorus"])
-            bar_list.append([round(seconds(b["start"], song["tempo"]), 4), b["idx"], label])
-        length = seconds(total, song["tempo"]) + (seconds(TPB * 2, song["tempo"]) if song["ending"] else 0)
+            if m[0] == "train" and b["section"] == "loop":
+                label = "%d%% speed" % b["speed"]
+            bar_list.append([round(clock(tempos, b["start"]) - zero, 4), b["idx"], label])
+    length = clock(tempos, last) - zero
+    if not isinstance(m, tuple) and song["ending"]:
+        length += TPB * 2 / TPB * 60.0 / song["tempo"]
+    chords, solo = on_screen(song, parts, bars, tempos, first, last)
+    out = dict(ok=True, wav=wav, bars=bar_list, duration=round(length, 3), bad=bad, loop=looping, train=m[0] == "train",
+               chords=chords, solo=solo, cached=False)
     if out_wav is None and os.path.isfile(wav):
-        return dict(ok=True, wav=wav, bars=bar_list, duration=round(length, 3), bad=bad, loop=bool(loop), cached=True)
+        return dict(out, cached=True)
     with tempfile.TemporaryDirectory(dir=d) as tmp:
         mid = os.path.join(tmp, "song.mid")
-        write_midi(mid, parts, song, style, mix, total + tail)
+        write_midi(mid, parts, song, style, mix, total + tail, tempos)
         raw = os.path.join(tmp, "raw.wav")
-        fluid_render(mid, raw)
-        if isinstance(m, tuple):
-            trim_wav(raw, wav + ".part", seconds(first, song["tempo"]), seconds(last, song["tempo"]))
+        render_level(mid, raw, mode == "export")
+        if looping:
+            trim_wav(raw, wav + ".part", zero, zero + length)
         else:
-            trim_wav(raw, wav + ".part", 0, length + 2.5)
+            trim_wav(raw, wav + ".part", 0, length + (0.4 if m[0] == "train" else 2.5))
         os.replace(wav + ".part", wav)
     if out_wav is None:
         # keep the cache small: the newest 6 takes
@@ -1755,13 +2152,170 @@ def render(song, out_wav=None, mode="play"):
                 os.remove(old)
             except OSError:
                 pass
-    return dict(ok=True, wav=wav, bars=bar_list, duration=round(length, 3), bad=bad, loop=bool(loop), cached=False)
+    return out
 
 
 def export_midi(song, path):
     song, style, parts, mix, bars, bad, total = arrange(song, "export")
-    write_midi(path, parts, song, style, mix, total + TPB * 4)
+    write_midi(path, parts, song, style, mix, total + TPB * 4, tempo_map(song, bars))
     return dict(ok=True, path=path)
+
+
+def export_mp3(song, path):
+    if not shutil.which("ffmpeg"):
+        return dict(ok=False, message="MP3 needs ffmpeg, which isn't installed. WAV works.")
+    with tempfile.TemporaryDirectory(dir=cache_dir()) as tmp:
+        r = render(song, out_wav=os.path.join(tmp, "song.wav"), mode="export")
+        if not r.get("ok"):
+            return r
+        made = os.path.join(tmp, "song.mp3")
+        p = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", r["wav"], "-b:a", "256k",
+                            "-metadata", "title=" + normalise(song)["title"], made], stderr=subprocess.PIPE, timeout=300)
+        if p.returncode != 0 or not os.path.isfile(made):
+            return dict(ok=False, message="Couldn't make the MP3.")
+        shutil.copyfile(made, path + ".part")
+        os.replace(path + ".part", path)
+    return dict(ok=True, path=path)
+
+
+def export_stems(song, folder):
+    """One WAV per player, all the same length, so they line up in any music app."""
+    ok, why = sound_ok()
+    if not ok:
+        return dict(ok=False, message=why)
+    song, style, parts, mix, bars, bad, total = arrange(song, "export")
+    if not parts:
+        return dict(ok=False, message="Everyone in the band is switched off.")
+    tempos = tempo_map(song, bars)
+    length = clock(tempos, total) + 3
+    os.makedirs(folder, exist_ok=True)
+    files = []
+    with tempfile.TemporaryDirectory(dir=cache_dir()) as tmp:
+        for p in parts:
+            mid, raw = os.path.join(tmp, "p.mid"), os.path.join(tmp, "p.wav")
+            write_midi(mid, [p], song, style, mix, total + TPB * 4, tempos)
+            fluid_render(mid, raw)
+            name = LABEL[p.name] + ".wav"
+            trim_wav(raw, os.path.join(folder, name + ".part"), 0, length, exact=True)
+            os.replace(os.path.join(folder, name + ".part"), os.path.join(folder, name))
+            files.append(name)
+    return dict(ok=True, path=folder, files=files)
+
+
+def export_pdf(song, path):
+    """The chord chart on paper (Letter), four bars to a line. A small PDF written by hand."""
+    song = normalise(song)
+    style = STYLE[song["style"]]
+    letters = part_of(song, len(song["bars"]))
+    W, H, M, ROW = 612, 792, 48, 58
+
+    def text(x, y, size, s, bold=False):
+        s = s.encode("cp1252", "replace").decode("cp1252")
+        s = s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+        return "BT /%s %.1f Tf %.1f %.1f Td (%s) Tj ET\n" % ("F2" if bold else "F1", size, x, y, s)
+
+    pages, page = [], text(M, H - 66, 24, song["title"][:44], True)
+    page += text(M, H - 86, 11, "%s  -  Key of %s  -  %d bpm  -  %d/4" % (style["name"], song["key"], song["tempo"], style["meter"]))
+    y = H - 150
+    cw = (W - 2 * M) / 4.0
+    for i in range(0, len(song["bars"]), 4):
+        if y < 60:
+            pages.append(page)
+            page, y = "", H - 100
+        row = song["bars"][i:i + 4]
+        for k, bar in enumerate(row):
+            x = M + k * cw
+            page += "0.6 w %.1f %.1f m %.1f %.1f l S\n" % (x, y - 12, x, y + 24)
+            page += "0.6 G 0.4 w %.1f %.1f m %.1f %.1f l S 0 G\n" % (x, y - 12, x + cw, y - 12)
+            n = i + k
+            if (n == 0 and song["marks"]) or (n and letters[n] != letters[n - 1]):
+                page += "0.8 w %.1f %.1f 14 14 re S\n" % (x, y + 27) + text(x + 3.4, y + 30.5, 10, letters[n], True)
+            toks = bar.replace("|", " ").split() or ["%"]
+            room = (cw - 12) / len(toks)
+            for j, tok in enumerate(toks):
+                size = max(6.0, min(17.0, room / max(1, len(tok)) * 1.65))
+                page += text(x + 8 + j * room, y, size, tok, True)
+        x = M + len(row) * cw
+        done = i + 4 >= len(song["bars"])
+        page += "%.1f w %.1f %.1f m %.1f %.1f l S\n" % (2.4 if done else 0.6, x, y - 12, x, y + 24)
+        y -= ROW
+    pages.append(page)
+    objs = ["<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Count %d /Kids [%s] >>" % (len(pages), " ".join("%d 0 R" % (5 + 2 * k) for k in range(len(pages)))),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"]
+    for k, body in enumerate(pages):
+        objs.append("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Contents %d 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>" % (W, H, 6 + 2 * k))
+        objs.append("<< /Length %d >>\nstream\n%s\nendstream" % (len(body.encode("cp1252")), body))
+    data, at = b"%PDF-1.4\n", []
+    for k, o in enumerate(objs):
+        at.append(len(data))
+        data += ("%d 0 obj\n%s\nendobj\n" % (k + 1, o)).encode("cp1252")
+    xref = len(data)
+    data += ("xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + "".join("%010d 00000 n \n" % a for a in at)
+             + "trailer << /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)).encode()
+    with open(path + ".part", "wb") as f:
+        f.write(data)
+    os.replace(path + ".part", path)
+    return dict(ok=True, path=path)
+
+
+# ---------------------------------------------------------------- writing a new song
+
+# Four-bar ideas in C (or A minor), for the A part, the B part, and the last line of each.
+IDEAS = {
+    "jazz": dict(major=(["Cmaj7|A7|Dm7|G7", "Cmaj7|Em7 A7|Dm7|G7", "Dm7|G7|Cmaj7|Am7", "Cmaj7|Cm7 F7|Bbmaj7|Dm7 G7", "Em7|A7|Dm7|G7"],
+                        ["Fmaj7|Fm7 Bb7|Em7|A7", "Gm7|C7|Fmaj7|Fmaj7", "E7|E7|A7|A7", "Am7|D7|Dm7|G7"], "Dm7|G7|Cmaj7|Cmaj7"),
+                 minor=(["Am7|Dm7|Bm7b5|E7b9", "Am7|F7|Bm7b5|E7b9", "Dm7|G7|Cmaj7|Fmaj7", "Am6|Am6|Bm7b5|E7"],
+                        ["Dm7|G7|Cmaj7|Cmaj7", "Fmaj7|Bm7b5|E7b9|Am7", "Gm7|C7|Fmaj7|E7"], "Bm7b5|E7b9|Am6|Am6")),
+    "pop": dict(major=(["C|G|Am|F", "C|Am|F|G", "C|F|C|G", "Am|F|C|G", "C|Em|F|G", "C|G/B|Am|F"],
+                       ["F|G|Em|Am", "Am|G|F|G", "F|C|G|Am", "Dm|Am|F|G"], "F|G|C|C"),
+                minor=(["Am|F|C|G", "Am|G|F|G", "Am|Dm|F|E", "Am|C|G|D"], ["F|G|Am|Am", "Dm|Am|E|Am", "C|G|F|E"], "F|E|Am|Am")),
+    "rock": dict(major=(["C|C|F|G", "C|Bb|F|C", "C|G|F|F", "C|F|Bb|F"], ["Am|F|C|G", "F|F|C|C", "Bb|F|C|G"], "F|G|C|C"),
+                 minor=(["A5|A5|F5|G5", "A5|C5|D5|F5 G5", "A5|G5|F5|E5"], ["F5|G5|A5|A5", "D5|D5|A5|E5", "C5|G5|F5|E5"], "F5|G5|A5|A5")),
+    "groove": dict(major=(["C9|C9|F9|C9", "Cmaj9|Am7|Dm7|G13", "Fmaj7|Em7|Dm7|G7"], ["F9|F9|C9|C9", "Dm7|Em7|Fmaj7|G7sus4", "Am7|D9|Dm7|G7"], "F9|G13|C9|C9"),
+                   minor=(["Am7|D9|Am7|D9", "Am7|Fmaj7|Dm7|E7#9", "Am9|Am9|Dm9|Em7"], ["Fmaj7|G|Am7|Am7", "Dm7|Em7|Fmaj7|G"], "Dm7|E7#9|Am7|Am7")),
+    "country": dict(major=(["C|C|F|C", "C|F|C|G", "C|G|G7|C", "C|C7|F|C"], ["F|F|C|C", "Am|F|C|G", "F|C|G|G7"], "F|G7|C|C"),
+                    minor=(["Am|G|Am|Em", "Am|C|G|Am", "Am|Am|G|E7"], ["C|G|Am|Am", "F|C|G|E7"], "G|E7|Am|Am")),
+}
+BLUES = ["C7|F7|C7|C7|F7|F7|C7|C7|G7|F7|C7|G7", "C7|F7|C7|C7|F7|F#dim7|C7|A7|Dm7|G7|C7 A7|Dm7 G7", "C7|C7|C7|C7|F7|F7|C7|C7|G7|G7|C7|G7"]
+WORDS = (["Copper", "Midnight", "Salt", "Paper", "Northern", "Quiet", "Golden", "Gravel", "Electric", "Winter", "Crooked", "Silver", "Slow", "Borrowed"],
+         ["River", "Highway", "Lantern", "Window", "Harbour", "Radio", "Morning", "Bridge", "Letters", "Marsh", "Skyline", "Kitchen", "Tide", "Porch"])
+
+
+def compose(song, seed=None):
+    """A new chart, key, title and tune for the style that's picked."""
+    song = normalise(song)
+    style = STYLE[song["style"]]
+    rng = random.Random(seed)
+    minor = rng.random() < 0.35
+    marks = {}
+    if style["group"] == "Blues":
+        minor, bars = False, rng.choice(BLUES).split("|")
+    else:
+        kind = {"Jazz": "jazz", "Latin": "jazz", "Groove": "groove", "Country & Folk": "country", "Electronic": "pop"}.get(style["group"], "pop")
+        if style["like"] == "hardrock":
+            kind, minor = "rock", rng.random() < 0.7
+        elif style["feel"] in ("neosoul", "lofi"):
+            kind = "groove"
+        elif style["feel"] in ("motown", "soul68", "reggae"):
+            kind = "pop"
+        a, b, end = IDEAS[kind]["minor" if minor else "major"]
+        first, other, bridge = rng.choice(a), rng.choice(a), rng.choice(b)
+        if kind == "jazz":                               # AABA, 32 bars
+            bars = "|".join([first, other, first, end, bridge, rng.choice(b), first, end]).split("|")
+            marks = {"16": "B", "24": "A"}
+        else:                                            # verse and chorus
+            bars = "|".join([first, first, bridge, rng.choice([bridge, end])]).split("|")
+            marks = {"8": "B"}
+    pc = rng.choice([0, 2, 4, 5, 7, 9, 10, 3])
+    n = (pc - (9 if minor else 0)) % 12
+    key = key_name(pc, minor)
+    flats = key in FLAT_KEYS or key[1:2] == "b"
+    song["bars"] = [" ".join(transpose_token(tok, n, flats) for tok in x.split()) for x in bars]
+    song.update(key=key, transpose=0, marks=marks, title=rng.choice(WORDS[0]) + " " + rng.choice(WORDS[1]),
+                seed=rng.randint(2, 10 ** 6), tune=rng.randint(1, 10 ** 6))
+    return song
 
 
 def do_transpose(song, n):
@@ -1781,7 +2335,7 @@ def do_transpose(song, n):
 def info():
     ok, why = sound_ok()
     return dict(
-        ok=True, sound=ok, soundMessage=why,
+        ok=True, sound=ok, soundMessage=why, mp3=bool(shutil.which("ffmpeg")),
         styles=[dict(id=s["id"], name=s["name"], group=s["group"], meter=s["meter"], tempo=s["tempo"],
                      kit=s["kit"], inst=s["inst"], on={p: s["on"].get(p, True) for p in PARTS}) for s in STYLES],
         instruments={p: [dict(name=n, prog=g) for n, g in v] for p, v in INSTRUMENTS.items()},
@@ -1814,7 +2368,8 @@ def last_song():
     with open(p, encoding="utf-8") as f:
         was = json.load(f).get("session")
     was = was if isinstance(was, dict) else {}
-    return dict(ok=True, song=song, path=str(was.get("path") or ""), modified=bool(was.get("modified")))
+    return dict(ok=True, song=song, path=str(was.get("path") or ""), modified=bool(was.get("modified")),
+                view=was.get("view") if was.get("view") in ("keys", "neck") else "keys")
 
 
 def free_name(path):
@@ -1858,6 +2413,14 @@ def main(argv):
             out = dict(ok=True, song=load(argv[2]))
         elif cmd == "save":
             out = save(song_in(), target)
+        elif cmd == "compose":
+            out = dict(ok=True, song=compose(song_in()))
+        elif cmd == "export-mp3":
+            out = export_mp3(song_in(), target)
+        elif cmd == "export-stems":
+            out = export_stems(song_in(), target)
+        elif cmd == "export-pdf":
+            out = export_pdf(song_in(), target)
         elif cmd == "export-midi":
             out = export_midi(song_in(), target)
         elif cmd == "export-wav":
