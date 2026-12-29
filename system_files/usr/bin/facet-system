@@ -72,7 +72,7 @@ def out(obj):
 
 def run(cmd, timeout=15, input=None):
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, input=input)
+        p = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout, input=input)
         return p.returncode, p.stdout
     except (OSError, subprocess.TimeoutExpired):
         return 1, ""
@@ -651,7 +651,8 @@ def sound_cards():
 def cmd_sound(args):
     if not args:
         return out(sound_cards())
-    if len(args) == 3 and args[0] == "mode" and all(re.match(r"^[\w.:+-]{1,200}$", a) and not a.startswith("-") for a in args[1:]):
+    # (a profile's name can have spaces, commas and brackets: "HiFi (Headphones, Mic)")
+    if len(args) == 3 and args[0] == "mode" and all(0 < len(a) <= 200 and a.isprintable() and not a.startswith("-") for a in args[1:]):
         return run(["pactl", "set-card-profile", args[1], args[2]])[0]
     if args == ["test"]:
         d = "/usr/share/sounds/freedesktop/stereo/"

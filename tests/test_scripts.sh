@@ -107,7 +107,7 @@ cp "$T/busctl.bak" "$FAKE/busctl"
 
 echo "files look (1.3.4)"
 : > "$LOG"; facet-files-look apply
-check "Facet colours, icons and tidy Files window" 'grep -q "plasma-apply-colorscheme FacetGlass" "$LOG" && grep -q "Theme Facet" "$LOG" && grep -q "MenuBar Disabled" "$LOG"'
+check "Light colours with a light theme, icons and tidy Files window" 'grep -q "plasma-apply-colorscheme BreezeLight" "$LOG" && grep -q "Theme Facet" "$LOG" && grep -q "MenuBar Disabled" "$LOG"'
 : > "$LOG"; facet-files-look undo
 check "undo goes back to Breeze" 'grep -q "plasma-apply-colorscheme BreezeDark" "$LOG" && grep -q "Theme breeze-dark" "$LOG"'
 facet-files-look nonsense 2>/dev/null; check "unknown option refused" '[ $? = 2 ]'

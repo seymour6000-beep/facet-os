@@ -11,4 +11,5 @@ style="$(head -c 16 "$state/corner-style" 2>/dev/null | tr -cd a-z)"
 export VERTEX_CORNER_STYLE="$style"
 [ -f "$state/accent" ] && export VERTEX_ACCENT="$(head -c 16 "$state/accent" | tr -cd "a-z")"
 [ -f "$state/reduce-motion" ] && export FACET_REDUCE_MOTION=1 || export FACET_REDUCE_MOTION=0
+[ -f "$state/clock24" ] && export VERTEX_CLOCK24=1 || export VERTEX_CLOCK24=0
 exec /usr/libexec/vertex-browser-host "$@"

@@ -115,7 +115,7 @@ ColumnLayout {
                 spacing: 6
                 visible: !!mon.modelData.rates && mon.modelData.rates.length > 1
                 Repeater {
-                    model: mon.modelData.rates ? mon.modelData.rates.slice(0, 5) : []
+                    model: mon.modelData.rates ? mon.modelData.rates.slice(0, 12) : []
                     delegate: Rectangle {
                         id: rate
                         required property var modelData

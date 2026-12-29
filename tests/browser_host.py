@@ -159,6 +159,10 @@ class Host(QObject):
     def copy(self, text):
         QGuiApplication.clipboard().setText(text)
 
+    @Slot(str)
+    def copySecret(self, text):
+        self.copy(text)
+
     @Slot(result=str)
     def paste(self):
         return QGuiApplication.clipboard().text()

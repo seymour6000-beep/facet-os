@@ -35,12 +35,12 @@ FloatingWindow {
     implicitHeight: 900
     color: Theme.room
 
-    onVisibleChanged: if (!visible) Qt.quit()
+    onVisibleChanged: if (!visible && !sending) Qt.quit()      // (closed while sending: it finishes that first)
     Timer {
         interval: 2000
         running: true
         repeat: true
-        onTriggered: if (!win.visible) Qt.quit()
+        onTriggered: if (!win.visible && !win.sending) Qt.quit()
     }
 
     Component.onCompleted: loadAccounts()
@@ -177,6 +177,7 @@ FloatingWindow {
         call(["send", account], req, function (r) {
             win.sending = false;
             win.status = r.message || "";
+            if (!win.visible) Quickshell.execDetached(["notify-send", "-a", "Alloy Mail", "-i", r.ok ? "mail-sent" : "dialog-warning", "--", r.ok ? "Your message was sent" : "Your message wasn't sent", r.ok ? subjectField.text : r.message || ""]);
             if (r.ok) { win.composing = false; if (win.folder === "[Gmail]/Sent Mail") openFolder(win.folder); }
         });
     }
@@ -750,7 +751,7 @@ FloatingWindow {
                 MailField { id: toField; Layout.fillWidth: true; placeholder: "To" }
                 MailField { id: ccField; Layout.fillWidth: true; placeholder: "Cc (optional)" }
                 MailField { id: subjectField; Layout.fillWidth: true; placeholder: "Subject" }
-                MailArea { id: bodyArea; Layout.fillWidth: true; Layout.fillHeight: true; placeholder: "Write your message" }
+                MailArea { id: bodyArea; onTextChanged: win.discardAsked = false; Layout.fillWidth: true; Layout.fillHeight: true; placeholder: "Write your message" }
                 RowLayout {
                     Layout.fillWidth: true
                     Text {

@@ -498,8 +498,10 @@ def read_passwords(prof, tmp, dec):
         if not con:
             continue
         try:
+            cols = {c[1] for c in con.execute("PRAGMA table_info(logins)")}
+            changed = "date_password_modified" if "date_password_modified" in cols else "0"
             for r in con.execute("SELECT origin_url, signon_realm, username_value, password_value, blacklisted_by_user, "
-                                 "date_created FROM logins"):
+                                 "MAX(date_created, %s) AS changed FROM logins" % changed):
                 origin = r["origin_url"] or r["signon_realm"] or ""
                 if not origin.startswith("http"):
                     continue
@@ -519,7 +521,7 @@ def read_passwords(prof, tmp, dec):
                 m = re.match(r"^(https?://[^/]+)", origin)
                 logins.append({"origin": m.group(1) if m else origin, "host": host,
                                "username": r["username_value"] or "", "password": pw,
-                               "updated": win_to_ms(r["date_created"])})
+                               "updated": win_to_ms(r["changed"])})
         except sqlite3.Error:
             pass
         con.close()
@@ -862,6 +864,10 @@ def cmd_import(profile=None):
             if store is None:
                 notes.append("Passwords weren't brought over: this PC's keyring is locked or isn't available.")
             else:
+                # one you changed here since Chrome saved it stays the way you changed it
+                have = {(o, u): t or 0 for o, u, t in con.execute("SELECT origin, username, updated FROM logins")}
+                logins = [lg for lg in logins if have.get((lg["origin"], lg["username"]), 0) <= lg["updated"]
+                          or login_key(lg["origin"], lg["username"]) not in store]
                 for lg in logins:
                     store[login_key(lg["origin"], lg["username"])] = lg["password"]
                 if keyring_save(store):

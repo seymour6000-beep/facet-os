@@ -46,8 +46,12 @@ Singleton {
     }
     function savePins(ids) {
         pinOrder = ids;                                   // shows right away
-        Quickshell.execDetached(["facet-settings", "set", "pins", ids.join(",")]);
+        Quickshell.execDetached(["facet-settings", "set", "pins", ids.map(pinWrite).join(",")]);
     }
+    // A launcher's name can have spaces, commas and more in it (Steam's shortcuts are called after
+    // the game); the saved list is separated by commas and takes plain characters only.
+    function pinWrite(id) { return encodeURIComponent(id).replace(/%3A/g, ":").replace(/[^A-Za-z0-9%:._-]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase()); }
+    function pinRead(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
     function isPinned(item) { return item && pinIndex("app:" + item.id) >= 0; }
     function togglePin(item) {
         if (!item) return;
@@ -63,7 +67,7 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: apps.pinOrder = text().trim().split(",").filter(x => x !== "")
+        onLoaded: apps.pinOrder = text().trim().split(",").filter(x => x !== "").map(apps.pinRead)
     }
     function movePin(id, to) {
         var ids = orderedPins.map(p => p.id);
@@ -131,6 +135,7 @@ Singleton {
                 cats: e.categories || [],
                 icon: e.icon || "",
                 exec: e.execString || "",
+                wm: e.startupClass || "",             // what its windows call themselves, if not the same
                 entry: e
             });
         }

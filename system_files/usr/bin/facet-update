@@ -20,7 +20,7 @@ set -u
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
 ROOT="${FACET_ROOT:-}"
 SHARE="$ROOT/usr/share/facet"
-REPO_RAW="https://raw.githubusercontent.com/seymour6000-beep/facet-os/main/CHANGELOG.md"
+REPO_RAW="https://raw.githubusercontent.com/seymour6000-beep/facet-os/alloy/CHANGELOG.md"       # (main is Vertex, whose 1.x notes are other ones)
 
 booted_version() { tr -d '[:space:]' < "$SHARE/version" 2>/dev/null; }
 
@@ -283,7 +283,10 @@ notes() {
     local v="${1:-}" text=""
     [ -n "$v" ] || v="$(staged_version)"
     [ -n "$v" ] || v="$(booted_version)"
-    text="$(section "$v" < "$SHARE/CHANGELOG.md" 2>/dev/null)"
+    local cl
+    cl="$(staged_changelog)"            # a downloaded update brings its own notes
+    [ -n "$cl" ] && [ -r "$cl" ] && text="$(section "$v" < "$cl")"
+    [ -n "$text" ] || text="$(section "$v" < "$SHARE/CHANGELOG.md" 2>/dev/null)"
     if [ -z "$text" ]; then
         text="$(curl -fsSL --max-time 15 "$REPO_RAW" 2>/dev/null | section "$v")"
     fi

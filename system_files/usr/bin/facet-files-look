@@ -7,7 +7,13 @@ kw() { kwriteconfig6 "$@" 2>/dev/null; }
 
 case "${1:-}" in
     apply)
-        command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme FacetGlass >/dev/null 2>&1
+        # (the dark colours only with a dark theme: this runs after facet-look chose the look)
+        light=0; case "$(facet-look theme status 2>/dev/null)" in alloy|copper|light|cream) light=1 ;; esac
+        if command -v plasma-apply-colorscheme >/dev/null; then
+            if [ "$light" = 1 ]; then plasma-apply-colorscheme BreezeLight >/dev/null 2>&1
+            else plasma-apply-colorscheme FacetGlass >/dev/null 2>&1; fi
+            facet-look accent "$(facet-look accent status 2>/dev/null)" >/dev/null 2>&1       # it brings its own highlight: yours again
+        fi
         kw --file kdeglobals --group Icons --key Theme Facet
         [ -x /usr/libexec/plasma-changeicons ] && /usr/libexec/plasma-changeicons Facet >/dev/null 2>&1
         # Files: no menu bar (everything is in the ☰ menu), big crystal folders with previews,

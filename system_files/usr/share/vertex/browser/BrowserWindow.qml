@@ -55,7 +55,7 @@ Window {
         var t = tabComp.createObject(pages, { win: bw });
         var at = tabs.length;
         if (opts.after) {
-            at = tabs.indexOf(opts.after) + 1;
+            at = Math.max(pins(), tabs.indexOf(opts.after) + 1);       // (never in between pinned tabs)
             // links opened from a tab line up after the ones already opened from it
             while (at < tabs.length && tabs[at].openerOf === opts.after) at++;
             t.openerOf = opts.after;
@@ -93,7 +93,10 @@ Window {
         var t = newTab(c.url, { focus: true });
         moveTab(tabs.indexOf(t), Math.min(c.at, tabs.length - 1));
     }
+    function pins() { return tabs.filter(t => t.pinned).length; }
     function moveTab(from, to) {
+        // pinned tabs stay together at the start
+        if (from >= 0 && from < tabs.length) to = tabs[from].pinned ? Math.min(to, pins() - 1) : Math.max(to, pins());
         if (from === to || from < 0 || to < 0 || to >= tabs.length) return;
         var cur = tab;
         var list = tabs.slice();
@@ -117,14 +120,23 @@ Window {
         else if (tab && tab.page === "newtab") addr.focusAndSelect();
         else pages.forceActiveFocus();
     }
-    function reloadBookmarks() { bookmarksBar.reload(); addr.refresh(); }
+    // in every window, and on the bookmarks page if it's open
+    signal bookmarksChanged()
+    onBookmarksChanged: { bookmarksBar.reload(); addr.refresh(); }
+    function reloadBookmarks() {
+        for (var i = 0; i < browser.windows.length; i++) browser.windows[i].bookmarksChanged();
+        if (browser.windows.indexOf(bw) < 0) bookmarksChanged();
+    }
 
     function adoptNewWindow(from, request) {
         var bg = request.destination === WebEngineNewWindowRequest.InNewBackgroundTab;
         var t = tabComp.createObject(pages, { win: bw });
         t.everWeb = true;
         t.page = "";
-        var at = tabs.indexOf(from) + 1;
+        var at = Math.max(pins(), tabs.indexOf(from) + 1);
+        // several links opened from one page stay in the order you clicked them
+        while (bg && at < tabs.length && tabs[at].openerOf === from) at++;
+        t.openerOf = from;
         var list = tabs.slice();
         list.splice(at, 0, t);
         tabs = list;

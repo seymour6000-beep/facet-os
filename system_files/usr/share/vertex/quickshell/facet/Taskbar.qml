@@ -70,6 +70,19 @@ PanelWindow {
     readonly property int openPins: { var n = 0; for (var i = 0; i < Apps.pins.length; i++) if (Windows.forPin(Apps.pins[i].id).length > 0) n++; return n; }
     property int dragFrom: -1     // 1.7.0: pinned app being dragged (its index), and where it would land
     property int dragTo: -1
+    property real dragW: 0        // how wide the one being dragged is: the others make that much room
+    // Where a pin dragged dx sideways would land. Open apps with their names showing are far
+    // wider than the others, so it goes by where each one is, not by counting equal steps.
+    function dropAt(from, dx) {
+        var me = pinned.itemAt(from), to = 0;
+        if (!me) return from;
+        var mid = me.x + me.width / 2 + dx;
+        for (var i = 0; i < pinned.count; i++) {
+            var b = pinned.itemAt(i);
+            if (i !== from && b && b.x + b.width / 2 < mid) to++;
+        }
+        return to;
+    }
     // Alloy 2 island look (local tokens; Theme's cut is sized for big panels)
     readonly property int islandCut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? (Theme.cornerStyle === "gem" ? 10 : 14) : 0
     readonly property int islandRadius: 16

@@ -60,7 +60,7 @@ PageShell {
                     }
                     IconBtn {
                         icon: "copy"; iconSize: 15; tip: "Copy password"
-                        onClicked: pp.win.browser.call(["password-get", String(pr.modelData.id)], "", function (r) { if (r.ok) { Host.copy(r.password); pp.win.toast("Password copied", "It's on the clipboard."); } else pp.win.toast("Couldn't copy it", r.message || ""); })
+                        onClicked: pp.win.browser.call(["password-get", String(pr.modelData.id)], "", function (r) { if (r.ok) { Host.copySecret(r.password); pp.win.toast("Password copied", "It's on the clipboard, and isn't kept in the Super+V list."); } else pp.win.toast("Couldn't copy it", r.message || ""); })
                     }
                     IconBtn {
                         icon: "trash"; iconSize: 15; tip: "Delete"

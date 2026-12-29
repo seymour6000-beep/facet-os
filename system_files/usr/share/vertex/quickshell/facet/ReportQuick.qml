@@ -389,7 +389,7 @@ PanelWindow {
                     visible: win.step === "connect"
                     implicitHeight: 42
                     text: "Open GitHub"
-                    onClicked: Ui.run(["facet-chrome", "https://github.com/settings/personal-access-tokens/new?name=Alloy%20bug%20reports&description=Lets%20Vertex%20OS%20send%20bug%20reports&target_name=seymour6000-beep&expires_in=366&issues=write"])
+                    onClicked: Ui.run(["facet-chrome", "https://github.com/settings/personal-access-tokens/new?name=Alloy%20bug%20reports&description=Lets%20Alloy%20OS%20send%20bug%20reports&target_name=seymour6000-beep&expires_in=366&issues=write"])
                 }
                 FButton {
                     implicitHeight: 42

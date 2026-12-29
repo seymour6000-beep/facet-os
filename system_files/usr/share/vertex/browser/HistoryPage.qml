@@ -60,7 +60,7 @@ PageShell {
                 Item {
                     width: parent.width; height: 44
                     CutRect { anchors.fill: parent; cut: 9; fill: hm.containsMouse ? Theme.hover : "transparent" }
-                    Text { x: 14; width: 70; anchors.verticalCenter: parent.verticalCenter; text: new Date(entry.modelData.last).toLocaleTimeString(Qt.locale(), "h:mm AP"); color: Theme.faint; font.family: Theme.font; font.pixelSize: 14 }
+                    Text { x: 14; width: 70; anchors.verticalCenter: parent.verticalCenter; text: new Date(entry.modelData.last).toLocaleTimeString(Qt.locale(), Host.env("VERTEX_CLOCK24") === "1" ? "H:mm" : "h:mm AP"); color: Theme.faint; font.family: Theme.font; font.pixelSize: 14 }
                     Favicon { x: 92; anchors.verticalCenter: parent.verticalCenter; url: entry.modelData.url; title: entry.modelData.title; size: 16 }
                     Text {
                         x: 120

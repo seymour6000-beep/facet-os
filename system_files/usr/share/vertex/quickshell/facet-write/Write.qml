@@ -639,7 +639,7 @@ FloatingWindow {
                             onCursorPositionChanged: win.syncState()
                             onSelectionStartChanged: win.syncState()
                             onCursorRectangleChanged: flick.follow(cursorRectangle)
-                            onLinkActivated: link => Quickshell.execDetached(["facet-open", "url", link])
+                            onLinkActivated: link => { if (/^(https?|mailto):/i.test(link)) Quickshell.execDetached(["xdg-open", link]); }
                         }
                     }
                 }

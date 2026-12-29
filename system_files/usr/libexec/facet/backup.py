@@ -130,6 +130,10 @@ def collect():
         s["spots"] = clean_spots(json.loads(read_state("desktop-spots.json") or "{}"))
     except ValueError:
         s["spots"] = {}
+    try:                    # Alloy's own strip (Wallpaper.qml); "spots" was Vertex's grid
+        s["strip"] = clean_spots(json.loads(read_state("desktop-strip.json") or "{}"))
+    except ValueError:
+        s["strip"] = {}
     for k in ("keyboard", "mouse", "access"):
         s[k] = ask("facet-system", k) or {}
     s["clock24"] = bool((ask("facet-system", "time") or {}).get("clock24"))
@@ -198,7 +202,7 @@ UNDO_BYTES = 300_000_000
 SOON = 600          # changes this close together are one step back
 UNDO_ID = re.compile(r"^\d{12}$")
 LABELS = {"look": "Theme & colours", "bar": "Taskbar", "autohide": "Taskbar", "background": "Background", "pins": "Pinned apps",
-          "spots": "Desktop icons", "keyboard": "Keyboard", "mouse": "Mouse", "access": "Accessibility", "clock24": "Clock",
+          "spots": "Desktop icons", "strip": "Desktop icons", "keyboard": "Keyboard", "mouse": "Mouse", "access": "Accessibility", "clock24": "Clock",
           "muted": "Notifications", "apps": "Default apps", "startup": "Startup apps", "weather": "Weather", "equalizer": "Equalizer", "corsair": "Corsair", "tablet": "Touch and tablet"}
 SWITCH_LABELS = {"mouse": "Mouse", "search": "File search", "motion": "Motion", "warm": "Startup apps", "screenoff": "Power & sleep",
                  "sleep": "Power & sleep", "drive": "Power & sleep", "nightmode": "Night light", "nightwarm": "Night light"}
@@ -379,7 +383,7 @@ def restore(path, keep=True):
             do("Taskbar choices", "facet-look", "bar", k, v)
     if s.get("autohide") in ("on", "off"):
         do("Auto-hide taskbar", "facet-taskbar", "autohide", s["autohide"])
-    if text(s.get("pins"), 2400):
+    if text(s.get("pins"), 12000):
         do("Pinned apps", "facet-settings", "set", "pins", s["pins"])
     # background: your own picture is kept again even if another one is showing
     bg = s.get("background")
@@ -404,10 +408,12 @@ def restore(path, keep=True):
                 skipped.append("Your background picture")
     if isinstance(bg, str) and WORD.match(bg) and bg not in ("own", "status", "current", "list", "picture"):
         do("Background", "facet-wallpaper", bg)
-    spots = clean_spots(s.get("spots"))
-    if spots:
+    for key, name in (("spots", "desktop-spots.json"), ("strip", "desktop-strip.json")):
+        spots = clean_spots(s.get(key))
+        if not spots:
+            continue
         os.makedirs(STATE, exist_ok=True)
-        p = os.path.join(STATE, "desktop-spots.json")
+        p = os.path.join(STATE, name)
         with open(p + ".tmp", "w", encoding="utf-8") as f:
             json.dump(spots, f)
         os.replace(p + ".tmp", p)

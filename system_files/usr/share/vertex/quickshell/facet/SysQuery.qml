@@ -19,8 +19,14 @@ Item {
         proc.command = ["facet-system"].concat(args);
         proc.running = true;
     }
+    // one after the other: a second switch flipped while the first is still busy isn't lost
+    property var line: []
     function act(a) {
-        if (actProc.running) return;
+        if (actProc.running) {
+            var last = line.length > 0 ? line[line.length - 1] : actProc.command.slice(1);
+            if (last.join("\n") !== a.join("\n")) line = line.concat([a]);       // (a double click counts once)
+            return;
+        }
         actProc.command = ["facet-system"].concat(a);
         actProc.running = true;
     }
@@ -37,6 +43,6 @@ Item {
     }
     Process {
         id: actProc
-        onExited: q.load()
+        onExited: { var l = q.line; if (l.length === 0) { q.load(); return; } q.line = l.slice(1); Qt.callLater(q.act, l[0]); }
     }
 }

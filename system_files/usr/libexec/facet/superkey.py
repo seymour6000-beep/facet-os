@@ -49,12 +49,30 @@ def niri_running():
     return subprocess.run(["pgrep", "-x", "niri"], stdout=subprocess.DEVNULL).returncode == 0
 
 
-def devices():
+def stamp(path):
+    """Which device this is: a number is used again when something else is plugged in."""
+    try:
+        st = os.stat(path)
+        return path, st.st_ino, st.st_ctime
+    except OSError:
+        return path, 0, 0
+
+
+def devices(devs, known):
+    """Keyboards and mice, keeping the open ones. Every device was opened again every 10 seconds,
+    which could swallow a tap and makes some mice stutter; now only new ones are."""
+    now = {stamp(p) for p in evdev.list_devices()}
     out = []
-    for path in evdev.list_devices():
+    for d in devs:
+        if d.where in now:
+            out.append(d)
+        else:
+            d.close()
+    for where in sorted(now - known):
         try:
-            d = evdev.InputDevice(path)
+            d = Found(evdev.InputDevice(where[0]), where)
         except OSError:
+            now.discard(where)          # try it again next time
             continue
         if d.name == NAME:
             continue
@@ -63,31 +81,47 @@ def devices():
             out.append(d)
         else:
             d.close()
-    return out
+    return out, now
+
+
+class Found:
+    """An open device and where it was found."""
+
+    def __init__(self, dev, where):
+        self.dev, self.where = dev, where
+
+    def __getattr__(self, name):
+        return getattr(self.dev, name)
+
+    def fileno(self):
+        return self.dev.fd
 
 
 def main():
     ui = evdev.UInput({e.EV_KEY: [e.KEY_LEFTMETA, e.KEY_SPACE]}, name=NAME)
     tap = Tap()
-    devs, last_scan = devices(), time.monotonic()
+    (devs, known), last_scan = devices([], set()), time.monotonic()
     while True:
         if time.monotonic() - last_scan > 10:          # keyboards plugged in later
-            for d in devs:
-                d.close()
-            devs, last_scan = devices(), time.monotonic()
+            (devs, known), last_scan = devices(devs, known), time.monotonic()
         if not devs:
             time.sleep(2)
             continue
         try:
             r, _, _ = select.select(devs, [], [], 2)
         except (OSError, ValueError):
-            devs = []
+            for d in devs:
+                d.close()
+            devs, known, last_scan = [], set(), 0.0
+            time.sleep(0.2)
             continue
         for d in r:
             try:
                 events = list(d.read())
             except OSError:
                 devs = [x for x in devs if x is not d]
+                known.discard(d.where)
+                d.close()
                 continue
             for ev in events:
                 if ev.type != e.EV_KEY:

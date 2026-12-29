@@ -17,7 +17,7 @@ PageShell {
     Connections { target: dp.win ? dp.win.browser : null; function onDownloadsChanged() { dp.reload(); } }
     tools: [
         VButton { text: "Open Downloads folder"; icon: "folder"; onClicked: Qt.openUrlExternally(Store.fileUrl(Host.downloadsDir)) },
-        VButton { text: "Clear list"; onClicked: { Store.clearDownloads(); dp.reload(); } }
+        VButton { text: "Clear list"; onClicked: { Store.clearDownloads(); dp.win.browser.downloads = dp.win.browser.downloads.filter(d => d.state === "progress"); dp.reload(); } }
     ]
     Column {
         width: parent.width

@@ -65,9 +65,21 @@ Singleton {
         return s.endsWith(".desktop") ? s.substring(0, s.length - 8) : s;
     }
     function wantFor(pinId) {
-        return pinId.indexOf("app:") === 0 ? [strip(pinId.substring(4))]
+        return pinId.indexOf("app:") === 0 ? appNames(strip(pinId.substring(4)))
              : pinId.indexOf("win:") === 0 ? [strip(pinId.substring(4))]
              : (names[pinId] || []);
+    }
+    // An app's windows don't always go by its launcher's name: Discord's say "discord", its
+    // launcher is com.discordapp.Discord. (Its own StartupWMClass says so.)
+    function appNames(id) {
+        var out = [id];
+        for (var i = 0; i < Apps.list.length; i++) {
+            if (strip(Apps.list[i].id) !== id) continue;
+            var wm = strip(Apps.list[i].wm);
+            if (wm !== "" && wm !== id) out.push(wm);
+            break;
+        }
+        return out;
     }
     function matches(w, want) {
         return want.indexOf(strip(w.app)) >= 0 || want.indexOf(strip(w.cls)) >= 0;
@@ -127,6 +139,7 @@ Singleton {
         var l = Apps.list;
         var a = strip(appId);
         for (var i = 0; i < l.length; i++) if (strip(l[i].id) === a) return l[i];
+        for (var k = 0; k < l.length; k++) if (l[k].wm && strip(l[k].wm) === a) return l[k];
         var tail = a.split(".").pop();
         for (var j = 0; j < l.length; j++) {
             var id = strip(l[j].id);

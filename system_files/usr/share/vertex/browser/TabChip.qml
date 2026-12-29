@@ -15,7 +15,7 @@ Item {
     signal dragEnded()
 
     height: 38
-    Behavior on x { enabled: !dragArea.drag.active; NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
+    Behavior on x { enabled: !dragArea.moved; NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
 
     // Alloy: every tab is a plate on the taskbar's slant
     SlantBox {
@@ -91,16 +91,19 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         property real pressX: 0
         property bool moved: false
+        // where the pointer is in the window: the tab itself moves along with it
+        function at(m) { return mapToItem(chip.win.contentItem, m.x, 0).x; }
         onPressed: m => {
-            pressX = m.x; moved = false;
+            pressX = at(m); moved = false;
             if (m.button === Qt.LeftButton) chip.win.current = chip.tabIndex;
         }
         onPositionChanged: m => {
             if (!(m.buttons & Qt.LeftButton)) return;
-            if (Math.abs(m.x - pressX) > 8) moved = true;
-            if (moved) chip.dragMoved(m.x - pressX);
+            if (Math.abs(at(m) - pressX) > 8) moved = true;
+            if (moved) chip.dragMoved(at(m) - pressX);
         }
-        onReleased: m => { if (moved) chip.dragEnded(); }
+        onReleased: { var was = moved; moved = false; if (was) chip.dragEnded(); }
+        onCanceled: { var was = moved; moved = false; if (was) chip.dragEnded(); }
         onClicked: m => {
             if (m.button === Qt.MiddleButton) chip.win.closeTab(chip.tab);
             else if (m.button === Qt.RightButton) chip.win.tabMenu(chip.tab, chip.mapToItem(chip.win.contentItem, m.x, m.y));

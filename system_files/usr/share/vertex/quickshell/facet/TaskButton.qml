@@ -172,14 +172,14 @@ IconButton {
 
     // ── 1.7.0: drag a pinned app sideways to move it; the others slide aside ──
     readonly property int myIndex: pinned ? Apps.pinIndex(pinId) : -1
-    readonly property real slot: width + 4
+    readonly property real slot: width + (halo ? 0 : 4)
     z: drag.active ? 10 : 0
     transform: Translate {
         x: !tb.taskbar || !tb.pinned ? 0
            : drag.active ? drag.translation.x
            : (tb.taskbar.dragFrom >= 0 && tb.myIndex !== tb.taskbar.dragFrom
               && tb.myIndex >= Math.min(tb.taskbar.dragFrom, tb.taskbar.dragTo) && tb.myIndex <= Math.max(tb.taskbar.dragFrom, tb.taskbar.dragTo))
-             ? (tb.taskbar.dragTo > tb.taskbar.dragFrom ? -tb.slot : tb.slot) : 0
+             ? (tb.taskbar.dragTo > tb.taskbar.dragFrom ? -tb.taskbar.dragW : tb.taskbar.dragW) : 0
         Behavior on x { enabled: !drag.active; NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
     }
     DragHandler {
@@ -192,6 +192,7 @@ IconButton {
                 tb.taskbar.peekDone();
                 tb.taskbar.dragFrom = tb.myIndex;
                 tb.taskbar.dragTo = tb.myIndex;
+                tb.taskbar.dragW = tb.slot;
             } else {
                 var to = tb.taskbar.dragTo;
                 tb.taskbar.dragFrom = -1;
@@ -199,8 +200,7 @@ IconButton {
                 Apps.movePin(tb.pinId, to);
             }
         }
-        onTranslationChanged: if (active) tb.taskbar.dragTo = Math.max(0, Math.min(Apps.orderedPins.length - 1,
-                                                    tb.myIndex + Math.round(translation.x / tb.slot)))
+        onTranslationChanged: if (active) tb.taskbar.dragTo = tb.taskbar.dropAt(tb.myIndex, translation.x)
     }
 
     // Alloy: a light plate runs across from left to right the instant you click, until

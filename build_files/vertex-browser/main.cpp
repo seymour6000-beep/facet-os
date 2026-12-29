@@ -17,6 +17,7 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QLockFile>
+#include <QMimeData>
 #include <QNetworkCookie>
 #include <QProcess>
 #include <QRandomGenerator>
@@ -236,6 +237,14 @@ public:
     }
 
     Q_INVOKABLE void copy(const QString &text) { QGuiApplication::clipboard()->setText(text); }
+    // A password: marked the way password managers do, so clipboard lists (Super+V) don't keep it
+    Q_INVOKABLE void copySecret(const QString &text)
+    {
+        auto *d = new QMimeData;
+        d->setText(text);
+        d->setData(QStringLiteral("x-kde-passwordManagerHint"), QByteArrayLiteral("secret"));
+        QGuiApplication::clipboard()->setMimeData(d);
+    }
     Q_INVOKABLE QString paste() const { return QGuiApplication::clipboard()->text(); }
     Q_INVOKABLE QString randomToken() const
     {

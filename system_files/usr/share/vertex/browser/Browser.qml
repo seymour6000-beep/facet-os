@@ -262,7 +262,7 @@ QtObject {
                     }
                     w.sortPinned();
                 }
-                for (var k = 0; k < windows.length; k++) windows[k].reloadBookmarks();
+                for (var k = 0; k < windows.length; k++) windows[k].bookmarksChanged();
             }
             importDone(r);
         });
@@ -335,7 +335,7 @@ QtObject {
         if (Store.setting("chromeBookmarks", true) === false) return;
         call(["bookmarks"], "", function (r) {
             if (r.ok && r.bookmarks > 0)
-                for (var k = 0; k < windows.length; k++) windows[k].reloadBookmarks();
+                for (var k = 0; k < windows.length; k++) windows[k].bookmarksChanged();
         });
     }
 

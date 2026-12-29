@@ -91,8 +91,8 @@ Item {
         visible: !tile.gridMode
         anchors.fill: parent
         anchors.leftMargin: 24
-        anchors.rightMargin: 14
-        spacing: 14
+        anchors.rightMargin: 26      // (the same as the headings over the columns)
+        spacing: 12
         opacity: tile.cutOut || tile.hidden ? 0.5 : 1
         Icon {
             anchors.verticalCenter: parent.verticalCenter

@@ -116,7 +116,7 @@ FloatingWindow {
         if (fullscreen) stageToast.show(msg);
     }
     function trashCurrent() {
-        if (!viewing) return;
+        if (!viewing || trash.running) return;
         trash.command = ["gio", "trash", "--", currentPath];
         trash.running = true;
     }
