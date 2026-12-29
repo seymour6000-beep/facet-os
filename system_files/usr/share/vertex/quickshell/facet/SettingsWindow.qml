@@ -514,11 +514,10 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: thBody.implicitHeight + 32
-                        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
-                        color: Theme.halo ? "transparent" : Theme.field
-                        border.width: Theme.halo ? 0 : 1
+                        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
+                        color: Theme.halo ? Theme.card : Theme.field
+                        border.width: 1
                         border.color: Theme.edge
-                        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
                         ColumnLayout {
                             id: thBody
                             anchors.left: parent.left
@@ -615,11 +614,10 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: accentCol.implicitHeight + 32
-                        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
-                        color: Theme.halo ? "transparent" : Theme.field
-                        border.width: Theme.halo ? 0 : 1
+                        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
+                        color: Theme.halo ? Theme.card : Theme.field
+                        border.width: 1
                         border.color: Theme.edge
-                        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
                         ColumnLayout {
                             id: accentCol
                             anchors.left: parent.left
@@ -702,11 +700,10 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: cornerBody.implicitHeight + 32
-                        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
-                        color: Theme.halo ? "transparent" : Theme.field
-                        border.width: Theme.halo ? 0 : 1
+                        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
+                        color: Theme.halo ? Theme.card : Theme.field
+                        border.width: 1
                         border.color: Theme.edge
-                        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
                         ColumnLayout {
                             id: cornerBody
                             anchors.left: parent.left
@@ -831,11 +828,10 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: tbBody.implicitHeight + 32
-                        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
-                        color: Theme.halo ? "transparent" : Theme.field
-                        border.width: Theme.halo ? 0 : 1
+                        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
+                        color: Theme.halo ? Theme.card : Theme.field
+                        border.width: 1
                         border.color: Theme.edge
-                        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
                         ColumnLayout {
                             id: tbBody
                             anchors.left: parent.left

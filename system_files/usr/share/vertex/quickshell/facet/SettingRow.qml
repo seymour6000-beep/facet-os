@@ -15,11 +15,10 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: Math.max(60, body.implicitHeight + 24)
-    radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
-    color: Theme.halo ? "transparent" : Theme.field
-    border.width: Theme.halo ? 0 : 1
+    radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
+    color: Theme.halo ? Theme.card : Theme.field
+    border.width: 1
     border.color: Theme.edge
-    Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
 
     RowLayout {
         anchors.fill: parent

@@ -136,7 +136,7 @@ static Edge accentEdges()
         {QStringLiteral("denim"), {QColor(0x9e, 0xb7, 0xd1), QColor(0x8d, 0x9c, 0xaf)}},
         {QStringLiteral("steel"), {QColor(0xb8, 0xc4, 0xd2), QColor(0x9c, 0xa6, 0xb2)}},
     };
-    return edges.value(name, Edge{QColor(0x8f, 0xc3, 0xcd), QColor(0x8f, 0xc3, 0xcd)});
+    return edges.value(name, Edge{QColor(0x8f, 0xcb, 0xd7), QColor(0x8f, 0xcb, 0xd7)});
 }
 // Alloy: the frame is the theme's metal: light on Alloy, Light and Cream, dark on the others
 // (1.1: tab, strip and plate are what each theme in Theme.qml has as plateTop/plateBottom, metalTop/metalBottom, band)

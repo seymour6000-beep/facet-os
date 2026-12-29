@@ -362,7 +362,7 @@ def fixtures(tmp):
     pick = os.environ.get("VP_BG")            # a picture of your own (the brushed background, say)
     for dirpath, _, files in os.walk(wp):
         for f in sorted(files):
-            if not os.environ.get("VP_BG") and f.startswith("3440x1440") and os.environ.get("VP_WALL", "AlloyMetal/") in dirpath + "/":
+            if not os.environ.get("VP_BG") and f.startswith("3440x1440") and os.environ.get("VP_WALL", "AlloyBladesNight/" if os.environ.get("VP_THEME") in ("night", "dark", "black") else "AlloyBlades/") in dirpath + "/":
                 pick = os.path.join(dirpath, f)
     if not pick:
         for dirpath, _, files in os.walk(wp):

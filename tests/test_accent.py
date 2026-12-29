@@ -31,7 +31,7 @@ class T(unittest.TestCase):
                          "petrol"} <= set(shell))
         self.assertEqual(len(shell), 58)
         self.assertEqual(shell, browser)
-        self.assertEqual(shell["petrol"], ("#0e5561", "#0e5561"))     # Alloy's default
+        self.assertEqual(shell["petrol"], ("#0b6878", "#0b6878"))     # Alloy's default
 
     def test_facet_look_rgb_matches(self):
         look = read("usr/bin/facet-look")

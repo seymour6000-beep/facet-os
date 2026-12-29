@@ -196,7 +196,7 @@ Scope {
             // (Environment Canada's warnings come from facet-weather, urgent or not)
             return urgent || front.appName === "Weather" ? "warning" : /batter/.test(t) ? "battery" : /update/.test(t) ? "update" : "";
         }
-        readonly property color plate: look === "warning" ? "#e8b72e" : look === "battery" ? "#a8431f" : look === "update" ? "#0e5561" : Theme.deepTop
+        readonly property color plate: look === "warning" ? "#e8b72e" : look === "battery" ? "#a8431f" : look === "update" ? "#0b6878" : Theme.deepTop
         readonly property color plateInk: look === "warning" ? "#1c2328" : "#ffffff"
         readonly property int floor: root.full ? Theme.gap : Theme.barHeight + Theme.gap
 
