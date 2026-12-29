@@ -45,7 +45,7 @@ jobs:
           img=localhost/alloy:test; sudo podman image exists $img || img=localhost/alloy-base:test; echo "checking $img"
           sudo podman run --rm --entrypoint bash -v "$PWD/lab:/lab:ro,z" $img /lab/inventory.sh > new.txt 2>new.err; wc -l new.txt; tail -3 new.err
           echo "#BEGIN new"; gzip -9c new.txt | base64 -w 3000 | sed 's/^/#D /'; echo "#END new"
-          python3 base/audit.py old.txt new.txt base/left-out.txt
+          python3 base/audit.py old.txt new.txt base/left-out.txt base/extras.txt
       - name: Does everything find its parts?
         if: ${{ !cancelled() && steps.alloy.outcome == 'success' }}
         run: |

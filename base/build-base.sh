@@ -28,7 +28,7 @@ done
 get https://negativo17.org/repos/fedora-multimedia.repo -o /etc/yum.repos.d/negativo17-fedora-multimedia.repo
 get https://pkgs.tailscale.com/stable/fedora/tailscale.repo -o /etc/yum.repos.d/tailscale.repo
 dnf5 config-manager setopt fedora-multimedia.enabled=1 fedora-multimedia.priority=4 terra.enabled=1 terra-extras.enabled=1 terra-mesa.enabled=1
-dnf5 config-manager setopt "*terra*.priority=1" "*terra*.excludepkgs=nerd-fonts,libwacom-surface-data,terra-upower*,uresourced-dmemcg"
+dnf5 config-manager setopt "*terra*.priority=1" "*terra*.excludepkgs=nerd-fonts,libwacom-surface-data,terra-upower*,uresourced-dmemcg,t3code"
 dnf5 config-manager setopt "fedora-multimedia.excludepkgs=mesa-*,*xone*,gstreamer1-plugins-*" "fedora.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates-archive.enabled=0"
 dnf5 repolist
 
@@ -61,6 +61,14 @@ dnf5 -y install --allowerasing --skip-unavailable $(cat /tmp/pk)
 grep -vE '^#|^$' $CTX/packages-32bit.txt | sed 's/$/.i686/' > /tmp/pk32
 dnf5 -y install --allowerasing --skip-unavailable $(cat /tmp/pk32) terra-gamescope-libs.x86_64
 dnf5 -y remove pipewire-config-raop firefox firefox-langpacks htop fedora-flathub-remote fedora-third-party gamemode plasma-discover-rpm-ostree 2>/dev/null || true
+
+# Fedora's bare image is meant for servers: drop what a gaming PC has no use for.
+gone=(); for p in 'qemu-user-static*' NetworkManager-cloud-setup WALinuxAgent-udev cloud-utils-growpart kdump-utils kexec-tools makedumpfile stalld irqbalance 'clevis*' 'console-login-helper-messages*' iptables-services sssd-ad sssd-ipa sssd-ldap sssd-krb5 adcli; do
+    gone+=($(rpm -qa --qf '%{NAME}\n' "$p")); done
+dnf5 -y remove --no-autoremove "${gone[@]}"
+for p in "${gone[@]}"; do ! rpm -q "$p"; done
+# nothing Alloy asked for may have gone with them
+for p in $(cat /tmp/pk); do rpm -q --whatprovides "$p" >/dev/null || { echo "gone or never there: $p"; }; done
 
 # ---------------------------------------------------------------- Nvidia
 N=/run/akmods-nvidia/rpms
@@ -117,6 +125,7 @@ cp /usr/share/applications/steam.desktop /etc/skel/.config/autostart/steam.deskt
 sed -i 's@/usr/bin/alloy-steam %U@/usr/bin/alloy-steam -silent %U@' /etc/skel/.config/autostart/steam.desktop
 grep -q 'alloy-steam -silent' /etc/skel/.config/autostart/steam.desktop
 for a in nvtop btop yad-icon-browser; do [ -f /usr/share/applications/$a.desktop ] && desktop-file-edit --set-key=Hidden --set-value=true /usr/share/applications/$a.desktop; done
+desktop-file-edit --set-key=NoDisplay --set-value=true --set-key=Hidden --set-value=true /usr/share/applications/org.kde.foreground-booster.desktop
 rm -f /usr/share/applications/com.microsoft.edit.desktop /etc/profile.d/toolbox.sh /usr/lib/systemd/system/service.d/50-keep-warm.conf
 # whose updates to accept: Alloy's build adds its own address to this
 [ -s /etc/containers/policy.json ] || printf '%s\n' '{"default": [{"type": "reject"}], "transports": {"docker": {"": [{"type": "insecureAcceptAnything"}]}, "docker-daemon": {"": [{"type": "insecureAcceptAnything"}]}, "containers-storage": {"": [{"type": "insecureAcceptAnything"}]}, "dir": {"": [{"type": "insecureAcceptAnything"}]}, "oci": {"": [{"type": "insecureAcceptAnything"}]}, "oci-archive": {"": [{"type": "insecureAcceptAnything"}]}, "docker-archive": {"": [{"type": "insecureAcceptAnything"}]}, "tarball": {"": [{"type": "insecureAcceptAnything"}]}}}' > /etc/containers/policy.json

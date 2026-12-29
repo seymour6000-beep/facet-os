@@ -1,0 +1,30 @@
+# What the new base has that Alloy on Bazzite didn't, and why that's fine.  pattern | reason
+NetworkManager-tui | network settings for the terminal, handy when the desktop won't start
+bsdtar | unpacks the Xbox dongle's firmware while building
+chunkah | Fedora's tool that makes updates download smaller
+fedora-logos | Fedora's logos (Alloy shows its own)
+fedora-release | Fedora's name tag
+glibc-minimal-langpack | part of Fedora's bare image
+libluksmeta | small helper library
+luksmeta | small helper library
+jose | small helper library
+libjose | small helper library
+python3-libdnf5 | part of the package tool
+wcurl | second name for a download tool
+dracut-network | part of what makes the start-up image
+dracut-squash | part of what makes the start-up image
+hwinfo-libs | hardware names, used by KDE's info page
+libx86emu | goes with hwinfo-libs
+iproute-tc | part of Fedora's network tools
+iptables-utils | part of Fedora's network tools
+newt | goes with NetworkManager-tui
+polkit-pkla-compat | reads older permission rules
+sg3_utils* | tells drives apart
+adcli-selinux | goes with Fedora's sign-in parts
+sssd-common-pac | goes with Fedora's sign-in parts
+libipa_hbac | goes with Fedora's sign-in parts
+libva-nvidia-driver | same package as now
+[apps]
+[services]
+alloy-flatpak-setup.service | Store app permissions (Bazzite's script did this)
+alloy-nvidia-flatpak.service | the graphics driver inside Store apps (Bazzite's script did this)

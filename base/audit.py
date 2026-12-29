@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare two inventories (lab/inventory.sh): Alloy on Bazzite, and Alloy on its own base.
 Everything the old one has must be in the new one, or be explained in left-out.txt.
-usage: audit.py OLD NEW LEFT-OUT   (exit 1 if anything is unexplained)"""
+usage: audit.py OLD NEW LEFT-OUT EXTRAS   (exit 1 if anything is unexplained)"""
 import collections, fnmatch, sys
 def load(f):
     d = collections.defaultdict(list)
@@ -62,6 +62,21 @@ for kind in ("USER", "GROUP"):
     report("Accounts (%s)" % kind.lower(), "accounts", set(a) - set(b))
     d = {"%s: %s now, %s in the new one" % (n, a[n], b[n]) for n in a if n in b and a[n] != b[n]}
     report("Account numbers (%s)" % kind.lower(), "account-numbers", d)
+ex, sec = collections.defaultdict(list), "packages"
+for l in open(sys.argv[4]):
+    l = l.strip()
+    if l.startswith("["): sec = l.strip("[]")
+    elif l and not l.startswith("#"): ex[sec].append(l.split("|")[0].strip())
+def extra(title, section, names):
+    global bad
+    no = [n for n in sorted(names) if not any(fnmatch.fnmatchcase(n, p) for p in ex[section])]
+    print("\n== Extra %s: %d, %d not expected" % (title, len(names), len(no)))
+    for n in no: print("   EXTRA", n)
+    bad += len(no)
+extra("packages", "packages", pk(new) - pk(old))
+extra("apps in Start", "apps", {r[0] for r in new["APP"]} - {r[0] for r in old["APP"]})
+en = lambda d: {r[1] for r in d["UNIT"] if r[2] == "enabled"}
+extra("things that start by themselves", "services", en(new) - en(old))
 for k in ("NVMOD", "KERNEL"): print("\n==", k, "\n   now:", old[k], "\n   new:", new[k])
 s = lambda d: sum(int(r[4]) for r in d["RPM"]) / 1e9
 print("\n%d packages (%.1f GB) now, %d (%.1f GB) in the new one" % (len(old["RPM"]), s(old), len(new["RPM"]), s(new)))
