@@ -2,6 +2,18 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 2.4.0 — December 29, 2026
+**A new taskbar, windows that snap, and a new way in**
+- Bridge, the new taskbar: dark glass under a metal rail, with the clock, the date and the weather on a block of metal. The block stands up on an open desktop and comes level when a window needs the room.
+- Settings > Taskbar: put the clock left, middle or right, and your apps left, middle or right.
+- The song that's playing is on the taskbar (click to pause, wheel for the next one), with a volume slider beside it. The bottom right corner shows the desktop.
+- Snapping: drag a window to a side for half the screen, into a corner for a quarter, or to the top to fill it. A sheet of glass shows where it will land.
+- Layouts: drag a window to the top for a row of them, press Super+Z, or rest on a maximise button. There are thirds and a wide middle one for wide screens.
+- After a window snaps, your other windows show in the empty space, to pick one. Resize one snapped window and the one beside it makes room.
+- Super+arrows do corners too, and Super+Down puts a window away once it has its own size back.
+- All of it can be switched off, and you can leave space between windows, in Settings > Window snapping.
+- The start-up, sign-in and lock screens are one scene now, made of the same glass and metal. After your password it runs down the screen and becomes your taskbar.
+
 ## 2.3.0 — December 29, 2026
 **Glass and metal, and a new Start**
 - Start rises out of the taskbar as a wide, low sheet: your apps in their groups, your last games as big pictures, your recent files and power. The top half of the screen stays as it was. Typing still finds everything.

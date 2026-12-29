@@ -1,235 +1,556 @@
 #!/usr/bin/python3
-"""vertex-snap — Alloy 3.3.0 (Niri): window snapping, like Windows.
+"""vertex-snap — window snapping (Alloy 2.4; first made for 3.3.0).
 
-    vertex-snap left | right   fill the left / right half of the screen
-    vertex-snap max            fill the screen
-    vertex-snap restore        back to the size and place it had before
-    vertex-snap watch          (started at sign-in) drag a window off the left
-                               or right edge of the screen and let go: it fills
-                               that half; drag it off the top: it fills the screen
+    vertex-snap left | right | up | down   Super and the arrow keys: halves, then corners, full
+                                           screen, back to its own size, then out of the way
+    vertex-snap max | restore              fill the screen / back to the size it had
+    vertex-snap menu                       show the layouts to pick from (Super+Z)
+    vertex-snap hover                      the same, from resting on a maximise button
+    vertex-snap put LAYOUT ZONE [ID]       put a window in one place of a layout
+    vertex-snap watch                      the helper itself (Alloy Core keeps it running)
 
-Works on the focused window (keys) or the window you dragged (watch). Before a
-window is snapped, its size and place are remembered so "restore" (Super+Down,
-or dragging it away again) puts it back.
+While you drag a window, Alloy's Niri (build_files/niri-snap.patch) says where the pointer is,
+through facet/drag.sock. The helper works out where the window would land; the shell
+(SnapLayer.qml, joined through facet/snap.sock) shows it, and letting go puts it there.
+Everything is one JSON line. Settings > Windows keeps its choices in
+~/.local/state/facet/snap-options, one "key=value" a line.
 """
 import json
 import os
 import select
-import subprocess
+import socket
 import sys
 import time
 
-NIRI = os.environ.get("VERTEX_NIRI", "niri")
-STATE = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "facet")
-SAVED = os.path.join(STATE, "snap.json")
-EDGE = 24          # how far past the edge (in screen points) counts as "dragged to it"
-SETTLE = 0.35      # seconds without movement = you let go
+RUN = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "facet")
+SAVED = os.path.join(RUN, "snap.json")
+DRAG, DOOR = os.path.join(RUN, "drag.sock"), os.path.join(RUN, "snap.sock")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "facet")
+CHOICES = {"edges": ("on", "off"), "top": ("on", "off"), "assist": ("on", "off"), "together": ("on", "off"), "hover": ("on", "off"), "gap": ("0", "8", "16")}
+EDGE = 14                # this close to a side of the screen (in points) counts as "at it"
+CORNER = 0.22            # the top and bottom of a side are the corners
+SETTLE = 0.3             # a size that hasn't changed for this long is the one you wanted
+BAR = 62                 # the taskbar, until the shell says how tall it is
+SMALL = 180              # never make a neighbour narrower than this
+
+T = 1 / 3
+HALVES = [[0, 0, .5, 1], [.5, 0, .5, 1]]
+QUARTERS = [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, .5, .5], [.5, .5, .5, .5]]
+THIRDS = [[0, 0, T, 1], [T, 0, T, 1], [2 * T, 0, T, 1]]
+PLACES = {"left": HALVES[0], "right": HALVES[1], "topleft": QUARTERS[0], "topright": QUARTERS[1],
+          "bottomleft": QUARTERS[2], "bottomright": QUARTERS[3], "full": [0, 0, 1, 1]}
+# Super and an arrow: where a window goes from where it is
+STEPS = {
+    "left": {"topright": "topleft", "bottomright": "bottomleft", "": "left"},
+    "right": {"topleft": "topright", "bottomleft": "bottomright", "": "right"},
+    "up": {"left": "topleft", "right": "topright", "bottomleft": "left", "bottomright": "right", "": "full"},
+    "down": {"left": "bottomleft", "right": "bottomright", "topleft": "left", "topright": "right", "none": "away", "": "own"},
+}
 
 
-def niri(*args, want_json=False):
-    cmd = [NIRI, "msg"] + (["--json"] if want_json else []) + list(args)
+def layouts(w, h):
+    """The layouts that make sense on a screen this shape. Each is a list of [x, y, width, height], as parts of it."""
+    if h > w:
+        return [[[0, 0, 1, .5], [0, .5, 1, .5]], [[0, 0, 1, 2 * T], [0, 2 * T, 1, T]],
+                [[0, 0, 1, T], [0, T, 1, T], [0, 2 * T, 1, T]], QUARTERS]
+    side = [[0, 0, .5, 1], [.5, 0, .5, .5], [.5, .5, .5, .5]]
+    if w >= 2 * h:
+        return [HALVES, [[0, 0, 2 * T, 1], [2 * T, 0, T, 1]], THIRDS, [[0, 0, .25, 1], [.25, 0, .5, 1], [.75, 0, .25, 1]], side, QUARTERS]
+    return [HALVES, [[0, 0, .6, 1], [.6, 0, .4, 1]]] + ([THIRDS] if w >= 1700 else []) + [side, QUARTERS]
+
+
+def same(a, b, by=0.02):
+    return all(abs(x - y) <= by for x, y in zip(a, b))
+
+
+def name_of(zone):
+    return next((n for n, z in PLACES.items() if zone and same(z, zone)), "")
+
+
+def rect_of(zone, area, gap=0):
+    """A place in a layout, in screen points. `gap` is the room left between windows and around them."""
+    ax, ay, aw, ah = area
+    x0, y0, x1, y1 = zone[0], zone[1], zone[0] + zone[2], zone[1] + zone[3]
+    left = ax + x0 * aw + (gap if x0 < .01 else gap / 2)
+    top = ay + y0 * ah + (gap if y0 < .01 else gap / 2)
+    right = ax + x1 * aw - (gap if x1 > .99 else gap / 2)
+    bottom = ay + y1 * ah - (gap if y1 > .99 else gap / 2)
+    return [round(left), round(top), round(right) - round(left), round(bottom) - round(top)]
+
+
+def strip_of(screen):
+    """The row of little layouts at the top of the screen, while a window is dragged up there."""
+    sw, sh = screen
+    ls, pad, space = layouts(sw, sh), 16, 14
+    ch = 74
+    cw = max(48, min(150, round(ch * sw / max(1, sh - BAR))))
+    n = max(1, int((sw - 2 * pad - 40 + space) // (cw + space)))
+    ls = ls[:n]
+    width = len(ls) * cw + (len(ls) - 1) * space + 2 * pad
+    x, y = round((sw - width) / 2), 12
+    cards = []
+    for i, zones in enumerate(ls):
+        cx = x + pad + i * (cw + space)
+        cards.append({"rect": [cx, y + pad, cw, ch], "zones": [rect_of(z, [cx, y + pad, cw, ch], 4) for z in zones]})
+    return {"rect": [x, y, width, ch + 2 * pad], "cards": cards}
+
+
+def inside(p, r, more=0):
+    return r[0] - more <= p[0] < r[0] + r[2] + more and r[1] - more <= p[1] < r[1] + r[3] + more
+
+
+def options():
+    o = {k: v[0] for k, v in CHOICES.items()}
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    if p.returncode != 0:
-        return None
-    if want_json:
-        try:
-            return json.loads(p.stdout or "null")
-        except ValueError:
-            return None
-    return True
-
-
-def load_saved():
-    try:
-        with open(SAVED) as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
+        with open(os.path.join(STATE, "snap-options")) as f:
+            for line in f.read(2000).splitlines():
+                k, _, v = line.partition("=")
+                if v.strip() in CHOICES.get(k.strip(), ()):
+                    o[k.strip()] = v.strip()
     except (OSError, ValueError):
-        return {}
-
-
-def save_saved(d):
-    os.makedirs(STATE, exist_ok=True)
-    with open(SAVED + ".tmp", "w") as f:
-        json.dump(d, f)
-    os.replace(SAVED + ".tmp", SAVED)
-
-
-def screen_size():
-    o = niri("focused-output", want_json=True) or {}
-    lg = o.get("logical") or {}
-    return float(lg.get("width") or 0), float(lg.get("height") or 0)
+        pass
+    return o
 
 
 def geometry(win):
-    """(x, y, w, h) of a floating window in the screen's space, or None."""
+    """[x, y, w, h] of a window on its desktop, or None."""
     lay = win.get("layout") or {}
-    pos = lay.get("tile_pos_in_workspace_view")
-    size = lay.get("window_size") or lay.get("tile_size")
-    if not pos or not size:
+    pos, size = lay.get("tile_pos_in_workspace_view"), lay.get("window_size") or lay.get("tile_size")
+    return [float(pos[0]), float(pos[1]), float(size[0]), float(size[1])] if pos and size else None
+
+
+def ask(request):
+    """One question to Niri; its answer, or None."""
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(3)
+            s.connect(os.environ["NIRI_SOCKET"])
+            s.sendall(json.dumps(request).encode() + b"\n")
+            got = b""
+            while not got.endswith(b"\n"):
+                more = s.recv(65536)
+                if not more:
+                    break
+                got += more
+        ok = json.loads(got or b"null")
+        return ok.get("Ok") if isinstance(ok, dict) else None
+    except (OSError, KeyError, ValueError):
         return None
-    return float(pos[0]), float(pos[1]), float(size[0]), float(size[1])
 
 
-def plan(where, geo, screen):
-    """The niri msg actions that put a window with geometry geo where asked."""
-    x, y, w, h = geo
-    sw, _sh = screen
-    if where == "left":
-        tx = 0.0
-    elif where == "right":
-        tx = sw / 2.0
-    else:
-        return []
-    return [
-        ["action", "set-window-width", "50%"],
-        ["action", "set-window-height", "100%"],
-        ["action", "move-floating-window", "--x", "%+d" % round(tx - x), "--y", "%+d" % round(0 - y)],
-    ]
+def do(action, **what):
+    return ask({"Action": {action: what}})
 
 
-def with_id(steps, wid):
-    out = []
-    for s in steps:
-        a = list(s)
-        # every action here takes --id; put it right after the action's name
-        a.insert(2, "--id")
-        a.insert(3, str(wid))
-        out.append(a)
-    return out
+class Snap:
+    def __init__(self):
+        self.windows, self.spaces, self.outputs, self.areas = {}, {}, {}, {}
+        self.drag = None          # the window being dragged
+        self.sizes = {}           # snapped windows being resized: id -> (geometry, when)
+        self.shells = []
+        try:
+            with open(SAVED) as f:
+                d = json.load(f)
+            self.snaps = {int(k): v for k, v in d.items() if isinstance(v, dict) and "own" in v}
+        except (OSError, ValueError, AttributeError):
+            self.snaps = {}
 
+    def save(self):
+        os.makedirs(RUN, exist_ok=True)
+        with open(SAVED + ".tmp", "w") as f:
+            json.dump(self.snaps, f)
+        os.replace(SAVED + ".tmp", SAVED)
 
-def find(wid=None):
-    wins = niri("windows", want_json=True) or []
-    for w in wins:
-        if (wid is None and w.get("is_focused")) or (wid is not None and w.get("id") == wid):
-            return w
-    return None
+    # ---- what Niri knows
+    def look(self):
+        self.windows = {w["id"]: w for w in (ask("Windows") or {}).get("Windows") or []}
+        self.spaces = {w["id"]: w for w in (ask("Workspaces") or {}).get("Workspaces") or []}
+        self.outputs = (ask("Outputs") or {}).get("Outputs") or {}
 
+    def event(self, ev):
+        kind, body = next(iter(ev.items())) if isinstance(ev, dict) and len(ev) == 1 else ("", {})
+        body = body if isinstance(body, dict) else {}
+        if kind == "WindowsChanged":
+            self.windows = {w["id"]: w for w in body.get("windows") or []}
+        elif kind == "WindowOpenedOrChanged":
+            w = body.get("window") or {}
+            if w.get("is_focused"):
+                self.focus(w.get("id"))
+            if "id" in w:
+                self.windows[w["id"]] = w
+        elif kind == "WindowClosed":
+            self.windows.pop(body.get("id"), None)
+            self.sizes.pop(body.get("id"), None)
+            if self.snaps.pop(body.get("id"), None):
+                self.save()
+        elif kind == "WindowFocusChanged":
+            if body.get("id") is not None:           # (the chooser or a panel has the keyboard: still the same window)
+                self.focus(body["id"])
+        elif kind == "WindowLayoutsChanged":
+            for wid, lay in body.get("changes") or []:
+                if wid in self.windows:
+                    self.windows[wid]["layout"] = lay
+                    if wid in self.snaps and not self.drag:
+                        self.sizes[wid] = (geometry(self.windows[wid]), time.monotonic())
+        elif kind == "WorkspacesChanged":
+            self.spaces = {w["id"]: w for w in body.get("workspaces") or []}
+            self.outputs = (ask("Outputs") or {}).get("Outputs") or self.outputs
+        elif kind == "WorkspaceActivated":
+            me = self.spaces.get(body.get("id"))
+            for w in self.spaces.values():
+                if me and w.get("output") == me.get("output"):
+                    w["is_active"] = w is me
+                if body.get("focused"):
+                    w["is_focused"] = w is me
 
-def snap(where, wid=None):
-    w = find(wid)
-    if not w:
-        return 1
-    wid = w["id"]
-    saved = load_saved()
-    if where == "restore":
-        g = saved.pop(str(wid), None)
-        save_saved(saved)
-        if w.get("is_floating") is False:        # was filled to the edges
-            niri("action", "toggle-window-floating", "--id", str(wid))
-            time.sleep(0.15)
-            w = find(wid) or w
-        if not g:
-            return 0
-        cur = geometry(w)
-        niri("action", "set-window-width", "--id", str(wid), str(int(g[2])))
-        niri("action", "set-window-height", "--id", str(wid), str(int(g[3])))
-        if cur:
-            niri("action", "move-floating-window", "--id", str(wid),
-                 "--x", "%+d" % round(g[0] - cur[0]), "--y", "%+d" % round(g[1] - cur[1]))
-        return 0
-    geo = geometry(w)
-    if geo and str(wid) not in saved:
-        # dragged past an edge: remember a place inside the screen, or putting
-        # it back would count as dragging it off the edge again
-        sw, sh = screen_size()
-        x, y, w_, h_ = geo
-        if sw > 0 and sh > 0:
-            x, y = max(0.0, min(x, sw - w_)), max(0.0, min(y, sh - h_))
-        saved[str(wid)] = [x, y, w_, h_]
-        save_saved(saved)
-    if where == "max":
-        niri("action", "maximize-window-to-edges", "--id", str(wid))
-        return 0
-    if not geo:
-        return 1
-    for step in with_id(plan(where, geo, screen_size()), wid):
-        niri(*step)
-    return 0
+    def focus(self, wid):
+        for w in self.windows.values():
+            w["is_focused"] = w["id"] == wid
 
+    def focused(self):
+        return next((i for i, w in self.windows.items() if w.get("is_focused")), None)
 
-def edge_for(geo, screen):
-    """Where a window that stopped at geo was dragged to, if past an edge."""
-    x, y, w, _h = geo
-    sw, _sh = screen
-    if sw <= 0:
-        return None
-    if x <= -EDGE:
-        return "left"
-    if x + w >= sw + EDGE:
-        return "right"
-    if y <= -EDGE:
-        return "max"
-    return None
+    def output_of(self, wid):
+        return (self.spaces.get((self.windows.get(wid) or {}).get("workspace_id")) or {}).get("output") or next(iter(self.outputs), "")
+
+    def screen(self, output):
+        lg = (self.outputs.get(output) or {}).get("logical") or {}
+        return [float(lg.get("width") or 1920), float(lg.get("height") or 1080)]
+
+    def area(self, output):
+        """Where windows can be: the screen without the taskbar."""
+        w, h = self.screen(output)
+        return self.areas.get(output) or [0, 0, w, h - BAR]
+
+    def neighbours(self, wid):
+        ws = (self.windows.get(wid) or {}).get("workspace_id")
+        return [i for i in self.snaps if i != wid and self.snaps[i].get("rect") and (self.windows.get(i) or {}).get("workspace_id") == ws]
+
+    # ---- putting windows somewhere
+    def remember(self, wid):
+        """The size and place it had, once, so it can go back to it."""
+        g = geometry(self.windows.get(wid) or {})
+        if wid in self.snaps or not g:
+            return
+        w, h = self.screen(self.output_of(wid))
+        g[0], g[1] = max(0, min(g[0], w - g[2])), max(0, min(g[1], h - g[3]))
+        self.snaps[wid] = {"own": g}
+
+    def lay(self, wid, r):
+        if (self.windows.get(wid) or {}).get("is_floating") is False:      # it filled the screen
+            do("MoveWindowToFloating", id=wid)
+        do("SetWindowWidth", id=wid, change={"SetFixed": int(r[2])})
+        do("SetWindowHeight", id=wid, change={"SetFixed": int(r[3])})
+        do("MoveFloatingWindow", id=wid, x={"SetFixed": float(r[0])}, y={"SetFixed": float(r[1])})
+
+    def put(self, wid, zone, layout=None, offer=True):
+        """A window into a place; `layout` is the rest of them, for "what goes beside it?"."""
+        if wid not in self.windows:
+            return
+        out, opt = self.output_of(wid), options()
+        self.remember(wid)
+        if name_of(zone) == "full":
+            if self.windows[wid].get("is_floating") is not False:
+                do("MaximizeWindowToEdges", id=wid)
+            if wid in self.snaps:
+                self.snaps[wid] = {"own": self.snaps[wid]["own"], "zone": zone}
+            return self.save()
+        r = rect_of(zone, self.area(out), int(opt["gap"]))
+        self.lay(wid, r)
+        self.snaps.setdefault(wid, {"own": r}).update(zone=zone, rect=r, now=None, at=time.monotonic())
+        self.save()
+        if offer and opt["assist"] == "on":
+            self.offer(wid, zone, layout)
+
+    def offer(self, wid, zone, layout):
+        """The places of the layout that are still empty: the shell shows your other windows there."""
+        taken = [self.snaps[i]["rect"] for i in self.neighbours(wid)]
+        out, gap = self.output_of(wid), int(options()["gap"])
+        left = []
+        for z in layout or []:
+            r = rect_of(z, self.area(out), gap)
+            if same(z, zone) or any(inside([r[0] + r[2] / 2, r[1] + r[3] / 2], t) for t in taken):
+                continue
+            left.append({"zone": z, "rect": r})
+        if left:
+            self.say({"t": "assist", "output": out, "places": left, "skip": [wid] + self.neighbours(wid)})
+
+    def own(self, wid, pointer=None):
+        """Back to its own size; under the pointer if it was dragged off its place."""
+        s, w = self.snaps.pop(wid, None), self.windows.get(wid) or {}
+        self.save()
+        if not s:
+            if w.get("is_floating") is False:
+                do("MoveWindowToFloating", id=wid)
+            return
+        x, y, ww, hh = s["own"]
+        g = geometry(w)
+        if pointer and g and g[2] > 0:
+            x, y = pointer[0] - (pointer[0] - g[0]) / g[2] * ww, max(0, g[1])
+        self.lay(wid, [x, y, ww, hh])
+
+    def step(self, way, wid=None):
+        wid = wid if wid is not None else self.focused()
+        if wid not in self.windows:
+            return
+        if self.windows[wid].get("is_floating") is False:
+            here = "full"
+        else:
+            zone = (self.snaps.get(wid) or {}).get("zone")
+            here = name_of(zone) if zone and not same(zone, PLACES["full"]) else ("other" if zone else "none")
+        to = STEPS[way].get(here, STEPS[way][""])
+        if to == here:
+            return
+        if to == "own":
+            self.own(wid)
+        elif to == "away":
+            do("MoveWindowToWorkspace", window_id=wid, reference={"Name": "vertex-hidden"}, focus=False)
+        else:
+            self.put(wid, PLACES[to], HALVES if to in ("left", "right") else QUARTERS)
+
+    # ---- dragging
+    def aim(self, p, output, open_):
+        """What letting go at p would do: (place, layout, which little one is lit, is the row showing)."""
+        opt, (sw, sh) = options(), self.screen(output)
+        if opt["top"] == "on":
+            row = strip_of([sw, sh])
+            open_ = p[1] < (row["rect"][1] + row["rect"][3] + 46 if open_ else 44) and (open_ or inside(p, row["rect"], 200))
+            if open_:
+                ls = layouts(sw, sh)
+                if inside(p, row["rect"]):               # the nearest one: no dead spots between them
+                    far = lambda r: max(r[0] - p[0], p[0] - r[0] - r[2], 0) + max(r[1] - p[1], p[1] - r[1] - r[3], 0)
+                    i, j = min(((i, j) for i, c in enumerate(row["cards"]) for j in range(len(c["zones"]))), key=lambda n: far(row["cards"][n[0]]["zones"][n[1]]))
+                    return ls[i][j], ls[i], [i, j], True
+        else:
+            open_ = False
+        if opt["edges"] == "on":
+            if p[0] <= EDGE or p[0] >= sw - EDGE:
+                side = "left" if p[0] <= EDGE else "right"
+                if p[1] < sh * CORNER:
+                    return PLACES["top" + side], QUARTERS, None, open_
+                if p[1] > sh * (1 - CORNER):
+                    return PLACES["bottom" + side], QUARTERS, None, open_
+                return PLACES[side], HALVES, None, open_
+            if p[1] <= 6:
+                return PLACES["full"], None, None, open_
+        return None, None, None, open_
+
+    def dragged(self, line):
+        try:
+            what, wid, x, y, output = line.decode().split("\t")
+            wid, p = int(wid), [float(x), float(y)]
+        except (UnicodeDecodeError, ValueError):
+            return
+        if what == "move":
+            d = self.drag
+            if not d or d["id"] != wid:
+                d = self.drag = {"id": wid, "open": False, "said": None, "aim": None}
+                self.sizes.pop(wid, None)
+            zone, layout, lit, d["open"] = self.aim(p, output, d["open"])
+            d["aim"] = (zone, layout)
+            say = {"t": "drag", "output": output, "row": strip_of(self.screen(output)) if d["open"] else None, "lit": lit,
+                   "ghost": rect_of(zone, self.area(output), int(options()["gap"])) if zone else None}
+            if say != d["said"]:
+                d["said"] = say
+                self.say(say)
+        elif what == "drop":
+            d, self.drag = self.drag, None
+            if d and d["said"]:
+                self.say({"t": "idle"})
+            self.look()                    # where it is now, and on which screen
+            if wid not in self.windows:
+                return
+            zone, layout, _lit, _ = self.aim(p, output, bool(d and d["open"]))
+            if zone:
+                self.put(wid, zone, layout)
+            elif wid in self.snaps:
+                self.own(wid, p)
+
+    # ---- resizing windows that sit side by side, together
+    def resized(self):
+        now = time.monotonic()
+        for wid, (g, t) in list(self.sizes.items()):
+            if now - t < SETTLE:
+                continue
+            del self.sizes[wid]
+            s = self.snaps.get(wid)
+            if not s or not s.get("rect") or not g or (self.windows.get(wid) or {}).get("is_floating") is False:
+                continue
+            if s.get("now") is None:             # it has only just landed: some apps pick their own size
+                s["now"] = g
+                continue
+            if options()["together"] == "on":
+                self.share(wid, s, g)
+            s["now"] = g
+            self.save()
+
+    def share(self, wid, s, g):
+        def edges(r):
+            return [r[0], r[1], r[0] + r[2], r[1] + r[3]]
+        was, is_ = edges(s["now"]), edges(g)
+        gap = int(options()["gap"])
+        mine, moved = edges(s["rect"]), {}
+        for k in range(4):
+            by = is_[k] - was[k]
+            if abs(by) > 6:
+                moved[k] = by
+        if not moved:
+            return
+        others = {i: edges(self.snaps[i]["rect"]) for i in self.neighbours(wid)}
+        for k, by in moved.items():
+            line = mine[k] + (gap / 2 if k > 1 else -gap / 2)        # the middle of the gap between them
+            mine[k] = round(mine[k] + by)
+            for e in others.values():
+                for j in (k % 2, k % 2 + 2):
+                    if abs(e[j] + (gap / 2 if j > 1 else -gap / 2) - line) <= 6:
+                        e[j] = round(e[j] + by)
+        for i, e in others.items():
+            r = [e[0], e[1], e[2] - e[0], e[3] - e[1]]
+            if r != self.snaps[i]["rect"] and r[2] >= SMALL and r[3] >= SMALL:
+                self.lay(i, r)
+                self.snaps[i].update(rect=r, now=None)
+        s["rect"] = [mine[0], mine[1], mine[2] - mine[0], mine[3] - mine[1]]
+
+    # ---- the shell, and the keys
+    def say(self, d):
+        line = json.dumps(d).encode() + b"\n"
+        for c in list(self.shells):
+            try:
+                c.sendall(line)
+            except OSError:
+                self.shells.remove(c)
+                c.close()
+
+    def told(self, m):
+        what = m.get("do")
+        wid = m["id"] if isinstance(m.get("id"), int) else self.focused()
+        if what in STEPS:
+            self.step(what)
+        elif what == "max":
+            self.put(wid, PLACES["full"])
+        elif what == "restore":
+            self.own(wid)
+        elif what in ("menu", "hover") and wid in self.windows:
+            if what == "hover" and options()["hover"] == "off":
+                return
+            out = self.output_of(wid)
+            self.say({"t": "menu", "hover": what == "hover", "output": out, "id": wid, "layouts": layouts(*self.screen(out)), "at": geometry(self.windows[wid])})
+        elif what == "put":
+            zone, layout = m.get("zone"), None
+            if isinstance(m.get("layout"), int):
+                ls = layouts(*self.screen(self.output_of(wid)))
+                if not 0 <= m["layout"] < len(ls) or not isinstance(zone, int) or not 0 <= zone < len(ls[m["layout"]]):
+                    return
+                layout = ls[m["layout"]]
+                zone = layout[zone]
+            if not (isinstance(zone, list) and len(zone) == 4 and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in zone)):
+                return
+            if m.get("bring"):                   # it was put away: here with it first
+                here = next((w for w in self.spaces.values() if w.get("is_focused")), None)
+                if here:
+                    do("MoveWindowToWorkspace", window_id=wid, reference={"Id": here["id"]}, focus=True)
+                    time.sleep(0.1)
+                    self.look()
+            self.put(wid, zone, layout, offer=layout is not None)
+            do("FocusWindow", id=wid)
+        elif what == "area" and isinstance(m.get("output"), str) and isinstance(m.get("area"), list) and len(m["area"]) == 4:
+            if self.areas.get(m["output"]) != m["area"]:
+                self.areas[m["output"]] = m["area"]
 
 
 def watch():
-    """Follow Niri's events; when a floating window was dragged past an edge
-    and has stopped moving, snap it."""
-    moving = {}          # id -> (geo, last_change_time, start_size)
+    os.makedirs(RUN, mode=0o700, exist_ok=True)
+    os.umask(0o077)
+    for p in (DRAG, DOOR):
+        try:
+            os.unlink(p)
+        except FileNotFoundError:
+            pass
+    drag = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    drag.bind(DRAG)
+    door = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    door.bind(DOOR)
+    door.listen(8)
+    snap = Snap()
     while True:
         try:
-            p = subprocess.Popen([NIRI, "msg", "--json", "event-stream"], stdout=subprocess.PIPE)
-        except OSError:
-            time.sleep(2)
+            ev = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            ev.connect(os.environ["NIRI_SOCKET"])
+            ev.sendall(b'"EventStream"\n')
+        except (OSError, KeyError):
+            if not os.path.exists(os.environ.get("NIRI_SOCKET", "")):
+                return 0                         # Niri has closed
+            time.sleep(1)
             continue
-        os.set_blocking(p.stdout.fileno(), False)
-        buf = b""
-        while p.poll() is None:
-            # asleep until Niri says something (4.0: it used to look 20 times a second, games or not)
-            select.select([p.stdout], [], [], 0.05 if moving else 5)
-            try:
-                chunk = os.read(p.stdout.fileno(), 65536)
-            except OSError:          # nothing new yet
-                chunk = None
-            if chunk:
-                buf += chunk
-                while b"\n" in buf:
-                    line, buf = buf.split(b"\n", 1)
+        snap.look()
+        text = {ev: b""}
+        while ev in text:
+            # asleep until something happens (games or not)
+            ready, _, _ = select.select([drag, door] + list(text), [], [], 0.1 if snap.sizes else 30)
+            for s in ready:
+                if s is drag:
+                    snap.dragged(drag.recv(512))
+                elif s is door:
+                    c, _ = door.accept()
+                    c.settimeout(0.5)
+                    text[c] = b""
+                elif s in text:
                     try:
-                        ev = json.loads(line)
-                    except ValueError:
+                        got = s.recv(262144)
+                    except OSError:
+                        got = b""
+                    if not got:
+                        del text[s]
+                        s.close()
+                        if s in snap.shells:
+                            snap.shells.remove(s)
                         continue
-                    ch = (ev.get("WindowLayoutsChanged") or {}).get("changes") if isinstance(ev, dict) else None
-                    for item in ch or []:
+                    *lines, text[s] = (text[s] + got).split(b"\n")
+                    if len(text[s]) > 4000000:
+                        text[s] = b""
+                    for line in lines:
                         try:
-                            wid, lay = item
-                        except (TypeError, ValueError):
+                            m = json.loads(line)
+                        except ValueError:
                             continue
-                        geo = geometry({"layout": lay})
-                        if not geo:
-                            continue
-                        prev = moving.get(wid)
-                        if prev and (prev[0][2], prev[0][3]) != (geo[2], geo[3]):
-                            moving.pop(wid, None)          # being resized, not moved
-                            continue
-                        moving[wid] = (geo, time.monotonic())
-                    if isinstance(ev, dict) and "WindowClosed" in ev:
-                        moving.pop((ev["WindowClosed"] or {}).get("id"), None)
-            now = time.monotonic()
-            for wid, (geo, t) in list(moving.items()):
-                if now - t >= SETTLE:
-                    moving.pop(wid, None)
-                    where = edge_for(geo, screen_size())
-                    if where:
-                        snap(where, wid)
-            if chunk == b"":
-                time.sleep(0.05)     # Niri is closing
-        sock = os.environ.get("NIRI_SOCKET")
-        if sock and not os.path.exists(sock):
-            return 0           # Niri has closed
-        time.sleep(2)
+                        if s is ev:
+                            snap.event(m)
+                        elif isinstance(m, dict):
+                            if m.get("do") == "shell" and s not in snap.shells:
+                                snap.shells.append(s)
+                            snap.told(m)
+            snap.resized()
+        snap.drag = None
+        snap.say({"t": "idle"})
+        for c in snap.shells:
+            c.close()
+        snap.shells = []
+        time.sleep(0.5)
+
+
+def tell(m):
+    """To the helper; if it isn't running, do it here."""
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(2)
+            s.connect(DOOR)
+            s.sendall(json.dumps(m).encode() + b"\n")
+        return 0
+    except OSError:
+        snap = Snap()
+        snap.look()
+        snap.told(m)
+        return 0
 
 
 def main(argv):
     if argv[:1] == ["watch"]:
         return watch()
-    if argv[:1] and argv[0] in ("left", "right", "max", "restore"):
-        return snap(argv[0])
+    if len(argv) == 1 and argv[0] in ("left", "right", "up", "down", "max", "restore", "menu", "hover"):
+        return tell({"do": argv[0]})
+    if argv[:1] == ["put"] and len(argv) in (3, 4) and all(a.isdigit() for a in argv[1:]):
+        m = {"do": "put", "layout": int(argv[1]), "zone": int(argv[2])}
+        return tell(dict(m, id=int(argv[3])) if len(argv) == 4 else m)
     print(__doc__.strip(), file=sys.stderr)
     return 2
 

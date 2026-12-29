@@ -121,6 +121,7 @@ def collect():
         if code == 0 and WORD.match(v):
             s["look"][k] = v
     s["bar"] = dict(l.split("=", 1) for l in run(["facet-look", "bar", "status"])[1].splitlines() if re.match(r"^[a-z]+=[a-z]+$", l))     # 4.3
+    s["snap"] = dict(l.split("=", 1) for l in run(["facet-look", "snap", "status"])[1].splitlines() if re.match(r"^[a-z]+=[a-z0-9]+$", l))     # Alloy 2.4
     code, v = run(["facet-taskbar", "autohide", "status"])
     s["autohide"] = v if v in ("on", "off") else "off"
     code, v = run(["facet-wallpaper", "current"])
@@ -201,7 +202,7 @@ UNDO_KEEP = 20
 UNDO_BYTES = 300_000_000
 SOON = 600          # changes this close together are one step back
 UNDO_ID = re.compile(r"^\d{12}$")
-LABELS = {"look": "Theme & colours", "bar": "Taskbar", "autohide": "Taskbar", "background": "Background", "pins": "Pinned apps",
+LABELS = {"look": "Theme & colours", "bar": "Taskbar", "snap": "Window snapping", "autohide": "Taskbar", "background": "Background", "pins": "Pinned apps",
           "spots": "Desktop icons", "strip": "Desktop icons", "keyboard": "Keyboard", "mouse": "Mouse", "access": "Accessibility", "clock24": "Clock",
           "muted": "Notifications", "apps": "Default apps", "startup": "Startup apps", "weather": "Weather", "equalizer": "Equalizer", "corsair": "Corsair", "tablet": "Touch and tablet"}
 SWITCH_LABELS = {"mouse": "Mouse", "search": "File search", "motion": "Motion", "warm": "Startup apps", "screenoff": "Power & sleep",
@@ -381,6 +382,9 @@ def restore(path, keep=True):
     for k, v in list(dig(s, "bar", dict).items())[:20]:
         if isinstance(k, str) and isinstance(v, str) and re.match(r"^[a-z]+$", k) and WORD.match(v):
             do("Taskbar choices", "facet-look", "bar", k, v)
+    for k, v in list(dig(s, "snap", dict).items())[:10]:
+        if isinstance(k, str) and isinstance(v, str) and re.match(r"^[a-z]+$", k) and WORD.match(v):
+            do("Window snapping", "facet-look", "snap", k, v)
     if s.get("autohide") in ("on", "off"):
         do("Auto-hide taskbar", "facet-taskbar", "autohide", s["autohide"])
     if text(s.get("pins"), 12000):

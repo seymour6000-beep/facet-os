@@ -30,7 +30,7 @@ class T(unittest.TestCase):
 
     def test_theme_files(self):
         d = os.path.join(ROOT, "system_files/usr/share/plymouth/themes/facet")
-        for f in ("facet.plymouth", "facet.script", "mark-0.png", "mark-15.png", "mark-35.png", "plate.png", "plate-on.png"):
+        for f in ("facet.plymouth", "facet.script", "mark-0.png", "mark-15.png", "mark-35.png", "back.png", "band.png", "block.png", "light.png", "light-on.png", "light-at.png"):
             self.assertTrue(os.path.isfile(os.path.join(d, f)), f)
         self.assertIn("Name=Alloy", read("system_files/usr/share/plymouth/themes/facet/facet.plymouth"))
 

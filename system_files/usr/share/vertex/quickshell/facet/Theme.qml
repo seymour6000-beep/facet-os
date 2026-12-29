@@ -220,7 +220,7 @@ Singleton {
     // line at `t` (0..1 across the screen), solid, so panels can join on without a seam.
     readonly property real glassLight: 0
     function glassTop(t) { return barInk; }
-    // Alloy: the Cut taskbar's dark ends, and what's written on them (the same on every theme)
+    // Alloy: dark metal ends, and what's written on them (the same on every theme)
     readonly property color plateTop: look.plateTop || (light ? "#36424a" : "#12181c")
     readonly property color plateBottom: look.plateBottom || (light ? "#161c20" : "#080b0d")
     readonly property color plateText: "#f4f6f7"
@@ -310,7 +310,7 @@ Singleton {
     // 3.10.0: taskbar style (Settings > Look & feel > Taskbar). Kept in
     // ~/.local/state/facet/taskbar-style (one word); "halo" if missing (5.0).
     readonly property var taskbarStyles: [
-        { id: "halo",     label: "Cut",      blurb: "Brushed metal with slanted ends" },
+        { id: "halo",     label: "Bridge",   blurb: "Dark glass, the clock on a block of metal" },
         { id: "vertex",   label: "Crystal",  blurb: "Edge to edge with the crystal texture" },
         { id: "floating", label: "Floating", blurb: "One bar lifted off the screen edges" },
         { id: "islands",  label: "Islands",  blurb: "Three separate floating pieces" },
@@ -323,7 +323,7 @@ Singleton {
     // 4.3: more taskbar choices (facet-look bar KEY VALUE), one "key=value" a line in
     // ~/.local/state/facet/taskbar-options. Anything missing or odd is the first one.
     readonly property var barChoices: ({
-        size: ["normal", "small", "large"], apps: ["left", "center"], names: ["on", "off"], search: ["box", "icon", "off"],
+        size: ["normal", "small", "large"], apps: ["left", "center", "right"], clock: ["center", "left", "right"], stand: ["on", "off"], song: ["on", "off"], volume: ["slider", "number"], corner: ["on", "off"], names: ["on", "off"], search: ["box", "icon", "off"],
         date: ["on", "off"], weather: ["full", "short"], desktops: ["on", "off"], overview: ["on", "off"]
     })
     property var barOptions: ({})

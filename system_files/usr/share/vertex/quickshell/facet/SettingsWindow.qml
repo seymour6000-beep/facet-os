@@ -49,6 +49,7 @@ PanelWindow {
         { id: "look",         label: "Theme & colours",  facet: "palette",         group: "look",     blurb: "Theme, accent colour, corner style and motion" },
         { id: "appearance",   label: "Background",       facet: "background",      group: "look",     blurb: "Background pictures, and your own photo" },
         { id: "taskbar",      label: "Taskbar",          facet: "taskbar",         group: "look",     blurb: "Style, size, and what's on it" },
+        { id: "snapping",     label: "Window snapping",  facet: "desktops",        group: "look",     blurb: "Windows side by side, in corners and layouts" },
         { id: "weather",      label: "Weather",          facet: "weather-partly",  group: "look",     blurb: "Your town, °C or °F, on or off" },
         { id: "bluetooth",    label: "Bluetooth",        facet: "bluetooth",       group: "devices",  blurb: "Headphones, controllers and other devices" },
         { id: "controllers",  label: "Controllers",      facet: "controller",      group: "devices",  blurb: "Controllers and wheels, and whether they work" },
@@ -86,7 +87,8 @@ PanelWindow {
         internet: "wifi wi-fi ethernet cable network password ip connect",
         look: "look & feel theme light mode dark mode black accent colour color corner style motion animation",
         appearance: "appearance background wallpaper picture photo animated",
-        taskbar: "taskbar bar style floating islands dock glow size icons centre center search clock date weather town desktops auto-hide hide",
+        taskbar: "taskbar bar style floating islands dock glow size icons centre center search clock date weather town desktops auto-hide hide left right middle song music volume corner show desktop",
+        snapping: "snap windows side by side half halves quarter corner layout layouts split tile tiling arrange drag edge resize gap",
         weather: "town city temperature celsius fahrenheit forecast storm warning snow alert",
         gaming: "clips record fps overlay controller dlss windows anti-cheat boost steam",
         controllers: "controller gamepad joystick wheel xbox playstation test buttons rumble logitech pedals",
@@ -407,11 +409,16 @@ PanelWindow {
                 Image { anchors.fill: parent; source: visible ? Theme.wallpaperThumb(Theme.metalWall) : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                 Rectangle { x: parent.width * 0.2; y: parent.height * 0.26; width: parent.width * 0.52; height: parent.height * 0.42; color: Theme.paper }
                 SlantBox { x: parent.width * 0.2; y: parent.height * 0.26 - 11; width: 62; height: 11; flatLeft: true; color: Theme.plateTop }
-                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 18; gradient: Gradient { GradientStop { position: 0; color: Theme.metalTop } GradientStop { position: 1; color: Theme.metalBottom } } }
-                SlantBox { anchors.bottom: parent.bottom; width: 62; height: 18; flatLeft: true; color: Theme.plateTop; color2: Theme.plateBottom }
-                SlantBox { anchors.bottom: parent.bottom; x: 58; width: 48; height: 18; color: Theme.plateLight2 }
-                SlantBox { anchors.bottom: parent.bottom; x: 100; width: 48; height: 18; color: Theme.accent }
-                SlantBox { anchors.bottom: parent.bottom; anchors.right: parent.right; width: 72; height: 18; flatRight: true; color: Theme.plateTop; color2: Theme.plateBottom }
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 18; color: Theme.plateTop }
+                Rectangle { y: parent.height - 18; width: parent.width; height: 2; color: Theme.rail }
+                SlantBox { anchors.bottom: parent.bottom; width: 40; height: 16; flatLeft: true; round: 0; metal: false; color: Theme.accentOnDark }
+                SlantBox { anchors.bottom: parent.bottom; anchors.bottomMargin: 2; x: 44; width: 46; height: 12; color: Theme.plateLight; metal: false }
+                BlockMini {
+                    readonly property string at: Theme.barOption("clock")
+                    anchors.bottom: parent.bottom
+                    x: at === "left" ? 34 : at === "right" ? parent.width - width : (parent.width - width) / 2
+                    width: 66; height: 26
+                }
             }
             Text {
                 id: head
@@ -918,6 +925,23 @@ PanelWindow {
                                                     }
                                                 }
                                             }
+                                            // Alloy's own: Bridge
+                                            Item {
+                                                visible: tb.sid === "halo"
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.bottom: parent.bottom
+                                                anchors.margins: 2
+                                                height: 13
+                                                Rectangle { anchors.fill: parent; color: Theme.plateTop }
+                                                Rectangle { width: parent.width; height: 1.5; color: Theme.rail }
+                                                SlantBox { width: 18; height: 13; flatLeft: true; round: 0; metal: false; color: Theme.accentOnDark }
+                                                BlockMini {
+                                                    readonly property string at: Theme.barOption("clock")
+                                                    x: at === "left" ? 16 : at === "right" ? parent.width - width : (parent.width - width) / 2
+                                                    y: -5; width: 34; height: 18
+                                                }
+                                            }
                                             // floating
                                             Rectangle {
                                                 visible: tb.sid === "floating"
@@ -997,14 +1021,57 @@ PanelWindow {
                     SettingRow {
                         title: "Taskbar size"
                         detail: "How tall it is, and how big its icons are."
-                        action: ({ small: "Small", normal: "Normal", large: "Large" })[Theme.barOption("size")]
-                        onActivated: win.nextBar("size", ["small", "normal", "large"])
+                        choices: [["small", "Small"], ["normal", "Normal"], ["large", "Large"]]
+                        current: Theme.barOption("size")
+                        onPicked: v => win.setBar("size", v)
+                    }
+                    // 2.4: Bridge
+                    SettingRow {
+                        visible: Theme.taskbarStyle === "halo"
+                        title: "Clock and weather"
+                        detail: "Where their block of metal stands."
+                        choices: [["left", "Left"], ["center", "Middle"], ["right", "Right"]]
+                        current: Theme.barOption("clock")
+                        onPicked: v => win.setBar("clock", v)
                     }
                     SettingRow {
                         title: "Apps on the taskbar"
-                        detail: Theme.taskbarStyle === "dock" ? "The Dock style always has them in the middle." : "From the left, or in the middle of the screen."
-                        action: Theme.taskbarStyle === "dock" ? "" : Theme.barOption("apps") === "center" ? "Middle" : "Left"
-                        onActivated: win.nextBar("apps", ["left", "center"])
+                        detail: Theme.taskbarStyle === "dock" ? "The Dock style always has them in the middle."
+                              : Theme.taskbarStyle === "halo" && Theme.barOption("clock") === "center" ? "Middle puts them right beside the clock." : "Where they line up."
+                        choices: Theme.taskbarStyle === "dock" ? [] : Theme.taskbarStyle === "halo" ? [["left", "Left"], ["center", "Middle"], ["right", "Right"]] : [["left", "Left"], ["center", "Middle"]]
+                        current: Theme.barOption("apps")
+                        onPicked: v => win.setBar("apps", v)
+                    }
+                    SettingRow {
+                        visible: Theme.taskbarStyle === "halo"
+                        title: "Clock stands up on an open desktop"
+                        detail: "It comes level with the taskbar when a window needs the room. Off: always level."
+                        switchable: true
+                        checked: Theme.barOption("stand") === "on"
+                        onToggled: on => win.setBar("stand", on ? "on" : "off")
+                    }
+                    SettingRow {
+                        visible: Theme.taskbarStyle === "halo"
+                        title: "Song that's playing"
+                        detail: "Click it to pause. Turn the mouse wheel on it for the next one."
+                        switchable: true
+                        checked: Theme.barOption("song") === "on"
+                        onToggled: on => win.setBar("song", on ? "on" : "off")
+                    }
+                    SettingRow {
+                        visible: Theme.taskbarStyle === "halo"
+                        title: "Volume"
+                        choices: [["slider", "Slider"], ["number", "Number"]]
+                        current: Theme.barOption("volume")
+                        onPicked: v => win.setBar("volume", v)
+                    }
+                    SettingRow {
+                        visible: Theme.taskbarStyle === "halo"
+                        title: "Show the desktop from the corner"
+                        detail: "Click the very end of the taskbar, at the bottom right, and again to bring your windows back."
+                        switchable: true
+                        checked: Theme.barOption("corner") === "on"
+                        onToggled: on => win.setBar("corner", on ? "on" : "off")
                     }
                     SettingRow {
                         visible: Theme.taskbarStyle === "halo"
@@ -1055,6 +1122,7 @@ PanelWindow {
                     }
                 }
 
+                SnapSection { Layout.fillWidth: true; visible: Ui.settingsPage === "snapping" }      // 2.4
                 DisplaySection { Layout.fillWidth: true; visible: Ui.settingsPage === "display" }
                 // 3.6.0: night light (Alloy on Niri; KDE has its own)
                 ColumnLayout {

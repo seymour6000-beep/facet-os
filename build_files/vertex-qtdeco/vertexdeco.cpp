@@ -11,6 +11,7 @@
 #include <QtWaylandClient/private/qwaylandabstractdecoration_p.h>
 #include <QtWaylandClient/private/qwaylanddecorationplugin_p.h>
 #include <QtWaylandClient/private/qwaylandwindow_p.h>
+#include <QtWaylandClient/private/qwaylandinputdevice_p.h>
 
 #include <QCursor>
 #include <QDir>
@@ -26,8 +27,10 @@
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPointer>
 #include <QPolygonF>
 #include <QProcess>
+#include <QTimer>
 #include <QWindow>
 
 using namespace QtWaylandClient;
@@ -205,6 +208,15 @@ public:
         , m_edge(accentEdges())
         , m_metal(metalNow())
     {
+        // Alloy 2.4: rest the pointer on the maximise button and the window layouts show
+        // (vertex-snap; it asks Settings first). Only while the pointer really is still here.
+        m_rest.setSingleShot(true);
+        m_rest.setInterval(600);
+        QObject::connect(&m_rest, &QTimer::timeout, &m_rest, [this] {
+            if (m_hover == Maximize && m_pressed == None && m_dev && waylandWindow() && waylandWindow()->isActive()
+                && m_dev->pointerFocus() == waylandWindow() && qEnvironmentVariable("VERTEX_COMPOSITOR") == QLatin1String("niri"))
+                QProcess::startDetached(QStringLiteral("vertex-snap"), {QStringLiteral("hover")});
+        });
     }
 
     QMargins margins(MarginsType type = Full) const override
@@ -284,6 +296,15 @@ protected:
         if (over != m_hover) {
             m_hover = over;
             update();
+            m_dev = dev;
+            if (over == Maximize && !b)
+                m_rest.start();
+            else
+                m_rest.stop();
+        } else if (b) {
+            m_rest.stop();
+        } else if (m_rest.isActive()) {
+            m_rest.start();                       // still moving
         }
         const QRectF content = contentRect();
         const bool maxed = isMaximized();
@@ -524,6 +545,8 @@ private:
     Edge m_edge;
     Metal m_metal;
     Btn m_hover = None;
+    QTimer m_rest;
+    QPointer<QWaylandInputDevice> m_dev;
     Btn m_pressed = None;
     QElapsedTimer m_lastClick;
 };

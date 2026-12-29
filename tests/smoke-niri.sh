@@ -250,6 +250,19 @@ timeout 10 niri msg action focus-window --id "$(python3 -c 'import json; w=json.
 vertex-snap left >> $L 2>&1; sleep 2
 timeout 10 niri msg --json windows > /tmp/nout/windows-snap.json 2>&1
 shot snap-left 1
+# 2.4: what goes beside it, the layouts, and a window dragged to the edge as Niri tells it (its own drags need a real mouse)
+konsole > /dev/null 2>&1 & sleep 5
+sn="$(python3 -c 'import json; w=json.load(open("/tmp/nout/windows.json")); print(w[0]["id"])' 2>/dev/null)"
+timeout 10 niri msg action focus-window --id "$sn" >> $L 2>&1; vertex-snap left >> $L 2>&1; shot snap-beside 3; wtype -k Escape; sleep 1
+vertex-snap menu >> $L 2>&1; shot snap-layouts 2; wtype -k Escape; sleep 1
+say() { python3 -c 'import os, socket, sys; s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM); s.sendto("\t".join(sys.argv[1:]).encode(), os.environ["XDG_RUNTIME_DIR"] + "/facet/drag.sock")' "$@" >> $L 2>&1; }
+out="$(timeout 10 niri msg --json focused-output | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])')"
+say move "$sn" 1720 300 "$out"; say move "$sn" 1720 30 "$out"; say move "$sn" 1722 60 "$out"; shot snap-dragging 1
+say drop "$sn" 3438 700 "$out"; sleep 2
+timeout 10 niri msg --json windows | python3 -c 'import json, sys; w = [w for w in json.load(sys.stdin) if w["id"] == int(sys.argv[1])][0]["layout"]; ok = w["window_size"] == [1720, 1378] and [round(v) for v in w["tile_pos_in_workspace_view"]] == [1720, 0]; print("SNAP-DRAG-OK" if ok else "SNAP-DRAG-WRONG %s" % w)' "$sn" >> $L 2>&1
+wtype -k Escape; pkill konsole; sleep 1
+for c in left right; do facet-look bar clock $c; sleep 1; shot taskbar-clock-$c 1; done; facet-look bar clock center
+$Q ipc call settings page snapping >> $L 2>&1; shot settings-snapping 3; $Q ipc call settings close >> $L 2>&1; timeout 10 niri msg action focus-window --id "$sn" >> $L 2>&1
 vertex-snap restore >> $L 2>&1; sleep 2
 timeout 10 niri msg --json windows > /tmp/nout/windows-restore.json 2>&1
 pkill dolphin; sleep 1
@@ -703,6 +716,7 @@ done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
 grep -q "^NOTIFY-LEAVES-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: pop-ups stay up: $(grep "^NOTIFY-LEAVES" /tmp/nout/steps.log)"; fail=1; }
+grep -q "^SNAP-DRAG-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: dragging to the edge: $(grep "^SNAP" /tmp/nout/steps.log)"; fail=1; }
 for ok in "START-SEARCH-OK" "START-KEYS-OK 1" "START-KEYS-OK 2"; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: Start's search box: $(grep -E '^START-(SEARCH|KEYS)' /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in OSK-OPENS-OK OSK-TYPES-OK OSK-CLOSES-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.3: $(grep "^${ok%OK}" /tmp/nout/steps.log || echo "$ok is missing")"; fail=1; }; done
 for ok in THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done

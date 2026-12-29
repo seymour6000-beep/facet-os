@@ -90,6 +90,8 @@ Singleton {
     property bool calendarOpen: false
     property real weatherRight: 0       // right edge of the taskbar item, to line the flyout up
     property real calendarRight: 0
+    property bool snapping: false           // 2.4: a window is about to land somewhere (SnapLayer.qml)
+    property real calendarMid: -1        // 2.4: the middle of the clock's block (-1: not on one)
     property var flyoutScreen: null
     // 3.3.0: notification history (Alloy on Niri). Newest first, at most 50;
     // shown above the calendar when you click the clock. A dot on the clock

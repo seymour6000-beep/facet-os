@@ -229,12 +229,14 @@ binds {
 
     Alt+F4           { close-window; }
     // Alt+Tab: Niri's window switcher with live previews (recent-windows below).
-    // 3.3.0 snapping, like Windows: Super+Left/Right fill half the screen,
-    // Super+Up fills it, Super+Down puts the window back to its own size.
+    // Snapping (vertex-snap): Super+Left/Right fill half the screen, then Up/Down a corner of it;
+    // Up fills the screen; Down gives the window its own size back, then puts it away.
+    // Super+Z shows the layouts.
     Mod+Left         { spawn "vertex-snap" "left"; }
     Mod+Right        { spawn "vertex-snap" "right"; }
-    Mod+Up           { spawn "vertex-snap" "max"; }
-    Mod+Down         { spawn "vertex-snap" "restore"; }
+    Mod+Up           { spawn "vertex-snap" "up"; }
+    Mod+Down         { spawn "vertex-snap" "down"; }
+    Mod+Z            hotkey-overlay-title="Window layouts" { spawn "vertex-snap" "menu"; }
     F11              { fullscreen-window; }
 
     // 4.0: the Alloy screenshot tool: the snip bar (region, window, full

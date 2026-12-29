@@ -109,7 +109,8 @@ wear() {
 old() { sed -n "s/^$1=\([a-z0-9]\{1,16\}\)\$/\1/p" "$FACET_STATE/look-4" 2>/dev/null | head -1; }      # what you had before 5.0
 bar_ok() {
     case "$1=$2" in
-        size=small|size=normal|size=large|apps=left|apps=center|search=box|search=icon|search=off|date=on|date=off|\
+        size=small|size=normal|size=large|apps=left|apps=center|apps=right|clock=left|clock=center|clock=right|stand=on|stand=off|song=on|song=off|\
+        volume=slider|volume=number|corner=on|corner=off|search=box|search=icon|search=off|date=on|date=off|\
         weather=full|weather=short|desktops=on|desktops=off|overview=on|overview=off|names=on|names=off) return 0 ;;
     esac
     return 1
@@ -135,6 +136,14 @@ case "${1:-}:${2:-}" in
         mkdir -p "$FACET_STATE"
         { grep -E '^[a-z]+=[a-z]+$' "$FACET_STATE/taskbar-options" 2>/dev/null | grep -v "^$2="; printf '%s=%s\n' "$2" "$3"; } > "$FACET_STATE/taskbar-options.tmp"
         mv -f "$FACET_STATE/taskbar-options.tmp" "$FACET_STATE/taskbar-options" ;;
+    # 2.4: window snapping (Settings > Windows), read by vertex-snap
+    snap:status)    cat "$FACET_STATE/snap-options" 2>/dev/null; true ;;
+    snap:*)
+        case "$2=${3:-}" in edges=on|edges=off|top=on|top=off|assist=on|assist=off|together=on|together=off|hover=on|hover=off|gap=0|gap=8|gap=16) ;;
+            *) echo "facet-look: unknown snapping choice: $2 ${3:-}" >&2; exit 2 ;; esac
+        mkdir -p "$FACET_STATE"
+        { grep -E '^[a-z]+=[a-z0-9]+$' "$FACET_STATE/snap-options" 2>/dev/null | grep -v "^$2="; printf '%s=%s\n' "$2" "$3"; } > "$FACET_STATE/snap-options.tmp"
+        mv -f "$FACET_STATE/snap-options.tmp" "$FACET_STATE/snap-options" ;;
     share:*)        share_accent "$(cat "$ACCENT" 2>/dev/null || echo petrol)"; share_theme "$(theme_now)" ;;
     accent:status)  a="$(cat "$ACCENT" 2>/dev/null)"; accent_rgb "$a" >/dev/null && echo "$a" || echo petrol ;;
     accent:*)

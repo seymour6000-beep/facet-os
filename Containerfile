@@ -55,9 +55,10 @@ RUN --mount=type=cache,dst=/var/cache \
 # send from their own title bar buttons (Chrome, Steam, Vertex Browser), and
 # those apps then froze. The same Niri version Fedora ships, rebuilt from its
 # source tag with build_files/niri-minimize.patch, in a throwaway stage: no
-# compilers end up in Vertex OS, only the finished niri program.
+# compilers end up in Vertex OS, only the finished niri program. Alloy 2.4: niri-snap.patch,
+# so vertex-snap knows where a window is being dragged.
 FROM ${BASE_IMAGE} AS niri
-COPY build_files/niri-minimize.patch /src/niri-minimize.patch
+COPY build_files/niri-minimize.patch build_files/niri-snap.patch /src/
 # Bazzite blocks Fedora's graphics packages (it ships its own Mesa); this stage
 # only compiles, so it lifts that block to get the headers. The finished niri
 # uses Bazzite's own libraries.
@@ -70,7 +71,7 @@ RUN --mount=type=cache,dst=/var/cache \
         wayland-devel dbus-devel && \
     v="$(niri --version | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1)" && echo "niri $v" && \
     git clone -q --depth 1 --branch "v$v" https://github.com/YaLTeR/niri /tmp/niri && \
-    git -C /tmp/niri apply /src/niri-minimize.patch && \
+    git -C /tmp/niri apply /src/niri-minimize.patch /src/niri-snap.patch && \
     cd /tmp/niri && CARGO_HOME=/var/cache/cargo cargo build --release --locked && \
     install -D -m 0755 /tmp/niri/target/release/niri /out/niri && \
     /out/niri --version

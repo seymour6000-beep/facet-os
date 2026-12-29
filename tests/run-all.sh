@@ -27,7 +27,7 @@ echo "== niri windows (3.0)"; python3 -W ignore tests/test_niri_windows.py 2>&1 
 echo "== 3.6.0 (search, storage, recording, night light)"; python3 -W ignore tests/test_360.py 2>&1 | tail -1
 echo "== 3.5.0 (settings pages)"; python3 -W ignore tests/test_350.py 2>&1 | tail -1
 echo "== 3.4.0 (clipboard, sleep, desktop)"; python3 -W ignore tests/test_340.py 2>&1 | tail -1
-echo "== snapping (3.3.0)"; python3 -W ignore tests/test_snap.py 2>&1 | tail -1
+echo "== snapping (2.4)"; python3 -W ignore tests/test_snap.py 2>&1 | tail -1
 echo "== Super key (3.3.0)"; python3 -W ignore tests/test_superkey.py 2>&1 | tail -1
 echo "== minimise (3.6.1)"; python3 -W ignore tests/test_minimize_361.py 2>&1 | tail -1
 echo "== wallpapers (3.7.0)"; python3 -W ignore tests/test_wallpapers_370.py 2>&1 | tail -1
@@ -78,3 +78,4 @@ echo "== Alloy 1.4.1 (the review)"; python3 -W ignore tests/test_alloy_141.py 2>
 echo "== Alloy 2.0 (the refresh)"; python3 -W ignore tests/test_alloy_200.py 2>&1 | tail -1
 echo "== Alloy 2.1 (the equalizer)"; python3 -W ignore tests/test_alloy_210.py 2>&1 | tail -1
 echo "== Alloy 2.3 (glass and the Deck)"; python3 -W ignore tests/test_alloy_230.py 2>&1 | tail -1
+echo "== Alloy 2.4 (Bridge, the way in)"; python3 -W ignore tests/test_alloy_240.py 2>&1 | tail -1

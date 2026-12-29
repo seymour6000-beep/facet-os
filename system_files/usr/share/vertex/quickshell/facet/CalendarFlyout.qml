@@ -76,7 +76,7 @@ PanelWindow {
         readonly property bool both: lifted && notes.visible          // Alloy: the calendar with your notifications beside it
         width: both ? 780 : 360
         height: body.implicitHeight + 40
-        x: lifted ? 0 : Math.max(Theme.gap, Math.min(win.width - width - (lifted ? 34 : Theme.gap), (Ui.calendarRight > 0 ? Ui.calendarRight : win.width) - width + 8))
+        x: lifted ? (Ui.calendarMid < 0 || Ui.calendarMid - width / 2 < 60 ? 0 : Math.min(win.width - width, Ui.calendarMid - width / 2)) : Math.max(Theme.gap, Math.min(win.width - width - (lifted ? 34 : Theme.gap), (Ui.calendarRight > 0 ? Ui.calendarRight : win.width) - width + 8))
         y: win.height - Theme.barHeight - Theme.gap - height - gap
 
         MouseArea {

@@ -23,10 +23,11 @@ IconButton {
     onInFrontChanged: if (taskbar && taskbar.setFront) taskbar.setFront(tb, inFront)
     onTaskbarChanged: if (taskbar && taskbar.setFront && inFront) taskbar.setFront(tb, true)
 
-    // Cut: an open app is a slanted plate with its name on it; the one in front is solid accent
+    // Bridge: an open app is a slanted plate of lighter glass with its name on it; the one in
+    // front is a plate of metal
     readonly property bool plate: halo && isOpen
     readonly property bool named: plate && taskbar !== null && taskbar.names === true && windowCount > 0
-    readonly property int plateSlot: named ? taskbar.plateW : (taskbar ? taskbar.btn : 42) + 18
+    readonly property int plateSlot: named ? taskbar.plateW : (taskbar ? taskbar.btn : 42) + (taskbar && taskbar.tight ? 4 : 18)
     Behavior on implicitWidth { enabled: tb.halo; NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
     iconX: named ? 26 - width / 2 + iconSize / 2 : 0
     hoverColor: halo ? "transparent" : Theme.hover
@@ -38,9 +39,9 @@ IconButton {
         width: tb.width + slant - 4
         x: -slant / 2 + 2
         y: (tb.height - height) / 2
-        color: tb.inFront ? Theme.accent : tb.hovered ? Theme.plateHover : Theme.plateLight
-        color2: tb.inFront ? Qt.darker(Theme.accent, 1.25) : tb.hovered ? Theme.plateHover : Qt.tint(Theme.plateLight, Theme.over(0.03))
-        edge: tb.inFront ? "transparent" : Theme.over(Theme.light ? 0.16 : 0.14)
+        color: tb.inFront ? (Theme.light ? Theme.plateLight : Theme.accentOnDark) : Qt.rgba(1, 1, 1, tb.pressed ? 0.24 : tb.hovered ? 0.18 : 0.11)
+        color2: tb.inFront ? (Theme.light ? Theme.plateLight2 : Qt.darker(Theme.accentOnDark, 1.3)) : color
+        edge: tb.inFront ? "transparent" : Qt.rgba(1, 1, 1, 0.10)
     }
     Text {
         visible: tb.named
@@ -49,7 +50,7 @@ IconButton {
         anchors.verticalCenter: parent.verticalCenter
         text: tb.entry.name || ""
         textFormat: Text.PlainText
-        color: tb.inFront ? "#ffffff" : Theme.text
+        color: tb.inFront && Theme.light ? Theme.text : Theme.plateText
         font.family: Theme.font
         font.pixelSize: Theme.barHeight >= 60 ? 20 : 18
         font.weight: tb.inFront ? Font.DemiBold : Font.Medium
@@ -60,7 +61,7 @@ IconButton {
     letter: String(entry.name || "?").charAt(0)
     dot: false
     active: inFront && !halo
-    ownInk: inFront && halo ? "#ffffff" : "transparent"
+    ownInk: !halo ? "transparent" : inFront && Theme.light ? Theme.text : Theme.plateText
 
     onClicked: {
         if (drag.active) return;
@@ -116,7 +117,7 @@ IconButton {
         spacing: 3
         Repeater {
             model: Math.min(4, tb.windowCount)      // one mark a window
-            Rectangle { width: 8; height: 3; radius: 1.5; color: tb.inFront ? "#ffffff" : Theme.accentLight }
+            Rectangle { width: 8; height: 3; radius: 1.5; color: tb.inFront && Theme.light ? Theme.accent : Theme.plateText }
         }
     }
     // in front: a lit blue-to-violet underline that slides out from the middle
@@ -216,7 +217,7 @@ IconButton {
             width: 54
             height: parent.height
             x: -width + t * (parent.width + width)
-            color: Theme.acc(0.32)
+            color: Qt.rgba(1, 1, 1, 0.30)
             NumberAnimation on t { running: tb.halo && tb.starting && !Theme.reduceMotion; from: 0; to: 1; duration: 620; loops: Animation.Infinite; easing.type: Easing.InOutQuad }
         }
     }
