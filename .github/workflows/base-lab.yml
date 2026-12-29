@@ -21,29 +21,29 @@ jobs:
       - uses: actions/checkout@v4
       - uses: jlumbroso/free-disk-space@main
         with: { tool-cache: true, large-packages: false, swap-storage: false }
-      - name: What images there are
+      - name: Ready-made, signed drivers
         run: |
-          ls -l /dev/kvm; nproc; free -g; df -h /
-          for r in quay.io/fedora/fedora-bootc ghcr.io/ublue-os/akmods ghcr.io/ublue-os/akmods-nvidia-open ghcr.io/ublue-os/base-main; do
-            echo "== $r"; skopeo list-tags "docker://$r" | jq -r '.Tags[]' | grep -E '(^|-)4[56](-|$)|^latest$|^stable$' | grep -vE '[0-9]{8}|sha256' | head -30
+          for r in akmods akmods-nvidia-open akmods-extra; do
+            echo "== $r"; skopeo list-tags "docker://ghcr.io/ublue-os/$r" | jq -r '.Tags[]' | grep -E '^(main|ogc)-45-7[.0-9]+-[^-]*fc45$' | sort -V | tail -6
+            for t in main-45 ogc-45; do
+              echo "== $r:$t"
+              skopeo inspect "docker://ghcr.io/ublue-os/$r:$t" 2>/dev/null | jq -c '{Created, Labels}' | cut -c1-900
+              sudo podman pull -q "ghcr.io/ublue-os/$r:$t" || continue
+              c=$(sudo podman create "ghcr.io/ublue-os/$r:$t" x); sudo podman export "$c" | tar -tf - | grep -vE '/$' | head -90; sudo podman rm "$c" >/dev/null
+            done
           done
-      - name: List what each is made of
+      - name: The packages somebody chose (the rest come with them)
         run: |
           own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
-          for p in "alloy=$own/alloy-os:stable" "fedora=quay.io/fedora/fedora-bootc:45"; do
-            n=${p%%=*}; i=${p#*=}
-            sudo podman pull -q "$i"
-            sudo podman run --rm --entrypoint bash -v "$PWD/lab:/lab:ro,z" "$i" /lab/inventory.sh > "$n.txt" 2>"$n.err"
-            wc -l "$n.txt"; tail -3 "$n.err"
-            echo "#BEGIN $n"; gzip -9c "$n.txt" | base64 -w 3000 | sed 's/^/#D /'; echo "#END $n"
-            [ $n = fedora ] || sudo podman images
-          done
-      - name: Which packages plain Fedora and RPM Fusion have
-        run: |
-          grep '^RPM|' alloy.txt | cut -d'|' -f2 | sort -u > names.txt
-          sudo podman run --rm --entrypoint bash -v "$PWD:/w:z" quay.io/fedora/fedora-bootc:45 -c '
+          sudo podman run --rm --entrypoint bash "$own/alloy-os:stable" -c '
+            echo "#LEAVES"; dnf5 -q repoquery --installed --leaves --qf "LEAF|%{name}\n"
+            echo "#USER"; dnf5 -q repoquery --userinstalled --qf "USER|%{name}\n"
+            for f in $(rpm -qa --qf "%{NAME}\n" | grep -E "logitech-trueforce|new-lg4ff|oversteer-udev|^kmod-|system76|game-devices-udev|udev-joystick"); do echo "== $f"; rpm -q --qf "%{SUMMARY} | %{URL} | %{VENDOR}\n" $f; rpm -ql $f | head -8; done
+            cat /etc/yum.repos.d/*.repo | grep -E "^\[|^enabled|^baseurl|^metalink|^exclude|^priority"
+            find /usr/lib/modules/*/ -path "*extra*" -name "*.ko*"; ls -la /usr/lib/modules/*/; cat /usr/lib/dracut/dracut.conf.d/*'
+          sudo podman run --rm --entrypoint bash quay.io/fedora/fedora-bootc:45 -c '
+            dnf5 -q config-manager addrepo --from-repofile=https://negativo17.org/repos/fedora-nvidia.repo
+            dnf5 -q config-manager addrepo --from-repofile=https://negativo17.org/repos/fedora-multimedia.repo
+            dnf5 -q repoquery --available --qf "NG|%{name}|%{version}-%{release}|%{repoid}\n" "nvidia-driver*" "dkms-nvidia" "akmod-nvidia*" "nvidia-kmod-common" "libnvidia*" "nvidia-settings" "ffmpeg" "mesa-*"
             dnf5 -y -q install https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-45.noarch.rpm https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-45.noarch.rpm
-            dnf5 -q repoquery --available --latest-limit=1 --qf "%{name}|%{version}-%{release}|%{repoid}\n" $(cat /w/names.txt) > /w/avail.txt
-            dnf5 -q repoquery --available --qf "NV|%{name}|%{version}-%{release}|%{repoid}\n" "*nvidia*" "kernel" "xone*" "v4l2loopback*" "gamescope*" "steam*" "mangohud*" | sort -u'
-          wc -l names.txt avail.txt
-          echo "#BEGIN avail"; gzip -9c avail.txt | base64 -w 3000 | sed 's/^/#D /'; echo "#END avail"
+            dnf5 -q repoquery --available --qf "RF|%{name}|%{version}-%{release}|%{repoid}\n" "*nvidia*" "*xone*" "*freeworld*" "steam" "gamescope*" "mangohud" "umu*" "steam-devices" "rar" "kernel-core"'
