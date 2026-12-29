@@ -30,6 +30,8 @@ f.readline(); cmd("qmp_capabilities")
 n = 0
 def shot(what):
     global n; n += 1
+    if n == 1:
+        subprocess.run('for w in $(xdotool search --onlyvisible --name QEMU); do xdotool windowmove $w 0 0 windowsize $w 1920 1080; done', shell=True); time.sleep(6)
     p = "%s/%s-%02d-%s" % (shots, name, n, what)
     subprocess.run(["import", "-window", "root", "-resize", "1200x", "-quality", "62", p + ".jpg"])
 def key(*k): cmd("send-key", keys=[{"type": "qcode", "data": x} for x in k]); time.sleep(.15)

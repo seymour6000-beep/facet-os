@@ -48,7 +48,7 @@ for _ in $(seq 1 100); do pgrep -u $U -x niri >/dev/null && break; sleep 2; done
 if pgrep -u $U -x niri >/dev/null; then
     ok "signed in with a password"
     for _ in $(seq 1 60); do as qs list --all 2>/dev/null | grep -q facet && break; sleep 2; done; sleep 20
-    is "desktop shell running" bash -c "pgrep -u $U -af 'qs |quickshell' | grep -m1 facet"
+    is "desktop shell running" bash -c "pgrep -u $U -af '^(/usr/bin/)?(qs|quickshell) ' | grep -v ' ipc ' | grep -m1 facet"
     say "DESKTOP-READY"; sleep 25
     as systemctl --user --failed --no-legend --plain | awk '{print $1}' > /tmp/f; new_only "nothing failed for the person signed in" $S/ufailed-old /tmp/f
     for u in $(cat /tmp/f); do say "ULOG $u: $(journalctl -b _UID=$(id -u $U) --user-unit $u -o cat --no-pager 2>/dev/null | tail -5 | tr '\n' '|' | cut -c1-600)"; done
@@ -58,8 +58,9 @@ if pgrep -u $U -x niri >/dev/null; then
     for c in "facet-net status" "facet-display list" "facet-security status" "facet-system" "facet-drives list"; do is "$c" bash -c "$(declare -f as); U=$U; as timeout 30 $c | head -c 150"; done
     is "Files opens" bash -c "$(declare -f as); U=$U; as timeout 12 facet-files >/tmp/files.log 2>&1; ! grep -iE 'ReferenceError|TypeError|failed to load|is not installed' /tmp/files.log"
     is "Browser opens" bash -c "$(declare -f as); U=$U; as timeout 15 vertex-browser >/tmp/br.log 2>&1; ! grep -iE 'ReferenceError|TypeError|failed to load|is not installed|cannot open shared' /tmp/br.log"
-    as bash -c 'nohup alloy-steam >/tmp/steam.log 2>&1 || nohup bazzite-steam >/tmp/steam.log 2>&1 &' ; for _ in $(seq 1 60); do pgrep -u $U steamwebhelper >/dev/null && break; sleep 5; done
-    pgrep -u $U steamwebhelper >/dev/null && { ok "Steam downloads itself and opens"; sleep 20; say "STEAM-READY"; sleep 12; } || bad "Steam downloads itself and opens" "$(tail -4 /tmp/steam.log | tr '\n' '|' | cut -c1-500)"
+    st=bazzite-steam; command -v alloy-steam >/dev/null && st=alloy-steam
+    as systemd-run --user --collect --unit=steam-test $st >/dev/null 2>&1; for _ in $(seq 1 84); do pgrep -u $U steamwebhelper >/dev/null && break; sleep 5; done
+    pgrep -u $U steamwebhelper >/dev/null && { ok "Steam downloads itself and opens"; sleep 20; say "STEAM-READY"; sleep 12; } || bad "Steam downloads itself and opens" "$(journalctl -b _UID=$(id -u $U) --user-unit steam-test -o cat --no-pager | tail -8 | tr '\n' '|' | cut -c1-500)"
     pkill -u $U steam
 else
     bad "signed in with a password" "$(journalctl -b -u greetd --no-pager -o cat | tail -12 | tr '\n' '|' | cut -c1-1200)"
