@@ -28,8 +28,8 @@ done
 get https://negativo17.org/repos/fedora-multimedia.repo -o /etc/yum.repos.d/negativo17-fedora-multimedia.repo
 get https://pkgs.tailscale.com/stable/fedora/tailscale.repo -o /etc/yum.repos.d/tailscale.repo
 dnf5 config-manager setopt fedora-multimedia.enabled=1 fedora-multimedia.priority=4 terra.enabled=1 terra-extras.enabled=1 terra-mesa.enabled=1
-dnf5 config-manager setopt "*terra*.priority=1" "*terra*.exclude=nerd-fonts"
-dnf5 config-manager setopt "fedora-multimedia.excludepkgs=mesa-*,*xone*" "fedora.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates-archive.enabled=0"
+dnf5 config-manager setopt "*terra*.priority=1" "*terra*.excludepkgs=nerd-fonts,libwacom-surface-data,terra-upower*,uresourced-dmemcg"
+dnf5 config-manager setopt "fedora-multimedia.excludepkgs=mesa-*,*xone*,gstreamer1-plugins-*" "fedora.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates-archive.enabled=0"
 dnf5 repolist
 
 # ---------------------------------------------------------------- kernel and its drivers
@@ -59,7 +59,7 @@ cd /
 grep -vE '^#|^$' $CTX/packages.txt > /tmp/pk
 dnf5 -y install --allowerasing --skip-unavailable $(cat /tmp/pk)
 grep -vE '^#|^$' $CTX/packages-32bit.txt | sed 's/$/.i686/' > /tmp/pk32
-dnf5 -y install --allowerasing --skip-unavailable $(cat /tmp/pk32)
+dnf5 -y install --allowerasing --skip-unavailable $(cat /tmp/pk32) terra-gamescope-libs.x86_64
 dnf5 -y remove pipewire-config-raop firefox firefox-langpacks htop fedora-flathub-remote fedora-third-party gamemode plasma-discover-rpm-ostree 2>/dev/null || true
 
 # ---------------------------------------------------------------- Nvidia
@@ -89,6 +89,8 @@ get https://raw.githubusercontent.com/dlundqvist/xone/master/install/firmware.sh
 command -v bsdtar >/dev/null || dnf5 -y install bsdtar
 ( cd /tmp && bash /tmp/xone-fw.sh --skip-disclaimer )
 ls /usr/lib/firmware/xone_dongle_{02e6,02f9,02fe,091e}.bin
+ln -sf xone_dongle_02fe.bin /usr/lib/firmware/xow_dongle.bin
+ln -sf xone_dongle_02e6.bin /usr/lib/firmware/xow_dongle_045e_02e6.bin
 # Steam's controller-as-mouse on Wayland
 mkdir -p /usr/lib/extest /usr/lib64/extest
 get https://github.com/ublue-os/extest/releases/latest/download/libextest.so -o /usr/lib/extest/libextest.so
@@ -135,6 +137,9 @@ sed -i 's/^#\?GREENBOOT_MAX_BOOT_ATTEMPTS=.*/GREENBOOT_MAX_BOOT_ATTEMPTS=3/; s/^
 authselect current || true
 
 # ---------------------------------------------------------------- what starts by itself
+# Fedora's bare image strips the helper that marks a start-up as good; put it back.
+dnf5 -y reinstall grub2-tools grub2-common
+test -f /usr/lib/systemd/user/grub-boot-success.timer
 ln -sf /dev/null /etc/NetworkManager/dispatcher.d/04-iscsi
 systemctl mask iscsi systemd-remount-fs.service fedora-atomic-desktop-appstream-cache-refresh.service
 grep -vE '^#|^$' $CTX/services.txt | while read -r what unit; do
@@ -185,6 +190,9 @@ move() { # etc-file lib-file shadow keep reset
 move /etc/passwd /usr/lib/passwd /etc/shadow root 'root:x:0:0:root:/root:/bin/bash\n'
 move /etc/group /usr/lib/group /etc/gshadow 'root|wheel' 'root:x:0:\nwheel:x:10:\n'
 python3 -I $CTX/accounts.py $CTX/accounts.txt /usr/lib/passwd /usr/lib/group
+# Alloy's own build adds more accounts (sign-in screen, virus scanner) and runs this again.
+install -Dm644 $CTX/accounts.py /usr/libexec/alloy-base/accounts.py
+install -Dm644 $CTX/accounts.txt /usr/libexec/alloy-base/accounts.txt
 
 # ---------------------------------------------------------------- start-up image
 sed -i 's/^DeviceTimeout=.*/DeviceTimeout=15/' /usr/share/plymouth/plymouthd.defaults || true
@@ -196,6 +204,8 @@ chmod 0600 "/usr/lib/modules/$KVER/initramfs.img"
 # ---------------------------------------------------------------- tidy up
 for r in /etc/yum.repos.d/*.repo; do case "$r" in */fedora.repo|*/fedora-updates.repo) ;; *) sed -i 's/^enabled=1/enabled=0/' "$r" ;; esac; done
 rm -f /etc/dnf/repos.override.d/99-config_manager.repo
+# (Alloy's own build adds packages later: it must never swap these)
+dnf5 config-manager setopt "fedora.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates-archive.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264"
 dnf5 config-manager setopt skip_if_unavailable=1 "*terra*.enabled=0" fedora-cisco-openh264.enabled=0 "fedora-nvidia*.enabled=0" nvidia-container-toolkit.enabled=0
 dnf5 repolist
 rm -rf /boot/* /boot/.[!.]* /etc/.pwd.lock /etc/{passwd,group,shadow,gshadow,subuid,subgid}- /usr/lib/sysimage/libdnf5/* /run/dnf /run/selinux-policy

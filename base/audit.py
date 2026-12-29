@@ -52,7 +52,9 @@ report("In the start-up image", "startup", im(old) - im(new))
 report("Driver settings", "driver-settings", {r[0] for r in old["MODCONF"]} - {r[0] for r in new["MODCONF"]})
 c = {r[0]: r[1].strip() for r in old["CONF"]}
 report("Settings files", "files", set(c) - {r[0] for r in new["CONF"]}, lambda n: from_lo(c[n]))
-report("Loose files", "files", {r[0] for r in old["UNOWNED"]} - {r[0] for r in new["UNOWNED"]} - {r[0] for r in new["CONF"]} - nb)
+z = lambda n: n[:-3] if n.startswith("/usr/lib/firmware/") and n.endswith(".xz") else n
+have = {z(r[0]) for k in ("UNOWNED", "CONF", "LINKS") for r in new[k]} | nb
+report("Loose files", "files", {n for n in {z(r[0]) for r in old["UNOWNED"]} - have}, lambda n: why("programs", n) or why("apps", n.rsplit("/", 1)[-1]))
 report("Fonts", "fonts", {r[0] for r in old["FONT"]} - {r[0] for r in new["FONT"]})
 report("Apps in Start", "apps", {r[0] for r in old["APP"]} - {r[0] for r in new["APP"]})
 for kind in ("USER", "GROUP"):

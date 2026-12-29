@@ -30,3 +30,4 @@ fc-list : family | sort -u | sed 's/^/FONT|/'
 flatpak remotes --system 2>/dev/null | sed 's/^/FLATPAK|/'
 find / -xdev \( -path /proc -o -path /sys -o -path /usr/lib/modules -o -path /usr/share/vertex -o -path /usr/share/facet -o -path /usr/libexec/facet -o -path /sysroot -o -path /ostree -o -path /var -o -path /tmp -o -path /usr/share/icons/Facet \) -prune -o -type f -print 2>/dev/null | sort > /tmp/all
 rpm -qal | sort -u > /tmp/owned; comm -23 /tmp/all /tmp/owned | grep -vE '__pycache__|/icons/(Halo|Vertex|Alloy)|\.cache$|/wallpapers/|/rpm/|/dnf|/locale/' | sed 's/^/UNOWNED|/'
+find /usr /etc -xdev -type l -printf 'LINKS|%p\n' 2>/dev/null | grep -vE '/(share/(icons|doc|licenses|zoneinfo|man)|lib/\.build-id)/' | sort

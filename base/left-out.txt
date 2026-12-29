@@ -97,6 +97,7 @@ systemd-nsresourced.socket | starts when needed
 /usr/libexec/fedora-kinoite-plasmalogin-workaround | for KDE's sign-in screen
 /usr/libexec/force-wol | was switched off
 /usr/libexec/ntfs-exfat-monitor-script | Bazzite's pop-up about Windows drives
+/usr/bin/edit | second name for the terminal editor (msedit is there)
 [drivers]
 ayaneo-platform.ko | AYANEO handhelds only
 system76* | System76 laptops only
@@ -172,6 +173,12 @@ options cros_charge_control* | Framework laptops only
 /usr/lib/systemd/user/ac3-surround.service | was switched off
 /usr/lib/systemd/user/ntfs-nag.service | Bazzite's pop-up about Windows drives
 /usr/lib/systemd/user/steam-icons-cleanup.service | was switched off
+/usr/lib/firmware/ti/tas2781/* | speakers in a few handhelds
+/etc/xdg/PlasmaDiscoverUpdates | KDE's software centre
+/etc/xdg/weston/* | a screen program only Android apps used
+/usr/lib/uupd/config.json.rpmnew | a leftover copy
+/usr/share/plymouth/themes/spinner/watermark.png | Bazzite's logo on its start-up screen; Alloy has its own
+/usr/lib/tmpfiles.d/home.conf | makes a folder that is already a link here
 [apps]
 Waydroid.desktop | Android apps
 waydroid-* | Android apps

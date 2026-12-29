@@ -426,4 +426,10 @@ for s in /usr/bin/facet-chrome /usr/bin/facet-open /usr/bin/facet-power /usr/bin
     case "$s" in *.py) continue ;; esac
     bash -n "$s"
 done
+# On Alloy's own base: the accounts added here get the numbers every Alloy PC has.
+if [ -f /usr/libexec/alloy-base/accounts.py ]; then
+    for d in /usr/lib /etc; do
+        python3 -I /usr/libexec/alloy-base/accounts.py /usr/libexec/alloy-base/accounts.txt $d/passwd $d/group
+    done
+fi
 rm -rf /usr/bin/__pycache__ /usr/libexec/facet/__pycache__

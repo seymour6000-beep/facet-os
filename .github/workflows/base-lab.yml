@@ -17,7 +17,7 @@ concurrency:
 jobs:
   base:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: jlumbroso/free-disk-space@main
@@ -45,3 +45,42 @@ jobs:
           sudo podman run --rm --entrypoint bash -v "$PWD/lab:/lab:ro,z" $img /lab/inventory.sh > new.txt 2>new.err; wc -l new.txt; tail -3 new.err
           echo "#BEGIN new"; gzip -9c new.txt | base64 -w 3000 | sed 's/^/#D /'; echo "#END new"
           python3 base/audit.py old.txt new.txt base/left-out.txt
+      - name: Does everything find its parts?
+        run: |
+          own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          sudo podman run --rm --entrypoint bash -v "$PWD/base:/b:ro,z" "$own/alloy-os:stable" /b/tests/links.sh > lold.txt 2>/dev/null || true
+          sudo podman run --rm --entrypoint bash -v "$PWD/base:/b:ro,z" localhost/alloy:test /b/tests/links.sh > lnew.txt 2>/dev/null || true
+          echo "today: $(wc -l < lold.txt), new: $(wc -l < lnew.txt)"; echo "only in the new one:"; comm -13 lold.txt lnew.txt | tee d; [ ! -s d ]
+      # The same tests every Alloy release goes through
+      - name: Alloy Core
+        run: |
+          sudo podman run -d --name core --privileged --systemd=always -v "$PWD/tests:/t:ro,z" --entrypoint /sbin/init localhost/alloy:test
+          r=0; sudo podman exec core bash /t/smoke-core.sh || r=$?; sudo podman rm -f core >/dev/null 2>&1 || true; exit $r
+      - name: The desktop
+        run: mkdir -p shots; sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash localhost/alloy:test /t/smoke-shell.sh
+      - name: The taskbar's windows
+        run: sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" --entrypoint bash localhost/alloy:test /t/smoke-windows.sh
+      - name: The desktop on Niri
+        run: sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash localhost/alloy:test /t/smoke-niri.sh
+      - name: Get the virtual PCs ready
+        run: |
+          sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils ovmf genisoimage imagemagick >/dev/null
+          sudo chmod 666 /dev/kvm; own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          sudo podman run -d --name reg -p 5000:5000 docker.io/library/registry:2
+          for p in "old=$own/alloy-os:stable" "new=localhost/alloy:test"; do
+            t=${p%%=*}; sudo podman build -q --pull=never --build-arg IMG=${p#*=} -t localhost:5000/alloy-vm:$t base/tests/vm
+            sudo podman push -q --tls-verify=false localhost:5000/alloy-vm:$t
+          done
+          sudo podman rmi -af >/dev/null 2>&1 || true; df -h /
+      - name: "Virtual PC 1: today's Alloy, updated to the new base, then rolled back"
+        run: |
+          bash base/tests/vm/install.sh old /tmp/up.raw
+          python3 -u base/tests/vm/run.py /tmp/up.raw update vmshots; rm -f /tmp/up.raw
+      - name: "Virtual PC 2: a fresh install of the new one"
+        if: ${{ !cancelled() }}
+        run: |
+          rm -f /tmp/*.raw; bash base/tests/vm/install.sh new /tmp/new.raw
+          python3 -u base/tests/vm/run.py /tmp/new.raw fresh vmshots
+      - name: Pictures from the virtual PCs
+        if: ${{ !cancelled() }}
+        run: for f in vmshots/*.jpg; do [ -f "$f" ] && { echo "#SHOT $(basename $f)"; base64 -w 3000 "$f" | sed 's/^/#D /'; echo "#ENDSHOT"; }; done; true
