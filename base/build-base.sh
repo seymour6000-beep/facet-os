@@ -108,6 +108,7 @@ sed -i -e 's/power-saver=powersave$/power-saver=powersave-alloy/' -e 's/balanced
     -e 's/balanced=balanced-battery$/balanced=balanced-battery-alloy\npower-saver=powersave-battery-alloy/' /etc/tuned/ppd.conf
 grep -c -- '-alloy' /etc/tuned/ppd.conf | grep -qx 5
 sed -i -e 's@/usr/bin/steam@/usr/bin/alloy-steam@g' -e 's@Exec=steam steam://open/bigpicture@Exec=/usr/bin/alloy-steam-bpm@' /usr/share/applications/steam.desktop
+mkdir -p /etc/skel/.config/autostart
 cp /usr/share/applications/steam.desktop /etc/skel/.config/autostart/steam.desktop
 sed -i 's@/usr/bin/alloy-steam %U@/usr/bin/alloy-steam -silent %U@' /etc/skel/.config/autostart/steam.desktop
 grep -q 'alloy-steam -silent' /etc/skel/.config/autostart/steam.desktop
@@ -121,7 +122,6 @@ sed -i 's/^#\?AutomaticUpdatePolicy=.*/AutomaticUpdatePolicy=none/' /etc/rpm-ost
 echo 'EDITOR=/usr/bin/msedit' >> /etc/environment
 printf 'alias open="xdg-open &>/dev/null"\n' > /etc/profile.d/open.sh
 printf 'export SUDO_ASKPASS=/usr/bin/ksshaskpass\n' > /etc/profile.d/askpass.sh
-printf 'DefaultTimeoutStopSec' > /dev/null
 [ -f /usr/lib/systemd/system/flatpak-add-flathub-repos.service ] && mv -f /usr/lib/systemd/system/flatpak-add-flathub-repos.service /usr/lib/systemd/system/flatpak-add-fedora-repos.service
 semodule -i /usr/share/selinux/packages/ublue_os_composefs_execmem.pp || true
 # permissions games and phones need
@@ -134,11 +134,12 @@ ln -sf /dev/null /etc/NetworkManager/dispatcher.d/04-iscsi
 systemctl mask iscsi systemd-remount-fs.service fedora-atomic-desktop-appstream-cache-refresh.service
 grep -vE '^#|^$' $CTX/services.txt | while read -r what unit; do
     case "$what" in
-        on) systemctl enable "$unit" ;;
+        on) systemctl enable "$unit" || echo "$unit" >> /tmp/no-service ;;
         off) systemctl disable "$unit" 2>/dev/null || true ;;
-        user) systemctl --global enable "$unit" ;;
+        user) systemctl --global enable "$unit" || echo "$unit (user)" >> /tmp/no-service ;;
     esac
 done
+[ ! -s /tmp/no-service ] || { echo "MISSING services:"; cat /tmp/no-service; touch /usr/share/alloy-base-incomplete; }
 systemctl set-default graphical.target
 
 # ---------------------------------------------------------------- name
