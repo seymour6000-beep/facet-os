@@ -153,7 +153,7 @@ def main():
             line = []
     if line:
         hl_rows.append("        " + " ".join(line))
-    hl = "highlight() {\n    case \"$(cat \"$STATE/accent\" 2>/dev/null)\" in\n" + "\n".join(hl_rows) + "\n        *) echo 8fc3cd ;;\n    esac\n}"
+    hl = "highlight() {\n    case \"$(cat \"$STATE/accent\" 2>/dev/null)\" in\n" + "\n".join(hl_rows) + "\n        *) echo 8fcbd7 ;;\n    esac\n}"
 
     def cpp(c):
         return "QColor(0x%s, 0x%s, 0x%s)" % (c[1:3], c[3:5], c[5:7])

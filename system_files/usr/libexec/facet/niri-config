@@ -32,7 +32,7 @@ highlight() {
         rust) echo dd9f8a ;; maple) echo e69084 ;; wine) echo c8829b ;; plum) echo c199bc ;;
         grape) echo b793f5 ;; flamingo) echo ffb0c2 ;; cotton) echo ffcae5 ;; denim) echo 9eb7d1 ;;
         steel) echo b8c4d2 ;;
-        *) echo 8fc3cd ;;
+        *) echo 8fcbd7 ;;
     esac
 }
 # 1.1.1: behind everything, the colour of the sheet you signed in on (Theme.plateBottom)
