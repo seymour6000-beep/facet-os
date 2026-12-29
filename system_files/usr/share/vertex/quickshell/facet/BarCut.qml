@@ -14,8 +14,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0; color: Theme.thin(Theme.metalTop, Theme.light ? 0.50 : 0.42) }
-            GradientStop { position: 1; color: Theme.thin(Theme.metalBottom, Theme.light ? 0.42 : 0.55) }
+            GradientStop { position: 0; color: Theme.thin(Theme.metalTop, Theme.light ? 0.80 : 0.76) }
+            GradientStop { position: 1; color: Theme.thin(Theme.metalBottom, Theme.light ? 0.76 : 0.84) }
         }
     }
     component Plate: ShapePath {

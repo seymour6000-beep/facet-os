@@ -54,13 +54,13 @@ Singleton {
     readonly property color panelStrong: four(look.strong)
     readonly property color win: look.win               // an app's window, top and bottom
     readonly property color win2: look.win2
-    readonly property color room: thin(Qt.color(look.win2), light ? 0.50 : 0.60)     // a plain app window
+    readonly property color room: thin(Qt.color(look.win2), light ? 0.82 : 0.86)     // a plain app window
     readonly property color solid: look.solid
     readonly property color edge: over(light ? 0.19 : 0.11)
     readonly property color hover: over(0.08)
     readonly property color pressed: over(0.14)
     readonly property color field: over(0.06)
-    readonly property color card: light ? Qt.rgba(1, 1, 1, 0.62) : over(0.09)      // Alloy: a card in an app's window
+    readonly property color card: light ? Qt.rgba(1, 1, 1, 0.74) : over(0.08)      // Alloy: a card in an app's window
     readonly property color text: look.text
     readonly property color dim: look.dim
     readonly property color faint: look.faint
@@ -233,15 +233,15 @@ Singleton {
     // Glass: sheets are see-through (niri blurs what's behind them); frames, keys and edges stay metal.
     function thin(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
     function solidOf(c) { return Qt.rgba(c.r, c.g, c.b, 1); }
-    readonly property color sheetTop: thin(Qt.color(look.sheetTop || (light ? "#fbfdfe" : "#2b363c")), light ? 0.60 : 0.52)
-    readonly property color sheetBottom: thin(Qt.color(look.sheetBottom || (light ? "#dfe9ed" : "#1d252a")), light ? 0.46 : 0.62)
-    readonly property color deepTop: thin(Qt.color(look.deepTop || (light ? "#17252c" : "#161e23")), light ? 0.77 : 0.60)
-    readonly property color deepBottom: thin(Qt.color(look.deepBottom || (light ? "#0a1318" : "#0a0e11")), light ? 0.84 : 0.72)
-    readonly property color deepIn: thin(deepTop, 0.84)            // the dark side of a window: glass on glass
-    readonly property color deepIn2: thin(deepBottom, 0.88)
+    readonly property color sheetTop: thin(Qt.color(look.sheetTop || (light ? "#fbfdfe" : "#2b363c")), light ? 0.84 : 0.82)
+    readonly property color sheetBottom: thin(Qt.color(look.sheetBottom || (light ? "#dfe9ed" : "#1d252a")), light ? 0.76 : 0.88)
+    readonly property color deepTop: thin(Qt.color(look.deepTop || (light ? "#17252c" : "#161e23")), light ? 0.87 : 0.84)
+    readonly property color deepBottom: thin(Qt.color(look.deepBottom || (light ? "#0a1318" : "#0a0e11")), light ? 0.89 : 0.89)
+    readonly property color deepIn: thin(deepTop, 0.89)            // the dark side of a window: glass on glass
+    readonly property color deepIn2: thin(deepBottom, 0.89)
     readonly property color rail: light ? "#fbfcfd" : "#8f9da5"    // polished metal edges
     readonly property color rail2: light ? "#93a0a7" : "#3a464d"
-    readonly property real gloss: light ? 0.30 : 0.16              // soft bands of light across a sheet of glass
+    readonly property real gloss: light ? 0.20 : 0.10              // soft bands of light across a sheet of glass
     readonly property color glint: Qt.rgba(1, 1, 1, light ? 0.95 : 0.34)
     readonly property color deepMid: Qt.rgba((deepTop.r + deepBottom.r) / 2, (deepTop.g + deepBottom.g) / 2, (deepTop.b + deepBottom.b) / 2, 1)
     readonly property color metalMid: Qt.rgba((metalTop.r + metalBottom.r) / 2, (metalTop.g + metalBottom.g) / 2, (metalTop.b + metalBottom.b) / 2, 1)
@@ -256,10 +256,10 @@ Singleton {
     readonly property color plateLight: look.plateLight || (light ? "#e6ebed" : "#46545c")          // a plate on the metal, and under the pointer
     readonly property color plateLight2: look.plateLight2 || (light ? "#b7c1c6" : "#323e45")
     readonly property color plateHover: look.plateHover || (light ? "#f7f9fa" : "#56656e")
-    readonly property color paper: thin(Qt.color(look.paper || (light ? "#f7f9fa" : "#20292e")), light ? 0.66 : 0.62)               // what you read and work on
-    readonly property color page: thin(Qt.darker(paper, light ? 1.02 : 1.2), light ? 0.56 : 0.60)          // 2.0: behind the cards in Settings
+    readonly property color paper: thin(Qt.color(look.paper || (light ? "#f7f9fa" : "#20292e")), light ? 0.88 : 0.86)               // what you read and work on
+    readonly property color page: thin(Qt.darker(paper, light ? 1.02 : 1.2), light ? 0.82 : 0.84)          // 2.0: behind the cards in Settings
     readonly property color rule: over(light ? 0.13 : 0.12)                     // the line under a setting
-    readonly property color band: thin(Qt.color(look.band || (light ? "#ffffff" : "#54656e")), light ? 0.34 : 0.30)                // the strip of tabs above it
+    readonly property color band: thin(Qt.color(look.band || (light ? "#ffffff" : "#54656e")), light ? 0.50 : 0.30)                // the strip of tabs above it
     readonly property color bandTab: look.bandTab || (light ? "#eef2f3" : "#36434a")
     readonly property color picked: look.picked || (light ? "#d5e2e5" : "#3a4a52")
     readonly property color seam: look.seam || (light ? "#8d9aa1" : "#0f1518")

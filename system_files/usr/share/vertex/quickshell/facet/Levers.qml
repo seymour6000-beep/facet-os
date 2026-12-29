@@ -120,7 +120,7 @@ Item {
                 SlantBox {
                     anchors.fill: parent
                     round: 10
-                    color: line.lit ? (lineHit.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent) : lineHit.containsMouse ? Theme.plateHover : Theme.light ? Qt.rgba(1, 1, 1, 0.62) : Qt.rgba(1, 1, 1, 0.12)
+                    color: line.lit ? (lineHit.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent) : lineHit.containsMouse ? Theme.plateHover : Theme.light ? Qt.rgba(1, 1, 1, 0.80) : Qt.rgba(1, 1, 1, 0.10)
                     color2: line.lit ? Qt.darker(Theme.accent, 1.2) : color
                 }
                 Icon { id: lineIcon; x: 58; anchors.verticalCenter: parent.verticalCenter; facet: line.facet; size: 30; tint: line.lit ? "#ffffff" : "transparent" }
