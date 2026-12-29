@@ -21,29 +21,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: jlumbroso/free-disk-space@main
         with: { tool-cache: true, large-packages: false, swap-storage: false }
-      - name: Ready-made, signed drivers
-        run: |
-          for r in akmods akmods-nvidia-open akmods-extra; do
-            echo "== $r"; skopeo list-tags "docker://ghcr.io/ublue-os/$r" | jq -r '.Tags[]' | grep -E '^(main|ogc)-45-7[.0-9]+-[^-]*fc45$' | sort -V | tail -6
-            for t in main-45 ogc-45; do
-              echo "== $r:$t"
-              skopeo inspect "docker://ghcr.io/ublue-os/$r:$t" 2>/dev/null | jq -c '{Created, Labels}' | cut -c1-900
-              sudo podman pull -q "ghcr.io/ublue-os/$r:$t" || continue
-              c=$(sudo podman create "ghcr.io/ublue-os/$r:$t" x); sudo podman export "$c" | tar -tf - | grep -vE '/$' | head -90; sudo podman rm "$c" >/dev/null
-            done
-          done
-      - name: The packages somebody chose (the rest come with them)
+      - name: Loose settings
         run: |
           own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          sudo podman run --rm --entrypoint bash -v "$PWD/lab:/lab:ro,z" "$own/alloy-os:stable" /lab/loose.sh > loose.tgz
+          ls -l loose.tgz; echo "#BEGIN loose"; base64 -w 3000 loose.tgz | sed 's/^/#D /'; echo "#END loose"
           sudo podman run --rm --entrypoint bash "$own/alloy-os:stable" -c '
-            echo "#LEAVES"; dnf5 -q repoquery --installed --leaves --qf "LEAF|%{name}\n"
-            echo "#USER"; dnf5 -q repoquery --userinstalled --qf "USER|%{name}\n"
-            for f in $(rpm -qa --qf "%{NAME}\n" | grep -E "logitech-trueforce|new-lg4ff|oversteer-udev|^kmod-|system76|game-devices-udev|udev-joystick"); do echo "== $f"; rpm -q --qf "%{SUMMARY} | %{URL} | %{VENDOR}\n" $f; rpm -ql $f | head -8; done
-            cat /etc/yum.repos.d/*.repo | grep -E "^\[|^enabled|^baseurl|^metalink|^exclude|^priority"
-            find /usr/lib/modules/*/ -path "*extra*" -name "*.ko*"; ls -la /usr/lib/modules/*/; cat /usr/lib/dracut/dracut.conf.d/*'
-          sudo podman run --rm --entrypoint bash quay.io/fedora/fedora-bootc:45 -c '
-            dnf5 -q config-manager addrepo --from-repofile=https://negativo17.org/repos/fedora-nvidia.repo
-            dnf5 -q config-manager addrepo --from-repofile=https://negativo17.org/repos/fedora-multimedia.repo
-            dnf5 -q repoquery --available --qf "NG|%{name}|%{version}-%{release}|%{repoid}\n" "nvidia-driver*" "dkms-nvidia" "akmod-nvidia*" "nvidia-kmod-common" "libnvidia*" "nvidia-settings" "ffmpeg" "mesa-*"
-            dnf5 -y -q install https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-45.noarch.rpm https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-45.noarch.rpm
-            dnf5 -q repoquery --available --qf "RF|%{name}|%{version}-%{release}|%{repoid}\n" "*nvidia*" "*xone*" "*freeworld*" "steam" "gamescope*" "mangohud" "umu*" "steam-devices" "rar" "kernel-core"'
+            ls -la /usr/bin/protontricks* /usr/bin/winetricks /usr/bin/bpftune /usr/bin/tailscaled /usr/lib/extest; file /usr/bin/protontricks /usr/bin/winetricks
+            rpm -q --qf "%{NAME} %{ARCH}\n" $(rpm -qa) | grep i686 | sort | tr "\n" " "
+            getsebool -a 2>/dev/null | head -3; ls /etc/selinux/targeted/active/modules/400 2>/dev/null; cat /etc/selinux/targeted/active/booleans.local
+            for p in ublue-os-nvidia-addons ublue-os-akmods-addons ublue-os-media-automount-udev ublue-os-selinux-workarounds ublue-os-signing ntsync-autoload; do echo "== $p"; rpm -ql $p; done
+            rpm -qa --scripts nvidia-driver nvidia-kmod-common | head -60
+            authselect current; cat /etc/nsswitch.conf | grep -v "^#"; echo; cat /etc/firewalld/firewalld.conf | grep -vE "^#|^$"
+            cat /etc/pki/akmods/certs/* | sha256sum; ls -la /etc/pki/akmods/certs; ls -la / /opt /usr/local /home /root; readlink /usr/sbin; alternatives --list'
+          sudo podman run --rm --entrypoint bash quay.io/fedora/fedora-bootc:45 -c 'ls -la / /opt /usr/local; cat /usr/lib/bootc/install/*; cat /etc/nsswitch.conf | grep -v "^#"; rpm -q rpm-ostree ostree bootc bootupd composefs'
