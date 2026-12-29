@@ -8,6 +8,7 @@ if [ "$1" = user ]; then
     id $U >/dev/null 2>&1 || { useradd -m -G wheel -c "Test Person" $U && echo "$U:alloytest1" | chpasswd; }
     exit 0
 fi
+[ -f $S/stage ] || { grep -q '^ID=bazzite' /etc/os-release && echo prep > $S/stage; }
 stage="$(cat $S/stage 2>/dev/null || echo first)"
 mode="$(cat $S/mode 2>/dev/null)"; [ -n "$mode" ] || { grep -q '^ID=bazzite' /etc/os-release && mode=upgrade || mode=fresh; echo $mode > $S/mode; }
 base=new; grep -q '^ID=bazzite' /etc/os-release && base=old
@@ -16,12 +17,21 @@ ok() { say "CHECK ok   [$base] $1${2:+: $2}"; }
 bad() { say "CHECK FAIL [$base] $1${2:+: $2}"; }
 is() { local n="$1"; shift; local o; if o="$("$@" 2>&1)"; then ok "$n" "$(echo "$o" | tail -1 | cut -c1-160)"; else bad "$n" "$(echo "$o" | tail -3 | tr '\n' ' ' | cut -c1-400)"; fi; }
 new_only() { # name file-old current  : things in "current" that the old one didn't have
-    sort -u "$3" -o "$3"; [ $base = old ] && cp "$3" "$2"; [ -f "$2" ] || : > "$2"
+    grep -vE 'nvidia-cdi-refresh|app-nvidia' "$3" > "$3.x"; mv "$3.x" "$3"; sort -u "$3" -o "$3"; # (those two need a real Nvidia card) [ $base = old ] && cp "$3" "$2"; [ -f "$2" ] || : > "$2"
     local d; d="$(comm -13 "$2" "$3" | tr '\n' ';' | cut -c1-900)"; [ -z "$d" ] && ok "$1" "$(wc -l < "$3") now, none new" || bad "$1" "$d"; }
 as() { runuser -u $U -- env XDG_RUNTIME_DIR=/run/user/$(id -u $U) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u $U)/bus WAYLAND_DISPLAY="$(ls /run/user/$(id -u $U) 2>/dev/null | grep -E '^wayland-[0-9]+$' | head -1)" HOME=/var/home/$U "$@"; }
+dep() { bootc status --format=json 2>/dev/null | jq -r '.status | "booted=\(.booted.image.image.image) staged=\(.staged.image.image.image) rollback=\(.rollback.image.image.image) order=\(.spec.bootOrder)"'; }
+# (the marks below are for finding out why an update didn't take)
+if [ "$stage" = switched ]; then
+    say "DEPLOY $(dep)"; journalctl -b -1 --no-pager -o short-monotonic -u ostree-finalize-staged -u ostree-finalize-staged-hold -u bazzite-hardware-setup -u greenboot-healthcheck -u greenboot-set-rollback-trigger 2>/dev/null | tail -40 | while read -r l; do say "PREV $l"; done
+fi
 # let start-up settle
 for _ in $(seq 1 60); do [ "$(systemctl list-jobs --no-legend | grep -vc alloy-vmtest)" -le 0 ] && break; sleep 3; done
 say "BOOTED $(systemd-analyze 2>/dev/null | head -1)"
+if [ "$stage" = prep ]; then      # Bazzite's first-start script changes start-up settings: let it, then restart, as on a PC in use
+    for _ in $(seq 1 60); do systemctl is-active -q bazzite-hardware-setup || break; [ "$(systemctl show -p SubState --value bazzite-hardware-setup)" = exited ] && break; sleep 3; done; sleep 10
+    say "PREP $(dep) $(cat /etc/bazzite/hws_version 2>/dev/null)"; echo first > $S/stage; sync; say REBOOT; systemctl reboot; sleep 600
+fi
 systemctl --failed --no-legend --plain | awk '{print $1}' > /tmp/f; new_only "no service failed to start" $S/failed-old /tmp/f
 for u in $(cat /tmp/f); do say "LOG $u: $(journalctl -b -u $u -o cat --no-pager | tail -6 | tr '\n' '|' | cut -c1-700)"; done
 is "sign-in screen running" bash -c 'systemctl is-active greetd && pgrep -f greeter >/dev/null && echo up'
@@ -59,7 +69,7 @@ if pgrep -u $U -x niri >/dev/null; then
     is "Files opens" bash -c "$(declare -f as); U=$U; as timeout 12 facet-files >/tmp/files.log 2>&1; ! grep -iE 'ReferenceError|TypeError|failed to load|is not installed' /tmp/files.log"
     is "Browser opens" bash -c "$(declare -f as); U=$U; as timeout 15 vertex-browser >/tmp/br.log 2>&1; ! grep -iE 'ReferenceError|TypeError|failed to load|is not installed|cannot open shared' /tmp/br.log"
     st=bazzite-steam; command -v alloy-steam >/dev/null && st=alloy-steam
-    as systemd-run --user --collect --unit=steam-test $st >/dev/null 2>&1; for _ in $(seq 1 84); do pgrep -u $U steamwebhelper >/dev/null && break; sleep 5; done
+    as systemd-run --user --collect --unit=steam-test $st --disable-firstrun >/dev/null 2>&1; for _ in $(seq 1 84); do pgrep -u $U steamwebhelper >/dev/null && break; sleep 5; done
     pgrep -u $U steamwebhelper >/dev/null && { ok "Steam downloads itself and opens"; sleep 20; say "STEAM-READY"; sleep 12; } || bad "Steam downloads itself and opens" "$(journalctl -b _UID=$(id -u $U) --user-unit steam-test -o cat --no-pager | tail -8 | tr '\n' '|' | cut -c1-500)"
     pkill -u $U steam
 else
@@ -70,7 +80,7 @@ journalctl -b -p err --no-pager -o cat | sed -E 's/[0-9a-fx]{4,}/N/g' | sort | u
 case "$mode/$stage" in
     upgrade/first)
         echo "alloy keeps this" > /var/home/$U/my-file.txt; chown $U: /var/home/$U/my-file.txt
-        say "SWITCHING"; if bootc switch 10.0.2.2:5000/alloy-vm:new > /tmp/sw 2>&1; then echo switched > $S/stage; ok "update to the new base downloads"; sync; say "REBOOT"; systemctl reboot; else sed -i "s/upgrade/fresh/" $S/mode; bad "update to the new base downloads" "$(tail -5 /tmp/sw | tr '\n' ' ' | cut -c1-600)"; say DONE; systemctl poweroff; fi ;;
+        say "SWITCHING"; if bootc switch 10.0.2.2:5000/alloy-vm:new > /tmp/sw 2>&1; then echo switched > $S/stage; ok "update to the new base downloads"; say "DEPLOY $(dep)"; sync; say "REBOOT"; systemctl reboot; else sed -i "s/upgrade/fresh/" $S/mode; bad "update to the new base downloads" "$(tail -5 /tmp/sw | tr '\n' ' ' | cut -c1-600)"; say DONE; systemctl poweroff; fi ;;
     upgrade/switched)
         [ $base = new ] && ok "started on the new base after the update" || bad "started on the new base after the update"
         is "person's files kept" grep -q "keeps this" /var/home/$U/my-file.txt

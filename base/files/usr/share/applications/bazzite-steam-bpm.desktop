@@ -1,0 +1,9 @@
+[Desktop Entry]
+# (this file keeps its old name so entries pinned to Start or the taskbar go on working)
+Name=Steam Big Picture Mode
+Comment=Steam on the whole screen, for a controller
+Exec=/usr/bin/alloy-steam-bpm %U
+Icon=steam
+Terminal=false
+Type=Application
+Categories=Network;FileTransfer;Game;

@@ -39,7 +39,7 @@ def login():
     time.sleep(8); shot("signin"); key("shift"); time.sleep(1)
     for c in "alloytest1": key(c)
     time.sleep(1); shot("typed"); key("ret")
-end, seen, last, fails, done = time.time() + 45 * 60, 0, time.time(), 0, False
+end, seen, last, fails, done = time.time() + 100 * 60, 0, time.time(), 0, False
 while time.time() < end and q.poll() is None:
     lines = open(log, errors="replace").read().split("\n")[:-1]
     for l in lines[seen:]:

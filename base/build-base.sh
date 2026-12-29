@@ -208,6 +208,21 @@ rm -f /etc/dnf/repos.override.d/99-config_manager.repo
 dnf5 config-manager setopt "fedora.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates-archive.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264"
 dnf5 config-manager setopt skip_if_unavailable=1 "*terra*.enabled=0" fedora-cisco-openh264.enabled=0 "fedora-nvidia*.enabled=0" nvidia-container-toolkit.enabled=0
 dnf5 repolist
+# Folders in /var that packages expect. /var isn't part of an update, so list them for
+# start-up to make: without this the power profile helper and others can't start.
+rpm -qa --qf '[%{FILEMODES:perms} %{FILEUSERNAME} %{FILEGROUPNAME} %{FILENAMES}\n]' | python3 -I -c '
+import sys
+seen = {}
+for l in sys.stdin:
+    p, u, g, f = l.rstrip("\n").split(" ", 3)
+    if p[0] != "d" or not f.startswith("/var/") or f in ("/var/tmp", "/var/run", "/var/lock") or f.startswith(("/var/lib/dnf", "/var/lib/rpm", "/var/tmp/", "/var/run/", "/var/lib/selinux")): continue
+    b = [p[1:4], p[4:7], p[7:10]]; m = 0
+    for x in b: m = m * 8 + (4 if x[0] == "r" else 0) + (2 if x[1] == "w" else 0) + (1 if x[2] in "xst" else 0)
+    m += 0o4000 * (p[3] in "sS") + 0o2000 * (p[6] in "sS") + 0o1000 * (p[9] in "tT")
+    seen[f] = "d %s %04o %s %s - -" % (f.replace(" ", "\\x20"), m, u, g)
+print("\n".join(seen[k] for k in sorted(seen)))' > /usr/lib/tmpfiles.d/rpm-ostree-autovar.conf
+wc -l /usr/lib/tmpfiles.d/rpm-ostree-autovar.conf; grep -E 'log/tuned|lib/geoclue|lib/bluetooth ' /usr/lib/tmpfiles.d/rpm-ostree-autovar.conf
+grep -q '/var/log/tuned ' /usr/lib/tmpfiles.d/rpm-ostree-autovar.conf
 rm -rf /boot/* /boot/.[!.]* /etc/.pwd.lock /etc/{passwd,group,shadow,gshadow,subuid,subgid}- /usr/lib/sysimage/libdnf5/* /run/dnf /run/selinux-policy
 if [ -d /usr/etc ]; then find /usr/etc -type f -exec rpm -qf {} + | sort -u; cp -an /usr/etc/. /etc/; rm -rf /usr/etc; fi
 find /run -mindepth 1 -maxdepth 1 ! -name 'akmods*' ! -name secrets ! -name .containerenv -exec rm -rf {} + 2>/dev/null || true

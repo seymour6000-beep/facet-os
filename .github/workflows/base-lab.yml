@@ -68,28 +68,12 @@ jobs:
       - name: The desktop on Niri
         if: ${{ !cancelled() && steps.alloy.outcome == 'success' }}
         run: sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash localhost/alloy:test /t/smoke-niri.sh
-      - name: Get the virtual PCs ready
-        id: vmready
+      - name: Hand the image to the virtual PC tests
+        id: hand
         if: ${{ !cancelled() && steps.alloy.outcome == 'success' }}
         run: |
-          sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick >/dev/null
-          sudo chmod 666 /dev/kvm; own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
-          sudo podman run -d --name reg -p 5000:5000 docker.io/library/registry:2
-          for p in "old=$own/alloy-os:stable" "new=localhost/alloy:test"; do
-            t=${p%%=*}; sudo podman build -q --pull=never --build-arg IMG=${p#*=} -t localhost:5000/alloy-vm:$t base/tests/vm
-            sudo podman push -q --tls-verify=false localhost:5000/alloy-vm:$t
-          done
-          sudo podman rmi $(sudo podman images -q --no-trunc | sort -u | grep -v "$(sudo podman inspect -f "{{.Image}}" reg)") -f >/dev/null 2>&1 || true; curl -fsS localhost:5000/v2/_catalog; df -h /
-      - name: "Virtual PC 1: today's Alloy, updated to the new base, then rolled back"
-        if: ${{ !cancelled() && steps.vmready.outcome == 'success' }}
-        run: |
-          bash base/tests/vm/install.sh old /tmp/up.raw
-          python3 -u base/tests/vm/run.py /tmp/up.raw update vmshots; rm -f /tmp/up.raw
-      - name: "Virtual PC 2: a fresh install of the new one"
-        if: ${{ !cancelled() && steps.vmready.outcome == 'success' }}
-        run: |
-          rm -f /tmp/*.raw; bash base/tests/vm/install.sh new /tmp/new.raw
-          python3 -u base/tests/vm/run.py /tmp/new.raw fresh vmshots
-      - name: Pictures from the virtual PCs
-        if: ${{ !cancelled() }}
-        run: for f in vmshots/*.jpg; do [ -f "$f" ] && { echo "#SHOT $(basename $f)"; base64 -w 3000 "$f" | sed 's/^/#D /'; echo "#ENDSHOT"; }; done; true
+          sudo podman rmi -f localhost/alloy-base:test >/dev/null 2>&1 || true
+          sudo podman save --format oci-archive localhost/alloy:test | zstd -T0 -3 -q -o image.tar.zst; ls -l image.tar.zst
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.hand.outcome == 'success' }}
+        with: { name: alloy-base-test, path: image.tar.zst, retention-days: 3, compression-level: 0 }

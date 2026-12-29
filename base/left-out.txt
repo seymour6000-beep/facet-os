@@ -182,7 +182,7 @@ options cros_charge_control* | Framework laptops only
 [apps]
 Waydroid.desktop | Android apps
 waydroid-* | Android apps
-bazzite-* | Bazzite's help page and Steam entry (Steam's own menu has Big Picture)
+bazzite-documentation.desktop | Bazzite's help page
 bbrew.desktop | Homebrew
 discourse.desktop | Bazzite's forum
 io.github.rfrench3.bazzite-updater.desktop | Bazzite's updater; Alloy has its own
