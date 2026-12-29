@@ -278,7 +278,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 3
                 Text { Layout.fillWidth: true; text: phonesCard.mine ? phonesCard.mine.name : ""; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
-                Words { text: phonesCard.mine ? "Evened out from " + phonesCard.mine.by + "'s measurements. Your preset comes on top." : "" }
+                Words { text: phonesCard.mine ? "Evened out, as measured by " + phonesCard.mine.by + ". Your preset comes on top." : "" }
             }
             FButton { text: "Remove"; onClicked: Eq.send({ phones: false }) }
         }
