@@ -1,0 +1,22 @@
+# Alloy's own base: plain Fedora, plus only what Alloy needs. Nothing comes from the Bazzite image.
+#
+# KERNEL is held on purpose. The kernel, the Nvidia driver and the wheel and controller
+# drivers must be the very same build, all signed with the key this PC already trusts
+# (Secure Boot). Raise it only after the whole test run has passed with the new one.
+ARG FEDORA=45
+ARG KERNEL=7.3.9-ogc1.1.fc45
+FROM ghcr.io/ublue-os/akmods:ogc-${FEDORA}-${KERNEL} AS akmods
+FROM ghcr.io/ublue-os/akmods-extra:ogc-${FEDORA}-${KERNEL} AS akmods-extra
+FROM ghcr.io/ublue-os/akmods-nvidia-open:ogc-${FEDORA}-${KERNEL} AS akmods-nvidia
+FROM scratch AS ctx
+COPY / /
+
+FROM quay.io/fedora/fedora-bootc:${FEDORA}
+ARG KERNEL
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=bind,from=akmods,source=/,target=/run/akmods \
+    --mount=type=bind,from=akmods-extra,source=/,target=/run/akmods-extra \
+    --mount=type=bind,from=akmods-nvidia,source=/,target=/run/akmods-nvidia \
+    --mount=type=cache,dst=/var/cache --mount=type=cache,dst=/var/log --mount=type=tmpfs,dst=/tmp \
+    KERNEL="${KERNEL}" bash /ctx/build-base.sh
+RUN bootc container lint

@@ -1,0 +1,2 @@
+# Xbox controllers over Bluetooth need this (Bazzite added it on first start).
+kargs = ["bluetooth.disable_ertm=1"]

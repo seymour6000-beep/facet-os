@@ -1,11 +1,11 @@
 name: Alloy base lab
 
-# Work on Alloy's own base (no Bazzite). Only runs on the alloy-base branch, and has
-# no permission to publish, so nothing here can reach a PC.
+# Alloy on its own base (no Bazzite). Only runs on the alloy-base branch, and has no
+# permission to publish, so nothing here can reach a PC.
 on:
   push:
     branches: [alloy-base]
-    paths: ["lab/**", ".github/workflows/base-lab.yml"]
+    paths-ignore: ["**.md", "docs/**"]
 
 permissions:
   contents: read
@@ -15,23 +15,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  inventory:
+  base:
     runs-on: ubuntu-24.04
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: jlumbroso/free-disk-space@main
         with: { tool-cache: true, large-packages: false, swap-storage: false }
-      - name: Loose settings
+      - name: List what Alloy is made of today
         run: |
           own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
-          sudo podman run --rm --entrypoint bash -v "$PWD/lab:/lab:ro,z" "$own/alloy-os:stable" /lab/loose.sh > loose.tgz
-          ls -l loose.tgz; echo "#BEGIN loose"; base64 -w 3000 loose.tgz | sed 's/^/#D /'; echo "#END loose"
-          sudo podman run --rm --entrypoint bash "$own/alloy-os:stable" -c '
-            ls -la /usr/bin/protontricks* /usr/bin/winetricks /usr/bin/bpftune /usr/bin/tailscaled /usr/lib/extest; file /usr/bin/protontricks /usr/bin/winetricks
-            rpm -q --qf "%{NAME} %{ARCH}\n" $(rpm -qa) | grep i686 | sort | tr "\n" " "
-            getsebool -a 2>/dev/null | head -3; ls /etc/selinux/targeted/active/modules/400 2>/dev/null; cat /etc/selinux/targeted/active/booleans.local
-            for p in ublue-os-nvidia-addons ublue-os-akmods-addons ublue-os-media-automount-udev ublue-os-selinux-workarounds ublue-os-signing ntsync-autoload; do echo "== $p"; rpm -ql $p; done
-            rpm -qa --scripts nvidia-driver nvidia-kmod-common | head -60
-            authselect current; cat /etc/nsswitch.conf | grep -v "^#"; echo; cat /etc/firewalld/firewalld.conf | grep -vE "^#|^$"
-            cat /etc/pki/akmods/certs/* | sha256sum; ls -la /etc/pki/akmods/certs; ls -la / /opt /usr/local /home /root; readlink /usr/sbin; alternatives --list'
-          sudo podman run --rm --entrypoint bash quay.io/fedora/fedora-bootc:45 -c 'ls -la / /opt /usr/local; cat /usr/lib/bootc/install/*; cat /etc/nsswitch.conf | grep -v "^#"; rpm -q rpm-ostree ostree bootc bootupd composefs'
+          sudo podman pull -q "$own/alloy-os:stable"
+          sudo podman run --rm --entrypoint bash -v "$PWD/lab:/lab:ro,z" "$own/alloy-os:stable" /lab/inventory.sh > old.txt 2>old.err; wc -l old.txt
+          grep -E '^USER\|' old.txt | awk -F'|' '{print "user",$2,$3,$4}' > acc; grep -E '^GROUP\|' old.txt | awk -F'|' '{print "group",$2,$3}' >> acc
+          if [ -f base/accounts.txt ]; then grep -vE '^#|^$' base/accounts.txt | sort > a1; sort acc | diff - a1 && echo "accounts list is up to date" || echo "::warning::accounts.txt differs from today's Alloy"; else echo "#BEGIN accounts"; sed 's/^/#A /' acc; echo "#END accounts"; { echo "# System accounts and their numbers on Alloy PCs."; cat acc; } > base/accounts.txt; fi
+      - name: Build the base
+        run: sudo podman build --pull=newer -t localhost/alloy-base:test -f base/Containerfile base
+      - name: Build Alloy on it
+        run: |
+          curl -fsSL --max-time 60 -o build_files/awacy-games.json https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/HEAD/games.json || true
+          curl -fsSL --max-time 60 -o build_files/adblock-hosts.txt https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts || true
+          sudo podman build --pull=never --build-arg BASE_IMAGE=localhost/alloy-base:test \
+            --build-arg IMAGE_REF="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/alloy-os:stable" --build-arg SOURCE_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --build-arg FACET_VERSION="$(tr -d '[:space:]' < VERSION)" --build-arg ENABLE_PLYMOUTH=1 -t localhost/alloy:test -f Containerfile .
+      - name: Is anything missing?
+        if: always()
+        run: |
+          img=localhost/alloy:test; sudo podman image exists $img || img=localhost/alloy-base:test; echo "checking $img"
+          sudo podman run --rm --entrypoint bash -v "$PWD/lab:/lab:ro,z" $img /lab/inventory.sh > new.txt 2>new.err; wc -l new.txt; tail -3 new.err
+          echo "#BEGIN new"; gzip -9c new.txt | base64 -w 3000 | sed 's/^/#D /'; echo "#END new"
+          python3 base/audit.py old.txt new.txt base/left-out.txt

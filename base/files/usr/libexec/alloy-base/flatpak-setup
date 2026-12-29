@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Once per version: what Store apps may see. Same permissions Bazzite gave them.
+V=1; S=/var/lib/alloy-base/flatpak-setup
+[ "$(cat "$S" 2>/dev/null)" = "$V" ] && exit 0
+o() { flatpak override --system "$@" || true; }
+flatpak remote-add --if-not-exists --system flathub /etc/flatpak/remotes.d/flathub.flatpakrepo || exit 1
+flatpak remote-modify --system --enable flathub || true
+for r in fedora fedora-testing; do flatpak remote-modify --system --disable "$r" 2>/dev/null || true; done
+o --filesystem=xdg-config/gtk-4.0:ro --filesystem=xdg-config/gtk-3.0:ro
+o --filesystem=xdg-config/MangoHud:create --filesystem=xdg-config/vkBasalt:create
+o --env=MOZ_USE_XINPUT2=1 --talk-name=org.freedesktop.NativeMessagingProxy org.mozilla.firefox
+o --socket=cups --socket=session-bus org.libreoffice.LibreOffice
+o --filesystem='~/.local/share/Steam' --filesystem=/var/mnt --filesystem=/run/media com.github.Matoking.protontricks
+for a in com.google.Chrome com.brave.Browser; do o --system-talk-name=org.bluez "$a"; done
+mkdir -p "${S%/*}" && echo "$V" > "$S"

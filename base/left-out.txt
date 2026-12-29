@@ -1,0 +1,33 @@
+# What Alloy's own base leaves out on purpose, and why.  pattern | reason
+# The checker (base/audit.py) fails the build for anything missing that isn't covered here.
+# Patterns are for whole names; * matches anything.
+[packages]
+bazzite-* | Bazzite's own welcome and update apps; Alloy has its own
+krunner-yafti | opens Bazzite's welcome app from KDE search
+krunner-bazaar | Bazaar results in KDE search; Alloy has its own search and Store
+steamdeck-kde-presets* | Steam Deck look for KDE
+ublue-os-just | Bazzite's "ujust" terminal commands
+ublue-os-luks | Bazzite's disk-unlock terminal helper
+ublue-os-signing | checks that an image really comes from Bazzite; ours doesn't
+framework-system | Framework laptops only
+fw-ectool | Framework laptops only
+fw-fanctrl | Framework laptops only
+ayaneo-platform | AYANEO handhelds only
+kmod-ayaneo-platform | AYANEO handhelds only
+system76-* | System76 laptops only
+kmod-system76-* | System76 laptops only
+jupiter-sd-mounting-btrfs | Steam Deck memory cards
+waydroid* | Android apps, never set up on Alloy
+open-vm-tools* | for running inside VMware
+virtualbox-guest-additions | for running inside VirtualBox
+hyperv* | for running inside Hyper-V
+hypervkvpd | for running inside Hyper-V
+hypervvssd | for running inside Hyper-V
+hypervfcopyd | for running inside Hyper-V
+qemu-guest-agent | for running inside a virtual machine
+cockpit* | web page for managing servers
+ryzenadj | power limits on handhelds
+inputattach-cec-units | HDMI-CEC for TVs
+linux-cec | HDMI-CEC for TVs
+gpg-pubkey | download keys, not a program
+terra-gpg-keys | download keys, not a program

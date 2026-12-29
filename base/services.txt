@@ -1,0 +1,27 @@
+# on / off = for the PC, user = for each person signed in
+on alloy-flatpak-setup.service
+on alloy-nvidia-flatpak.service
+on fedora-atomic-desktop-mandb-update.service
+on ublue-os-media-automount.service
+on bluetooth.service
+on uupd.timer
+on input-remapper.service
+on ds-inhibit.service
+on dmemcg-booster-system.service
+on cardwired.service
+on nvidia-powerd.service
+on nvidia-cdi-refresh.service
+on nvidia-cdi-refresh.path
+on greenboot-healthcheck.service
+on greenboot-set-rollback-trigger.service
+on firewalld.service
+off nvidia-persistenced.service
+off scx_loader.service
+off tailscaled.service
+off rpm-ostreed-automatic.timer
+off bootc-fetch-apply-updates.timer
+off sshd.service
+off systemd-networkd.service
+user podman.socket
+user dmemcg-booster-user.service
+user systemd-tmpfiles-setup.service

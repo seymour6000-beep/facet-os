@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Apps from the Store carry their own copy of the graphics driver. After a driver
+# update, fetch the matching one, or those apps (Chrome, Discord) lose the graphics card.
+set -euo pipefail
+v="$(tr . - < "${ALLOY_NV:-/sys/module/nvidia/version}")"
+gl="org.freedesktop.Platform.GL.nvidia-$v"; gl32="org.freedesktop.Platform.GL32.nvidia-$v"
+case "${1:-}" in
+    check) flatpak info --system "$gl" >/dev/null 2>&1 && flatpak info --system "$gl32" >/dev/null 2>&1 && exit 1; exit 0 ;;
+    sync)  flatpak remote-add --system --if-not-exists flathub /etc/flatpak/remotes.d/flathub.flatpakrepo
+           flatpak install --system --noninteractive -y flathub "$gl" "$gl32" ;;
+    *) echo "usage: $0 check|sync" >&2; exit 2 ;;
+esac

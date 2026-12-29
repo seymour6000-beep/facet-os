@@ -1,0 +1,12 @@
+[Unit]
+Description=Alloy: permissions for Store apps
+After=local-fs.target
+ConditionPathIsReadWrite=/var
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/alloy-base/flatpak-setup
+
+[Install]
+WantedBy=multi-user.target

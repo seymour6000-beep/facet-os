@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Starts Steam with what it needs on Alloy: smooth frame pacing on Nvidia, more
+# threads for shaders, and controllers that can move the mouse on Wayland.
+[ -e /sys/module/nvidia/version ] && export __GL_CONSTANT_FRAME_RATE_HINT=3
+cfg="$HOME/.steam/steam/steam_dev.cfg"
+if [ -d "${cfg%/*}" ] && ! grep -qs unShaderBackgroundProcessingThreads "$cfg"; then
+    t=$(( $(nproc) - 2 )); [ "$t" -gt 16 ] && t=16; [ "$t" -lt 1 ] && t=1
+    echo "unShaderBackgroundProcessingThreads $t" >> "$cfg"
+fi
+args=()
+for a in "$@"; do [ "$a" = "--disable-firstrun" ] || args+=("$a"); done
+if [ "${XDG_SESSION_TYPE:-}" = wayland ] && [ -e /usr/lib/extest/libextest.so ]; then
+    export LD_PRELOAD='/usr/$LIB/extest/libextest.so'
+fi
+exec /usr/bin/steam "${args[@]}"
