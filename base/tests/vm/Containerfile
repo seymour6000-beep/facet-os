@@ -7,3 +7,4 @@ RUN chmod 755 /usr/libexec/alloy-vmtest && systemctl enable alloy-vmtest-user.se
     systemctl mask facet-firstboot.service uupd.timer facet-update-watch.timer && \
     printf '[[registry]]\nlocation = "10.0.2.2:5000"\ninsecure = true\n' > /etc/containers/registries.conf.d/99-vmtest.conf
 # 2026-12-29T1451
+# final, Alloy 2.0.0
