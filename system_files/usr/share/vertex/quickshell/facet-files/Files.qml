@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import Qt.labs.folderlistmodel
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 
 // Alloy Files (4.0; Alloy's own layout since 0.0.1): where you are is a row of plates
@@ -72,7 +73,9 @@ FloatingWindow {
     title: folderName + " — Alloy Files"
     implicitWidth: 1440
     implicitHeight: 900
-    color: Theme.paper
+    color: "transparent"
+    BackgroundEffect.blurRegion: Theme.glass ? windowGlass : null      // 2.3
+    Region { id: windowGlass; item: win.contentItem }
 
     // Closing the window ends the program (each window is its own), once anything
     // still being copied or moved is done.
@@ -433,7 +436,7 @@ FloatingWindow {
         }
     }
 
-    Rectangle { anchors.fill: parent; color: Theme.paper }
+    Rectangle { anchors.fill: parent; color: Theme.glassPaper }
 
     // ── across the top: where you are, as plates; then find, and the buttons ──
     Rectangle {

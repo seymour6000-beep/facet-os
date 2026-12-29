@@ -23,6 +23,7 @@ PanelWindow {
         right: true
     }
     color: "transparent"
+    BackgroundEffect.blurRegion: Theme.glass && visible ? card.glassArea : null
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "facet-power"

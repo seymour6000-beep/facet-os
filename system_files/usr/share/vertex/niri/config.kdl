@@ -67,6 +67,15 @@ window-rule {
 // Settings > Look & feel > Corner style > Rounded: vertex-niri-session adds
 // rounded corners here.
 
+// 2.3: the soft blur behind Alloy's glass. Each window asks for it itself, just for its glass
+// (BackgroundEffect.blurRegion). Niri blurs the background picture once and reuses it, so it
+// costs next to nothing, games included. No extra colour or grain: on Nvidia cards more colour
+// makes a sheet flash as it opens and closes.
+blur {
+    noise 0.0
+    saturation 1.0
+}
+
 // The Alloy shell's own layers: no shadows from Niri, they draw their own.
 layer-rule {
     match namespace="^vertex-"

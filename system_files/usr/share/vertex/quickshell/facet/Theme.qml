@@ -236,6 +236,34 @@ Singleton {
     readonly property color deepBottom: look.deepBottom || (light ? "#1a2126" : "#0b0f12")
     readonly property color deepMid: Qt.rgba((deepTop.r + deepBottom.r) / 2, (deepTop.g + deepBottom.g) / 2, (deepTop.b + deepBottom.b) / 2, 1)
     readonly property color metalMid: Qt.rgba((metalTop.r + metalBottom.r) / 2, (metalTop.g + metalBottom.g) / 2, (metalTop.b + metalBottom.b) / 2, 1)
+    // 2.3 "Glass": the big sheets (Start, Quick controls, the taskbar's middle, windows) let a
+    // little of the blurred background through; keys, frames and edges stay metal. Niri does the
+    // blurring, only where a window asks (BackgroundEffect.blurRegion, GlassShape.qml).
+    // Settings > Look > See-through glass; kept in ~/.local/state/facet/glass ("off", or missing).
+    property bool glass: true
+    property FileView glassFile: FileView {
+        path: stateDir + "/glass"
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: glass = text().trim() !== "off"
+        onLoadFailed: glass = true
+    }
+    function solidOf(c) { return Qt.rgba(c.r, c.g, c.b, 1); }
+    function thin(c, a) { return Qt.rgba(c.r, c.g, c.b, glass ? a : 1); }
+    readonly property color glassDeep: thin(light ? Qt.darker(deepTop, 1.55) : deepTop, 0.87)          // dark glass, top and bottom
+    readonly property color glassDeep2: thin(light ? Qt.darker(deepBottom, 1.35) : deepBottom, 0.89)
+    readonly property color glassSheet: thin(light ? Qt.lighter(sheetTop, 1.02) : sheetTop, 0.84)       // light glass
+    readonly property color glassSheet2: thin(light ? Qt.lighter(sheetBottom, 1.06) : sheetBottom, light ? 0.78 : 0.88)
+    readonly property color glassPage: thin(page, 0.84)                 // a window you work in
+    readonly property color glassRoom: thin(room, 0.86)
+    readonly property color glassPaper: thin(paper, 0.88)
+    readonly property color glassKey: light ? Qt.rgba(1, 1, 1, glass ? 0.80 : 1) : glass ? Qt.rgba(1, 1, 1, 0.10) : plateLight
+    readonly property color rail: light ? "#fbfcfd" : "#8f9da5"         // a polished metal edge
+    readonly property color rail2: light ? "#93a0a7" : "#3a464d"
+    readonly property color glint: Qt.rgba(1, 1, 1, light ? 0.95 : 0.30)
+    readonly property real gloss: !glass ? 0 : light ? 0.20 : 0.10      // soft bands of light across a sheet
     // 1.1: how strongly the metal is brushed (Grain.qml) and its bands of light, for a plate
     // of this colour: the darker it is, the less it takes
     function shine(c) { return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; }

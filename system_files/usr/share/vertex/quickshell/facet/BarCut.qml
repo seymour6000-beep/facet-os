@@ -3,7 +3,7 @@ import QtQuick.Shapes
 
 // Alloy's taskbar, "Cut" (Greg picked it from three mock-ups): one piece of brushed
 // metal with dark, slanted ends. Open apps are slanted plates on it (TaskButton.qml).
-// The slant is the logo's. No glow and no see-through: only gradients and a few shapes.
+// The slant is the logo's. 2.3: the middle is glass, with a polished edge along the top.
 Item {
     id: metal
     property real leftEnd: 180          // where the dark plates stop, at the top edge
@@ -14,11 +14,11 @@ Item {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0; color: Theme.metalTop }
-            GradientStop { position: 1; color: Theme.metalBottom }
+            GradientStop { position: 0; color: Theme.thin(Theme.metalTop, 0.80) }
+            GradientStop { position: 1; color: Theme.thin(Theme.metalBottom, Theme.light ? 0.76 : 0.84) }
         }
     }
-    Grain { anchors.fill: parent; strength: Theme.grain * 0.85 }
+    Grain { visible: !Theme.glass && !metal.soft; anchors.fill: parent; strength: Theme.grain * 0.85 }
     component Plate: ShapePath {
         strokeWidth: 0
         strokeColor: "transparent"
@@ -46,5 +46,5 @@ Item {
         model: metal.soft ? Math.floor(metal.height / 3) : 0
         Rectangle { required property int index; y: index * 3; width: metal.width; height: 1; color: Qt.rgba(1, 1, 1, Theme.light ? 0.05 : 0.02) }
     }
-    Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, Theme.light ? 0.7 : 0.1) }
+    Rectangle { width: parent.width; height: 2; gradient: Gradient { GradientStop { position: 0; color: Theme.rail } GradientStop { position: 1; color: Theme.rail2 } } }
 }

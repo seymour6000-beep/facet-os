@@ -24,6 +24,7 @@ PanelWindow {
         right: true
     }
     color: "transparent"
+    BackgroundEffect.blurRegion: !Theme.glass || !visible ? null : levers.visible ? levers.glassArea : card.glassArea
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "facet-deck"

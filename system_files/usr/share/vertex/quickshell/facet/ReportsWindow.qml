@@ -21,6 +21,7 @@ PanelWindow {
         right: true
     }
     color: "transparent"
+    BackgroundEffect.blurRegion: Theme.glass && visible ? card.glassArea : null
     exclusionMode: ExclusionMode.Normal
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "vertex-reports"

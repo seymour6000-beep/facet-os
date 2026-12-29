@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 
 // Alloy Write (1.6.0): a simple word processor in Alloy's glass look, like
@@ -54,7 +55,9 @@ FloatingWindow {
     title: (modified ? "• " : "") + fileName + " — Alloy Write"
     implicitWidth: 1400
     implicitHeight: 920
-    color: Theme.room
+    color: Theme.glassRoom
+    BackgroundEffect.blurRegion: Theme.glass ? windowGlass : null      // 2.3
+    Region { id: windowGlass; item: win.contentItem }
 
     onVisibleChanged: if (!visible) leave()
     Timer {

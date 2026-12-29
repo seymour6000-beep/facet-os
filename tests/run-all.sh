@@ -77,3 +77,4 @@ echo "== Alloy";            python3 -W ignore tests/test_alloy.py 2>&1 | tail -1
 echo "== Alloy 1.4.1 (the review)"; python3 -W ignore tests/test_alloy_141.py 2>&1 | tail -1
 echo "== Alloy 2.0 (the refresh)"; python3 -W ignore tests/test_alloy_200.py 2>&1 | tail -1
 echo "== Alloy 2.1 (the equalizer)"; python3 -W ignore tests/test_alloy_210.py 2>&1 | tail -1
+echo "== Alloy 2.3 (glass and the Deck)"; python3 -W ignore tests/test_alloy_230.py 2>&1 | tail -1

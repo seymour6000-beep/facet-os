@@ -29,6 +29,7 @@ PanelWindow {
     implicitWidth: Math.min(1560, sw - 80)
     implicitHeight: Math.min(860, sh - 160)
     color: "transparent"
+    BackgroundEffect.blurRegion: Theme.glass && visible ? frame.glassArea : null
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "facet-phone"

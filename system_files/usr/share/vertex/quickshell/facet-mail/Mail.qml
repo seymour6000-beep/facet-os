@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 
 // Facet Mail (1.5.0): your Gmail in Facet's glass look. Folders on the left,
@@ -33,7 +34,9 @@ FloatingWindow {
     title: composing ? "New message — Alloy Mail" : (current ? current.subject + " — Alloy Mail" : "Alloy Mail")
     implicitWidth: 1500
     implicitHeight: 900
-    color: Theme.room
+    color: "transparent"
+    BackgroundEffect.blurRegion: Theme.glass ? windowGlass : null      // 2.3
+    Region { id: windowGlass; item: win.contentItem }
 
     onVisibleChanged: if (!visible && !sending) Qt.quit()      // (closed while sending: it finishes that first)
     Timer {
@@ -193,8 +196,8 @@ FloatingWindow {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0; color: Theme.themeName === "dark" ? "#1c2328" : Theme.win }
-            GradientStop { position: 1; color: Theme.room }
+            GradientStop { position: 0; color: Theme.thin(Theme.themeName === "dark" ? "#1c2328" : Theme.win, 0.86) }
+            GradientStop { position: 1; color: Theme.glassRoom }
         }
     }
 
@@ -330,8 +333,8 @@ FloatingWindow {
             height: parent.height
             slant: 46
             flatLeft: true
-            color: Theme.deepTop
-            color2: Theme.deepBottom
+            color: Theme.glassDeep
+            color2: Theme.glassDeep2
         }
         Column {
             id: rail

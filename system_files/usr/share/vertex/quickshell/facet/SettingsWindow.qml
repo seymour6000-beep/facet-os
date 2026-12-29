@@ -23,6 +23,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore        // as big as the screen: the line's colours match up
     // the taskbar under it still takes clicks
     mask: Region { item: catcher }
+    BackgroundEffect.blurRegion: Theme.glass && visible ? card.glassArea : null
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "facet-settings"
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -393,7 +394,7 @@ PanelWindow {
             width: win.listWidth + 96
             height: card.body.height - 58
             readonly property real lean: 84
-            SlantBox { width: parent.width; height: parent.height; slant: side.lean; flatLeft: true; color: Theme.deepTop; color2: Theme.deepBottom }
+            SlantBox { width: parent.width; height: parent.height; slant: side.lean; flatLeft: true; color: Theme.glassDeep; color2: Theme.glassDeep2 }
             // your desktop, as it will look
             Item {
                 id: mini
@@ -818,6 +819,13 @@ PanelWindow {
                         switchable: true
                         checked: win.cfg.motion === "reduced"
                         onToggled: on => win.set("motion", on ? "reduced" : "full")
+                    }
+                    SettingRow {      // 2.3
+                        title: "See-through glass"
+                        detail: "Start, Quick controls, the taskbar and windows let a little of your background through. Off: solid."
+                        switchable: true
+                        checked: Theme.glass
+                        onToggled: on => win.set("glass", on ? "on" : "off")
                     }
                 }
 

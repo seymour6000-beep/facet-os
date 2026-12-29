@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 
 // 5.2: Task Manager. On top, how hard the PC is working; below, what's running, with
@@ -33,7 +34,9 @@ FloatingWindow {
     implicitWidth: 1240
     implicitHeight: 780
     minimumSize: Qt.size(820, 560)
-    color: Theme.paper
+    color: Theme.glassPaper
+    BackgroundEffect.blurRegion: Theme.glass ? windowGlass : null      // 2.3
+    Region { id: windowGlass; item: win.contentItem }
     onVisibleChanged: if (!visible) Qt.quit()
     Component.onCompleted: keys.forceActiveFocus()
 
@@ -177,8 +180,8 @@ FloatingWindow {
         height: parent.height
         flatLeft: true
         slant: 64
-        color: Theme.deepTop
-        color2: Theme.deepBottom
+        color: Theme.glassDeep
+        color2: Theme.glassDeep2
     }
 
     readonly property bool beside: width >= 1000      // Alloy: the graphs down the left, the list beside them

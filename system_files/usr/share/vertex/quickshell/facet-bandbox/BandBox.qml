@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtMultimedia
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 
 // BandBox (2.2.0): type chords into the grid, pick a style, and a six-piece band
@@ -82,7 +83,9 @@ FloatingWindow {
     title: (modified ? "• " : "") + (rev >= 0 && song ? song.title : "BandBox") + " — BandBox"
     implicitWidth: 1480
     implicitHeight: 1080
-    color: Theme.room
+    color: Theme.glassRoom
+    BackgroundEffect.blurRegion: Theme.glass ? windowGlass : null      // 2.3
+    Region { id: windowGlass; item: win.contentItem }
 
     onVisibleChanged: if (!visible) leave()
     Timer {

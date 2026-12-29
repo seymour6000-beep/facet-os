@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 
 // Alloy Store (5.3): find, install, open and remove apps from Flathub, in Alloy's look.
@@ -51,7 +52,9 @@ FloatingWindow {
     implicitWidth: 1280
     implicitHeight: 840
     minimumSize: Qt.size(820, 560)
-    color: Theme.win2
+    color: "transparent"
+    BackgroundEffect.blurRegion: Theme.glass ? windowGlass : null      // 2.3
+    Region { id: windowGlass; item: win.contentItem }
     readonly property bool busy: working !== null || queue.length > 0
     onVisibleChanged: if (!visible && !busy) Qt.quit()
     onBusyChanged: if (!visible && !busy) Qt.quit()
@@ -237,7 +240,7 @@ FloatingWindow {
             event.accepted = true;
         }
     }
-    Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: Theme.paper } GradientStop { position: 1; color: Theme.paper } } }
+    Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: Theme.glassPaper } GradientStop { position: 1; color: Theme.glassPaper } } }
 
     component Heading: Text { Layout.fillWidth: true; Layout.topMargin: 10; color: Theme.text; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.DemiBold }
     component Fact: Column {
@@ -274,7 +277,7 @@ FloatingWindow {
             Layout.fillHeight: true
             Layout.preferredWidth: 300
             color: "transparent"
-            SlantBox { anchors.fill: parent; flatLeft: true; slant: 52; color: Theme.deepTop; color2: Theme.deepBottom }
+            SlantBox { anchors.fill: parent; flatLeft: true; slant: 52; color: Theme.glassDeep; color2: Theme.glassDeep2 }
             Flickable {
                 anchors.fill: parent
                 anchors.topMargin: 18

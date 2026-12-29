@@ -40,6 +40,8 @@ PanelWindow {
     // When hidden, only a thin strip along the bottom edge reacts (to bring it back);
     // everything else passes clicks straight through to the window underneath.
     mask: Region { item: bar.shown ? panel : edge }
+    BackgroundEffect.blurRegion: Theme.glass && bar.halo && bar.shown ? barGlass : null
+    Region { id: barGlass; item: haloBar }
 
     readonly property bool hovering: panelHover.hovered || edgeHover.hovered
     readonly property bool shown: !Ui.taskbarAutoHide || hovering || hideDelay.running || Ui.taskbarPeek

@@ -2,6 +2,14 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 2.3.0 — December 29, 2026
+**Glass and metal, and a new Start**
+- Start rises out of the taskbar as a wide, low sheet: your apps in their groups, your last games as big pictures, your recent files and power. The top half of the screen stays as it was. Typing still finds everything.
+- Start, Quick controls, the middle of the taskbar, Settings, pop-ups and Alloy's own apps are glass now: mostly solid, with a soft hint of your background. Keys, window tabs and edges are still metal.
+- Prefer it solid? Settings > Look > Theme & colours > See-through glass.
+- Blades and Blades Night have aqua and copper in them.
+- Alloy Updates no longer offers to go back to Vertex.
+
 ## 2.2.0 — December 29, 2026
 **BandBox, upgraded**
 - 15 new styles, 32 in all: Gypsy Jazz, Samba, Cha-Cha, Rock 'n' Roll, Punk Rock, Metal, Synthwave, House, Lo-Fi Hip-Hop, Boogie-Woogie, Soul Ballad 6/8, Motown, Country Train Beat, Bluegrass and Irish Jig. Each has an example song under Songs.

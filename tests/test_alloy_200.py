@@ -37,9 +37,10 @@ class Refresh(unittest.TestCase):
         self.assertGreater(1.05 / (.2126 * c[0] + .7152 * c[1] + .0722 * c[2] + .05), 4.5)
 
     def test_games_show_once(self):
-        """as cards under the apps, or in the strip when there's no room: never both"""
+        """2.3: one row of pictures, and only while nothing is typed"""
         s = read(QML + "StartSheet.qml")
-        self.assertIn("var games = sheet.searching || sheet.cards ? []", s)
+        self.assertIn("readonly property var games: sheet.searching ? []", s)
+        self.assertEqual(s.count("sheet.start.play("), 1)
         self.assertIn("onClicked: sheet.start.play(game.modelData)", s)
 
     def test_every_key_in_quick_controls_can_be_hidden(self):

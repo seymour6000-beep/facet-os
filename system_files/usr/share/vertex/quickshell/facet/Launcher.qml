@@ -5,7 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "lib/logic.js" as Logic
 
-// Start. Alloy: a dark sheet from the left (StartSheet.qml). On a small or upright screen,
+// Start. Alloy: a wide, low sheet that rises from the taskbar (StartSheet.qml). On a small or upright screen,
 // with the on-screen keyboard, or with another taskbar style it is the compact panel below. Typing
 // turns the apps into results (the games make room; matching files show on the right).
 // Enter opens the selected app, or searches the web in Chrome when nothing
@@ -21,6 +21,7 @@ PanelWindow {
         right: true
     }
     color: "transparent"
+    BackgroundEffect.blurRegion: !Theme.glass || !visible ? null : sheet ? view.glassArea : card.glassArea
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "facet-launcher"
@@ -73,7 +74,7 @@ PanelWindow {
     property var games: []
     property var files: []
     readonly property bool showGames: games.length > 0 && resting && !typing
-    readonly property bool sheet: Theme.lifts && width >= 1100 && height >= 700 && !Theme.tablet      // Alloy: the dark sheet (StartSheet.qml)
+    readonly property bool sheet: Theme.lifts && width >= 1100 && height >= 700 && !Theme.tablet      // Alloy: the Deck (StartSheet.qml)
     readonly property var box: sheet ? view.input : input
     readonly property bool typing: Ui.oskHeight > 0      // 6.3: the on-screen keyboard is up: only the search and what it finds
 

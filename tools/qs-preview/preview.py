@@ -64,6 +64,7 @@ def preprocess(src_dir, dst_dir):
         for layer, z in (("Overlay", 20), ("Background", 1)):       # what lies over what
             t = re.sub(r"^(\s*)WlrLayershell\.layer: WlrLayer\.%s$" % layer, r"\1z: %d" % z, t, flags=re.M)
         t = re.sub(r"^\s*WlrLayershell\.\w+:.*$", "", t, flags=re.M)
+        t = re.sub(r"^\s*BackgroundEffect\.\w+:.*$", "", t, flags=re.M)
         t = re.sub(r"^\s*(exclusionMode|exclusiveZone):.*$", "", t, flags=re.M)
         t = re.sub(r"^\s*mask: Region \{.*\}\s*$", "", t, flags=re.M)
         t = re.sub(r"^( +)mask: Region \{\n.*?^\1\}\n", "", t, flags=re.M | re.S)

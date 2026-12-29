@@ -18,17 +18,16 @@ PanelWindow {
         right: true
     }
     color: "transparent"
+    BackgroundEffect.blurRegion: Theme.glass && visible ? card.glassArea : null
     exclusionMode: ExclusionMode.Normal
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "facet-updates"
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     property bool confirmRollback: false
-    property bool confirmVertex: false
 
     onVisibleChanged: {
         confirmRollback = false;
-        confirmVertex = false;
         if (!visible) Updates.whatsNewOpen = false;
         if (visible) {
             Updates.refresh();
@@ -42,7 +41,7 @@ PanelWindow {
     Timer {
         id: rollbackReset
         interval: 5000
-        onTriggered: { win.confirmRollback = false; win.confirmVertex = false; }
+        onTriggered: { win.confirmRollback = false; }
     }
 
     // Invisible catcher (no darkening): click outside to close.
@@ -433,23 +432,6 @@ PanelWindow {
                                 win.confirmRollback = false;
                                 Updates.act("rollback");
                             }
-                        }
-                    }
-                }
-                // the way back to Vertex, for as long as you like
-                Text {
-                    visible: Ui.cameFromVertex && Updates.moving === ""
-                    text: win.confirmVertex ? "Click again to download Vertex" : "Go back to Vertex"
-                    color: win.confirmVertex ? Theme.warn : Theme.accent
-                    font.family: Theme.font
-                    font.pixelSize: 15
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        enabled: !Updates.working
-                        onClicked: {
-                            if (!win.confirmVertex) { win.confirmVertex = true; rollbackReset.restart(); }
-                            else { win.confirmVertex = false; Updates.act("vertex"); }
                         }
                     }
                 }

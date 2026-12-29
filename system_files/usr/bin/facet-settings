@@ -83,6 +83,8 @@ case "${1:-}" in
                 rm -f "$FACET_STATE/reduce-motion"
                 kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --delete
                 /usr/libexec/facet/niri-config ;;
+            glass:on)  rm -f "$FACET_STATE/glass" ;;             # 2.3: see-through glass (Theme.qml reads it)
+            glass:off) mkdir -p "$FACET_STATE" && echo off > "$FACET_STATE/glass" ;;
             early:on|early:off)          # 1.2: greetd-setup reads it at the next start
                 rm -f "$FACET_STATE/no-early"; [ "$val" = off ] && touch "$FACET_STATE/no-early"
                 d="${VERTEX_ACCENT_SHARE:-/var/lib/vertex/accent}"
