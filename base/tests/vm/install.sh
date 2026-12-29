@@ -17,7 +17,7 @@ growpart: {mode: auto, devices: ['/']}
 write_files:
   - path: /root/go.sh
     content: |
-      exec > /dev/ttyS0 2>&1; set -x
+      exec > /dev/ttyS1 2>&1 < /dev/null; set -x
       for i in 1 2 3 4 5; do dnf -y install podman | tail -3; command -v podman && break; sleep 5; done
       mkdir -p /etc/containers/registries.conf.d; printf '[[registry]]\nlocation = "10.0.2.2:5000"\ninsecure = true\n' > /etc/containers/registries.conf.d/t.conf
       podman run --rm --privileged --pid=host --ipc=host -v /dev:/dev -v /var/lib/containers:/var/lib/containers --security-opt label=type:unconfined_t 10.0.2.2:5000/alloy-vm:$tag \
@@ -30,6 +30,6 @@ genisoimage -quiet -output $w/seed.iso -volid cidata -joliet -rock $w/user-data 
 cp /usr/share/OVMF/OVMF_VARS_4M.fd $w/v.fd
 timeout 2400 qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 8G -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=$w/v.fd \
     -drive file=$w/run.qcow2,if=virtio,cache=unsafe,discard=unmap -drive file="$disk",format=raw,if=virtio,cache=unsafe,discard=unmap -drive file=$w/seed.iso,media=cdrom \
-    -netdev user,id=n -device virtio-net-pci,netdev=n -serial file:$w/serial.log -display none
+    -netdev user,id=n -device virtio-net-pci,netdev=n -serial file:$w/serial.log -serial file:$w/out.log -display none
 rm -f $w/run.qcow2
-grep -aqE '^INSTALL-OK' $w/serial.log && echo installed || { grep -avE 'audit:|OK  |Stopp|Unmount|Deactiv' $w/serial.log | tail -150; exit 1; }
+grep -aq '^INSTALL-OK' $w/out.log && echo installed || { tail -120 $w/out.log; echo ----; tail -20 $w/serial.log; exit 1; }
