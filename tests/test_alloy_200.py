@@ -53,6 +53,11 @@ class Refresh(unittest.TestCase):
         rail, _ = s[s.index("// ---- folders"):].split("// ---- message list ----")
         self.assertNotRegex(rail, r"color: Theme\.(text|dim|faint)\b")
 
+    def test_the_power_menu_says_one_thing_at_a_time(self):
+        s = read(QML + "PowerMenu.qml")
+        self.assertIn('pm.uptime !== "" && !Theme.lifts', s)
+        self.assertIn('Theme.lifts && pm.uptime !== ""', s)
+
 
 if __name__ == "__main__":
     unittest.main()

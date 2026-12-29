@@ -219,7 +219,7 @@ PanelWindow {
         width: card.width - 130
         horizontalAlignment: Text.AlignRight
         visible: pm.pending === null
-        text: pm.hint !== "" ? pm.hint : "Hold Shut down for a second"
+        text: pm.hint !== "" ? pm.hint : (Theme.lifts && pm.uptime !== "" ? pm.uptime + "  ·  " : "") + "Hold Shut down for a second"
         color: Theme.lifts ? Theme.dim : Theme.text                 // (over the desktop: an outline keeps it readable on any picture)
         style: Theme.lifts ? Text.Normal : Text.Outline
         styleColor: Theme.panelStrong
@@ -264,7 +264,7 @@ PanelWindow {
                     elide: Text.ElideRight
                 }
                 Text {
-                    visible: pm.pending === null && pm.uptime !== ""
+                    visible: pm.pending === null && pm.uptime !== "" && !Theme.lifts      // (on the card it's in the line above)
                     text: pm.uptime
                     color: Theme.dim
                     font.family: Theme.font
@@ -372,6 +372,7 @@ PanelWindow {
                             Text {
                                 width: parent.width - (Theme.halo ? 22 : 0)
                                 anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.horizontalCenterOffset: Theme.halo ? -5 : 0        // the plate leans: its lower half is further left
                                 horizontalAlignment: Text.AlignHCenter
                                 text: big.modelData.label
                                 color: Theme.halo && (big.isHold || big.sel || bm.containsMouse) ? "#ffffff" : Theme.text
