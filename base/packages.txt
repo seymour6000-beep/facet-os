@@ -237,7 +237,6 @@ libproxy-bin
 libratbag-ratbagd
 libsane-hpaio
 libva-intel-media-driver
-libva-nvidia-driver
 libva-utils
 libwnck3
 libxcrypt-compat
@@ -267,7 +266,6 @@ mtr
 nerd-fonts
 nss-mdns
 ntsync-autoload
-nvidia-container-toolkit
 nvtop
 obs-studio-plugin-vkcapture-hook-libs
 ocfs2-tools

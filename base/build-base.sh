@@ -25,7 +25,7 @@ get https://negativo17.org/repos/fedora-multimedia.repo -o /etc/yum.repos.d/nega
 get https://pkgs.tailscale.com/stable/fedora/tailscale.repo -o /etc/yum.repos.d/tailscale.repo
 dnf5 config-manager setopt fedora-multimedia.enabled=1 fedora-multimedia.priority=4 terra.enabled=1 terra-extras.enabled=1 terra-mesa.enabled=1
 dnf5 config-manager setopt "*terra*.priority=1" "*terra*.exclude=nerd-fonts"
-dnf5 config-manager setopt "fedora-multimedia.excludepkgs=mesa-*,*xone*" "fedora.excludepkgs=mesa-*,steam,noopenh264" "updates.excludepkgs=mesa-*,steam,noopenh264"
+dnf5 config-manager setopt "fedora-multimedia.excludepkgs=mesa-*,*xone*" "fedora.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates-archive.enabled=0"
 dnf5 config-manager setopt "copr:copr.fedorainfracloud.org:ublue-os:staging.excludepkgs=scx-tools,scx-scheds,kf6-*,mesa*,mutter*"
 dnf5 repolist
 

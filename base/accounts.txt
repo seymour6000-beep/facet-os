@@ -1,0 +1,144 @@
+# System accounts and their numbers on Alloy PCs today (made from the live image).
+user adm 3 4
+user avahi-autoipd 170 170
+user avahi 70 70
+user bin 1 1
+user chrony 994 992
+user clamupdate 957 957
+user cockpit-ws 988 987
+user colord 977 977
+user daemon 2 2
+user dbus 81 81
+user dnsmasq 976 976
+user dockerroot 997 986
+user etcd 998 997
+user flatpak 975 975
+user ftp 14 50
+user games 12 100
+user geoclue 974 974
+user greetd 956 956
+user halt 7 0
+user kube 996 994
+user lp 4 7
+user mail 8 12
+user mysql 27 27
+user nfsnobody 65534 65534
+user nm-openconnect 973 973
+user nm-openvpn 972 972
+user nobody 99 99
+user nvidia-persistenced 959 959
+user openvpn 971 971
+user operator 11 0
+user passim 970 970
+user pcscd 969 969
+user pipewire 968 968
+user plasma-setup 967 967
+user plasmalogin 966 966
+user polkitd 999 998
+user root 0 0
+user rpcuser 29 29
+user rpc 32 32
+user rtkit 965 965
+user shutdown 6 0
+user sshd 74 74
+user sssd 995 993
+user sync 5 0
+user systemd-bus-proxy 989 988
+user systemd-coredump 964 964
+user systemd-network 991 990
+user systemd-oom 963 963
+user systemd-resolve 990 989
+user systemd-timesync 993 991
+user tcpdump 72 72
+user tss 59 59
+user unbound 962 962
+user usbmuxd 113 113
+user vboxadd 961 1
+user wsdd 960 960
+group adm 4
+group audio 63
+group avahi-autoipd 170
+group avahi 70
+group bin 1
+group brlapi 984
+group cdrom 11
+group cgred 996
+group chrony 992
+group clamupdate 957
+group clock 103
+group cockpit-ws 987
+group colord 977
+group daemon 2
+group dbus 81
+group dialout 18
+group dip 40
+group disk 6
+group dnsmasq 976
+group dockerroot 986
+group empower 985
+group etcd 997
+group flatpak 975
+group floppy 19
+group ftp 50
+group gamemode 983
+group games 20
+group geoclue 974
+group greetd 956
+group input 104
+group kmem 9
+group kube 994
+group kvm 36
+group lock 54
+group lp 7
+group mail 12
+group man 15
+group mem 8
+group mysql 27
+group nfsnobody 65534
+group nm-openconnect 973
+group nm-openvpn 972
+group nobody 99
+group nvidia-persistenced 959
+group openvpn 971
+group passim 970
+group pcscd 969
+group pipewire 968
+group plasma-setup 967
+group plasmalogin 966
+group plugdev 46
+group polkitd 998
+group power 979
+group printadmin 980
+group rdma 982
+group render 105
+group root 0
+group rpcuser 29
+group rpc 32
+group rtkit 965
+group sgx 106
+group ssh_keys 999
+group sshd 74
+group sssd 993
+group systemd-bus-proxy 988
+group systemd-coredump 964
+group systemd-journal 190
+group systemd-network 990
+group systemd-oom 963
+group systemd-resolve 989
+group systemd-timesync 991
+group sys 3
+group tape 33
+group tcpdump 72
+group tss 59
+group tty 5
+group unbound 962
+group usbmuxd 113
+group usershares 981
+group users 100
+group utempter 35
+group utmp 22
+group vboxsf 978
+group video 39
+group virusgroup 958
+group wheel 10
+group wsdd 960
