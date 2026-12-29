@@ -492,10 +492,10 @@ Item {
                     id: pw
                     required property var modelData
                     required property int index
-                    width: label.implicitWidth + 74
+                    width: label.implicitWidth + (sheet.edgeAt(sheet.height) < 900 ? 48 : 74)
                     height: 54
                     SlantBox { anchors.fill: parent; flatLeft: pw.index === 0; loose: true; color: pwHit.pressed ? Theme.accentOnDark : pwHit.containsMouse ? Qt.lighter(Theme.deepTop, 1.75) : Qt.lighter(Theme.deepTop, 1.35) }
-                    Text { id: label; anchors.centerIn: parent; anchors.horizontalCenterOffset: pw.index === 0 ? -8 : 0; text: pw.modelData[0]; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.Medium }
+                    Text { id: label; anchors.centerIn: parent; anchors.horizontalCenterOffset: pw.index === 0 ? -8 : 0; text: pw.modelData[0]; color: Theme.plateText; font.family: Theme.font; font.pixelSize: sheet.edgeAt(sheet.height) < 900 ? 17 : 20; font.weight: Font.Medium }
                     MouseArea { id: pwHit; anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sheet.start.power(pw.modelData[1]) }
                 }
             }
