@@ -190,9 +190,11 @@ chmod 0600 "/usr/lib/modules/$KVER/initramfs.img"
 # ---------------------------------------------------------------- tidy up
 for r in /etc/yum.repos.d/*.repo; do case "$r" in */fedora.repo|*/fedora-updates.repo) ;; *) sed -i 's/^enabled=1/enabled=0/' "$r" ;; esac; done
 rm -f /etc/dnf/repos.override.d/99-config_manager.repo
-dnf5 config-manager setopt skip_if_unavailable=1
+dnf5 config-manager setopt skip_if_unavailable=1 "*terra*.enabled=0" fedora-cisco-openh264.enabled=0 "fedora-nvidia*.enabled=0" nvidia-container-toolkit.enabled=0
 dnf5 repolist
 rm -rf /boot/* /boot/.[!.]* /etc/.pwd.lock /etc/{passwd,group,shadow,gshadow,subuid,subgid}- /usr/lib/sysimage/libdnf5/* /run/dnf /run/selinux-policy
+if [ -d /usr/etc ]; then find /usr/etc -type f -exec rpm -qf {} + | sort -u; cp -an /usr/etc/. /etc/; rm -rf /usr/etc; fi
+find /run -mindepth 1 -maxdepth 1 ! -name 'akmods*' ! -name secrets ! -name .containerenv -exec rm -rf {} + 2>/dev/null || true
 find /var -mindepth 1 -maxdepth 1 ! -name cache ! -name log ! -name tmp -exec rm -rf {} +
 mkdir -p /var/tmp && chmod 1777 /var/tmp
 for f in rpmdb.sqlite rpmdb.sqlite-shm rpmdb.sqlite-wal; do
