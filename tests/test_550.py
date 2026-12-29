@@ -18,7 +18,7 @@ GROUPS = re.findall(r'\{ key: "(\w+)", +title: "([^"]+)", +facet: "([^"]+)" \}',
 
 
 class Pages(unittest.TestCase):
-    ALL = ("display sound power bluetooth internet look appearance taskbar weather gaming controllers keyboard mouse phone apps "
+    ALL = ("display sound equalizer power bluetooth internet look appearance taskbar weather gaming controllers keyboard mouse phone apps "
            "startup eachgame rules core notify printers storage files security time access account backup updates about corsair tablet").split()
 
     def test_nothing_was_lost(self):
