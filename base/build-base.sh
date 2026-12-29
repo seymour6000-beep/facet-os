@@ -28,7 +28,7 @@ done
 get https://negativo17.org/repos/fedora-multimedia.repo -o /etc/yum.repos.d/negativo17-fedora-multimedia.repo
 get https://pkgs.tailscale.com/stable/fedora/tailscale.repo -o /etc/yum.repos.d/tailscale.repo
 dnf5 config-manager setopt fedora-multimedia.enabled=1 fedora-multimedia.priority=4 terra.enabled=1 terra-extras.enabled=1 terra-mesa.enabled=1
-dnf5 config-manager setopt "*terra*.priority=1" "*terra*.excludepkgs=nerd-fonts,libwacom-surface-data,terra-upower*,uresourced-dmemcg,t3code"
+dnf5 config-manager setopt "*terra*.priority=1" "*terra*.excludepkgs=nerd-fonts,libwacom-surface-data,terra-upower*,uresourced-dmemcg,t3code*"
 dnf5 config-manager setopt "fedora-multimedia.excludepkgs=mesa-*,*xone*,gstreamer1-plugins-*" "fedora.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates-archive.enabled=0"
 dnf5 repolist
 
@@ -64,10 +64,12 @@ dnf5 -y remove pipewire-config-raop firefox firefox-langpacks htop fedora-flathu
 
 # Fedora's bare image is meant for servers: drop what a gaming PC has no use for.
 gone=(); for p in 'qemu-user-static*' NetworkManager-cloud-setup WALinuxAgent-udev cloud-utils-growpart kdump-utils kexec-tools makedumpfile stalld irqbalance 'clevis*' 'console-login-helper-messages*' iptables-services sssd-ad sssd-ipa sssd-ldap sssd-krb5 adcli; do
-    gone+=($(rpm -qa --qf '%{NAME}\n' "$p")); done
+    gone+=($(rpm -qa --qf '%{NAME}\n' "$p" | grep -vE '^qemu-user-static(-aarch64)?$')); done
 dnf5 -y remove --no-autoremove "${gone[@]}"
 for p in "${gone[@]}"; do ! rpm -q "$p"; done
 grep -rlE 'clevis|kdump' /usr/lib/dracut/dracut.conf.d /etc/dracut.conf.d | while read -r f; do echo "== $f"; cat "$f"; sed -i -E 's/\b(clevis[a-z0-9-]*|kdump[a-z0-9-]*)\b//g' "$f"; echo "->"; cat "$f"; done
+# (what is it that T3 Code would have been fetched for?)
+dnf5 -q repoquery --setopt='*.excludepkgs=' --provides t3code 2>/dev/null | sort -u | head -40 || true
 # nothing Alloy asked for may have gone with them
 for p in $(cat /tmp/pk); do rpm -q --whatprovides "$p" >/dev/null || { echo "gone or never there: $p"; }; done
 

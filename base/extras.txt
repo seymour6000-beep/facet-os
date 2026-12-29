@@ -24,6 +24,7 @@ adcli-selinux | goes with Fedora's sign-in parts
 sssd-common-pac | goes with Fedora's sign-in parts
 libipa_hbac | goes with Fedora's sign-in parts
 libva-nvidia-driver | same package as now
+qemu-user-static | goes with qemu-user-static-aarch64, which is there now too
 [apps]
 [services]
 alloy-flatpak-setup.service | Store app permissions (Bazzite's script did this)
