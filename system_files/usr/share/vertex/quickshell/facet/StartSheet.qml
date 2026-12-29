@@ -2,7 +2,7 @@ import QtQuick
 import "lib/logic.js" as Logic
 
 // Alloy's Start: a dark sheet that comes in from the left with its edge on the
-// taskbar's slant. Every app by what it's for, in columns that stop at the slant; your
+// taskbar's slant. Your apps by what they're for (the technical ones behind "Tools", 1.4), in columns that stop at the slant; your
 // recent files and games on a light strip beside it; power along the bottom. Typing
 // turns it into a list of what matches. (Greg picked it from mock-ups, Dec 27.)
 // The logic is Launcher.qml's: `start` is that window.
@@ -10,18 +10,21 @@ Item {
     id: sheet
     required property var start
     property alias input: field
+    property alias appMenu: menu
 
     readonly property real k: 0.55                       // the slant: this far left for each pixel down
     readonly property real topW: Math.min(width * 0.8, Math.max(height * k + 860, width * 0.58))
     readonly property int stripW: 440
     readonly property int pad: 60
-    readonly property int colW: 270
     readonly property int listTop: 268
     readonly property bool searching: start.query !== ""
     function edgeAt(y) { return topW - y * k; }
 
     // ---- every app, placed: groups go down a column and on into the next one
-    readonly property var groupNames: ["Play", "Make", "Go online", "This PC"]
+    readonly property var groupNames: tools ? ["Tools"] : ["Play", "Make", "Go online", "This PC"]
+    property bool tools: false                           // showing the tools instead
+    readonly property int toolsIndex: 100000             // `start.selected` for the entry that opens them, or goes back
+    function showTools(on) { tools = on; menu.app = null; start.selected = first(); }
     function groupOf(a) {
         var c = (a.cats || []).join(";").toLowerCase(), n = String(a.id || "").toLowerCase();
         if (/game|audiovideo;.*player|player;|music/.test(c + ";") || /steam|discord|lutris|vertex-drive/.test(n)) return 0;
@@ -30,25 +33,30 @@ Item {
         return 3;
     }
     readonly property var groups: {
-        var g = [[], [], [], []];
+        var g = tools ? [[]] : [[], [], [], []], n = 0;
         var all = start.results;
-        for (var i = 0; i < all.length; i++) g[groupOf(all[i])].push({ app: all[i], index: i });
+        if (tools) g[0].push({ app: { name: "Back to my apps", facet: "back" }, index: toolsIndex });
+        for (var i = 0; i < all.length; i++) {
+            if (Apps.isTool(all[i]) !== tools) { n++; continue; }
+            g[tools ? 0 : groupOf(all[i])].push({ app: all[i], index: i });
+        }
+        if (!tools && n > 0) g[3].push({ app: { name: "Tools", facet: "more", more: n }, index: toolsIndex });
         return g;
     }
     // [{ head } or { app, index }, with x, y] and the row height that makes them fit
     readonly property var plan: {
-        if (searching || height < 100) return { rows: [], h: 48, left: 0 };
-        var sizes = [62, 56, 50, 45, 41, 37];
+        if (searching || height < 100) return { rows: [], h: 48, w: 270, left: 0 };
+        var sizes = [[78, 340], [68, 330], [62, 300], [62, 270], [56, 270], [50, 270], [45, 270], [41, 270], [37, 270]];      // row height, column width
         var best = null;
         for (var s = 0; s < sizes.length; s++) {
             // a column for each group if there's room, else one under the other
-            best = lay(sizes[s], false);
-            if (best.left > 0) best = lay(sizes[s], true);
+            best = lay(sizes[s][0], sizes[s][1], false);
+            if (best.left > 0 && s >= 3) best = lay(sizes[s][0], sizes[s][1], true);
             if (best.left === 0) return best;
         }
         return best;
     }
-    function lay(h, stack) {
+    function lay(h, colW, stack) {
         var out = [], col = 0, y = listTop, missed = 0, bottom = height - 96;
         function floor(c) { return Math.min(bottom, (topW - (pad + (c + 1) * colW)) / k); }
         for (var g = 0; g < groups.length; g++) {
@@ -67,13 +75,13 @@ Item {
                 y += h;
             }
         }
-        return { rows: out, h: h, left: missed };
+        return { rows: out, h: h, w: colW, left: missed };
     }
     readonly property var apps: plan.rows.filter(r => r.app !== undefined)
     readonly property var found: searching ? start.results.slice(0, Math.max(3, Math.floor((height - 460) / 58))) : []
 
     // arrow keys: up and down the columns, left and right to the row beside it
-    function first() { return searching || apps.length === 0 ? 0 : apps[0].index; }
+    function first() { return searching || apps.length === 0 ? 0 : apps[tools && apps.length > 1 ? 1 : 0].index; }
     function step(dx, dy) {
         if (searching) { start.selected = Math.max(0, Math.min(found.length - 1, start.selected + dy + dx)); return; }
         var at = -1;
@@ -91,7 +99,7 @@ Item {
     property real slide: 0
     NumberAnimation { id: come; target: sheet; property: "slide"; from: Theme.reduceMotion ? 0 : -120; to: 0; duration: Theme.reduceMotion ? 0 : 260; easing.type: Easing.OutQuint }
     NumberAnimation { id: fade; target: sheet; property: "opacity"; from: Theme.reduceMotion ? 1 : 0; to: 1; duration: Theme.motionFast }
-    function enter() { come.restart(); fade.restart(); }
+    function enter() { menu.app = null; come.restart(); fade.restart(); }
 
     MouseArea {      // clicks beside the sheet close it, clicks on it don't
         anchors.fill: parent
@@ -161,11 +169,12 @@ Item {
                 id: row
                 required property var modelData
                 readonly property bool head: modelData.head !== undefined
+                readonly property var app: modelData.app || {}
                 readonly property bool on: !head && sheet.start.selected === modelData.index
                 readonly property int h: sheet.plan.h
                 x: modelData.x
                 y: modelData.y
-                width: sheet.colW - 10
+                width: sheet.plan.w - 10
                 height: head ? 38 : h
                 Text {
                     visible: row.head
@@ -187,11 +196,12 @@ Item {
                     id: pic
                     visible: !row.head
                     anchors.verticalCenter: parent.verticalCenter
-                    name: row.head ? "" : row.modelData.app.icon || ""
-                    names: row.head ? [] : ["application-x-executable"]
+                    facet: row.app.facet || ""
+                    name: row.app.icon || ""
+                    names: row.head || row.app.facet ? [] : ["application-x-executable"]
                     size: Math.round(row.h * 0.54)
                     ownInk: row.on ? "#ffffff" : Theme.plateText
-                    letter: row.head ? "" : (row.modelData.app.name || "?").charAt(0)
+                    letter: row.head ? "" : (row.app.name || "?").charAt(0)
                 }
                 Text {
                     visible: !row.head
@@ -200,7 +210,7 @@ Item {
                     anchors.right: parent.right
                     anchors.rightMargin: 24
                     anchors.verticalCenter: parent.verticalCenter
-                    text: row.head ? "" : row.modelData.app.name
+                    text: row.app.name || ""
                     textFormat: Text.PlainText
                     color: row.on ? "#ffffff" : Theme.plateText
                     font.family: Theme.font
@@ -208,9 +218,19 @@ Item {
                     font.weight: row.on ? Font.DemiBold : Font.Medium
                     elide: Text.ElideRight
                 }
+                Text {      // how many tools there are
+                    visible: !row.head && row.app.more !== undefined
+                    anchors.right: parent.right
+                    anchors.rightMargin: 34
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: row.app.more || ""
+                    color: row.on ? "#ffffff" : Theme.plateDim
+                    font.family: Theme.font
+                    font.pixelSize: 17
+                }
                 Icon {      // a game that needs Windows, or an app on the taskbar
-                    readonly property bool win: !row.head && Apps.needsWindows(row.modelData.app)
-                    visible: !row.head && (win || Apps.isPinned(row.modelData.app))
+                    readonly property bool win: !row.head && Apps.needsWindows(row.app)
+                    visible: !row.head && (win || Apps.isPinned(row.app))
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     facet: win ? "windows" : "pin"
@@ -224,8 +244,10 @@ Item {
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: mouse => {        // right-click pins it to the taskbar, or unpins it
-                        if (mouse.button === Qt.RightButton) sheet.start.togglePinAt(row.modelData.app);
+                    onClicked: mouse => {        // right-click: pin it to the taskbar, or move it in or out of Tools
+                        if (mouse.button === Qt.RightButton) {
+                            if (row.app.id) menu.show(row.app, mapToItem(body, mouse.x, mouse.y));
+                        } else if (menu.app) menu.app = null;
                         else sheet.start.launchIndex(row.modelData.index);
                     }
                 }
@@ -239,6 +261,35 @@ Item {
             color: Theme.plateDim
             font.family: Theme.font
             font.pixelSize: 17
+        }
+
+        // ---- right-click on an app
+        MouseArea { visible: menu.visible; z: 20; anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: menu.app = null }
+        Column {
+            id: menu
+            property var app: null
+            function show(a, p) { app = a; x = Math.max(20, p.x - 10); y = Math.min(p.y - 6, sheet.height - 180); }
+            visible: app !== null && !sheet.searching
+            z: 21
+            spacing: 4
+            Repeater {
+                model: menu.app === null ? [] : [
+                    { label: Apps.isPinned(menu.app) ? "Unpin from taskbar" : "Pin to taskbar", facet: "pin", act: a => sheet.start.togglePinAt(a) },
+                    { label: Apps.isTool(menu.app) ? "Move to my apps" : "Move to Tools", facet: Apps.isTool(menu.app) ? "check" : "more", act: a => { Apps.setTool(a, !Apps.isTool(a)); sheet.start.selected = sheet.first(); } }
+                ]
+                delegate: Item {
+                    id: opt
+                    required property var modelData
+                    required property int index
+                    x: -index * 28
+                    width: 290
+                    height: 48
+                    SlantBox { anchors.fill: parent; color: optHit.containsMouse ? Theme.accentOnDark : Qt.lighter(Theme.deepTop, 1.6) }
+                    Icon { id: optPic; x: 42; anchors.verticalCenter: parent.verticalCenter; facet: opt.modelData.facet; size: 18; ownInk: Theme.plateText }
+                    Text { anchors.left: optPic.right; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: opt.modelData.label; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.Medium }
+                    MouseArea { id: optHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { var a = menu.app; menu.app = null; opt.modelData.act(a); } }
+                }
+            }
         }
 
         // ---- what matches

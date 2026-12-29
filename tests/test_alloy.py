@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Alloy 0.0.1: its own look, kept apart from Vertex, with no holidays and no accent lighting."""
+import json
 import os
 import re
 import subprocess
@@ -516,6 +517,31 @@ class BackToVertex(unittest.TestCase):
             out, conf, log = self.go(d, shipped=False)
             self.assertIn('"ok": false', out)
             self.assertEqual(log, "")
+
+
+class TidyStart(unittest.TestCase):
+    """1.4: the technical apps are behind "Tools" in Start."""
+    def setUp(self):
+        q = os.path.join(ROOT, "system_files/usr/share/vertex/quickshell/facet/")
+        self.apps, self.sheet, self.start = (open(q + n).read() for n in ("Apps.qml", "StartSheet.qml", "Launcher.qml"))
+
+    def names(self, prop):
+        return json.loads(re.search(prop + r": (\[.*?\])", self.apps, re.S).group(1))
+
+    def test_everyday_apps_are_not_tools(self):
+        names, starts = self.names("toolNames"), self.names("toolStarts")
+        self.assertEqual(names, [n.lower() for n in names])       # they are compared in lower case
+        for n in ("steam", "steam big picture mode", "lutris", "files", "store", "konsole", "task manager", "alloy updates", "alloy browser", "alloy mail", "night drive", "discord"):
+            self.assertNotIn(n, names)
+            self.assertFalse(any(n.startswith(s) for s in starts), n)
+        self.assertIn("bazaar", names)
+
+    def test_typing_still_finds_them(self):
+        self.assertNotIn("isTool", re.search(r"function search\(query\).*", self.apps).group(0))
+
+    def test_enter_on_tools_opens_them(self):
+        self.assertIn('query === "" && i === view.toolsIndex', self.start)
+        self.assertIn("view.tools = false;", self.start)          # Start opens on your apps
 
 
 if __name__ == "__main__":

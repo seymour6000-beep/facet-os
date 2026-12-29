@@ -176,6 +176,33 @@ Singleton {
         "org.kde.dolphin", "org.kde.discover", "org.kde.plasma-systemmonitor", "org.kde.kinfocenter", "org.kde.spectacle", "org.kde.kwalletmanager",
         "org.kde.plasma-welcome", "org.kde.plasma.emojier", "org.kde.kdeconnect.app", "org.kde.kdeconnect-settings", "org.kde.kdeconnect.sms", "org.kde.kmenuedit"]
     readonly property var shownList: list.filter(a => replaced.indexOf(String(a.id).replace(/\.desktop$/, "").toLowerCase()) < 0)
+
+    // 1.4: Start shows the apps you'd open; the technical ones, and ones Alloy has its own of,
+    // are behind "Tools" there (typing finds them as before). By name, as they come with the
+    // system; right-click one in Start to move it, which is remembered in start-tools.json.
+    readonly property var toolNames: ["alloy welcome", "ark", "bazaar", "bazzite portal", "bold brew", "btrfs assistant", "cardwire", "discourse", "disks", "documentation",
+        "filelight", "firewall", "help center", "input remapper", "journald browser", "kate", "kde connect indicator", "kdebugsettings", "kfind", "krdc", "krfb", "kwrite",
+        "nvidia x server settings", "system updater", "waydroid", "web apps"]
+    readonly property var toolStarts: ["force restart", "rom properties", "nvidia settings"]
+    property var toolPrefs: ({})
+    function isTool(item) {
+        if (!item) return false;
+        if (toolPrefs[item.id] !== undefined) return toolPrefs[item.id] === true;
+        var n = String(item.name || "").toLowerCase();
+        return toolNames.indexOf(n) >= 0 || toolStarts.some(t => n.indexOf(t) === 0);
+    }
+    function setTool(item, on) {
+        var p = Object.assign({}, toolPrefs);
+        p[item.id] = on;
+        toolPrefs = p;
+        toolFile.setText(JSON.stringify(p) + "\n");
+    }
+    FileView {
+        id: toolFile
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/start-tools.json"
+        printErrors: false
+        onLoaded: { try { var p = JSON.parse(text()); if (p && typeof p === "object" && !Array.isArray(p)) apps.toolPrefs = p; } catch (e) {} }
+    }
     function search(query) { return Logic.rank(query.trim() === "" ? shownList.filter(a => a.id !== "facet-power") : shownList, query); }
 
     Process {

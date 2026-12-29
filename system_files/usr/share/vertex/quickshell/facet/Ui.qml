@@ -13,6 +13,7 @@ import Quickshell.Services.SystemTray
 Singleton {
     id: ui
 
+    signal launcherTools()
     property string launcherSearch: ""     // 3.6.0: text to put in Start's search box when it opens
     property bool launcherOpen: false
     property string launcherShown: ""        // what the search box on screen says (the test asks)
@@ -252,6 +253,7 @@ Singleton {
         function close(): void { ui.launcherOpen = false; }
         // 3.6.0: open Start with this already typed in the search box
         function search(text: string): void { ui.closeAll(); ui.launcherOpen = true; ui.launcherSearch = text; }
+        function tools(): void { ui.closeAll(); ui.launcherOpen = true; ui.launcherTools(); }      // 1.4: open Start on Tools
         function typed(): string { return ui.launcherTyped; }
         function shown(): string { return ui.launcherShown; }
     }

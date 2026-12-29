@@ -2,6 +2,13 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 1.4.0 — December 28, 2026
+**A tidier Start**
+- Start shows the apps you'd open. The 28 or so technical ones that come with the system (and ones Alloy has its own of) are behind "Tools", at the end of This PC.
+- What's left is bigger and has more room.
+- Typing still finds everything, tools included.
+- Right-click an app to pin it to the taskbar, or to move it in or out of Tools. Apps you install always show.
+
 ## 1.3.2 — December 28, 2026
 **Going back to Vertex is safe again**
 - Since 1.2.0, Alloy's sign-in settings would have gone along to Vertex, which could open the desktop without a password and then have no sign-in screen. Now Vertex gets its own.

@@ -83,6 +83,7 @@ PanelWindow {
     // 3.6.0: "ipc call launcher search TEXT"
     Connections {
         target: Ui
+        function onLauncherTools() { Qt.callLater(() => { if (win.sheet) view.showTools(true); }); }
         function onLauncherSearchChanged() {
             if (Ui.launcherSearch === "") return;
             box.text = Ui.launcherSearch;
@@ -95,6 +96,7 @@ PanelWindow {
             query = "";
             box.text = "";
             showAll = sheet;              // the sheet has room for every app
+            view.tools = false;
             box.forceActiveFocus();
             settle();
             view.enter();
@@ -117,7 +119,9 @@ PanelWindow {
     function typed(text) { query = text; settle(); Ui.launcherTyped = text; }
     function keys(event, text) {
         var ok = true;
-        if (event.key === Qt.Key_Escape) Ui.launcherOpen = false;
+        if (sheet && event.key === Qt.Key_Escape && view.appMenu.visible) view.appMenu.app = null;
+        else if (sheet && view.tools && text === "" && (event.key === Qt.Key_Escape || event.key === Qt.Key_Backspace)) view.showTools(false);
+        else if (event.key === Qt.Key_Escape) Ui.launcherOpen = false;
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) launchIndex(selected);
         else if (event.key === Qt.Key_Down) { if (sheet) view.step(0, 1); else move(columns); }
         else if (event.key === Qt.Key_Up) { if (sheet) view.step(0, -1); else move(-columns); }
@@ -180,6 +184,7 @@ PanelWindow {
     }
 
     function launchIndex(i) {
+        if (sheet && query === "" && i === view.toolsIndex) { view.showTools(!view.tools); return; }
         if (home) {
             if (i >= 0 && i < pins.length) {
                 Apps.open(pins[i].id);

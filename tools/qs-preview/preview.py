@@ -169,6 +169,15 @@ class Env(QObject):
 
     @Slot(result="QVariant")
     def apps(self):
+        if os.environ.get("VP_APPS") == "real":      # what's on a new PC (from the build's own screenshot)
+            real = {"Game": "Lutris Night-Drive Steam", "AudioVideo;Player": "Alloy-Player BandBox",
+                    "Graphics;Office": "Alloy-Photos Alloy-Write Kate KDebugSettings KWrite", "Network": "Alloy-Browser Alloy-Mail KDE-Connect-Indicator KRDC Krfb Web-Apps",
+                    "System": "Alloy-Updates Alloy-Welcome Ark Bazaar Bazzite-Portal Bold-Brew Btrfs-Assistant Cardwire Discourse Disks Documentation Filelight Files Firewall "
+                              "Force-Restart-Waydroid Help-Center Input-Remapper Journald-Browser KFind Konsole NVIDIA-X-Server-Settings ROM-Properties-Page Store System-Updater Task-Manager Waydroid"}
+            icons = {"Alloy-Player": "multimedia-video-player", "BandBox": "facet-bandbox", "Alloy-Photos": "image-viewer", "Alloy-Write": "accessories-text-editor", "Alloy-Browser": "vertex-browser",
+                     "Alloy-Mail": "internet-mail", "Files": "system-file-manager", "Konsole": "utilities-terminal", "Store": "software-store", "Task-Manager": "utilities-system-monitor", "Steam": "steam"}
+            return [{"id": n, "name": n.replace("-", " "), "icon": icons.get(n, "applications-games-app" if c == "Game" else n.lower()), "genericName": "", "comment": "", "keywords": [],
+                     "execString": n, "noDisplay": False, "categories": c.split(";")} for c, l in real.items() for n in l.split()]
         rows = [("google-chrome", "Google Chrome", "internet-web-browser"), ("steam", "Steam", "applications-games-app"), ("vertex-files", "Files", "system-file-manager"),
                 ("org.gnome.Ptyxis", "Terminal", "utilities-terminal"), ("facet-mail", "Alloy Mail", "internet-mail"), ("facet-photos", "Alloy Photos", "image-viewer"),
                 ("facet-player", "Alloy Player", "multimedia-video-player"), ("facet-write", "Alloy Write", "accessories-text-editor"), ("facet-bandbox", "BandBox", "facet-bandbox"),
