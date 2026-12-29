@@ -67,6 +67,7 @@ gone=(); for p in 'qemu-user-static*' NetworkManager-cloud-setup WALinuxAgent-ud
     gone+=($(rpm -qa --qf '%{NAME}\n' "$p")); done
 dnf5 -y remove --no-autoremove "${gone[@]}"
 for p in "${gone[@]}"; do ! rpm -q "$p"; done
+grep -rlE 'clevis|kdump' /usr/lib/dracut/dracut.conf.d /etc/dracut.conf.d | while read -r f; do echo "== $f"; cat "$f"; sed -i -E 's/\b(clevis[a-z0-9-]*|kdump[a-z0-9-]*)\b//g' "$f"; echo "->"; cat "$f"; done
 # nothing Alloy asked for may have gone with them
 for p in $(cat /tmp/pk); do rpm -q --whatprovides "$p" >/dev/null || { echo "gone or never there: $p"; }; done
 
