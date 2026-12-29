@@ -17,16 +17,17 @@ dnf5 -y install dnf5-plugins rsync jq
 dnf5 config-manager setopt keepcache=0 install_weak_deps=False skip_if_unavailable=False
 dnf5 config-manager setopt fedora-cisco-openh264.enabled=0 || true
 dnf5 -y install --nogpgcheck --repofrompath "terra,https://repos.fyralabs.com/terra$F" terra-release terra-release-extras terra-release-mesa
-for c in ublue-os/packages ublue-os/bazzite ublue-os/bazzite-multilib ublue-os/staging che/nerd-fonts; do
+# (only these packages may come from the community builds, never a whole system part)
+ONLY="bazaar,bees,ds-inhibit,egl-wayland2,oversteer-udev,ublue-os-media-automount-udev,ublue-os-selinux-workarounds,uupd,nerd-fonts"
+for c in ublue-os/packages ublue-os/bazzite ublue-os/staging che/nerd-fonts; do
     dnf5 -y copr enable "$c"
-    dnf5 config-manager setopt "copr:copr.fedorainfracloud.org:${c/\//:}.priority=98"
+    dnf5 config-manager setopt "copr:copr.fedorainfracloud.org:${c/\//:}.priority=98" "copr:copr.fedorainfracloud.org:${c/\//:}.includepkgs=$ONLY"
 done
 get https://negativo17.org/repos/fedora-multimedia.repo -o /etc/yum.repos.d/negativo17-fedora-multimedia.repo
 get https://pkgs.tailscale.com/stable/fedora/tailscale.repo -o /etc/yum.repos.d/tailscale.repo
 dnf5 config-manager setopt fedora-multimedia.enabled=1 fedora-multimedia.priority=4 terra.enabled=1 terra-extras.enabled=1 terra-mesa.enabled=1
 dnf5 config-manager setopt "*terra*.priority=1" "*terra*.exclude=nerd-fonts"
 dnf5 config-manager setopt "fedora-multimedia.excludepkgs=mesa-*,*xone*" "fedora.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates.excludepkgs=mesa-dri-drivers,mesa-filesystem,mesa-libEGL,mesa-libGL,mesa-libgbm,mesa-vulkan-drivers,mesa-va-drivers,steam,noopenh264" "updates-archive.enabled=0"
-dnf5 config-manager setopt "copr:copr.fedorainfracloud.org:ublue-os:staging.excludepkgs=scx-tools,scx-scheds,kf6-*,mesa*,mutter*"
 dnf5 repolist
 
 # ---------------------------------------------------------------- kernel and its drivers
@@ -83,6 +84,7 @@ rm -f /etc/modprobe.d/nvidia-modeset.conf
 # ---------------------------------------------------------------- things that aren't packages
 # Xbox wireless dongle: Microsoft's own firmware, checked against known sums by xone's script.
 get https://raw.githubusercontent.com/dlundqvist/xone/master/install/firmware.sh -o /tmp/xone-fw.sh
+command -v bsdtar >/dev/null || dnf5 -y install bsdtar
 ( cd /tmp && bash /tmp/xone-fw.sh --skip-disclaimer )
 ls /usr/lib/firmware/xone_dongle_{02e6,02f9,02fe,091e}.bin
 # Steam's controller-as-mouse on Wayland
