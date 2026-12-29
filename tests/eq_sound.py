@@ -107,6 +107,17 @@ if True:                        # while it plays: a dragged slider is heard with
     back = loud(1000)
     print("  comparing: %+.1f dB, then %+.1f" % (held, back))
     bad += held < -5 or abs(back + 9) > 0.7
+    # the bars: what comes out, band by band
+    play = subprocess.Popen(["pw-play"] + (["--target", "vertex.equalizer"] if LINK else []) + [tone(1000)], stderr=subprocess.DEVNULL)
+    time.sleep(0.5)
+    p = subprocess.Popen([EQ, "meter"], stdout=subprocess.PIPE, text=True)
+    time.sleep(2)
+    p.terminate()
+    rows = [json.loads(x) for x in p.communicate()[0].splitlines()]
+    play.terminate()
+    row = max(rows, key=max) if rows else []
+    print("  bars:", len(rows), row)
+    bad += not LINK and (len(rows) < 5 or row.index(max(row)) != 5 or max(row) < 0.2)
     e.stdin.close()
 print("EQ-SOUND-OK" if not bad else "EQ-SOUND-BAD")
 sys.exit(bool(bad))

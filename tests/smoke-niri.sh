@@ -447,7 +447,7 @@ if [ "$(id -u)" = 0 ] && useradd -M smokeuser >> $L 2>&1; then
     userdel smokeuser >> $L 2>&1
 fi
 $Q ipc call settings page account >> $L 2>&1; shot settings-account 3; $Q ipc call settings close >> $L 2>&1
-step "Settings > Sound (4.0)"; $Q ipc call settings page sound >> $L 2>&1; shot settings-sound 3; $Q ipc call settings close >> $L 2>&1
+step "Settings > Sound (4.0)"; $Q ipc call settings page sound >> $L 2>&1; shot settings-sound 3; $Q ipc call settings page equalizer >> $L 2>&1; shot settings-equalizer 3; $Q ipc call settings close >> $L 2>&1
 step "screenshot tool (4.0)"
 VERTEX_COMPOSITOR=niri facet-snip open >> $L 2>&1; echo "snip rc=$?" >> $L; shot snip-bar 2; $Q ipc call snip close >> $L 2>&1; sleep 1
 
@@ -483,6 +483,20 @@ rm -f "$R/shell-ready" "$R/early"
 FACET_CURTAIN_LOG=/tmp/nout/curtain.log /usr/libexec/facet/curtain & cpid=$!
 shot curtain 4
 kill -0 $cpid 2>/dev/null && echo CURTAIN-UP >> $L || echo CURTAIN-MISSING >> $L
+# 2.1: with sound, so the equalizer's page can be seen at work
+mkdir -p /run/systemd/{seats,sessions,users,machines}          # (WirePlumber stops without them)
+{ pipewire & sleep 1; wireplumber & pipewire-pulse & sleep 3; } > /tmp/nout/sound.log 2>&1
+{ pactl load-module module-null-sink sink_name=test_headset sink_properties=device.description=Headset; sleep 1; pactl set-default-sink test_headset; } >> $L 2>&1; sleep 1
+EQPY=/usr/libexec/facet/eq.py
+pgrep -f "eq.py run" > /dev/null || $EQPY run > /tmp/nout/eqrun.log 2>&1 &
+$EQPY use music >> $L 2>&1
+env PYTHONDONTWRITEBYTECODE=1 python3 -c 'import random, struct, wave
+w = wave.open("/tmp/noise.wav", "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000)
+random.seed(1); a = b = 0; o = []
+for i in range(48000 * 8):
+    x = random.uniform(-1, 1); a = 0.995 * a + 0.1 * x; b = 0.85 * b + 0.4 * x
+    v = max(-30000, min(30000, int(9000 * a + 2500 * b + 1200 * x))); o.append(struct.pack("<hh", v, v))
+w.writeframes(b"".join(o))' >> $L 2>&1
 env -u QT_QUICK_BACKEND $Q > /tmp/nout/qs-gpu.log 2>&1 &
 qpid=$!
 sleep 14
@@ -501,6 +515,8 @@ $Q ipc call deck open >> $L 2>&1; shot gpu-control-deck 2; $Q ipc call deck clos
 $Q ipc call weather open >> $L 2>&1; shot gpu-weather 2; $Q ipc call weather close >> $L 2>&1
 $Q ipc call launcher open >> $L 2>&1; shot gpu-start-menu 2; $Q ipc call launcher close >> $L 2>&1
 $Q ipc call settings page look >> $L 2>&1; shot gpu-settings 3; $Q ipc call settings close >> $L 2>&1
+$Q ipc call settings page equalizer >> $L 2>&1; sleep 2; pw-play /tmp/noise.wav >> $L 2>&1 & sleep 5; shot gpu-equalizer 1; $Q ipc call settings close >> $L 2>&1
+echo "headphones: $(timeout 40 $EQPY phones find corsair hs80 | cut -c1-200)" >> $L
 $Q ipc call updates open >> $L 2>&1; shot gpu-updates 3; $Q ipc call updates close >> $L 2>&1
 step "themes and taskbar styles (4.3)"
 for th in light cream black pine; do facet-look theme $th >> $L 2>&1; sleep 2
