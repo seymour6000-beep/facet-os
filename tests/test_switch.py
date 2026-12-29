@@ -16,6 +16,10 @@ class Switch(unittest.TestCase):
         self.bin = self.t + "/bin"; os.makedirs(self.bin); os.makedirs(self.t + "/home")
         self.root = self.t + "/root"
         self.system(self.root, REPO[ME], MINE)
+        for d in ("/usr/etc/greetd", "/etc/greetd"):              # the system's own sign-in file, and the one in use
+            os.makedirs(self.root + d)
+            with open(self.root + d + "/config.toml", "w") as f:
+                f.write("[terminal]\nvt = 1\n" + ("" if d.startswith("/usr") else "# changed here\n"))
         self.env = dict(os.environ, PATH=self.bin + ":" + os.environ["PATH"], HOME=self.t + "/home", XDG_STATE_HOME=self.t + "/state",
                         FACET_ROOT=self.root, FACET_PROGRESS_DIR=self.t + "/run", FACET_FAKE_RPMOSTREE=self.t + "/dep.json", LOG=self.t + "/log", LABEL="1.0.0",
                         FACET_LIVE_UPDATE=SF + "/usr/libexec/facet/live-update.py", FACET_FAKE_GAMING="0", FACET_FAKE_BUSY="0",

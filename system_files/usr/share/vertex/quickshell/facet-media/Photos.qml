@@ -116,7 +116,7 @@ FloatingWindow {
         if (fullscreen) stageToast.show(msg);
     }
     function trashCurrent() {
-        if (!viewing) return;
+        if (!viewing || trash.running) return;
         trash.command = ["gio", "trash", "--", currentPath];
         trash.running = true;
     }
@@ -233,6 +233,7 @@ FloatingWindow {
                 SlantBox {
                     required property var modelData
                     flatLeft: true
+                    loose: true
                     readonly property bool here: win.placeRoot === modelData.path
                     width: side.width
                     height: 40

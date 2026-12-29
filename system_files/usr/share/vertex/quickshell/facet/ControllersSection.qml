@@ -34,11 +34,10 @@ ColumnLayout {
             readonly property var pad: sec.pads[index] || { id: "", name: "", kind: "pad", down: [], axes: ({}), battery: -1, rumble: false }
             Layout.fillWidth: true
             implicitHeight: inner.implicitHeight + 36
-            radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
-            color: Theme.halo ? "transparent" : Theme.field
-            border.width: Theme.halo ? 0 : 1
+            radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
+            color: Theme.halo ? Theme.card : Theme.field
+            border.width: 1
             border.color: Theme.edge
-            Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
             ColumnLayout {
                 id: inner
                 x: 18

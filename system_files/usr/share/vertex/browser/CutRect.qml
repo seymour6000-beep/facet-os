@@ -15,7 +15,10 @@ Item {
     property real litAlpha: 0.6
     property var gradient: null           // optional fill gradient (Gradient stops via fillGradient)
 
+    readonly property bool plain: Theme.halo && cut > 0 && cutBottomRight && gradient === null      // 2.0: rounded
+    Rectangle { visible: r.plain; anchors.fill: parent; radius: Math.min(8, r.cut, height / 3); color: r.fill; border.width: r.stroke.a > 0 ? r.strokeWidth : 0; border.color: r.stroke }
     Shape {
+        visible: !r.plain
         anchors.fill: parent
         antialiasing: true
         preferredRendererType: Shape.CurveRenderer

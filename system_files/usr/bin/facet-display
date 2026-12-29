@@ -120,7 +120,10 @@ def niri_ksd(args):
             cmd = ["output", name, "scale", "%g" % v]
         else:
             return 1, "", "HDR isn't available with Niri yet"
-        p = subprocess.run([NIRI, "msg"] + cmd, capture_output=True, text=True, timeout=10)
+        try:
+            p = subprocess.run([NIRI, "msg"] + cmd, capture_output=True, text=True, timeout=10)
+        except (OSError, subprocess.TimeoutExpired):
+            return 1, "", "The screen didn't answer in time. Try again."
         if p.returncode != 0:
             return 1, "", p.stderr.strip() or "Niri refused the change"
     try:

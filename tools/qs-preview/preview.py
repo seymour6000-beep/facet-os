@@ -61,6 +61,8 @@ def preprocess(src_dir, dst_dir):
         t = open(s, encoding="utf-8").read().replace("/usr/share/facet/version", os.path.join(ROOT, "VERSION"))
         if os.path.exists(os.path.join(dst_dir, f)) and f[:-4] in SHARED.get(os.path.basename(src_dir), []):
             t = open(os.path.join(dst_dir, f), encoding="utf-8").read()
+        for layer, z in (("Overlay", 20), ("Background", 1)):       # what lies over what
+            t = re.sub(r"^(\s*)WlrLayershell\.layer: WlrLayer\.%s$" % layer, r"\1z: %d" % z, t, flags=re.M)
         t = re.sub(r"^\s*WlrLayershell\.\w+:.*$", "", t, flags=re.M)
         t = re.sub(r"^\s*(exclusionMode|exclusiveZone):.*$", "", t, flags=re.M)
         t = re.sub(r"^\s*mask: Region \{.*\}\s*$", "", t, flags=re.M)
@@ -157,9 +159,9 @@ class Env(QObject):
     @Slot(str, result=str)
     def run(self, cmdjson):
         cmd = json.loads(cmdjson)
-        if os.environ.get("VP_REAL_FILES") and cmd and cmd[0].endswith("/files.py"):       # the real helper, in the preview's own home
+        if os.environ.get("VP_REAL_FILES") and cmd and cmd[0].endswith(("/files.py", "/bandbox.py")):       # the real helper, in the preview's own home
             import subprocess
-            return subprocess.run([sys.executable, "-I", os.path.join(ROOT, "system_files/usr/libexec/facet/files.py")] + cmd[1:], capture_output=True, text=True).stdout
+            return subprocess.run([sys.executable, "-I", os.path.join(ROOT, "system_files/usr/libexec/facet", os.path.basename(cmd[0]))] + cmd[1:], capture_output=True, text=True).stdout
         canned = json.load(open(os.path.join(self.tmp, "canned.json")))
         key = " ".join(cmd[:2]) if cmd else ""
         for k, v in canned.items():
@@ -175,7 +177,7 @@ class Env(QObject):
                     "System": "Alloy-Updates Alloy-Welcome Ark Bazaar Bazzite-Portal Bold-Brew Btrfs-Assistant Cardwire Discourse Disks Documentation Filelight Files Firewall "
                               "Force-Restart-Waydroid Help-Center Input-Remapper Journald-Browser KFind Konsole NVIDIA-X-Server-Settings ROM-Properties-Page Store System-Updater Task-Manager Waydroid"}
             icons = {"Alloy-Player": "multimedia-video-player", "BandBox": "facet-bandbox", "Alloy-Photos": "image-viewer", "Alloy-Write": "accessories-text-editor", "Alloy-Browser": "vertex-browser",
-                     "Alloy-Mail": "internet-mail", "Files": "system-file-manager", "Konsole": "utilities-terminal", "Store": "software-store", "Task-Manager": "utilities-system-monitor", "Steam": "steam"}
+                     "Alloy-Mail": "internet-mail", "Files": "system-file-manager", "Konsole": "utilities-terminal", "Store": "software-store", "Task-Manager": "utilities-system-monitor", "Steam": "steam", "Alloy-Updates": "system-software-update", "Night-Drive": "vertex-drive"}
             return [{"id": n, "name": n.replace("-", " "), "icon": icons.get(n, "applications-games-app" if c == "Game" else n.lower()), "genericName": "", "comment": "", "keywords": [],
                      "execString": n, "noDisplay": False, "categories": c.split(";")} for c, l in real.items() for n in l.split()]
         rows = [("google-chrome", "Google Chrome", "internet-web-browser"), ("steam", "Steam", "applications-games-app"), ("vertex-files", "Files", "system-file-manager"),
@@ -225,7 +227,7 @@ def fixtures(tmp):
     weather = os.path.join(ROOT, "tests", "fixtures")
     canned = {"facet-open --running": {"browser": True, "steam": False, "files": True, "terminal": False, "store": False, "settings": False}}
     walls = os.path.join(ROOT, "system_files/usr/share/wallpapers")
-    shots = [os.path.join(walls, d, "contents", "screenshot.jpg") for d in ("VertexRockies", "VertexNeon", "VertexDunes", "VertexMotherRoad")]
+    shots = [os.path.join(walls, d, "contents", "screenshot.jpg") for d in ("AlloyNightHaul", "AlloyFirstLight", "AlloyRedRock", "AlloyDunes")]
     names = [("1551360", "Forza Horizon 5", "Yesterday"), ("892970", "Valheim", "3 days ago"), ("252950", "Rocket League", "Last week"), ("227300", "Euro Truck Simulator 2", "2 weeks ago")]
     canned["facet-steam-recent"] = [{"appid": a, "name": n, "when": w, "poster": p, "hero": p.replace("screenshot.jpg", "images/3440x1440.jpg"), "minutes": m}
                                     for (a, n, w), p, m in zip(names, shots, (2520, 1100, 45, 0))]
@@ -344,7 +346,13 @@ def fixtures(tmp):
         "items": [task("game:1551360", "Forza Horizon 5", "applications-games-app", "app", 31.2, 9200), task("app:google-chrome", "Google Chrome", "internet-web-browser", "app", 3.4, 2650),
                   task("app:steam", "Steam", "applications-games-app", "app", 1.1, 780), task("app:discord", "Discord", "internet-mail", "app", 0.6, 510), task("app:vertex-files", "Files", "system-file-manager", "app", 0, 140),
                   task("vertex", "Alloy desktop", "facet", "vertex", 1.8, 620, False), task("bg:kdeconnectd", "kdeconnectd", "", "background", 0, 48), task("system:NetworkManager", "NetworkManager", "", "system", 0, 22, False)]}) + "\n" for i in range(40))
+    if os.environ.get("VP_CANNED"):            # more answers of your own: {"command": answer}
+        canned.update(json.load(open(os.environ["VP_CANNED"])))
     json.dump(canned, open(os.path.join(tmp, "canned.json"), "w"))
+    if os.environ.get("VP_PICTURES"):          # a few of Alloy's backgrounds as your photos
+        import glob
+        for f in glob.glob(os.path.join(ROOT, "system_files/usr/share/wallpapers/*/contents/screenshot.jpg")):
+            shutil.copy(f, os.path.join(home, "Pictures", f.split("/")[-3] + ".jpg"))
     json.dump([
         {"description": "Speakers (Realtek ALC897)", "name": "alsa_output.analog", "isSink": True, "isStream": False, "volume": 0.62},
         {"description": "LG ULTRAGEAR (HDMI)", "name": "alsa_output.hdmi", "isSink": True, "isStream": False, "volume": 0.4},
@@ -360,7 +368,7 @@ def fixtures(tmp):
     pick = os.environ.get("VP_BG")            # a picture of your own (the brushed background, say)
     for dirpath, _, files in os.walk(wp):
         for f in sorted(files):
-            if not os.environ.get("VP_BG") and f.startswith("3440x1440") and os.environ.get("VP_WALL", "AlloyMetal/") in dirpath + "/":
+            if not os.environ.get("VP_BG") and f.startswith("3440x1440") and os.environ.get("VP_WALL", "AlloyBladesNight/" if os.environ.get("VP_THEME") in ("night", "dark", "black") else "AlloyBlades/") in dirpath + "/":
                 pick = os.path.join(dirpath, f)
     if not pick:
         for dirpath, _, files in os.walk(wp):

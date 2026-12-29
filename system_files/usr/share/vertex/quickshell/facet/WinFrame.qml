@@ -11,7 +11,7 @@ Item {
     property string facet: ""
     property bool revealed: true
     property bool closable: true
-    property color paper: Theme.paper
+    property color paper: Theme.page
     property bool metal: true              // the page is brushed too (lightly: you read on it)
     readonly property int tabH: 46
     readonly property int cutCorner: 34
@@ -29,14 +29,14 @@ Item {
     transform: Translate { y: frame.drop }
 
     Repeater {      // a soft shadow
-        model: 5
+        model: 9
         Rectangle {
             required property int index
-            readonly property int d: 2 + index * 4
-            x: -d; y: frame.tabH - d + 6
+            readonly property int d: 2 + index * 5
+            x: -d; y: frame.tabH - d + 14
             width: frame.width + d * 2; height: frame.height - frame.tabH + d * 2
             radius: d
-            color: Qt.rgba(0.08, 0.12, 0.15, 0.028)
+            color: Qt.rgba(0.08, 0.12, 0.15, 0.021)
         }
     }
     SlantBox {
@@ -54,7 +54,7 @@ Item {
         x: tab.width - slant + 4
         width: 48 + slant
         height: frame.tabH
-        color: closeHit.containsMouse ? "#a63a2b" : Theme.band
+        color: closeHit.containsMouse ? "#a63a2b" : Theme.bandTab
         Icon { anchors.centerIn: parent; facet: "close"; size: 15; tint: closeHit.containsMouse ? "#ffffff" : Theme.text }
         MouseArea { id: closeHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: frame.closed() }
     }
@@ -68,13 +68,14 @@ Item {
             strokeWidth: 0
             strokeColor: "transparent"
             fillColor: frame.paper
-            PathPolyline {
+            PathSvg {      // 2.0: softened corners, and the cut one
                 readonly property real w: frame.width
                 readonly property real h: frame.height - frame.tabH
-                path: [Qt.point(0, 0), Qt.point(w, 0), Qt.point(w, h - frame.cutCorner), Qt.point(w - frame.cutCorner * 0.55, h), Qt.point(0, h), Qt.point(0, 0)]
+                readonly property real c: frame.cutCorner
+                path: "M0 0H" + (w - 12) + "Q" + w + " 0 " + w + " 12V" + (h - c - 6) + "Q" + w + " " + (h - c) + " " + (w - 3) + " " + (h - c + 6) + "L" + (w - c * 0.55 + 4) + " " + (h - 7) + "Q" + (w - c * 0.55) + " " + h + " " + (w - c * 0.55 - 9) + " " + h + "H12Q0 " + h + " 0 " + (h - 12) + "Z"
             }
         }
     }
-    Grain { visible: frame.metal && GraphicsInfo.api !== GraphicsInfo.Software; y: frame.tabH; width: frame.width; height: frame.height - frame.tabH; corner: frame.cutCorner; strength: Theme.grainOn(frame.paper) * 0.36; sheen: 0 }
+    Grain { visible: false && frame.metal; y: frame.tabH; width: frame.width; height: frame.height - frame.tabH; corner: frame.cutCorner; strength: Theme.grainOn(frame.paper) * 0.36; sheen: 0 }
     Item { id: holder; y: frame.tabH; width: frame.width; height: frame.height - frame.tabH }
 }

@@ -2,6 +2,33 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 2.0.0 — December 29, 2026
+**A fresh look, all over**
+- New backgrounds, Blades and Blades Night: sheets of satin metal on Alloy's slant, one of them in petrol. If your background is set to match your theme, you get it by itself. The old ones are still there to pick.
+- The metal is finer and calmer, so words are easier to read on it. Slanted plates have softened corners, and the petrol is brighter.
+- Taskbar: open apps are keys set into the bar. The clock and the sound level are bigger.
+- Start: the last games you played are big pictures under your apps, and your recent files sit beside them.
+- Quick controls: big keys that light up when they're on. The arrow on a key opens its page.
+- Sign-in, alerts, calendar, weather and the power menu are redone to match.
+- Settings: every setting is on its own card.
+- Apps: Mail has its folders on a dark side sheet, BandBox and Write have clean white panels, and the browser's own pages and boxes are rounded.
+
+## 1.4.1 — December 29, 2026
+**Fixes from going through every app**
+- Taskbar: pinning something with spaces in its name (like games Steam puts in Start) could stop your pins from saving. Dragging a pin past a wide one now lands where you drop it, and Discord no longer shows up twice.
+- Files: the columns line up with their headings. Pulling out a USB stick takes you Home instead of showing an empty folder, and you can't paste or make folders inside the Trash by mistake.
+- Browser: dragging a tab puts it where you let go. Links opened in the background stay in the order you clicked them, pinned tabs stay together, "Clear list" really clears your downloads, and an edited bookmark shows up right away.
+- Passwords: one you copy from the browser isn't kept in the Super+V list. Bringing Chrome over again no longer puts back an old password that you've changed since.
+- Mail: closing the window while a message is sending finishes sending it and tells you. Addresses with an apostrophe work.
+- Write: links open when you click them.
+- Settings: flipping two switches quickly keeps both, every refresh rate your screen has is listed (it stopped at 5), and sound modes with longer names can be picked.
+- Backups remember where your desktop icons are.
+- Copying from the Super+V list pastes as plain text everywhere.
+- The other KDE apps are light when your theme is light, on a new account too.
+- "What's new" shows Alloy's notes, not Vertex's.
+- The Windows key no longer reopens every keyboard and mouse every 10 seconds.
+- The power profile you had comes back after Game mode, "Performance" too.
+
 ## 1.4.0 — December 28, 2026
 **A tidier Start**
 - Start shows the apps you'd open. The 28 or so technical ones that come with the system (and ones Alloy has its own of) are behind "Tools", at the end of This PC.

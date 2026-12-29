@@ -29,7 +29,7 @@ Item {
             GradientStop { position: 1; color: Theme.plateBottom }
         }
     }
-    component Seam: ShapePath { strokeWidth: 1.4; strokeColor: Theme.seam; fillColor: "transparent" }
+    component Seam: ShapePath { strokeWidth: 1; strokeColor: Theme.seam; fillColor: "transparent" }
     Shape {
         anchors.fill: parent
         antialiasing: true

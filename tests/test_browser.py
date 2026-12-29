@@ -121,6 +121,16 @@ class BrowserHelper(unittest.TestCase):
         self.assertEqual(db.execute("SELECT COUNT(*) FROM logins").fetchone()[0], 3)
         self.assertEqual(db.execute("SELECT COUNT(*) FROM history").fetchone()[0], 9)
 
+    def test_a_password_changed_here_isnt_put_back(self):
+        """1.4.1: bringing Chrome over again went back to the password from before you changed it."""
+        self.run_helper("import")
+        db = self.db()
+        lid, origin = db.execute("SELECT id, origin FROM logins WHERE username = 'flappy'").fetchone()
+        self.assertTrue(self.run_helper("password-save", stdin=json.dumps({"origin": origin, "username": "flappy", "password": "new-one"}))["ok"])
+        self.run_helper("import")
+        self.assertEqual(self.run_helper("password-get", str(lid))["password"], "new-one")
+        db.close()
+
     def test_bookmarks_come_across_by_themselves(self):
         """2.2.2: bookmarks only, every start; no doubles, your own kept, no keyring."""
         env = dict(self.env, FAKE_KEYRING="/nonexistent/keyring.json", FAKE_CHROME_KEY="")

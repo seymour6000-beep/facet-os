@@ -36,8 +36,6 @@ Rectangle {
     border.width: prism ? 0 : 1
     border.color: Theme.edge
 
-    // Alloy: plain paper with its bottom right corner cut, and a thin edge so it stands
-    // out from what's behind it
     property bool bare: false            // nothing drawn (it's on another sheet already)
     Shape {
         visible: Theme.halo && !glass.bare
@@ -50,17 +48,18 @@ Rectangle {
             fillGradient: LinearGradient {
                 y1: 0
                 y2: glass.height
-                GradientStop { position: 0; color: Theme.sheetTop }
-                GradientStop { position: 1; color: Theme.sheetBottom }
+                GradientStop { position: 0; color: Theme.light ? Theme.card : Theme.sheetTop }
+                GradientStop { position: 1; color: Theme.light ? Theme.card : Theme.sheetBottom }
             }
-            PathPolyline {
-                readonly property real c: Math.min(30, glass.height / 4)
-                path: [Qt.point(0.5, 0.5), Qt.point(glass.width - 0.5, 0.5), Qt.point(glass.width - 0.5, glass.height - c), Qt.point(glass.width - c * 0.55, glass.height - 0.5), Qt.point(0.5, glass.height - 0.5), Qt.point(0.5, 0.5)]
+            PathSvg {      // 2.0: a clean card, softened, with Alloy's cut corner at the bottom right
+                readonly property real w: glass.width - 0.5
+                readonly property real h: glass.height - 0.5
+                readonly property real c: Math.min(26, glass.height / 4)
+                readonly property real r: Math.min(12, glass.height / 4)
+                path: "M" + (r + 0.5) + " 0.5H" + (w - r) + "Q" + w + " 0.5 " + w + " " + (r + 0.5) + "V" + (h - c - 5) + "Q" + w + " " + (h - c) + " " + (w - 2.6) + " " + (h - c + 5) + "L" + (w - c * 0.55 + 3) + " " + (h - 5.5) + "Q" + (w - c * 0.55) + " " + h + " " + (w - c * 0.55 - 7) + " " + h + "H" + (r + 0.5) + "Q0.5 " + h + " 0.5 " + (h - r) + "V" + (r + 0.5) + "Q0.5 0.5 " + (r + 0.5) + " 0.5Z"
             }
         }
     }
-
-    Grain { visible: Theme.halo && !glass.bare && GraphicsInfo.api !== GraphicsInfo.Software; anchors.fill: parent; anchors.margins: 1; corner: Math.min(30, glass.height / 4); strength: Theme.grainOn(Theme.sheetTop) * 0.55; sheen: Theme.sheenOn(Theme.sheetTop) * 0.5 }
 
     // Alloy 2 cut-corner glass
     Shape {

@@ -48,6 +48,17 @@ Item {
         width: parent.width
         height: parent.height
 
+        Repeater {      // a soft shadow beside the sheet
+            model: 6
+            SlantBox {
+                required property int index
+                x: sheet.width - sheet.footW - (index + 1) * 7
+                width: sheet.footW - 60
+                height: parent.height
+                slant: sheet.slantW
+                color: Qt.rgba(0.04, 0.07, 0.09, 0.045)
+            }
+        }
         SlantBox {
             x: sheet.width - sheet.footW
             width: sheet.footW
@@ -68,14 +79,15 @@ Item {
 
             Text {
                 x: sheet.width - width - 34
-                y: 34
+                y: 36
                 text: Logic.greeting(sheet.deck.hour) + ", " + sheet.deck.userName
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 36
+                font.pixelSize: 40
                 font.weight: Font.DemiBold
             }
 
+            // 2.0: a key: click it to switch, or its arrow for its page. Lit in your accent while on.
             component Line: Item {
                 id: line
                 property string label: ""
@@ -84,32 +96,62 @@ Item {
                 property string facet: ""
                 property bool on: false
                 property bool isSwitch: true
+                readonly property bool lit: isSwitch && on
+                readonly property color ink: lit ? "#ffffff" : Theme.text
                 signal flipped()
                 signal more()
-                x: sheet.edgeAt(parent.y + y + height) + 42
-                width: sheet.width - 34 - x
-                height: 60
-                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: lineHit.containsMouse ? Theme.accentLight : Theme.edge }
-                Icon { id: lineIcon; anchors.verticalCenter: parent.verticalCenter; facet: line.facet; size: 24 }
-                Text { id: lineName; x: 40; anchors.verticalCenter: parent.verticalCenter; text: line.label; color: Theme.text; font.family: Theme.font; font.pixelSize: 22; font.weight: Font.DemiBold }
-                Text { x: lineName.x + lineName.width + 12; width: parent.width - x - (line.isSwitch ? 100 : 0); anchors.verticalCenter: parent.verticalCenter; text: line.sub; textFormat: Text.PlainText; color: line.subColor; font.family: Theme.font; font.pixelSize: 18; elide: Text.ElideRight }
-                MouseArea { id: lineHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: line.more() }
-                Item {
-                    visible: line.isSwitch
-                    anchors.right: parent.right
+                property bool wanted: true
+                visible: wanted
+                readonly property rect spot: parent && parent.place ? parent.place(line) : Qt.rect(0, 0, 100, 84)
+                x: spot.x
+                y: spot.y
+                width: spot.width
+                height: 84
+                SlantBox { anchors.fill: parent; anchors.topMargin: 5; anchors.bottomMargin: -5; anchors.leftMargin: -3; anchors.rightMargin: 3; round: 10; color: Qt.rgba(0.05, 0.09, 0.11, 0.07) }
+                SlantBox {
+                    anchors.fill: parent
+                    round: 10
+                    color: line.lit ? (lineHit.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent) : lineHit.containsMouse ? Theme.plateHover : Theme.light ? "#ffffff" : Theme.plateLight
+                    color2: line.lit ? Qt.darker(Theme.accent, 1.2) : color
+                }
+                Icon { id: lineIcon; x: 58; anchors.verticalCenter: parent.verticalCenter; facet: line.facet; size: 30; tint: line.lit ? "#ffffff" : "transparent" }
+                Column {
+                    anchors.left: lineIcon.right
+                    anchors.leftMargin: 16
+                    anchors.right: arrow.left
+                    anchors.rightMargin: 4
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 84
-                    height: 32
-                    SlantBox { anchors.fill: parent; color: line.on ? Theme.accent : Theme.plateLight2 }
-                    SlantBox { x: line.on ? 34 : 4; y: 4; width: 46; height: 24; slant: 13; color: "#ffffff"; Behavior on x { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } } }
-                    MouseArea { anchors.fill: parent; anchors.margins: -10; cursorShape: Qt.PointingHandCursor; onClicked: line.flipped() }
+                    Text { width: parent.width; text: line.label; color: line.ink; font.family: Theme.font; font.pixelSize: 21; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Text { width: parent.width; visible: text !== ""; text: line.sub; textFormat: Text.PlainText; color: line.lit ? Qt.rgba(1, 1, 1, 0.82) : line.subColor; font.family: Theme.font; font.pixelSize: 17; elide: Text.ElideRight }
+                }
+                MouseArea { id: lineHit; anchors.fill: parent; anchors.leftMargin: 20; anchors.rightMargin: 20; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor; onClicked: mouse => { if (line.isSwitch && mouse.button === Qt.LeftButton) line.flipped(); else line.more(); } }
+                Item {
+                    id: arrow
+                    anchors.right: parent.right
+                    anchors.rightMargin: 30
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 34
+                    height: 44
+                    Rectangle { anchors.fill: parent; radius: 8; visible: arrowHit.containsMouse; color: line.lit ? Qt.rgba(1, 1, 1, 0.18) : Theme.over(0.09) }
+                    Icon { anchors.centerIn: parent; facet: "chevron-right"; size: 16; tint: line.lit ? "#ffffff" : Theme.dim }
+                    MouseArea { id: arrowHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: line.more() }
                 }
             }
 
-            Column {
+            Item {
                 id: lines
-                y: 100
+                y: 112
+                x: 0
                 width: parent.width
+                readonly property int step: 98
+                // two across, wider the further down the slant goes
+                readonly property var keys: { var k = []; for (var i = 0; i < children.length; i++) if (children[i].flipped !== undefined && children[i].wanted) k.push(children[i]); return k; }
+                readonly property int rows: Math.ceil(keys.length / 2)
+                height: rows * step - 14
+                function place(k) {
+                    var n = keys.indexOf(k), row = Math.floor(n / 2), left = sheet.edgeAt(y + row * step + 84) + 34, room = sheet.width - 26 - left, two = !(n === keys.length - 1 && n % 2 === 0), w = two ? (room + 32) / 2 : room;
+                    return Qt.rect(left + (n % 2) * (w - 32), row * step, w, 84);
+                }
                 Line {
                     label: Net.wired ? "Ethernet" : "Wi-Fi"
                     facet: Net.wired ? "net-wired" : Net.wifiEnabled ? "wifi-3" : "wifi-off"
@@ -154,7 +196,7 @@ Item {
                     onMore: flipped()
                 }
                 Line {
-                    visible: Theme.touch
+                    wanted: Theme.touch
                     label: "Touch and tablet"
                     facet: "keyboard"
                     isSwitch: false
@@ -178,7 +220,7 @@ Item {
                     onMore: Ui.deckView = "security"
                 }
                 Line {
-                    visible: Updates.ready
+                    wanted: Updates.ready
                     label: "Update"
                     facet: "update"
                     isSwitch: false
@@ -192,7 +234,7 @@ Item {
             Item {
                 id: media
                 visible: sheet.deck.mediaTitle !== "" && y + height < levers.y
-                y: lines.y + lines.height + 18
+                y: lines.y + lines.height + 24
                 x: sheet.edgeAt(y + height) + 42
                 width: sheet.width - 34 - x
                 height: 56
@@ -218,7 +260,7 @@ Item {
             Row {
                 id: levers
                 readonly property int h: Math.max(200, Math.min(400, sheet.height - lines.y - lines.height - (sheet.deck.mediaTitle !== "" ? 110 : 40) - 90))
-                y: sheet.height - h - 84
+                y: sheet.height - h - 98
                 x: sheet.edgeAt(y + h - 62) + 44
                 spacing: Math.max(44 - (h - 62) * 0.55, Math.min(100 - (h - 62) * 0.55, (sheet.width - 40 - x - count * (86 + (h - 62) * 0.55)) / Math.max(1, count - 1)))
                 readonly property int count: 1 + (sheet.micReady ? 1 : 0) + (sheet.deck.brightness >= 0 ? 1 : 0) + sheet.playing.length
@@ -270,8 +312,10 @@ Item {
             // along the bottom
             Row {
                 anchors.bottom: parent.bottom
+                anchors.bottomMargin: 16
                 anchors.right: parent.right
-                spacing: -26
+                anchors.rightMargin: 20
+                spacing: -18
                 Repeater {
                     model: [["Equalizer", Eq.ready], ["Sound settings", true], ["All settings", true], ["More", true]]
                     delegate: Item {
@@ -281,7 +325,7 @@ Item {
                         visible: modelData[1]
                         width: footText.implicitWidth + 70
                         height: 54
-                        SlantBox { anchors.fill: parent; flatRight: foot.index === 3; color: footHit.containsMouse ? Theme.plateHover : foot.index === 0 && Eq.on ? Theme.accent : Theme.plateLight2 }
+                        SlantBox { anchors.fill: parent; flatRight: foot.index === 3; loose: true; color: footHit.containsMouse ? Theme.plateHover : foot.index === 0 && Eq.on ? Theme.accent : Theme.over(0.11) }
                         Text { id: footText; anchors.centerIn: parent; text: foot.index === 0 && Eq.on ? "Equalizer: " + Eq.label : foot.modelData[0]; textFormat: Text.PlainText; color: foot.index === 0 && Eq.on && !footHit.containsMouse ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold }
                         MouseArea {
                             id: footHit

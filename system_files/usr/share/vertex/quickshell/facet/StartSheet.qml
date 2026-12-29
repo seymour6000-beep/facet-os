@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import "lib/logic.js" as Logic
 
 // Alloy's Start: a dark sheet that comes in from the left with its edge on the
@@ -77,6 +78,10 @@ Item {
         }
         return { rows: out, h: h, w: colW, left: missed };
     }
+    // 2.0: your last games as big pictures under the apps, where there's room for them
+    readonly property real appsEnd: plan.rows.reduce((m, r) => Math.max(m, r.y + (r.head !== undefined ? 38 : plan.h)), listTop)
+    readonly property real cardsTop: Math.max(appsEnd + 74, height - 96 - 286)
+    readonly property bool cards: !searching && start.games.length > 0 && height - 96 - cardsTop >= 262
     readonly property var apps: plan.rows.filter(r => r.app !== undefined)
     readonly property var found: searching ? start.results.slice(0, Math.max(3, Math.floor((height - 460) / 58))) : []
 
@@ -112,9 +117,20 @@ Item {
         width: parent.width
         height: parent.height
 
+        Repeater {      // 2.0: a soft shadow beside the sheet
+            model: 6
+            SlantBox {
+                required property int index
+                x: sheet.topW - sheet.height * sheet.k + 60
+                width: sheet.stripW - 54 + index * 7 + slant
+                height: parent.height
+                slant: sheet.height * sheet.k
+                color: Qt.rgba(0.04, 0.07, 0.09, 0.045)
+            }
+        }
         SlantBox {      // the light strip
-            x: sheet.topW - sheet.height * sheet.k + 6
-            width: sheet.stripW + slant - 6
+            x: sheet.topW - sheet.height * sheet.k
+            width: sheet.stripW + slant
             height: parent.height
             slant: sheet.height * sheet.k
             color: Theme.metalTop
@@ -160,7 +176,7 @@ Item {
                 font: field.font
             }
         }
-        Rectangle { x: sheet.pad; y: 186; width: field.width; height: 3; color: "#8fa0a7" }
+        Rectangle { x: sheet.pad; y: 186; width: field.width; height: 2; radius: 1; color: field.text === "" ? "#71828a" : Theme.pal.light }
 
         // ---- every app
         Repeater {
@@ -190,6 +206,7 @@ Item {
                     width: parent.width + 16
                     height: parent.height
                     flatLeft: true
+                    loose: true
                     color: row.on ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.10)
                 }
                 Icon {
@@ -307,7 +324,7 @@ Item {
                     readonly property bool on: sheet.start.selected === index
                     width: parent.width
                     height: 58
-                    SlantBox { visible: res.on || resHit.containsMouse; x: -20; width: parent.width + 20; height: 58; flatLeft: true; color: res.on ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.10) }
+                    SlantBox { visible: res.on || resHit.containsMouse; x: -20; width: parent.width + 20; height: 58; flatLeft: true; loose: true; color: res.on ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.10) }
                     Icon { id: resPic; anchors.verticalCenter: parent.verticalCenter; name: res.modelData.icon || ""; names: ["application-x-executable"]; size: 32; ownInk: res.on ? "#ffffff" : Theme.plateText; letter: (res.modelData.name || "?").charAt(0) }
                     Text { anchors.left: resPic.right; anchors.leftMargin: 16; anchors.right: parent.right; anchors.rightMargin: 40; anchors.verticalCenter: parent.verticalCenter; text: res.modelData.name || ""; textFormat: Text.PlainText; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 26; font.weight: res.on ? Font.DemiBold : Font.Medium; elide: Text.ElideRight }
                     MouseArea { id: resHit; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor; onClicked: mouse => { if (mouse.button === Qt.RightButton) sheet.start.togglePinAt(res.modelData); else sheet.start.launchIndex(res.index); } }
@@ -325,10 +342,64 @@ Item {
             Item {
                 width: parent.width
                 height: 62
-                SlantBox { visible: webHit.containsMouse || sheet.start.results.length === 0; x: -20; y: 6; width: parent.width + 20; height: 50; flatLeft: true; color: Qt.rgba(1, 1, 1, webHit.containsMouse ? 0.16 : 0.08) }
+                SlantBox { visible: webHit.containsMouse || sheet.start.results.length === 0; x: -20; y: 6; width: parent.width + 20; height: 50; flatLeft: true; loose: true; color: Qt.rgba(1, 1, 1, webHit.containsMouse ? 0.16 : 0.08) }
                 Icon { id: webPic; y: 18; facet: "web"; size: 26; ownInk: Theme.plateText }
                 Text { anchors.left: webPic.right; anchors.leftMargin: 16; anchors.right: parent.right; anchors.rightMargin: 40; y: 18; textFormat: Text.PlainText; text: "Search the web for “" + sheet.start.query.trim() + "”"; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 20; elide: Text.ElideRight }
                 MouseArea { id: webHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sheet.start.webSearch() }
+            }
+        }
+
+        // ---- the last games you played, as pictures on the slant
+        Item {
+            id: cards
+            visible: sheet.cards
+            x: sheet.pad
+            y: sheet.cardsTop
+            readonly property real room: sheet.edgeAt(y + 262) - sheet.pad - 40
+            readonly property int count: Math.min(sheet.start.games.length, room > 1000 ? 4 : 3)
+            readonly property int picH: 172
+            readonly property real lean: picH * sheet.k
+            readonly property real cardW: Math.min(360, (room - lean) / Math.max(1, count))
+            Text { text: "Keep playing"; color: Theme.pal.light; font.family: Theme.font; font.pixelSize: 21; font.weight: Font.DemiBold }
+            Text {
+                x: 150
+                text: "Big screen"
+                color: bigHit.containsMouse ? Theme.plateText : Theme.plateDim
+                font.family: Theme.font
+                font.pixelSize: 19
+                font.weight: Font.Medium
+                MouseArea { id: bigHit; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Ui.openBig() }
+            }
+            Repeater {
+                model: sheet.cards ? sheet.start.games.slice(0, cards.count) : []
+                delegate: Item {
+                    id: game
+                    required property var modelData
+                    required property int index
+                    readonly property bool need: Apps.windowsOnly[String(modelData.appid)] === true
+                    x: index * cards.cardW
+                    y: 42
+                    width: cards.cardW + cards.lean - 14
+                    height: 220
+                    SlantBox { id: plate; width: parent.width; height: cards.picH; slant: cards.lean; round: 12; flatLeft: game.index === 0; loose: true; color: Qt.hsla(sheet.start.hueOf(game.modelData.appid), 0.35, 0.34, 1); color2: Qt.hsla(sheet.start.hueOf(game.modelData.appid), 0.4, 0.2, 1) }
+                    SlantBox { id: cut; width: plate.width; height: plate.height; slant: cards.lean; round: 12; flatLeft: game.index === 0; loose: true; color: "white"; visible: false; layer.enabled: true }
+                    Image {
+                        id: gpic
+                        anchors.fill: plate
+                        source: sheet.start.fileUrl(game.modelData.hero || game.modelData.art || game.modelData.poster || "")
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        cache: false
+                        sourceSize.width: 700
+                        visible: false
+                    }
+                    MultiEffect { anchors.fill: plate; source: gpic; visible: gpic.status === Image.Ready; maskEnabled: true; maskSource: cut; maskThresholdMin: 0.5; maskSpreadAtMin: 1; brightness: gameHit.containsMouse ? 0.08 : 0 }
+                    Icon { anchors.centerIn: plate; visible: gpic.status !== Image.Ready; facet: "controller"; size: 44; tint: "#ffffff" }
+                    SlantBox { anchors.fill: plate; visible: gameHit.containsMouse; slant: cards.lean; round: 12; flatLeft: game.index === 0; loose: true; color: "transparent"; edge: "#ffffff" }
+                    Text { x: game.index === 0 ? 2 : 6; y: cards.picH + 10; width: cards.cardW - 24; text: game.modelData.name || ""; textFormat: Text.PlainText; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 22; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Text { x: game.index === 0 ? 2 : 6; y: cards.picH + 38; width: cards.cardW - 24; text: [game.modelData.when || "", game.need ? "needs Windows" : ""].filter(x => x !== "").join(", "); color: game.need ? "#fbbf24" : Theme.plateDim; font.family: Theme.font; font.pixelSize: 17; elide: Text.ElideRight }
+                    MouseArea { id: gameHit; anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: cards.lean * 0.6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sheet.start.play(game.modelData) }
+                }
             }
         }
 
@@ -336,9 +407,9 @@ Item {
         readonly property var side: {
             var out = [];
             var files = sheet.searching ? sheet.start.found : sheet.start.files;
-            var games = sheet.searching ? [] : sheet.start.games.slice(0, 4);
-            if (files.length > 0) { out.push({ head: sheet.searching ? "Files" : "Pick up where you left off", h: 40 }); files.forEach(f => out.push({ file: f, h: 60 })); }
-            if (games.length > 0) { out.push({ head: "Games", h: files.length > 0 ? 66 : 40, big: true }); games.forEach(g => out.push({ game: g, h: 68 })); }
+            var games = sheet.searching || sheet.cards ? [] : sheet.start.games.slice(0, 4);
+            if (files.length > 0) { out.push({ head: sheet.searching ? "Files" : "Pick up where you left off", h: 44 }); files.forEach(f => out.push({ file: f, h: 66 })); }
+            if (games.length > 0) { out.push({ head: "Games", h: files.length > 0 ? 66 : 40, big: true }); games.forEach(g => out.push({ game: g, h: 74 })); }
             var total = out.reduce((n, r) => n + r.h, 0), y = Math.max(40, sheet.height - 36 - total);
             out.forEach(r => { r.y = y; y += r.h; });
             return out;
@@ -394,14 +465,14 @@ Item {
                     anchors.leftMargin: 14
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    Text { width: parent.width; text: it.f ? it.f.name || "" : it.g ? it.g.name || "" : ""; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.DemiBold; elide: it.f ? Text.ElideMiddle : Text.ElideRight }
+                    Text { width: parent.width; text: it.f ? it.f.name || "" : it.g ? it.g.name || "" : ""; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 21; font.weight: Font.DemiBold; elide: it.f ? Text.ElideMiddle : Text.ElideRight }
                     Text {
                         readonly property bool need: it.g !== null && Apps.windowsOnly[String(it.g.appid)] === true
                         width: parent.width
                         text: it.f ? [it.f.folder || "", it.f.when || ""].filter(x => x !== "").join(", ") : it.g ? [it.g.when || "", need ? "needs Windows" : ""].filter(x => x !== "").join(", ") : ""
                         color: need ? Theme.warn : Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 15
+                        font.pixelSize: 17
                         elide: Text.ElideRight
                     }
                 }
@@ -411,18 +482,20 @@ Item {
 
         // ---- power, along the bottom
         Row {
+            x: sheet.pad - 20
             anchors.bottom: parent.bottom
-            spacing: -28
+            anchors.bottomMargin: 18
+            spacing: -20
             Repeater {
                 model: [["Lock", "lock"], ["Sleep", "sleep"], ["Sign out", "logout"], ["Restart", "restart"], ["Windows", "windows"], ["Shut down", "shutdown"]]
                 delegate: Item {
                     id: pw
                     required property var modelData
                     required property int index
-                    width: label.implicitWidth + 74
-                    height: 58
-                    SlantBox { anchors.fill: parent; flatLeft: pw.index === 0; color: pwHit.pressed ? Theme.accentOnDark : pwHit.containsMouse ? Qt.lighter(Theme.deepTop, 1.75) : Qt.lighter(Theme.deepTop, 1.35) }
-                    Text { id: label; anchors.centerIn: parent; anchors.horizontalCenterOffset: pw.index === 0 ? -8 : 0; text: pw.modelData[0]; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.Medium }
+                    width: label.implicitWidth + (sheet.edgeAt(sheet.height) < 900 ? 48 : 74)
+                    height: 54
+                    SlantBox { anchors.fill: parent; flatLeft: pw.index === 0; loose: true; color: pwHit.pressed ? Theme.accentOnDark : pwHit.containsMouse ? Qt.lighter(Theme.deepTop, 1.75) : Qt.lighter(Theme.deepTop, 1.35) }
+                    Text { id: label; anchors.centerIn: parent; anchors.horizontalCenterOffset: pw.index === 0 ? -8 : 0; text: pw.modelData[0]; color: Theme.plateText; font.family: Theme.font; font.pixelSize: sheet.edgeAt(sheet.height) < 900 ? 17 : 20; font.weight: Font.Medium }
                     MouseArea { id: pwHit; anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sheet.start.power(pw.modelData[1]) }
                 }
             }

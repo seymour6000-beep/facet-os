@@ -443,7 +443,7 @@ PanelWindow {
                             readonly property bool cur: Ui.settingsPage === modelData.id
                             width: listCol.width
                             height: win.listed.length > 8 ? 44 : 50
-                            SlantBox { visible: pg.cur || pm.containsMouse; width: parent.width; height: parent.height; flatLeft: true; color: pg.cur ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.10) }
+                            SlantBox { visible: pg.cur || pm.containsMouse; x: 14; width: parent.width - 14; height: parent.height - 4; y: 2; flatLeft: true; loose: true; color: pg.cur ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.10) }
                             Icon { id: pgIcon; x: 30; anchors.verticalCenter: parent.verticalCenter; facet: pg.modelData.facet; size: 22; ownInk: pg.cur ? "#ffffff" : Theme.plateText }
                             Text { x: 66; width: parent.width - x - 30; anchors.verticalCenter: parent.verticalCenter; text: pg.modelData.label; color: pg.cur ? "#ffffff" : Theme.plateText; font.family: Theme.font; font.pixelSize: 19; font.weight: pg.cur ? Font.DemiBold : Font.Medium; elide: Text.ElideRight }
                             MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Ui.settingsPage = pg.modelData.id }
@@ -514,11 +514,10 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: thBody.implicitHeight + 32
-                        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
-                        color: Theme.halo ? "transparent" : Theme.field
-                        border.width: Theme.halo ? 0 : 1
+                        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
+                        color: Theme.halo ? Theme.card : Theme.field
+                        border.width: 1
                         border.color: Theme.edge
-                        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
                         ColumnLayout {
                             id: thBody
                             anchors.left: parent.left
@@ -552,8 +551,8 @@ PanelWindow {
                                         required property string modelData
                                         readonly property var t: Theme.themes[modelData]
                                         readonly property bool on: Theme.themeName === modelData
-                                        width: 132
-                                        height: 112
+                                        width: 140
+                                        height: 132
                                         Rectangle {
                                             id: thCard
                                             anchors.horizontalCenter: parent.horizontalCenter
@@ -587,17 +586,22 @@ PanelWindow {
                                             text: th.t.label
                                             color: th.on ? Theme.text : Theme.dim
                                             font.family: Theme.font
-                                            font.pixelSize: 15
+                                            font.pixelSize: 17
                                             font.weight: th.on ? Font.DemiBold : Font.Normal
                                         }
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             anchors.top: thCard.bottom
-                                            anchors.topMargin: 25
+                                            anchors.topMargin: 29
+                                            width: 134
+                                            horizontalAlignment: Text.AlignHCenter
+                                            wrapMode: Text.WordWrap
+                                            maximumLineCount: 2
+                                            lineHeight: 0.92
                                             text: th.t.blurb
-                                            color: Theme.faint
+                                            color: Theme.dim
                                             font.family: Theme.font
-                                            font.pixelSize: 11
+                                            font.pixelSize: 14
                                         }
                                         HoverHandler { id: thHover; cursorShape: Qt.PointingHandCursor }
                                         TapHandler { onTapped: { Theme.themeName = th.modelData; Ui.run(["facet-look", "theme", th.modelData]); } }
@@ -610,11 +614,10 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: accentCol.implicitHeight + 32
-                        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
-                        color: Theme.halo ? "transparent" : Theme.field
-                        border.width: Theme.halo ? 0 : 1
+                        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
+                        color: Theme.halo ? Theme.card : Theme.field
+                        border.width: 1
                         border.color: Theme.edge
-                        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
                         ColumnLayout {
                             id: accentCol
                             anchors.left: parent.left
@@ -697,11 +700,10 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: cornerBody.implicitHeight + 32
-                        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
-                        color: Theme.halo ? "transparent" : Theme.field
-                        border.width: Theme.halo ? 0 : 1
+                        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
+                        color: Theme.halo ? Theme.card : Theme.field
+                        border.width: 1
                         border.color: Theme.edge
-                        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
                         ColumnLayout {
                             id: cornerBody
                             anchors.left: parent.left
@@ -826,11 +828,10 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: tbBody.implicitHeight + 32
-                        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
-                        color: Theme.halo ? "transparent" : Theme.field
-                        border.width: Theme.halo ? 0 : 1
+                        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
+                        color: Theme.halo ? Theme.card : Theme.field
+                        border.width: 1
                         border.color: Theme.edge
-                        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
                         ColumnLayout {
                             id: tbBody
                             anchors.left: parent.left

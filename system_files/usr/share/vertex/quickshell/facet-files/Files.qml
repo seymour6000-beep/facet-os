@@ -24,6 +24,7 @@ FloatingWindow {
     property bool showHidden: false
     onShowHiddenChanged: { selected = {}; anchorIndex = -1; }      // never act on files you can't see
     property string sortBy: "name"           // name / modified / size / kind
+    onSortByChanged: anchorIndex = -1        // (Shift would pick from where that file used to be)
     property var selected: ({})              // path -> true
     property int anchorIndex: -1
     // 4.2: what you copied or cut is shared by every Files window (a small file only
@@ -241,7 +242,12 @@ FloatingWindow {
             // over the list: a rebuilt row would lose the click or the drop
             if (!Array.isArray(r) || win.dragging || win.dropOn !== "") return;
             var key = l => JSON.stringify(l.map(d => Object.assign({}, d, { free: Math.round(d.free / 1e8) })));
-            if (key(r) !== key(win.drives)) win.drives = r;
+            if (key(r) !== key(win.drives)) {
+                // the stick you were looking at was pulled out: not "This folder is empty"
+                var gone = win.drives.find(d => d.path && d.path !== win.home && (win.path === d.path || win.path.indexOf(d.path + "/") === 0) && !r.some(n => n.path === d.path));
+                win.drives = r;
+                if (gone && !win.busy) { win.go(win.home, false); win.say(gone.name + " isn't plugged in any more"); }
+            }
         });
     }
     function copySel(cut) {
@@ -252,6 +258,7 @@ FloatingWindow {
     }
     function paste(into) {
         if (clip.paths.length === 0 || busy) return;
+        if (inTrash) { say("To put things in the Trash, use Move to Trash"); return; }       // (they couldn't be put back from there)
         var job = clip;
         // cut things can only be pasted once: taken off the list first, so another
         // window can't start moving the same files while this one is at it
@@ -400,15 +407,15 @@ FloatingWindow {
             if (win.dialog !== "") { if (event.key === Qt.Key_Escape) { win.dialog = ""; event.accepted = true; } return; }
             if (event.key === Qt.Key_Escape) { if (win.dropAsk) win.dropAsk = null; else if (win.menuFor) win.menuFor = null; else if (win.results) win.go(win.path, false); else win.selected = {}; }
             else if (ctrl && event.key === Qt.Key_C) win.copySel(false);
-            else if (ctrl && event.key === Qt.Key_X) win.copySel(true);
+            else if (ctrl && event.key === Qt.Key_X) { if (!win.inTrash) win.copySel(true); }
             else if (ctrl && event.key === Qt.Key_V) win.paste("");
             else if (ctrl && event.key === Qt.Key_Z && !(event.modifiers & Qt.ShiftModifier)) win.undoLast();
             else if (ctrl && event.key === Qt.Key_A) win.selectAll();
             else if (ctrl && event.key === Qt.Key_H) win.showHidden = !win.showHidden;
             else if (ctrl && event.key === Qt.Key_F) searchField.forceActiveFocus();
-            else if (ctrl && event.modifiers & Qt.ShiftModifier && event.key === Qt.Key_N) win.dialog = "newfolder";
+            else if (ctrl && event.modifiers & Qt.ShiftModifier && event.key === Qt.Key_N) { if (!win.inTrash) win.dialog = "newfolder"; }
             else if (event.key === Qt.Key_Delete) { if (!win.inTrash) win.trashSel(); }
-            else if (event.key === Qt.Key_F2 && win.selCount === 1) { win.dialogPath = win.selPaths()[0]; win.dialog = "rename"; }
+            else if (event.key === Qt.Key_F2 && win.selCount === 1 && !win.inTrash) { win.dialogPath = win.selPaths()[0]; win.dialog = "rename"; }
             else if (event.key === Qt.Key_Backspace || (event.modifiers & Qt.AltModifier && event.key === Qt.Key_Left)) win.back();
             else if (event.modifiers & Qt.AltModifier && event.key === Qt.Key_Right) win.forward();
             else if (event.modifiers & Qt.AltModifier && event.key === Qt.Key_Up) win.up();
@@ -507,7 +514,7 @@ FloatingWindow {
             IconButton { facet: "next"; iconSize: 18; opacity: win.fwdStack.length ? 1 : 0.35; onClicked: win.forward() }
             IconButton { facet: "up"; iconSize: 18; opacity: win.path !== "/" ? 1 : 0.35; onClicked: win.up() }
             IconButton { facet: win.grid ? "list" : "grid"; iconSize: 19; onClicked: win.grid = !win.grid }
-            IconButton { facet: "newfolder"; iconSize: 20; onClicked: win.dialog = "newfolder" }
+            IconButton { facet: "newfolder"; iconSize: 20; opacity: win.inTrash ? 0.35 : 1; onClicked: if (!win.inTrash) win.dialog = "newfolder" }
             IconButton { facet: "more"; iconSize: 19; onClicked: { var p = mapToItem(win.contentItem, width / 2, height); win.menuFor = { x: p.x - 480, y: p.y + 40, path: "" }; } }
         }
     }
@@ -627,6 +634,7 @@ FloatingWindow {
                             required property var modelData
                             Layout.fillWidth: modelData.w < 0
                             Layout.preferredWidth: modelData.w < 0 ? -1 : modelData.w
+                            horizontalAlignment: modelData.id === "size" ? Text.AlignRight : Text.AlignLeft      // over its numbers
                             text: modelData.label + (win.sortBy === modelData.id ? (modelData.id === "name" || modelData.id === "kind" ? "  ↑" : "  ↓") : "")
                             color: win.sortBy === modelData.id ? Theme.text : Theme.dim
                             font.family: Theme.font
@@ -871,10 +879,10 @@ FloatingWindow {
         readonly property var choices: forItem ? [
             { label: "Open", act: m => { if (win.selCount === 1) win.open(m.path, m.dir === true); else { var ps = win.selPaths(); for (var i = 0; i < ps.length; i++) win.open(ps[i], false); } } },
             { sep: true },
-            { label: "Cut", key: "Ctrl+X", act: () => win.copySel(true) },
+            { label: "Cut", key: "Ctrl+X", act: () => win.copySel(true), hide: win.inTrash },
             { label: "Copy", key: "Ctrl+C", act: () => win.copySel(false) },
-            { label: "Paste into folder", key: "", act: m => win.paste(m.path), hide: !win.menuFor.dir || win.clip.paths.length === 0 },
-            { label: "Rename", key: "F2", act: m => { win.dialogPath = m.path; win.dialog = "rename"; }, hide: win.selCount !== 1 },
+            { label: "Paste into folder", key: "", act: m => win.paste(m.path), hide: win.inTrash || !win.menuFor.dir || win.clip.paths.length === 0 },
+            { label: "Rename", key: "F2", act: m => { win.dialogPath = m.path; win.dialog = "rename"; }, hide: win.selCount !== 1 || win.inTrash },
             { label: "Copy path", act: () => Quickshell.execDetached(["wl-copy", win.selPaths().join("\n")]) },
             { label: "Properties", act: m => win.showInfo(m.path), hide: win.selCount !== 1 },
             { sep: true },
@@ -883,7 +891,7 @@ FloatingWindow {
         ] : [
             { label: "Restore or empty in Dolphin…", act: () => Quickshell.execDetached(["dolphin", "--new-window", "trash:/"]), hide: !win.inTrash },
             { label: "New folder", key: "Ctrl+Shift+N", act: () => win.dialog = "newfolder", hide: win.inTrash },
-            { label: "Paste", key: "Ctrl+V", act: () => win.paste(""), hide: win.clip.paths.length === 0 },
+            { label: "Paste", key: "Ctrl+V", act: () => win.paste(""), hide: win.inTrash || win.clip.paths.length === 0 },
             { label: win.undoLabel, key: "Ctrl+Z", act: () => win.undoLast(), hide: win.undoLabel === "" },
             { label: "Select all", key: "Ctrl+A", act: () => win.selectAll() },
             { sep: true },
@@ -1033,7 +1041,7 @@ FloatingWindow {
                     model: win.dialog !== "info" ? [] : [
                         ["Name", win.dialogPath.substring(win.dialogPath.lastIndexOf("/") + 1) || "/"],
                         ["Where", win.dialogPath.substring(0, win.dialogPath.lastIndexOf("/")) || "/"],
-                        ["Size", win.infoData && win.infoData.ok === false ? "Couldn't read it" : win.infoData ? win.human(win.infoData.size) + (win.infoData.dir ? " · " + win.infoData.items + " items" : "") : "Working it out…"],
+                        ["Size", win.infoData && win.infoData.ok === false ? "Couldn't read it" : win.infoData ? win.human(win.infoData.size) + (win.infoData.dir ? " · " + win.infoData.items + (win.infoData.items === 1 ? " item" : " items") : "") : "Working it out…"],
                         ["Modified", win.infoData && win.infoData.ok !== false ? Qt.formatDateTime(new Date(win.infoData.mtime * 1000), "dddd, MMMM d, yyyy · " + Theme.timeFormat) : ""]
                     ]
                     delegate: Row {

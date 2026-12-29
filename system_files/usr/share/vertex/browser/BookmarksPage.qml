@@ -14,6 +14,7 @@ PageShell {
         rows = search.text ? Store.searchBookmarks(search.text) : Store.children(folder);
     }
     Component.onCompleted: reload()
+    Connections { target: bp.win || null; function onBookmarksChanged() { bp.reload(); } }
     tools: [
         VButton { text: "New folder"; icon: "folder"; onClicked: { Store.addBookmark("", "New folder", bp.folder, true); bp.reload(); bp.win.reloadBookmarks(); } }
     ]

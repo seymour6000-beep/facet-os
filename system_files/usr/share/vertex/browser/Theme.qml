@@ -27,7 +27,7 @@ QtObject {
     // 3.1.0: accent colour from Settings > Look & feel (vertex-browser passes it
     // in VERTEX_ACCENT when the browser opens). Same names as the shell's Theme.
     readonly property var accents: ({
-        petrol:    { a: "#0e5561", b: "#0e5561", light: "#8fc3cd", light2: "#8fc3cd", mid: "#3f8592", deep: "#0b3f48", deep2: "#0b3f48" },
+        petrol:    { a: "#0b6878", b: "#0b6878", light: "#8fcbd7", light2: "#8fcbd7", mid: "#3a93a3", deep: "#0a4a56", deep2: "#0a4a56" },
         vertex:    { a: "#5b8cff", b: "#8b5cf6", light: "#8fb0ff", light2: "#a48dfb", mid: "#6d95ff", deep: "#2a3a8f", deep2: "#2d1b6b" },
         ocean:     { a: "#22b8cf", b: "#3b82f6", light: "#7dd3fc", light2: "#93c5fd", mid: "#38bdf8", deep: "#0e4a5c", deep2: "#1e3a8a" },
         aurora:    { a: "#2dd4a7", b: "#14b8a6", light: "#86efcb", light2: "#5eead4", mid: "#34d3b0", deep: "#0f4a3c", deep2: "#134e4a" },
@@ -195,6 +195,6 @@ QtObject {
     readonly property int motionSlow: reduceMotion ? 0 : 460
 
     readonly property string iconDir: Host.env("VERTEX_ICON_DIR") || "/usr/share/facet/icons"
-    readonly property string wallpaper: Host.env("VERTEX_RIDGELINE") || "/usr/share/wallpapers/AlloyNight/contents/images/3440x1440.jpg"
+    readonly property string wallpaper: Host.env("VERTEX_RIDGELINE") || "/usr/share/wallpapers/AlloyBladesNight/contents/images/3440x1440.jpg"
     function icon(name) { return "file://" + iconDir + "/" + name + ".svg"; }
 }

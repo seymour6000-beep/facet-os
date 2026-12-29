@@ -19,6 +19,23 @@ Item {
     // there it's a picture of the same plate.
     readonly property bool soft: GraphicsInfo.api === GraphicsInfo.Software
     function rgb(c) { return "rgb(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255) + ")"; }
+    // 2.0: the corners are softened a little. A straight side stays square (it's against the
+    // edge of something) unless the plate is `loose`.
+    property bool loose: false
+    property bool feet: false                // its bottom stands on something: only the top is softened
+    property real round: height > 220 ? 0 : Math.min(8, height * 0.16)
+    readonly property string outline: {
+        var l = flatLeft ? 0 : slant, r = width - (flatRight ? 0 : slant), h = height;
+        var p = [[l, 0, flatLeft && !loose], [width, 0, flatRight && !loose], [r, h, flatRight && !loose], [0, h, flatLeft && !loose]], out = "";
+        for (var i = 0; i < 4; i++) {
+            var a = p[(i + 3) % 4], c = p[i], b = p[(i + 1) % 4];
+            var la = Math.hypot(a[0] - c[0], a[1] - c[1]) || 1, lb = Math.hypot(b[0] - c[0], b[1] - c[1]) || 1;
+            var k = c[2] || (feet && i > 1) ? 0 : Math.min(round, la / 2, lb / 2);
+            out += (i ? "L" : "M") + (c[0] + (a[0] - c[0]) * k / la).toFixed(2) + " " + (c[1] + (a[1] - c[1]) * k / la).toFixed(2);
+            if (k > 0) out += "Q" + c[0].toFixed(2) + " " + c[1].toFixed(2) + " " + (c[0] + (b[0] - c[0]) * k / lb).toFixed(2) + " " + (c[1] + (b[1] - c[1]) * k / lb).toFixed(2);
+        }
+        return out + "Z";
+    }
     Image {
         anchors.fill: parent
         visible: box.soft
@@ -26,7 +43,7 @@ Item {
         source: !box.soft || box.width < 1 || box.height < 1 ? "" : "data:image/svg+xml;utf8," + encodeURIComponent(
             '<svg xmlns="http://www.w3.org/2000/svg" width="' + box.width + '" height="' + box.height + '"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'
             + '<stop offset="0" stop-color="' + box.rgb(box.color) + '" stop-opacity="' + box.color.a + '"/><stop offset="1" stop-color="' + box.rgb(box.color2) + '" stop-opacity="' + box.color2.a + '"/></linearGradient></defs>'
-            + '<polygon fill="url(#g)"' + (box.edge.a > 0 ? ' stroke="' + box.rgb(box.edge) + '" stroke-opacity="' + box.edge.a + '"' : '') + ' points="' + (box.flatLeft ? 0 : box.slant) + ',0 ' + box.width + ',0 ' + (box.width - (box.flatRight ? 0 : box.slant)) + ',' + box.height + ' 0,' + box.height + '"/></svg>')
+            + '<path fill="url(#g)"' + (box.edge.a > 0 ? ' stroke="' + box.rgb(box.edge) + '" stroke-opacity="' + box.edge.a + '"' : '') + ' d="' + box.outline + '"/></svg>')
     }
     Shape {
         visible: !box.soft
@@ -42,16 +59,12 @@ Item {
                 GradientStop { position: 0; color: box.color }
                 GradientStop { position: 1; color: Qt.colorEqual(box.color2, box.color) ? box.color : box.color2 }
             }
-            PathPolyline {
-                path: [Qt.point(box.flatLeft ? 0 : box.slant, 0), Qt.point(box.width, 0),
-                       Qt.point(box.width - (box.flatRight ? 0 : box.slant), box.height), Qt.point(0, box.height),
-                       Qt.point(box.flatLeft ? 0 : box.slant, 0)]
-            }
+            PathSvg { path: box.outline }
         }
     }
     Loader {
         anchors.fill: parent
-        active: box.metal && !box.soft && box.height >= 12
+        active: box.metal && !box.soft && box.height >= 220
         sourceComponent: Grain { strength: Theme.grainOn(box.color) * box.brushing; sheen: Theme.sheenOn(box.color) * box.brushing; slantLeft: box.flatLeft ? 0 : box.slant; slantRight: box.flatRight ? 0 : box.slant }
     }
 }

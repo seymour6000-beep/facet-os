@@ -335,7 +335,7 @@ FloatingWindow {
         var my = ++serial;
         // where we are now, to carry on from the same spot in the new sound
         var oldBar = curBar, oldFrac = 0, oldIdx = playIdx;
-        if (resume && oldBar >= 0 && barMap.length > 0) {
+        if (resume && oldBar >= 0 && oldBar < barMap.length) {
             var bs = barSeconds();
             oldFrac = Math.max(0, Math.min(0.999, (player.position / 1000 - barMap[oldBar][0]) / bs));
         }

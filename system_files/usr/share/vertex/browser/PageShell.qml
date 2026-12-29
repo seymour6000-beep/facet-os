@@ -33,8 +33,8 @@ Rectangle {
                 width: parent.width
                 height: 150
                 // Alloy: the name on a slanted plate in your accent, the tools beside it
-                SlantBox { anchors.fill: parent; slant: 80; flatLeft: true; flatRight: true; color: Theme.bar }
-                SlantBox { width: Math.max(heroText.width + 34 + 130, parent.width * 0.58); height: parent.height; slant: 80; flatLeft: true; color: Theme.accent }
+                SlantBox { anchors.fill: parent; slant: 80; flatLeft: true; flatRight: true; loose: true; round: 14; color: Theme.bar }
+                SlantBox { width: Math.max(heroText.width + 34 + 130, parent.width * 0.58); height: parent.height; slant: 80; flatLeft: true; loose: true; round: 14; color: Theme.accent }
                 Column {
                     id: heroText
                     x: 34

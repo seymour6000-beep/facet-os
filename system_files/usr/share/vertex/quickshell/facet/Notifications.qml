@@ -196,7 +196,7 @@ Scope {
             // (Environment Canada's warnings come from facet-weather, urgent or not)
             return urgent || front.appName === "Weather" ? "warning" : /batter/.test(t) ? "battery" : /update/.test(t) ? "update" : "";
         }
-        readonly property color plate: look === "warning" ? "#e8b72e" : look === "battery" ? "#a8431f" : look === "update" ? "#0e5561" : Theme.deepTop
+        readonly property color plate: look === "warning" ? "#e8b72e" : look === "battery" ? "#a8431f" : look === "update" ? "#0b6878" : Theme.deepTop
         readonly property color plateInk: look === "warning" ? "#1c2328" : "#ffffff"
         readonly property int floor: root.full ? Theme.gap : Theme.barHeight + Theme.gap
 
@@ -204,7 +204,8 @@ Scope {
             id: stack
             anchors.bottom: parent.bottom
             anchors.right: parent.right
-            anchors.bottomMargin: win.floor
+            anchors.bottomMargin: win.floor + 18         // 2.0: clear of the taskbar and the edge
+            anchors.rightMargin: 22
             width: card.width
             height: card.height + queue.height
             // Pointing at them keeps them. A pointer that was just lying there when they came up, or
@@ -227,8 +228,8 @@ Scope {
                 id: queue
                 anchors.bottom: card.top
                 anchors.right: parent.right
-                bottomPadding: root.cards.length > 1 ? 2 : 0
-                spacing: 2
+                bottomPadding: root.cards.length > 1 ? 8 : 0
+                spacing: 6
                 Repeater {
                     model: root.cards.slice(1, 6).reverse()
                     delegate: Item {
@@ -238,19 +239,9 @@ Scope {
                         readonly property int step: Math.min(5, root.cards.length - 1) - index      // 1 = the lowest
                         readonly property real slant: Math.round(height * 0.55)
                         anchors.right: parent ? parent.right : undefined
-                        width: card.width - card.slant - Math.round((step - 1) * 46 * 0.55)
+                        width: card.width - card.slant - Math.round((step - 1) * 50 * 0.55)
                         height: 44
-                        Shape {
-                            anchors.fill: parent
-                            antialiasing: true
-                            preferredRendererType: Shape.CurveRenderer
-                            ShapePath {
-                                strokeWidth: 1
-                                strokeColor: Theme.edge
-                                fillColor: rowMouse.containsMouse || rowClose.hovered ? Qt.tint(Theme.panel, Theme.hover) : Theme.panel
-                                PathPolyline { path: [Qt.point(row.slant, 0), Qt.point(row.width + 2, 0), Qt.point(row.width + 2, row.height), Qt.point(0, row.height), Qt.point(row.slant, 0)] }
-                            }
-                        }
+                        SlantBox { anchors.fill: parent; slant: row.slant; flatRight: true; loose: true; round: 9; edge: Theme.edge; color: rowMouse.containsMouse || rowClose.hovered ? Qt.tint(Theme.paper, Theme.hover) : Theme.light ? Theme.card : Theme.panel }
                         NotifyPic {
                             id: rowPic
                             x: 44
@@ -319,29 +310,45 @@ Scope {
                     NumberAnimation { target: card; property: "opacity"; from: 0; to: 1; duration: Theme.motionFast; easing.type: Easing.OutCubic }
                 }
 
-                Shape {
-                    anchors.fill: parent
-                    antialiasing: true
-                    preferredRendererType: Shape.CurveRenderer
-                    ShapePath {
-                        strokeWidth: 1
-                        strokeColor: Theme.edge
-                        fillGradient: LinearGradient {
-                            y1: 0
-                            y2: card.height
-                            GradientStop { position: 0; color: Theme.light ? Qt.lighter(Theme.panelStrong, 1.03) : Qt.lighter(Theme.sheetTop, 1.12) }
-                            GradientStop { position: 1; color: Theme.light ? Qt.darker(Theme.panel, 1.09) : Theme.sheetBottom }
-                        }
-                        PathPolyline { path: [Qt.point(card.slant, 0), Qt.point(card.width + 2, 0), Qt.point(card.width + 2, card.height), Qt.point(0, card.height), Qt.point(card.slant, 0)] }
-                    }
-                    ShapePath {
-                        strokeWidth: 0
-                        strokeColor: "transparent"
-                        fillColor: win.plate
-                        PathPolyline { path: [Qt.point(card.slant, 0), Qt.point(card.slant + card.plateW, 0), Qt.point(card.plateW, card.height), Qt.point(0, card.height), Qt.point(card.slant, 0)] }
+                // 2.0: a card on the slant with a soft shadow; the coloured key on it says what it's about
+                Repeater {
+                    model: 6
+                    SlantBox {
+                        required property int index
+                        readonly property int d: 3 + index * 4
+                        x: -d; y: -d + 8
+                        width: card.width + d * 2
+                        height: card.height + d * 2
+                        slant: card.slant
+                        flatRight: true
+                        loose: true
+                        round: 14 + d
+                        color: Qt.rgba(0.04, 0.07, 0.09, 0.035)
                     }
                 }
-                Grain { anchors.fill: parent; slantLeft: card.slant; strength: Theme.grainOn(Theme.panel) * 0.7; sheen: 0 }
+                SlantBox {
+                    anchors.fill: parent
+                    slant: card.slant
+                    flatRight: true
+                    loose: true
+                    round: 14
+                    brushing: 0
+                    edge: Theme.edge
+                    color: Theme.light ? Theme.card : Qt.lighter(Theme.sheetTop, 1.12)
+                    color2: Theme.light ? Theme.card : Theme.sheetBottom
+                }
+                SlantBox {
+                    readonly property real k: card.slant / card.height
+                    x: 12 + 12 * k
+                    y: 12
+                    width: card.plateW + slant - 14
+                    height: card.height - 24
+                    slant: height * k
+                    round: 10
+                    brushing: 0
+                    color: win.plate
+                    color2: Qt.darker(win.plate, 1.18)
+                }
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -405,7 +412,7 @@ Scope {
                                 textFormat: Text.PlainText
                                 color: Theme.text
                                 font.family: Theme.font
-                                font.pixelSize: 19
+                                font.pixelSize: 21
                                 font.weight: Font.DemiBold
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 2
@@ -418,7 +425,7 @@ Scope {
                                 textFormat: Text.PlainText
                                 color: Theme.dim
                                 font.family: Theme.font
-                                font.pixelSize: 16
+                                font.pixelSize: 18
                                 wrapMode: Text.Wrap
                                 maximumLineCount: card.more ? 5 : 2        // point at it to read more
                                 elide: Text.ElideRight
@@ -428,7 +435,7 @@ Scope {
                                 text: win.front ? (win.front.appName || "Alloy") : ""
                                 color: Theme.faint
                                 font.family: Theme.font
-                                font.pixelSize: 14
+                                font.pixelSize: 15
                                 elide: Text.ElideRight
                                 textFormat: Text.PlainText
                             }
@@ -462,11 +469,14 @@ Scope {
                 }
                 // its 5 seconds, running out: a plain grey bar
                 Rectangle {
-                    x: card.plateW
+                    x: card.plateW + 26
                     anchors.bottom: parent.bottom
-                    height: 4
-                    width: (card.width - x) * Math.max(0, Math.min(1, (root.tick, root.leftOf(win.front)) / root.life))
-                    color: Theme.faint
+                    anchors.bottomMargin: 9
+                    height: 3
+                    radius: 1.5
+                    width: (card.width - x - 24) * Math.max(0, Math.min(1, (root.tick, root.leftOf(win.front)) / root.life))
+                    color: Theme.accent
+                    opacity: 0.7
                     Behavior on width { NumberAnimation { duration: 200 } }
                 }
             }

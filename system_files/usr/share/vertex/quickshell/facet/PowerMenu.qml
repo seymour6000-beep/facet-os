@@ -211,15 +211,17 @@ PanelWindow {
 
     // Hint above the panel
     Text {
-        anchors.bottom: card.top
-        anchors.bottomMargin: 10
-        anchors.horizontalCenter: card.horizontalCenter
-        width: card.width
-        horizontalAlignment: Text.AlignHCenter
+        z: 5                              // 2.0: on the card, across from its name
+        anchors.top: card.top
+        anchors.topMargin: Theme.lifts ? 24 : -30
+        anchors.right: card.right
+        anchors.rightMargin: 26
+        width: card.width - 130
+        horizontalAlignment: Text.AlignRight
         visible: pm.pending === null
-        text: pm.hint !== "" ? pm.hint : "Hold Shut down for one second — no accidental clicks"
-        color: Theme.text                 // (over the desktop: an outline keeps it readable on any picture)
-        style: Text.Outline
+        text: pm.hint !== "" ? pm.hint : (Theme.lifts && pm.uptime !== "" ? pm.uptime + "  ·  " : "") + "Hold Shut down for a second"
+        color: Theme.lifts ? Theme.dim : Theme.text                 // (over the desktop: an outline keeps it readable on any picture)
+        style: Theme.lifts ? Text.Normal : Text.Outline
         styleColor: Theme.panelStrong
         font.family: Theme.font
         font.pixelSize: 15
@@ -262,7 +264,7 @@ PanelWindow {
                     elide: Text.ElideRight
                 }
                 Text {
-                    visible: pm.pending === null && pm.uptime !== ""
+                    visible: pm.pending === null && pm.uptime !== "" && !Theme.lifts      // (on the card it's in the line above)
                     text: pm.uptime
                     color: Theme.dim
                     font.family: Theme.font
@@ -284,7 +286,7 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 visible: pm.pending === null
-                spacing: Theme.halo ? -28 : 8
+                spacing: Theme.halo ? -20 : 8
                 Repeater {
                     model: pm.actions
                     delegate: Item {
@@ -310,8 +312,9 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.leftMargin: 2
                             anchors.rightMargin: 2
-                            slant: 36
-                            color: bm.containsMouse || big.sel ? Theme.accent : big.isHold ? Theme.plateTop : Theme.over(0.10)
+                            slant: 28
+                            round: 10
+                            color: bm.containsMouse || big.sel ? Theme.accent : big.isHold ? Theme.plateTop : Theme.over(0.09)
                         }
                         Shape {
                             anchors.fill: parent
@@ -367,13 +370,17 @@ PanelWindow {
                                 tint: Theme.halo && (big.isHold || big.sel || bm.containsMouse) ? "#ffffff" : Theme.text
                             }
                             Text {
-                                width: parent.width
+                                width: parent.width - (Theme.halo ? 22 : 0)
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.horizontalCenterOffset: Theme.halo ? -5 : 0        // the plate leans: its lower half is further left
                                 horizontalAlignment: Text.AlignHCenter
                                 text: big.modelData.label
                                 color: Theme.halo && (big.isHold || big.sel || bm.containsMouse) ? "#ffffff" : Theme.text
                                 font.family: Theme.font
                                 font.pixelSize: 15
                                 font.weight: Font.DemiBold
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: 12
                                 elide: Text.ElideRight
                             }
                         }

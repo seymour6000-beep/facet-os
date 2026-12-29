@@ -23,7 +23,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
 # name, label, a, b[, light, light2, mid, deep, deep2]
 ACCENTS = [
-    ("petrol", "Petrol", "#0e5561", "#0e5561", "#8fc3cd", "#8fc3cd", "#3f8592", "#0b3f48", "#0b3f48"),     # Alloy's own
+    ("petrol", "Petrol", "#0b6878", "#0b6878", "#8fcbd7", "#8fcbd7", "#3a93a3", "#0a4a56", "#0a4a56"),     # Alloy's own
     ("vertex", "Violet", "#5b8cff", "#8b5cf6", "#8fb0ff", "#a48dfb", "#6d95ff", "#2a3a8f", "#2d1b6b"),
     ("ocean", "Ocean", "#22b8cf", "#3b82f6", "#7dd3fc", "#93c5fd", "#38bdf8", "#0e4a5c", "#1e3a8a"),
     ("aurora", "Aurora", "#2dd4a7", "#14b8a6", "#86efcb", "#5eead4", "#34d3b0", "#0f4a3c", "#134e4a"),
@@ -153,7 +153,7 @@ def main():
             line = []
     if line:
         hl_rows.append("        " + " ".join(line))
-    hl = "highlight() {\n    case \"$(cat \"$STATE/accent\" 2>/dev/null)\" in\n" + "\n".join(hl_rows) + "\n        *) echo 8fc3cd ;;\n    esac\n}"
+    hl = "highlight() {\n    case \"$(cat \"$STATE/accent\" 2>/dev/null)\" in\n" + "\n".join(hl_rows) + "\n        *) echo 8fcbd7 ;;\n    esac\n}"
 
     def cpp(c):
         return "QColor(0x%s, 0x%s, 0x%s)" % (c[1:3], c[3:5], c[5:7])

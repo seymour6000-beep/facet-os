@@ -57,11 +57,10 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: Eq.ready
         implicitHeight: 268
-        radius: Theme.halo ? 0 : Theme.cornerR(16, 4)
-        color: Theme.halo ? "transparent" : Theme.field
-        border.width: Theme.halo ? 0 : 1
+        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
+        color: Theme.halo ? Theme.card : Theme.field
+        border.width: 1
         border.color: Theme.edge
-        Rectangle { visible: Theme.halo; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: Theme.rule }
         opacity: Eq.on ? 1 : 0.55
         readonly property real head: 34
         readonly property real tall: 180

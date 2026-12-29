@@ -61,11 +61,12 @@ case "${1:-}" in
         key="${2:-}"; val="${3:-}"
         case "$key:$val" in
             wallpaper:on|wallpaper:off) exec facet-wallpaper "$val" ;;
-            wallpaper:alloy|wallpaper:aluminium|wallpaper:alloynight|wallpaper:alloycopper|wallpaper:alloysteel|wallpaper:nighthaul|wallpaper:firstlight|wallpaper:aurora|\
+            wallpaper:alloy|wallpaper:blades|wallpaper:bladesnight|wallpaper:aluminium|wallpaper:alloynight|wallpaper:alloycopper|wallpaper:alloysteel|wallpaper:nighthaul|wallpaper:firstlight|wallpaper:aurora|\
             wallpaper:redrock|wallpaper:dunes|wallpaper:ocean|wallpaper:liquid|wallpaper:heat|wallpaper:turned)
                 exec facet-wallpaper "$val" ;;   # 3.7.0: pick a picture
             pins:*)   # 1.7.0: your pinned taskbar apps in order, e.g. "steam,browser,app:org.kde.kate"
-                [[ "$val" =~ ^[A-Za-z0-9:._-]{1,96}(,[A-Za-z0-9:._-]{1,96}){0,23}$ ]] || { echo "bad pin order" >&2; exit 2; }
+                # (Apps.qml writes anything else in a name as %20 and so on: Steam's shortcuts are "Forza Horizon 5")
+                [[ "$val" =~ ^[A-Za-z0-9:._%-]+(,[A-Za-z0-9:._%-]+)*$ ]] && [ "${#val}" -le 12000 ] || { echo "bad pin order" >&2; exit 2; }
                 mkdir -p "$FACET_STATE" && printf '%s\n' "$val" > "$FACET_STATE/pins.tmp" && mv "$FACET_STATE/pins.tmp" "$FACET_STATE/pins" ;;
             mouse:flat|mouse:adaptive)  exec facet-mouse "$val" ;;
             search:on)

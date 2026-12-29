@@ -61,6 +61,15 @@ def emoji_pasting():
         return False
 
 
+def secret():
+    """Marked by a password manager. wl-paste's own CLIPBOARD_STATE only says so in newer versions."""
+    try:
+        p = subprocess.run(["wl-paste", "--list-types"], capture_output=True, text=True, errors="replace", timeout=2)
+        return "x-kde-passwordManagerHint" in p.stdout.split()
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def store(kind, data, now=None):
     if emoji_pasting():
         return None
@@ -109,6 +118,8 @@ def find(item_id):
 def main(argv):
     if argv[:1] == ["store"] and len(argv) == 2:
         data = sys.stdin.buffer.read()
+        if secret():
+            return 0
         with lock():
             store(argv[1], data)
         return 0
@@ -127,8 +138,10 @@ def main(argv):
             return 1
         with open(path_for(i), "rb") as f:
             data = f.read()
-        cmd = ["wl-copy"] + (["--type", "image/png"] if i["kind"] == "image" else [])
-        return subprocess.run(cmd, input=data).returncode
+        # say it's text: left to guess, wl-copy offers code or JSON as that kind of file only.
+        # It stays behind to hand the text out, so it gets no pipe of ours to hold on to.
+        cmd = ["wl-copy", "--type", "image/png" if i["kind"] == "image" else "text/plain"]
+        return subprocess.run(cmd, input=data, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
     if argv[:1] == ["delete"] and len(argv) == 2:
         with lock():
             items = load()

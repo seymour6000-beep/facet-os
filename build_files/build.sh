@@ -92,7 +92,7 @@ for w in /usr/share/wallpapers/*; do
 done
 echo "facet: removed $removed unused stock wallpapers"
 set -x
-for w in AlloyMetal AlloyNight AlloyCopper AlloySteel AlloyNightHaul AlloyFirstLight AlloyAurora AlloyRedRock AlloyDunes AlloyOcean AlloyLiquid AlloyHeat AlloyTurned; do test -f /usr/share/wallpapers/$w/contents/images/3440x1440.jpg; done
+for w in AlloyMetal AlloyBlades AlloyBladesNight AlloyNight AlloyCopper AlloySteel AlloyNightHaul AlloyFirstLight AlloyAurora AlloyRedRock AlloyDunes AlloyOcean AlloyLiquid AlloyHeat AlloyTurned; do test -f /usr/share/wallpapers/$w/contents/images/3440x1440.jpg; done
 
 # 1.0.3: don't pop up the "Bazzite Portal" welcome app for new accounts (Facet has
 # its own welcome). The app itself stays available in the launcher.

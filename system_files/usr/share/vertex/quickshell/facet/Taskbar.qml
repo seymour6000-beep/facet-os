@@ -70,6 +70,19 @@ PanelWindow {
     readonly property int openPins: { var n = 0; for (var i = 0; i < Apps.pins.length; i++) if (Windows.forPin(Apps.pins[i].id).length > 0) n++; return n; }
     property int dragFrom: -1     // 1.7.0: pinned app being dragged (its index), and where it would land
     property int dragTo: -1
+    property real dragW: 0        // how wide the one being dragged is: the others make that much room
+    // Where a pin dragged dx sideways would land. Open apps with their names showing are far
+    // wider than the others, so it goes by where each one is, not by counting equal steps.
+    function dropAt(from, dx) {
+        var me = pinned.itemAt(from), to = 0;
+        if (!me) return from;
+        var mid = me.x + me.width / 2 + dx;
+        for (var i = 0; i < pinned.count; i++) {
+            var b = pinned.itemAt(i);
+            if (i !== from && b && b.x + b.width / 2 < mid) to++;
+        }
+        return to;
+    }
     // Alloy 2 island look (local tokens; Theme's cut is sized for big panels)
     readonly property int islandCut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? (Theme.cornerStyle === "gem" ? 10 : 14) : 0
     readonly property int islandRadius: 16
@@ -447,7 +460,7 @@ PanelWindow {
         // ── Middle-left island: pinned and open apps ──────────────────────
         Item {
             id: appsIsland
-            readonly property real leftmost: startIsland.x - 6 + startIsland.width + Theme.islandGap + (bar.halo ? 4 : 0)
+            readonly property real leftmost: startIsland.x - 6 + startIsland.width + Theme.islandGap + (bar.halo ? 16 : 0)
             // 4.3: in the middle if you like, but never over the pieces beside it
             x: bar.centered ? Math.max(leftmost, Math.min(statusIsland.x - Theme.islandGap - width, Math.round((parent.width - width) / 2))) : leftmost
             // never runs under the right island on narrow screens
@@ -910,7 +923,7 @@ PanelWindow {
                             name: Net.icon
                             names: ["network-wireless", "network-wired"]
                             facet: bar.netIcon
-                            size: 18
+                            size: bar.halo ? 21 : 18
                             tint: Net.online || Net.wired || Net.activeSsid !== "" ? bar.endText : bar.endWarn
                         }
                         Row {
@@ -921,7 +934,7 @@ PanelWindow {
                                 name: Audio.icon
                                 names: ["audio-volume-high"]
                                 facet: bar.volIcon
-                                size: 18
+                                size: bar.halo ? 21 : 18
                                 tint: bar.endText
                             }
                             Text {
@@ -930,7 +943,7 @@ PanelWindow {
                                 text: Audio.ready ? Math.round(Audio.volume * 100) + "%" : ""
                                 color: bar.endDim
                                 font.family: Theme.font
-                                font.pixelSize: 13
+                                font.pixelSize: bar.halo ? 16 : 13
                             }
                         }
                         Row {
@@ -949,7 +962,7 @@ PanelWindow {
                                 text: Battery.percent + "%"
                                 color: bar.endDim
                                 font.family: Theme.font
-                                font.pixelSize: 13
+                                font.pixelSize: bar.halo ? 16 : 13
                             }
                         }
                         Icon {
@@ -958,7 +971,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             names: ["security-medium-symbolic", "security-medium"]
                             facet: "shield-warn"
-                            size: 18
+                            size: bar.halo ? 21 : 18
                             tint: bar.endWarn
                         }
                     }
@@ -1084,7 +1097,7 @@ PanelWindow {
                             text: Qt.formatDateTime(clock.date, Theme.timeFormat)
                             color: bar.endText
                             font.family: Theme.font
-                            font.pixelSize: 16
+                            font.pixelSize: bar.halo ? 19 : 16
                             font.weight: Font.DemiBold
                             font.features: { "tnum": 1 }
                         }
@@ -1094,7 +1107,7 @@ PanelWindow {
                             text: Qt.formatDateTime(clock.date, bar.halo ? "dddd, MMMM d" : "ddd MMM d")
                             color: bar.endDim
                             font.family: Theme.font
-                            font.pixelSize: bar.halo ? 13 : 11
+                            font.pixelSize: bar.halo ? 15 : 11
                             font.letterSpacing: bar.halo ? 0 : 0.3
                         }
                     }
@@ -1128,7 +1141,7 @@ PanelWindow {
                     active: Ui.powerOpen
                     icons: ["system-shutdown-symbolic", "system-shutdown"]
                     facet: "power"
-                    iconSize: 19
+                    iconSize: bar.halo ? 21 : 19
                     tint: bar.endText
                     onClicked: Ui.togglePower()
                     onRightClicked: bar.menuAt(powerBtn, Menus.power())

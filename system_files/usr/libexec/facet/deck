@@ -43,7 +43,7 @@ bright_get() {
         cur="$(t busctl --user call "${BC[@]}" brightness | awk '{print $2}')"
         max="$(t busctl --user call "${BC[@]}" brightnessMax | awk '{print $2}')"
         if [[ "$cur" =~ ^[0-9]+$ && "$max" =~ ^[0-9]+$ && "$max" -gt 0 ]]; then
-            echo $(( cur * 100 / max )); return
+            echo $(( (cur * 100 + max / 2) / max )); return
         fi
     fi
     if has brightnessctl; then
@@ -111,7 +111,7 @@ case "${1:-}:${2:-}" in
         rm -f "$GAME"
         if has powerprofilesctl; then
             prev="$(cat "$PROFILE" 2>/dev/null)"
-            case "$prev" in power-saver|balanced) ;; *) prev=balanced ;; esac
+            case "$prev" in power-saver|balanced|performance) ;; *) prev=balanced ;; esac
             t powerprofilesctl set "$prev"
         fi
         rm -f "$PROFILE"

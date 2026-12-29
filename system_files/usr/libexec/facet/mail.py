@@ -39,7 +39,7 @@ GMAIL = {"imap": ("imap.gmail.com", 993), "smtp": ("smtp.gmail.com", 465),
          "folders": [("INBOX", "Inbox"), ("[Gmail]/Starred", "Starred"), ("[Gmail]/Sent Mail", "Sent"),
                      ("[Gmail]/Drafts", "Drafts"), ("[Gmail]/All Mail", "All mail"),
                      ("[Gmail]/Spam", "Spam"), ("[Gmail]/Trash", "Trash")]}
-EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$")
+EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+'!#$&*/=?^`{|}~-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$")
 TIMEOUT = 25
 imaplib._MAXLINE = max(imaplib._MAXLINE, 20000000)      # "All mail" can list a very long line of numbers
 

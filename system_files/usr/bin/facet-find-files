@@ -55,7 +55,7 @@ def from_index(text, home):
     if not shutil.which("baloosearch6"):
         return []
     try:
-        p = subprocess.run(["baloosearch6", "-l", "40", text], capture_output=True, text=True, timeout=1.5)
+        p = subprocess.run(["baloosearch6", "-l", "40", text], capture_output=True, text=True, errors="surrogateescape", timeout=1.5)
     except (OSError, subprocess.TimeoutExpired):
         return []
     return [l.strip() for l in p.stdout.splitlines() if l.startswith(home + "/")]

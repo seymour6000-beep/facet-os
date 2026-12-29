@@ -72,7 +72,7 @@ Singleton {
     // 3.6.0: the sign-in screen shows the accent of the account it's signing in to
     property string accentOverride: ""
     readonly property var accents: ({
-        petrol:    { label: "Petrol", a: "#0e5561", b: "#0e5561", light: "#8fc3cd", light2: "#8fc3cd", mid: "#3f8592", deep: "#0b3f48", deep2: "#0b3f48" },
+        petrol:    { label: "Petrol", a: "#0b6878", b: "#0b6878", light: "#8fcbd7", light2: "#8fcbd7", mid: "#3a93a3", deep: "#0a4a56", deep2: "#0a4a56" },
         vertex:    { label: "Violet", a: "#5b8cff", b: "#8b5cf6", light: "#8fb0ff", light2: "#a48dfb", mid: "#6d95ff", deep: "#2a3a8f", deep2: "#2d1b6b" },
         ocean:     { label: "Ocean", a: "#22b8cf", b: "#3b82f6", light: "#7dd3fc", light2: "#93c5fd", mid: "#38bdf8", deep: "#0e4a5c", deep2: "#1e3a8a" },
         aurora:    { label: "Aurora", a: "#2dd4a7", b: "#14b8a6", light: "#86efcb", light2: "#5eead4", mid: "#34d3b0", deep: "#0f4a3c", deep2: "#134e4a" },
@@ -228,7 +228,7 @@ Singleton {
     readonly property color metalTop: look.metalTop || (themeName === "alloy" ? "#f1f4f5" : themeName === "night" ? "#3a474f" : Qt.lighter(solid, light ? 1.02 : 1.7))
     readonly property color metalBottom: look.metalBottom || (themeName === "alloy" ? "#bac3c9" : themeName === "night" ? "#232d33" : solid)
     // your accent as a solid plate on the dark metal: a touch lighter so it stands out
-    readonly property color accentOnDark: { var y = 0.299 * accent.r + 0.587 * accent.g + 0.114 * accent.b; return y < 0.32 ? Qt.lighter(accent, 1.3) : y > 0.5 ? Qt.darker(accent, y / 0.5) : accent; }
+    readonly property color accentOnDark: { var y = 0.299 * accent.r + 0.587 * accent.g + 0.114 * accent.b; return y < 0.30 ? Qt.lighter(accent, 1.3) : y > 0.5 ? Qt.darker(accent, y / 0.5) : accent; }
     // a sheet that comes up (light), and Start's (dark), top to bottom
     readonly property color sheetTop: look.sheetTop || (light ? "#f7f9fa" : "#2b363c")
     readonly property color sheetBottom: look.sheetBottom || (light ? "#d0d8dc" : "#1d252a")
@@ -239,8 +239,8 @@ Singleton {
     // 1.1: how strongly the metal is brushed (Grain.qml) and its bands of light, for a plate
     // of this colour: the darker it is, the less it takes
     function shine(c) { return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; }
-    function grainOn(c) { return 0.05 + 0.17 * shine(c); }
-    function sheenOn(c) { var y = shine(c); return 0.06 + 0.6 * y * (1 - y); }      // (nearly white metal can't get any lighter)
+    function grainOn(c) { return 0.028 + 0.062 * shine(c); }      // 2.0: satin: finer than 1.x, so words sit on it easily
+    function sheenOn(c) { var y = shine(c); return 0.05 + 0.5 * y * (1 - y); }      // (nearly white metal can't get any lighter)
     readonly property color grainInk: look.ink || "#0a1216"
     readonly property real grain: grainOn(metalMid)
     readonly property real sheen: sheenOn(metalMid)
@@ -248,6 +248,7 @@ Singleton {
     readonly property color plateLight2: look.plateLight2 || (light ? "#b7c1c6" : "#323e45")
     readonly property color plateHover: look.plateHover || (light ? "#f7f9fa" : "#56656e")
     readonly property color paper: look.paper || (light ? "#f7f9fa" : "#20292e")               // what you read and work on
+    readonly property color page: Qt.darker(paper, light ? 1.045 : 1.2)          // 2.0: behind the cards in Settings
     readonly property color rule: over(light ? 0.13 : 0.12)                     // the line under a setting
     readonly property color band: look.band || (light ? "#dfe5e8" : "#2b363c")                // the strip of tabs above it
     readonly property color bandTab: look.bandTab || (light ? "#eef2f3" : "#36434a")
@@ -344,6 +345,8 @@ Singleton {
     // "sizes" are the shapes each one comes in; the closest shape to the screen is used.
     readonly property var wallpapers: [
         { id: "alloy", label: "Match my theme", dir: "AlloyMetal" },        // the metal that goes with the theme (metalWall)
+        { id: "blades", label: "Blades", dir: "AlloyBlades" },              // 2.0
+        { id: "bladesnight", label: "Blades Night", dir: "AlloyBladesNight" },
         { id: "aluminium", label: "Alloy", dir: "AlloyMetal" },              // 1.3.1: always the light one
         { id: "alloynight", label: "Alloy Night", dir: "AlloyNight" },
         { id: "alloycopper", label: "Alloy Copper", dir: "AlloyCopper" },
@@ -377,7 +380,7 @@ Singleton {
     // the sign-in and lock screens' picture
     readonly property string signInWallpaper: metalWall
     // the metal background that goes with the theme
-    readonly property string metalWall: (themes[themeName] || themes.alloy).wall || (light ? "alloy" : "alloynight")
+    readonly property string metalWall: (themes[themeName] || themes.alloy).wall || (light ? "blades" : "bladesnight")
     function wallpaperDir(id) {
         for (var i = 0; i < wallpapers.length; i++)
             if (wallpapers[i].id === id) return wallpapers[i].dir;
@@ -497,7 +500,7 @@ Singleton {
         if (s === "bubble") return Math.round(round * 1.5);
         if (s === "leaf") return Math.round(round * 0.8);
         if (s === "sharp") return 0;
-        if (s === "halo") return Math.min(2, cutValue);
+        if (s === "halo") return Math.min(8, round);          // 2.0: softly rounded
         return cutValue;
     }
     readonly property color ink: "#05070f"          // deepest navy (sign-in, game mode)
