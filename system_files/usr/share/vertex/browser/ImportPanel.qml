@@ -43,7 +43,7 @@ Item {
         }
     }
 
-    Prism { id: p; anchors.fill: parent; strong: true; fill: "#0c1124"; cut: 22; facets: true; revealOrigin: Item.Top }
+    Prism { id: p; anchors.fill: parent; strong: true;  cut: 22; facets: true; revealOrigin: Item.Top }
 
     Column {
         id: col

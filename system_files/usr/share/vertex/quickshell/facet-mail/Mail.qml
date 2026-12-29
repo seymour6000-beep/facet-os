@@ -324,7 +324,15 @@ FloatingWindow {
         anchors.fill: parent
         visible: win.hasAccount && !win.adding
 
-        // ---- folders ----
+        // ---- folders, on Alloy's dark sheet (2.0) ----
+        SlantBox {
+            width: 306
+            height: parent.height
+            slant: 46
+            flatLeft: true
+            color: Theme.deepTop
+            color2: Theme.deepBottom
+        }
         Column {
             id: rail
             x: 18
@@ -334,20 +342,22 @@ FloatingWindow {
 
             Row {
                 spacing: 10
-                Icon { facet: "mail"; size: 24; anchors.verticalCenter: parent.verticalCenter }
+                Icon { facet: "mail"; size: 28; ownInk: Theme.plateText; anchors.verticalCenter: parent.verticalCenter }
                 Text {
                     text: "Mail"
-                    color: Theme.text
+                    color: Theme.plateText
                     font.family: Theme.font
-                    font.pixelSize: 20
+                    font.pixelSize: 28
                     font.weight: Font.DemiBold
                 }
             }
             Item { width: 1; height: 6 }
             SlantBox {
                 width: rail.width
-                height: 44
-                color: Theme.accent
+                height: 48
+                flatLeft: true
+                loose: true
+                color: Theme.accentOnDark
                 Row {
                     anchors.centerIn: parent
                     spacing: 8
@@ -362,18 +372,20 @@ FloatingWindow {
                 SlantBox {
                     required property var modelData
                     flatLeft: true
+                    loose: true
                     readonly property bool here: win.folder === modelData.id
                     width: rail.width
-                    height: 38
-                    color: here ? Theme.picked : (fMouse.containsMouse ? Theme.hover : "transparent")
+                    height: 42
+                    color: here ? Qt.rgba(1, 1, 1, 0.17) : (fMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
                     Text {
                         x: 16
                         anchors.verticalCenter: parent.verticalCenter
                         textFormat: Text.PlainText
                         text: modelData.name
-                        color: Theme.text
+                        color: Theme.plateText
                         font.family: Theme.font
-                        font.pixelSize: 16
+                        font.pixelSize: 18
+                        font.weight: here ? Font.DemiBold : Font.Normal
                     }
                     MouseArea { id: fMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { win.search = ""; searchField.text = ""; win.openFolder(modelData.id); } }
                 }
@@ -393,7 +405,7 @@ FloatingWindow {
                     elide: Text.ElideMiddle
                     text: modelData.email
                     textFormat: Text.PlainText
-                    color: win.accounts.length > 1 && modelData.email === win.account ? Theme.text : Theme.faint
+                    color: win.accounts.length > 1 && modelData.email === win.account ? Theme.plateText : Theme.plateDim
                     font.family: Theme.font
                     font.pixelSize: 14
                     MouseArea {
@@ -408,16 +420,16 @@ FloatingWindow {
                 spacing: 4
                 Text {
                     text: "Add account"
-                    color: Theme.dim
+                    color: Theme.plateDim
                     font.family: Theme.font
                     font.pixelSize: 14
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.status = ""; win.adding = true; } }
                 }
-                Text { text: "  ·  "; color: Theme.faint; font.pixelSize: 14 }
+                Text { text: "  ·  "; color: Theme.plateDim; font.pixelSize: 14 }
                 Text {
                     text: removeConfirm ? "Really remove?" : "Remove"
                     property bool removeConfirm: false
-                    color: removeConfirm ? Theme.bad : Theme.dim
+                    color: removeConfirm ? "#f87171" : Theme.plateDim
                     font.family: Theme.font
                     font.pixelSize: 14
                     MouseArea {
@@ -437,7 +449,7 @@ FloatingWindow {
         Item {
             id: listPane
             anchors.left: rail.right
-            anchors.leftMargin: 18
+            anchors.leftMargin: 84
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             width: Math.max(420, Math.min(560, parent.width * 0.3))
@@ -464,18 +476,18 @@ FloatingWindow {
                 anchors.bottom: parent.bottom
                 width: parent.width
                 clip: true
-                spacing: 4
+                spacing: 7
                 model: win.messages
                 boundsBehavior: Flickable.StopAtBounds
                 delegate: Rectangle {
                     required property var modelData
                     readonly property bool open: win.current !== null && win.current.uid === modelData.uid
                     width: list.width
-                    height: 74
+                    height: 78
                     radius: Theme.cornerR(12, 4)
-                    color: open ? Theme.pressed : (rowMouse.containsMouse ? Theme.hover : Theme.over(0.03))
-                    border.width: open ? 1 : 0
-                    border.color: Theme.acc(0.5)
+                    color: open ? Theme.picked : Theme.halo ? (rowMouse.containsMouse ? Qt.tint(Theme.card, Theme.hover) : Theme.card) : (rowMouse.containsMouse ? Theme.hover : Theme.over(0.03))
+                    border.width: 1
+                    border.color: open ? Theme.acc(0.6) : Theme.edge
                     Rectangle {
                         visible: modelData.unread
                         x: 8

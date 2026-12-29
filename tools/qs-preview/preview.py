@@ -159,9 +159,9 @@ class Env(QObject):
     @Slot(str, result=str)
     def run(self, cmdjson):
         cmd = json.loads(cmdjson)
-        if os.environ.get("VP_REAL_FILES") and cmd and cmd[0].endswith("/files.py"):       # the real helper, in the preview's own home
+        if os.environ.get("VP_REAL_FILES") and cmd and cmd[0].endswith(("/files.py", "/bandbox.py")):       # the real helper, in the preview's own home
             import subprocess
-            return subprocess.run([sys.executable, "-I", os.path.join(ROOT, "system_files/usr/libexec/facet/files.py")] + cmd[1:], capture_output=True, text=True).stdout
+            return subprocess.run([sys.executable, "-I", os.path.join(ROOT, "system_files/usr/libexec/facet", os.path.basename(cmd[0]))] + cmd[1:], capture_output=True, text=True).stdout
         canned = json.load(open(os.path.join(self.tmp, "canned.json")))
         key = " ".join(cmd[:2]) if cmd else ""
         for k, v in canned.items():
@@ -346,7 +346,13 @@ def fixtures(tmp):
         "items": [task("game:1551360", "Forza Horizon 5", "applications-games-app", "app", 31.2, 9200), task("app:google-chrome", "Google Chrome", "internet-web-browser", "app", 3.4, 2650),
                   task("app:steam", "Steam", "applications-games-app", "app", 1.1, 780), task("app:discord", "Discord", "internet-mail", "app", 0.6, 510), task("app:vertex-files", "Files", "system-file-manager", "app", 0, 140),
                   task("vertex", "Alloy desktop", "facet", "vertex", 1.8, 620, False), task("bg:kdeconnectd", "kdeconnectd", "", "background", 0, 48), task("system:NetworkManager", "NetworkManager", "", "system", 0, 22, False)]}) + "\n" for i in range(40))
+    if os.environ.get("VP_CANNED"):            # more answers of your own: {"command": answer}
+        canned.update(json.load(open(os.environ["VP_CANNED"])))
     json.dump(canned, open(os.path.join(tmp, "canned.json"), "w"))
+    if os.environ.get("VP_PICTURES"):          # a few of Alloy's backgrounds as your photos
+        import glob
+        for f in glob.glob(os.path.join(ROOT, "system_files/usr/share/wallpapers/*/contents/screenshot.jpg")):
+            shutil.copy(f, os.path.join(home, "Pictures", f.split("/")[-3] + ".jpg"))
     json.dump([
         {"description": "Speakers (Realtek ALC897)", "name": "alsa_output.analog", "isSink": True, "isStream": False, "volume": 0.62},
         {"description": "LG ULTRAGEAR (HDMI)", "name": "alsa_output.hdmi", "isSink": True, "isStream": False, "volume": 0.4},

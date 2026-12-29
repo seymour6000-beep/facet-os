@@ -70,14 +70,26 @@ Item {
     }
 
     SystemClock { id: now; precision: SystemClock.Minutes }
-    // the light edge, then the sheet itself
+    // a soft shadow, the edge in your accent, then the sheet itself
+    Repeater {
+        model: view.main && view.wide ? 7 : 0
+        SlantBox {
+            required property int index
+            width: view.sheetW + (62 + index * 9) * view.s
+            height: view.height
+            slant: view.lean
+            flatLeft: true
+            color: Qt.rgba(0.04, 0.07, 0.09, 0.05)
+        }
+    }
     SlantBox {
         visible: view.main && view.wide
-        width: view.sheetW + 46 * view.s
+        width: view.sheetW + 58 * view.s
         height: view.height
         slant: view.lean
         flatLeft: true
-        color: Theme.bandTab
+        color: Theme.accent                 // 2.0: a blade in your accent, like the one in the background
+        color2: Qt.darker(Theme.accent, 1.45)
     }
     SlantBox {
         visible: view.main
@@ -123,20 +135,35 @@ Item {
         }
     }
 
+    // 2.0: your initial on a plate, and your name beside it
+    SlantBox {
+        id: face
+        visible: view.main && view.userName !== ""
+        x: view.pad
+        y: view.fieldY - view.lift - height - 30 * view.s
+        width: 128 * view.s
+        height: 96 * view.s
+        flatLeft: true
+        loose: true
+        round: 14 * view.s
+        color: Theme.accent
+        color2: Qt.darker(Theme.accent, 1.3)
+        Text { anchors.centerIn: parent; anchors.horizontalCenterOffset: -8 * view.s; text: view.userName.charAt(0).toUpperCase(); color: "#ffffff"; font.family: Theme.font; font.weight: Font.DemiBold; font.pixelSize: 52 * view.s }
+    }
     // your name (click it to sign in as someone else, when there is someone else)
     Text {
         id: who
         visible: view.main
-        x: view.pad
-        y: view.fieldY - view.lift - height - 22 * view.s
-        width: view.fieldW
+        x: view.pad + 148 * view.s
+        y: face.y + (face.height - height) / 2
+        width: view.fieldW - 148 * view.s
         elide: Text.ElideRight
         text: view.userName
         textFormat: Text.PlainText
         color: view.said
         font.family: Theme.font
         font.weight: Font.DemiBold
-        font.pixelSize: 40 * view.s
+        font.pixelSize: 46 * view.s
         MouseArea {
             anchors.fill: parent
             anchors.margins: -12
@@ -155,7 +182,7 @@ Item {
         Item {
             id: field
             anchors.fill: parent
-            SlantBox { anchors.fill: parent; flatLeft: true; color: view.failed ? "#f6d9d4" : "#f4f6f7" }
+            SlantBox { anchors.fill: parent; flatLeft: true; loose: true; round: 14 * view.s; color: view.failed ? "#f6d9d4" : "#f4f6f7" }
             // a wrong password gives the field a small shake
             transform: Translate { id: nudge }
             SequentialAnimation {
@@ -223,6 +250,7 @@ Item {
                 width: 116 * view.s
                 height: parent.height
                 anchors.right: parent.right
+                round: 14 * view.s
                 color: goMouse.pressed ? Qt.darker(Theme.accentMid, 1.2) : goMouse.containsMouse ? Qt.lighter(Theme.accentMid, 1.12) : Theme.accentMid
                 opacity: view.busy ? 0.5 : 1
                 Icon {

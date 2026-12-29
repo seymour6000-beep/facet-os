@@ -22,6 +22,7 @@ Item {
     // 2.0: the corners are softened a little. A straight side stays square (it's against the
     // edge of something) unless the plate is `loose`.
     property bool loose: false
+    property bool feet: false                // its bottom stands on something: only the top is softened
     property real round: height > 220 ? 0 : Math.min(8, height * 0.16)
     readonly property string outline: {
         var l = flatLeft ? 0 : slant, r = width - (flatRight ? 0 : slant), h = height;
@@ -29,7 +30,7 @@ Item {
         for (var i = 0; i < 4; i++) {
             var a = p[(i + 3) % 4], c = p[i], b = p[(i + 1) % 4];
             var la = Math.hypot(a[0] - c[0], a[1] - c[1]) || 1, lb = Math.hypot(b[0] - c[0], b[1] - c[1]) || 1;
-            var k = c[2] ? 0 : Math.min(round, la / 2, lb / 2);
+            var k = c[2] || (feet && i > 1) ? 0 : Math.min(round, la / 2, lb / 2);
             out += (i ? "L" : "M") + (c[0] + (a[0] - c[0]) * k / la).toFixed(2) + " " + (c[1] + (a[1] - c[1]) * k / la).toFixed(2);
             if (k > 0) out += "Q" + c[0].toFixed(2) + " " + c[1].toFixed(2) + " " + (c[0] + (b[0] - c[0]) * k / lb).toFixed(2) + " " + (c[1] + (b[1] - c[1]) * k / lb).toFixed(2);
         }

@@ -233,6 +233,7 @@ FloatingWindow {
                 SlantBox {
                     required property var modelData
                     flatLeft: true
+                    loose: true
                     readonly property bool here: win.placeRoot === modelData.path
                     width: side.width
                     height: 40

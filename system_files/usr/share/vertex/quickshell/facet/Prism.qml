@@ -34,7 +34,18 @@ Item {
         return Theme.cutOutline(Theme.cornerStyle, c, w, h);
     }
 
+    // 2.0: with Alloy's own corners it's a clean rounded card
+    readonly property bool plain: Theme.halo && cut > 0
+    Rectangle {
+        visible: prism.plain
+        anchors.fill: parent
+        radius: Math.min(12, prism.cut, height / 4)
+        color: prism.fill
+        border.width: 1
+        border.color: Theme.edge
+    }
     Shape {
+        visible: !prism.plain
         anchors.fill: parent
         antialiasing: true
         preferredRendererType: Shape.CurveRenderer
@@ -83,7 +94,7 @@ Item {
     // 5.0 Halo: the line of light along the top, dying away to the right
     HaloLine {
         readonly property real end: Theme.cutsFor(Theme.cornerStyle, prism.cut)[0]      // (the browser cuts a little less)
-        visible: Theme.halo && prism.cut > 0
+        visible: false
         x: end
         y: -height / 2
         width: prism.width - end * 2

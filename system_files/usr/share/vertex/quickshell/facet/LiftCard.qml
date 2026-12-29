@@ -65,15 +65,23 @@ Item {
         // like the taskbar's ends
         readonly property real lean: Math.min(96, h * 0.2)
         readonly property bool onLeft: card.x < 160          // at the left end of the screen its right side leans
-        SlantBox {
-            x: lift.onLeft ? -4 : -lift.lean - 5
-            y: lift.y0 - 5
-            width: lift.w + lift.lean + 8
-            height: lift.h - lift.y0 + 5
-            slant: lift.lean
-            flatRight: !lift.onLeft
-            flatLeft: lift.onLeft
-            color: Qt.rgba(0.08, 0.12, 0.15, 0.10)
+        Repeater {      // 2.0: a soft shadow
+            model: 6
+            SlantBox {
+                required property int index
+                readonly property int d: 3 + index * 5
+                x: (lift.onLeft ? 0 : -lift.lean) - d
+                y: lift.y0 - d + 8
+                width: lift.w + lift.lean + d * 2
+                height: lift.h - y
+                slant: lift.lean
+                round: 14 + d
+                feet: true
+                loose: true
+                flatRight: !lift.onLeft
+                flatLeft: lift.onLeft
+                color: Qt.rgba(0.04, 0.07, 0.09, 0.03)
+            }
         }
         SlantBox {
             x: lift.onLeft ? 0 : -lift.lean
@@ -83,9 +91,12 @@ Item {
             slant: lift.lean
             flatRight: !lift.onLeft
             flatLeft: lift.onLeft
+            round: 14
+            feet: true
+            loose: !lift.onLeft || card.x > 4
+            brushing: 0                  // (you read on it)
             color: Theme.sheetTop
-            brushing: 0.6                // (you read on it)
-            color2: Theme.sheetBottom
+            color2: Theme.light ? Qt.darker(Theme.sheetTop, 1.05) : Theme.sheetBottom
         }
     }
 

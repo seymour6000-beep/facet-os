@@ -2,6 +2,17 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 2.0.0 — December 29, 2026
+**A fresh look, all over**
+- New backgrounds, Blades and Blades Night: sheets of satin metal on Alloy's slant, one of them in petrol. If your background is set to match your theme, you get it by itself. The old ones are still there to pick.
+- The metal is finer and calmer, so words are easier to read on it. Slanted plates have softened corners, and the petrol is brighter.
+- Taskbar: open apps are keys set into the bar. The clock and the sound level are bigger.
+- Start: the last games you played are big pictures under your apps, and your recent files sit beside them.
+- Quick controls: big keys that light up when they're on. The arrow on a key opens its page.
+- Sign-in, alerts, calendar, weather and the power menu are redone to match.
+- Settings: every setting is on its own card.
+- Apps: Mail has its folders on a dark side sheet, BandBox and Write have clean white panels, and the browser's own pages and boxes are rounded.
+
 ## 1.4.1 — December 29, 2026
 **Fixes from going through every app**
 - Taskbar: pinning something with spaces in its name (like games Steam puts in Start) could stop your pins from saving. Dragging a pin past a wide one now lands where you drop it, and Discord no longer shows up twice.
