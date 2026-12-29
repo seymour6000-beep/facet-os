@@ -7,13 +7,16 @@ os.makedirs(shots, exist_ok=True)
 w = "/tmp/vm-" + name; os.makedirs(w, exist_ok=True)
 log = w + "/agent.log"; open(log, "w").close()
 subprocess.run(["cp", "/usr/share/OVMF/OVMF_VARS_4M.fd", w + "/vars.fd"], check=True)
+X = {"up": ":71", "new": ":72"}.get(os.path.basename(disk)[:-4], ":73")
+xv = subprocess.Popen(["Xvfb", X, "-screen", "0", "1920x1080x24", "+extension", "GLX"], stderr=subprocess.DEVNULL); time.sleep(3)
+os.environ.update(DISPLAY=X, LIBGL_ALWAYS_SOFTWARE="1", GDK_BACKEND="x11")
 q = subprocess.Popen(["qemu-system-x86_64", "-enable-kvm", "-machine", "q35", "-cpu", "host", "-smp", "4", "-m", "7G",
     "-drive", "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd", "-drive", "if=pflash,format=raw,file=%s/vars.fd" % w,
-    "-drive", "file=%s,format=raw,if=virtio,cache=unsafe,discard=unmap" % disk, "-device", "virtio-vga,xres=1920,yres=1080",
+    "-drive", "file=%s,format=raw,if=virtio,cache=unsafe,discard=unmap" % disk, "-device", "virtio-vga-gl,xres=1920,yres=1080",
     "-device", "intel-hda", "-audiodev", "none,id=a", "-device", "hda-duplex,audiodev=a", "-netdev", "user,id=n", "-device", "virtio-net-pci,netdev=n",
     "-device", "qemu-xhci", "-device", "usb-kbd", "-device", "usb-tablet", "-device", "virtio-rng-pci",
     "-device", "virtio-serial", "-chardev", "file,id=t,path=" + log, "-device", "virtserialport,chardev=t,name=alloy.test",
-    "-serial", "file:%s/serial.log" % w, "-qmp", "unix:%s/qmp,server,nowait" % w, "-display", "none"])
+    "-serial", "file:%s/serial.log" % w, "-qmp", "unix:%s/qmp,server,nowait" % w, "-display", "gtk,gl=on,show-menubar=off,full-screen=on"])
 for _ in range(50):
     if os.path.exists(w + "/qmp"): break
     time.sleep(.2)
@@ -28,11 +31,10 @@ n = 0
 def shot(what):
     global n; n += 1
     p = "%s/%s-%02d-%s" % (shots, name, n, what)
-    cmd("screendump", filename=p + ".ppm"); time.sleep(1)
-    subprocess.run(["convert", p + ".ppm", "-resize", "1100x", "-quality", "60", p + ".jpg"]); os.path.exists(p + ".ppm") and os.remove(p + ".ppm")
+    subprocess.run(["import", "-window", "root", "-resize", "1200x", "-quality", "62", p + ".jpg"])
 def key(*k): cmd("send-key", keys=[{"type": "qcode", "data": x} for x in k]); time.sleep(.15)
 def login():
-    shot("signin"); key("esc"); time.sleep(1)
+    time.sleep(8); shot("signin"); key("shift"); time.sleep(1)
     for c in "alloytest1": key(c)
     time.sleep(1); shot("typed"); key("ret")
 end, seen, last, fails, done = time.time() + 45 * 60, 0, time.time(), 0, False

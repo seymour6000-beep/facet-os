@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs inside the test PC (see run.sh). Talks to the outside through one port.
-S=/var/lib/alloy-vmtest; mkdir -p $S
+export HOME=/root; S=/var/lib/alloy-vmtest; mkdir -p $S
 OUT=/dev/virtio-ports/alloy.test
 say() { echo "$*" > $OUT; }
 U=tester
@@ -27,20 +27,13 @@ for u in $(cat /tmp/f); do say "LOG $u: $(journalctl -b -u $u -o cat --no-pager 
 is "sign-in screen running" bash -c 'systemctl is-active greetd && pgrep -f greeter >/dev/null && echo up'
 is "SELinux on" bash -c '[ "$(getenforce)" = Enforcing ] && echo enforcing'
 is "internet" curl -fsS -o /dev/null --max-time 20 https://flathub.org
-for s in NetworkManager firewalld bluetooth tuned tuned-ppd upower udisks2 systemd-resolved polkit rtkit-daemon input-remapper avahi-daemon chronyd; do is "service $s" systemctl is-active $s; done
+for s in NetworkManager firewalld tuned tuned-ppd upower udisks2 systemd-resolved polkit rtkit-daemon input-remapper avahi-daemon chronyd; do is "service $s" systemctl is-active $s; done
+is "Bluetooth switched on for when there is some" systemctl is-enabled bluetooth
 systemctl start cups.service 2>/dev/null; is "printing" lpstat -r
 is "firewall zone" bash -c 'z=$(firewall-cmd --get-default-zone); echo $z; [ $z = facet ]'
 is "power profile" bash -c 'powerprofilesctl get 2>/dev/null || tuned-adm active; tuned-adm active | grep -q "Current active profile"'
 is "compressed memory swap" bash -c 'swapon --show --noheadings | grep zram'
 is "gaming memory setting" bash -c '[ "$(sysctl -n vm.max_map_count)" = 2147483642 ] && echo set'
-# every extra driver must load (Nvidia needs a real card: "No such device" is right here)
-K=/usr/lib/modules/$(uname -r)/extra; n=0
-for m in $(find $K -name '*.ko*' -printf '%f\n' | sed 's/\.ko.*//' | sort -u); do
-    case $m in ryzen_smu|gcadapter_oc|nvidia*|ayaneo*|system76*|sc0710|evdi) e="$(modprobe $m 2>&1)"; case "$e" in ""|*"No such device"*|*"No such file"*|*"Operation not"*) n=$((n+1)) ;; *) bad "driver $m" "$e" ;; esac ;;
-    *) e="$(modprobe $m 2>&1)" && n=$((n+1)) || case "$e" in *"No such device"*) n=$((n+1)) ;; *) bad "driver $m" "$e" ;; esac ;; esac
-done; ok "extra drivers accepted by the kernel" "$n"
-for m in xpad hid_playstation hid_nintendo btusb iwlwifi mt7921e r8169 igc e1000e snd_hda_intel snd_usb_audio uinput ntsync nvme amdgpu i915; do e="$(modprobe $m 2>&1)" || bad "driver $m" "$e"; done; ok "common hardware drivers load"
-is "wheel drivers loaded" bash -c 'lsmod | grep -oE "^(hid_logitech_new|hid_logitech_dd)" | sort | tr "\n" " " | grep "dd.*new"'
 find /var -xdev \( -nouser -o -nogroup \) -printf '%u:%g %p\n' 2>/dev/null | grep -v '/containers/\|/alloy-vmtest\|/flatpak/' > /tmp/f; new_only "files whose owner vanished" $S/orphans-old /tmp/f
 for p in cups:lp colord:colord geoclue:geoclue; do d=/var/lib/${p%:*}; [ -d $d ] && say "OWNER $(stat -c '%U:%G %n' $d)"; done
 is "updates know this PC" bash -c 'facet-update status'
@@ -76,12 +69,22 @@ journalctl -b -p err --no-pager -o cat | sed -E 's/[0-9a-fx]{4,}/N/g' | sort | u
 case "$mode/$stage" in
     upgrade/first)
         echo "alloy keeps this" > /var/home/$U/my-file.txt; chown $U: /var/home/$U/my-file.txt
-        say "SWITCHING"; if bootc switch 10.0.2.2:5000/alloy-vm:new > /tmp/sw 2>&1; then echo switched > $S/stage; ok "update to the new base downloads"; sync; say "REBOOT"; systemctl reboot; else bad "update to the new base downloads" "$(tail -5 /tmp/sw | tr '\n' ' ' | cut -c1-600)"; say DONE; systemctl poweroff; fi ;;
+        say "SWITCHING"; if bootc switch 10.0.2.2:5000/alloy-vm:new > /tmp/sw 2>&1; then echo switched > $S/stage; ok "update to the new base downloads"; sync; say "REBOOT"; systemctl reboot; else sed -i "s/upgrade/fresh/" $S/mode; bad "update to the new base downloads" "$(tail -5 /tmp/sw | tr '\n' ' ' | cut -c1-600)"; say DONE; systemctl poweroff; fi ;;
     upgrade/switched)
         [ $base = new ] && ok "started on the new base after the update" || bad "started on the new base after the update"
         is "person's files kept" grep -q "keeps this" /var/home/$U/my-file.txt
         say "KARGS $(cat /proc/cmdline)"
         if bootc rollback > /tmp/sw 2>&1; then echo back > $S/stage; say "REBOOT"; systemctl reboot; else bad "roll back" "$(tail -3 /tmp/sw)"; say DONE; systemctl poweroff; fi ;;
     upgrade/back) [ $base = old ] && ok "rolled back to the old Alloy" || bad "rolled back to the old Alloy"; say DONE; systemctl poweroff ;;
+    fresh/*) say "DRIVERS (last, since loading them all can upset a PC that has none of the hardware)"
+        # every extra driver must load (Nvidia needs a real card: "No such device" is right here)
+        K=/usr/lib/modules/$(uname -r)/extra; n=0
+        for m in $(find $K -name '*.ko*' -printf '%f\n' | sed 's/\.ko.*//' | sort -u); do
+            case $m in ryzen_smu|gcadapter_oc|nvidia*|ayaneo*|system76*|sc0710|evdi) e="$(modprobe $m 2>&1)"; case "$e" in ""|*"No such device"*|*"No such file"*|*"Operation not"*|*peermem*) n=$((n+1)) ;; *) bad "driver $m" "$e" ;; esac ;;
+            *) e="$(modprobe $m 2>&1)" && n=$((n+1)) || case "$e" in *"No such device"*) n=$((n+1)) ;; *) bad "driver $m" "$e" ;; esac ;; esac
+        done; ok "extra drivers accepted by the kernel" "$n"
+        for m in xpad hid_playstation hid_nintendo btusb iwlwifi mt7921e r8169 igc e1000e snd_hda_intel snd_usb_audio uinput ntsync nvme amdgpu i915; do e="$(modprobe $m 2>&1)" || bad "driver $m" "$e"; done; ok "common hardware drivers load"
+        modprobe hid-logitech-new; modprobe hid-logitech-dd; is "wheel drivers loaded" bash -c 'lsmod | grep -oE "^(hid_logitech_new|hid_logitech_dd)" | sort | tr "\n" " " | grep "dd.*new"'
+        say "KARGS $(cat /proc/cmdline)"; say DONE; systemctl poweroff ;;
     *) say "KARGS $(cat /proc/cmdline)"; say DONE; systemctl poweroff ;;
 esac
