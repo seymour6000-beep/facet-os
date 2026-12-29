@@ -81,7 +81,13 @@ ColumnLayout {
         }
     }
 
-    EqualizerSection { Layout.fillWidth: true; shown: sec.shown }          // 6.1
+    // 6.1; 2.1: on a page of its own
+    SettingRow {
+        title: "Equalizer"
+        detail: Eq.on ? "On: " + Eq.label + (Eq.st.phones ? ", for " + Eq.st.phones.name : "") : "Bass, voices, treble and your headphones"
+        action: "Open"
+        onActivated: Ui.settingsPage = "equalizer"
+    }
 
     // ── Input ──
     SectionHeading { text: "Input" }

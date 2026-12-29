@@ -2,6 +2,17 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 2.1.0 — December 29, 2026
+**A much better equalizer, on its own page (Settings > Equalizer)**
+- Your headphones: type your model and Alloy evens out its sound, from AutoEq's measurements of about 6,000 headphones and headsets. Your preset comes on top.
+- Bars move with the sound behind the sliders, and the line shows everything the equalizer does.
+- Tone: simple sliders for bass, voices and treble.
+- Hold to compare: hear the same music without the equalizer, about as loud, until you let go.
+- Space: balance between left and right, and width from mono to extra wide.
+- Headphone mode: each ear hears a little of the other side, as with speakers.
+- Six new presets: Rock, Country, Podcasts, Quiet listening, Small speakers and Softer highs.
+- Each speaker or headset remembers all of this on its own. In Each game and Rules you pick a preset from a list.
+
 ## 2.0.0 — December 29, 2026
 **A fresh look, all over**
 - New backgrounds, Blades and Blades Night: sheets of satin metal on Alloy's slant, one of them in petrol. If your background is set to match your theme, you get it by itself. The old ones are still there to pick.

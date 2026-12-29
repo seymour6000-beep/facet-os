@@ -43,6 +43,7 @@ PanelWindow {
     readonly property var pages: [
         { id: "display",      label: "Display",          facet: "display",         group: "screen",   blurb: "Screen, resolution and night light" },
         { id: "sound",        label: "Sound",            facet: "sound",           group: "screen",   blurb: "Speakers, microphone and each app's volume" },
+        { id: "equalizer",    label: "Equalizer",        facet: "music",           group: "screen",   blurb: "Bass, voices, treble, and your headphones evened out" },
         { id: "power",        label: "Power & sleep",    facet: "power",           group: "screen",   blurb: "Screen off, sleep and waking from the network" },
         { id: "look",         label: "Theme & colours",  facet: "palette",         group: "look",     blurb: "Theme, accent colour, corner style and motion" },
         { id: "appearance",   label: "Background",       facet: "background",      group: "look",     blurb: "Background pictures, and your own photo" },
@@ -77,7 +78,8 @@ PanelWindow {
     // 4.0: words the search at the top of the list finds each page by
     readonly property var words: ({
         display: "resolution refresh rate hertz hz scale size bigger monitor screen night light warm warmth orange sunset",
-        sound: "equalizer eq bass treble preset volume speakers headset headphones microphone mic mute audio output input app",
+        equalizer: "eq bass treble voices preset sound headphones headset autoeq balance left right mono stereo width crossfeed loudness tone",
+        sound: "volume speakers headset headphones microphone mic mute audio output input app",
         power: "sleep screen off idle wake network lan suspend night drive screensaver",
         bluetooth: "headphones controller pair device battery connect",
         internet: "wifi wi-fi ethernet cable network password ip connect",
@@ -1071,6 +1073,9 @@ PanelWindow {
 
                 // Sound (4.0: SoundSection.qml: output, input and per-app volume)
                 SoundSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "sound" }
+
+                // Equalizer (6.1; its own page in 2.1)
+                EqualizerSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "equalizer" }
 
                 // Power & sleep (3.4.0)
                 ColumnLayout {

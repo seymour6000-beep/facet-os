@@ -145,7 +145,7 @@ class Wiring(unittest.TestCase):
         self.assertIn("eq.py run", read("system_files/usr/libexec/facet/core-fallback"))
         self.assertIn('indexOf("vertex.equalizer") !== 0', read(QS + "SoundSection.qml"), "it isn't listed as a device or an app")
         for f in ("EachGameSection.qml", "RulesSection.qml"):
-            self.assertIn('sec.next("eq", [null, "off"].concat(Eq.choices', read(QS + f))
+            self.assertIn('{ id: "off", name: "Off" }].concat(Eq.choices)', read(QS + f))
         b = read("system_files/usr/libexec/facet/backup.py")
         self.assertIn('s["equalizer"]', b)
         self.assertTrue(re.search(r'"equalizer", "eq\.py"', b))

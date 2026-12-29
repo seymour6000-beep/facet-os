@@ -333,7 +333,7 @@ Item {
                             anchors.margins: 6
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: foot.index === 0 ? Eq.step() : foot.index === 1 ? Ui.openSettings("sound") : foot.index === 2 ? Ui.openSettings("") : (Ui.deckView = "more")
+                            onClicked: foot.index === 0 ? Ui.openSettings("equalizer") : foot.index === 1 ? Ui.openSettings("sound") : foot.index === 2 ? Ui.openSettings("") : (Ui.deckView = "more")
                         }
                     }
                 }
