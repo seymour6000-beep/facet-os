@@ -89,7 +89,7 @@ Item {
                 x: sheet.edgeAt(parent.y + y + height) + 42
                 width: sheet.width - 34 - x
                 height: 60
-                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: lineHit.containsMouse ? Theme.accentLight : Theme.edge }
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: lineHit.containsMouse ? Theme.accentLight : Theme.edge }
                 Icon { id: lineIcon; anchors.verticalCenter: parent.verticalCenter; facet: line.facet; size: 24 }
                 Text { id: lineName; x: 40; anchors.verticalCenter: parent.verticalCenter; text: line.label; color: Theme.text; font.family: Theme.font; font.pixelSize: 22; font.weight: Font.DemiBold }
                 Text { x: lineName.x + lineName.width + 12; width: parent.width - x - (line.isSwitch ? 100 : 0); anchors.verticalCenter: parent.verticalCenter; text: line.sub; textFormat: Text.PlainText; color: line.subColor; font.family: Theme.font; font.pixelSize: 18; elide: Text.ElideRight }
@@ -218,7 +218,7 @@ Item {
             Row {
                 id: levers
                 readonly property int h: Math.max(200, Math.min(400, sheet.height - lines.y - lines.height - (sheet.deck.mediaTitle !== "" ? 110 : 40) - 90))
-                y: sheet.height - h - 84
+                y: sheet.height - h - 98
                 x: sheet.edgeAt(y + h - 62) + 44
                 spacing: Math.max(44 - (h - 62) * 0.55, Math.min(100 - (h - 62) * 0.55, (sheet.width - 40 - x - count * (86 + (h - 62) * 0.55)) / Math.max(1, count - 1)))
                 readonly property int count: 1 + (sheet.micReady ? 1 : 0) + (sheet.deck.brightness >= 0 ? 1 : 0) + sheet.playing.length
@@ -270,8 +270,10 @@ Item {
             // along the bottom
             Row {
                 anchors.bottom: parent.bottom
+                anchors.bottomMargin: 16
                 anchors.right: parent.right
-                spacing: -26
+                anchors.rightMargin: 20
+                spacing: -18
                 Repeater {
                     model: [["Equalizer", Eq.ready], ["Sound settings", true], ["All settings", true], ["More", true]]
                     delegate: Item {
@@ -281,7 +283,7 @@ Item {
                         visible: modelData[1]
                         width: footText.implicitWidth + 70
                         height: 54
-                        SlantBox { anchors.fill: parent; flatRight: foot.index === 3; color: footHit.containsMouse ? Theme.plateHover : foot.index === 0 && Eq.on ? Theme.accent : Theme.plateLight2 }
+                        SlantBox { anchors.fill: parent; flatRight: foot.index === 3; loose: true; color: footHit.containsMouse ? Theme.plateHover : foot.index === 0 && Eq.on ? Theme.accent : Theme.over(0.11) }
                         Text { id: footText; anchors.centerIn: parent; text: foot.index === 0 && Eq.on ? "Equalizer: " + Eq.label : foot.modelData[0]; textFormat: Text.PlainText; color: foot.index === 0 && Eq.on && !footHit.containsMouse ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold }
                         MouseArea {
                             id: footHit

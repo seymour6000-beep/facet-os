@@ -61,6 +61,8 @@ def preprocess(src_dir, dst_dir):
         t = open(s, encoding="utf-8").read().replace("/usr/share/facet/version", os.path.join(ROOT, "VERSION"))
         if os.path.exists(os.path.join(dst_dir, f)) and f[:-4] in SHARED.get(os.path.basename(src_dir), []):
             t = open(os.path.join(dst_dir, f), encoding="utf-8").read()
+        for layer, z in (("Overlay", 20), ("Background", 1)):       # what lies over what
+            t = re.sub(r"^(\s*)WlrLayershell\.layer: WlrLayer\.%s$" % layer, r"\1z: %d" % z, t, flags=re.M)
         t = re.sub(r"^\s*WlrLayershell\.\w+:.*$", "", t, flags=re.M)
         t = re.sub(r"^\s*(exclusionMode|exclusiveZone):.*$", "", t, flags=re.M)
         t = re.sub(r"^\s*mask: Region \{.*\}\s*$", "", t, flags=re.M)
@@ -175,7 +177,7 @@ class Env(QObject):
                     "System": "Alloy-Updates Alloy-Welcome Ark Bazaar Bazzite-Portal Bold-Brew Btrfs-Assistant Cardwire Discourse Disks Documentation Filelight Files Firewall "
                               "Force-Restart-Waydroid Help-Center Input-Remapper Journald-Browser KFind Konsole NVIDIA-X-Server-Settings ROM-Properties-Page Store System-Updater Task-Manager Waydroid"}
             icons = {"Alloy-Player": "multimedia-video-player", "BandBox": "facet-bandbox", "Alloy-Photos": "image-viewer", "Alloy-Write": "accessories-text-editor", "Alloy-Browser": "vertex-browser",
-                     "Alloy-Mail": "internet-mail", "Files": "system-file-manager", "Konsole": "utilities-terminal", "Store": "software-store", "Task-Manager": "utilities-system-monitor", "Steam": "steam"}
+                     "Alloy-Mail": "internet-mail", "Files": "system-file-manager", "Konsole": "utilities-terminal", "Store": "software-store", "Task-Manager": "utilities-system-monitor", "Steam": "steam", "Alloy-Updates": "system-software-update", "Night-Drive": "vertex-drive"}
             return [{"id": n, "name": n.replace("-", " "), "icon": icons.get(n, "applications-games-app" if c == "Game" else n.lower()), "genericName": "", "comment": "", "keywords": [],
                      "execString": n, "noDisplay": False, "categories": c.split(";")} for c, l in real.items() for n in l.split()]
         rows = [("google-chrome", "Google Chrome", "internet-web-browser"), ("steam", "Steam", "applications-games-app"), ("vertex-files", "Files", "system-file-manager"),
@@ -225,7 +227,7 @@ def fixtures(tmp):
     weather = os.path.join(ROOT, "tests", "fixtures")
     canned = {"facet-open --running": {"browser": True, "steam": False, "files": True, "terminal": False, "store": False, "settings": False}}
     walls = os.path.join(ROOT, "system_files/usr/share/wallpapers")
-    shots = [os.path.join(walls, d, "contents", "screenshot.jpg") for d in ("VertexRockies", "VertexNeon", "VertexDunes", "VertexMotherRoad")]
+    shots = [os.path.join(walls, d, "contents", "screenshot.jpg") for d in ("AlloyNightHaul", "AlloyFirstLight", "AlloyRedRock", "AlloyDunes")]
     names = [("1551360", "Forza Horizon 5", "Yesterday"), ("892970", "Valheim", "3 days ago"), ("252950", "Rocket League", "Last week"), ("227300", "Euro Truck Simulator 2", "2 weeks ago")]
     canned["facet-steam-recent"] = [{"appid": a, "name": n, "when": w, "poster": p, "hero": p.replace("screenshot.jpg", "images/3440x1440.jpg"), "minutes": m}
                                     for (a, n, w), p, m in zip(names, shots, (2520, 1100, 45, 0))]

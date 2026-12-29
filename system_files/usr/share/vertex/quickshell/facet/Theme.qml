@@ -239,8 +239,8 @@ Singleton {
     // 1.1: how strongly the metal is brushed (Grain.qml) and its bands of light, for a plate
     // of this colour: the darker it is, the less it takes
     function shine(c) { return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; }
-    function grainOn(c) { return 0.05 + 0.17 * shine(c); }
-    function sheenOn(c) { var y = shine(c); return 0.06 + 0.6 * y * (1 - y); }      // (nearly white metal can't get any lighter)
+    function grainOn(c) { return 0.028 + 0.062 * shine(c); }      // 2.0: satin: finer than 1.x, so words sit on it easily
+    function sheenOn(c) { var y = shine(c); return 0.05 + 0.5 * y * (1 - y); }      // (nearly white metal can't get any lighter)
     readonly property color grainInk: look.ink || "#0a1216"
     readonly property real grain: grainOn(metalMid)
     readonly property real sheen: sheenOn(metalMid)

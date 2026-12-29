@@ -112,9 +112,20 @@ Item {
         width: parent.width
         height: parent.height
 
+        Repeater {      // 2.0: a soft shadow beside the sheet
+            model: 6
+            SlantBox {
+                required property int index
+                x: sheet.topW - sheet.height * sheet.k + 60
+                width: sheet.stripW - 54 + index * 7 + slant
+                height: parent.height
+                slant: sheet.height * sheet.k
+                color: Qt.rgba(0.04, 0.07, 0.09, 0.045)
+            }
+        }
         SlantBox {      // the light strip
-            x: sheet.topW - sheet.height * sheet.k + 6
-            width: sheet.stripW + slant - 6
+            x: sheet.topW - sheet.height * sheet.k
+            width: sheet.stripW + slant
             height: parent.height
             slant: sheet.height * sheet.k
             color: Theme.metalTop
@@ -160,7 +171,7 @@ Item {
                 font: field.font
             }
         }
-        Rectangle { x: sheet.pad; y: 186; width: field.width; height: 3; color: "#8fa0a7" }
+        Rectangle { x: sheet.pad; y: 186; width: field.width; height: 2; radius: 1; color: field.text === "" ? "#71828a" : Theme.pal.light }
 
         // ---- every app
         Repeater {
@@ -190,6 +201,7 @@ Item {
                     width: parent.width + 16
                     height: parent.height
                     flatLeft: true
+                    loose: true
                     color: row.on ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.10)
                 }
                 Icon {
@@ -307,7 +319,7 @@ Item {
                     readonly property bool on: sheet.start.selected === index
                     width: parent.width
                     height: 58
-                    SlantBox { visible: res.on || resHit.containsMouse; x: -20; width: parent.width + 20; height: 58; flatLeft: true; color: res.on ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.10) }
+                    SlantBox { visible: res.on || resHit.containsMouse; x: -20; width: parent.width + 20; height: 58; flatLeft: true; loose: true; color: res.on ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.10) }
                     Icon { id: resPic; anchors.verticalCenter: parent.verticalCenter; name: res.modelData.icon || ""; names: ["application-x-executable"]; size: 32; ownInk: res.on ? "#ffffff" : Theme.plateText; letter: (res.modelData.name || "?").charAt(0) }
                     Text { anchors.left: resPic.right; anchors.leftMargin: 16; anchors.right: parent.right; anchors.rightMargin: 40; anchors.verticalCenter: parent.verticalCenter; text: res.modelData.name || ""; textFormat: Text.PlainText; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 26; font.weight: res.on ? Font.DemiBold : Font.Medium; elide: Text.ElideRight }
                     MouseArea { id: resHit; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor; onClicked: mouse => { if (mouse.button === Qt.RightButton) sheet.start.togglePinAt(res.modelData); else sheet.start.launchIndex(res.index); } }
@@ -325,7 +337,7 @@ Item {
             Item {
                 width: parent.width
                 height: 62
-                SlantBox { visible: webHit.containsMouse || sheet.start.results.length === 0; x: -20; y: 6; width: parent.width + 20; height: 50; flatLeft: true; color: Qt.rgba(1, 1, 1, webHit.containsMouse ? 0.16 : 0.08) }
+                SlantBox { visible: webHit.containsMouse || sheet.start.results.length === 0; x: -20; y: 6; width: parent.width + 20; height: 50; flatLeft: true; loose: true; color: Qt.rgba(1, 1, 1, webHit.containsMouse ? 0.16 : 0.08) }
                 Icon { id: webPic; y: 18; facet: "web"; size: 26; ownInk: Theme.plateText }
                 Text { anchors.left: webPic.right; anchors.leftMargin: 16; anchors.right: parent.right; anchors.rightMargin: 40; y: 18; textFormat: Text.PlainText; text: "Search the web for “" + sheet.start.query.trim() + "”"; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 20; elide: Text.ElideRight }
                 MouseArea { id: webHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sheet.start.webSearch() }
@@ -337,8 +349,8 @@ Item {
             var out = [];
             var files = sheet.searching ? sheet.start.found : sheet.start.files;
             var games = sheet.searching ? [] : sheet.start.games.slice(0, 4);
-            if (files.length > 0) { out.push({ head: sheet.searching ? "Files" : "Pick up where you left off", h: 40 }); files.forEach(f => out.push({ file: f, h: 60 })); }
-            if (games.length > 0) { out.push({ head: "Games", h: files.length > 0 ? 66 : 40, big: true }); games.forEach(g => out.push({ game: g, h: 68 })); }
+            if (files.length > 0) { out.push({ head: sheet.searching ? "Files" : "Pick up where you left off", h: 44 }); files.forEach(f => out.push({ file: f, h: 66 })); }
+            if (games.length > 0) { out.push({ head: "Games", h: files.length > 0 ? 66 : 40, big: true }); games.forEach(g => out.push({ game: g, h: 74 })); }
             var total = out.reduce((n, r) => n + r.h, 0), y = Math.max(40, sheet.height - 36 - total);
             out.forEach(r => { r.y = y; y += r.h; });
             return out;
@@ -394,14 +406,14 @@ Item {
                     anchors.leftMargin: 14
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    Text { width: parent.width; text: it.f ? it.f.name || "" : it.g ? it.g.name || "" : ""; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.DemiBold; elide: it.f ? Text.ElideMiddle : Text.ElideRight }
+                    Text { width: parent.width; text: it.f ? it.f.name || "" : it.g ? it.g.name || "" : ""; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 21; font.weight: Font.DemiBold; elide: it.f ? Text.ElideMiddle : Text.ElideRight }
                     Text {
                         readonly property bool need: it.g !== null && Apps.windowsOnly[String(it.g.appid)] === true
                         width: parent.width
                         text: it.f ? [it.f.folder || "", it.f.when || ""].filter(x => x !== "").join(", ") : it.g ? [it.g.when || "", need ? "needs Windows" : ""].filter(x => x !== "").join(", ") : ""
                         color: need ? Theme.warn : Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 15
+                        font.pixelSize: 17
                         elide: Text.ElideRight
                     }
                 }
@@ -411,8 +423,10 @@ Item {
 
         // ---- power, along the bottom
         Row {
+            x: sheet.pad - 20
             anchors.bottom: parent.bottom
-            spacing: -28
+            anchors.bottomMargin: 18
+            spacing: -20
             Repeater {
                 model: [["Lock", "lock"], ["Sleep", "sleep"], ["Sign out", "logout"], ["Restart", "restart"], ["Windows", "windows"], ["Shut down", "shutdown"]]
                 delegate: Item {
@@ -420,8 +434,8 @@ Item {
                     required property var modelData
                     required property int index
                     width: label.implicitWidth + 74
-                    height: 58
-                    SlantBox { anchors.fill: parent; flatLeft: pw.index === 0; color: pwHit.pressed ? Theme.accentOnDark : pwHit.containsMouse ? Qt.lighter(Theme.deepTop, 1.75) : Qt.lighter(Theme.deepTop, 1.35) }
+                    height: 54
+                    SlantBox { anchors.fill: parent; flatLeft: pw.index === 0; loose: true; color: pwHit.pressed ? Theme.accentOnDark : pwHit.containsMouse ? Qt.lighter(Theme.deepTop, 1.75) : Qt.lighter(Theme.deepTop, 1.35) }
                     Text { id: label; anchors.centerIn: parent; anchors.horizontalCenterOffset: pw.index === 0 ? -8 : 0; text: pw.modelData[0]; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.Medium }
                     MouseArea { id: pwHit; anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sheet.start.power(pw.modelData[1]) }
                 }

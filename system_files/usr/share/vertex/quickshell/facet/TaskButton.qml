@@ -34,12 +34,13 @@ IconButton {
     under: SlantBox {
         readonly property int barH: tb.taskbar ? tb.taskbar.barH : 62
         visible: tb.halo && (tb.plate || tb.hovered)
-        height: barH
+        height: barH - 10                 // 2.0: keys set into the bar, not strips cut across it
         width: tb.width + slant - 4
         x: -slant / 2 + 2
-        y: (tb.height - barH) / 2
+        y: (tb.height - height) / 2
         color: tb.inFront ? Theme.accent : tb.hovered ? Theme.plateHover : Theme.plateLight
-        color2: tb.inFront ? Qt.darker(Theme.accent, 1.25) : tb.hovered ? Theme.plateHover : Theme.plateLight2
+        color2: tb.inFront ? Qt.darker(Theme.accent, 1.25) : tb.hovered ? Theme.plateHover : Qt.tint(Theme.plateLight, Theme.over(0.03))
+        edge: tb.inFront ? "transparent" : Theme.over(Theme.light ? 0.16 : 0.14)
     }
     Text {
         visible: tb.named
@@ -50,7 +51,7 @@ IconButton {
         textFormat: Text.PlainText
         color: tb.inFront ? "#ffffff" : Theme.text
         font.family: Theme.font
-        font.pixelSize: Theme.barHeight >= 60 ? 19 : 17
+        font.pixelSize: Theme.barHeight >= 60 ? 20 : 18
         font.weight: tb.inFront ? Font.DemiBold : Font.Medium
         elide: Text.ElideRight
     }
@@ -115,7 +116,7 @@ IconButton {
         spacing: 3
         Repeater {
             model: Math.min(4, tb.windowCount)      // one mark a window
-            Rectangle { width: 8; height: 3; color: tb.inFront ? "#ffffff" : Theme.accentLight }
+            Rectangle { width: 8; height: 3; radius: 1.5; color: tb.inFront ? "#ffffff" : Theme.accentLight }
         }
     }
     // in front: a lit blue-to-violet underline that slides out from the middle

@@ -21,7 +21,8 @@ Item {
         width: parent.width
         height: lever.slabH
         slant: height * lever.k
-        color: Theme.plateLight2
+        round: 10
+        color: Theme.over(0.13)
     }
     Item {
         y: lever.slabH - height
@@ -32,8 +33,9 @@ Item {
             width: lever.slabW + slant
             height: parent.height
             slant: height * lever.k
+            round: 10
             color: lever.off ? Theme.faint : Theme.accent
-            color2: lever.off ? Theme.faint : Theme.plateBottom
+            color2: lever.off ? Theme.faint : Qt.darker(Theme.accent, 1.35)
         }
     }
     MouseArea {
@@ -56,7 +58,7 @@ Item {
         }
         Column {
             Text { width: Math.min(implicitWidth, 120); text: lever.label; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.text; font.family: Theme.font; font.pixelSize: 21; font.weight: Font.DemiBold }
-            Text { text: lever.off ? "Muted" : Math.round(lever.value * 100) + "%"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 15 }
+            Text { text: lever.off ? "Muted" : Math.round(lever.value * 100) + "%"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 17 }
         }
     }
 }
