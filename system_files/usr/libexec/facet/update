@@ -56,6 +56,19 @@ live_apply() { "$LIVE_UPDATE" apply 2>/dev/null; }
 # A downloaded update that's newer than what's running (and not yet put in place)?
 live_newer() { "$LIVE_UPDATE" check 2>/dev/null | grep -qE '"live": true|"restart": true'; }
 
+# 1.3.2: greetd's settings on this PC name Alloy's own programs, and whose desktop to load while
+# the PC starts (greetd-setup). Changed files in /etc go along to the next system, and Vertex
+# would open the desktop without a password, then have no sign-in screen. So before it goes,
+# the file is the system's own again, and Vertex brings its own. (Alloy's next start, if it
+# comes, sets it up again.)
+plain_signin() {
+    local r="${FACET_ROOT:-}"
+    [ -s "$r/usr/etc/greetd/config.toml" ] || return 1
+    cp -a "$r/usr/etc/greetd/config.toml" "$r/etc/greetd/config.toml.new" &&
+        mv -f "$r/etc/greetd/config.toml.new" "$r/etc/greetd/config.toml" &&
+        cmp -s "$r/usr/etc/greetd/config.toml" "$r/etc/greetd/config.toml"
+}
+
 case "$1" in
     live)
         l="$(live_apply)"
@@ -87,6 +100,7 @@ case "$1" in
         locked && { say false "Another update is already running. Try again in a few minutes."; exit 1; }
         from="$(tr -d '[:space:]' < "${FACET_ROOT:-}/usr/share/facet/image-ref" 2>/dev/null)"
         case "$from" in */alloy-os:stable) to="${from%/alloy-os:stable}/facet-os:stable" ;; *) say false "This PC doesn't get its updates from the usual place, so it can't switch."; exit 1 ;; esac
+        plain_signin || { say false "Couldn’t get the sign-in screen ready for Vertex. Nothing was changed; you're still on Alloy."; exit 1; }
         progress_file
         pfd=(); bootc switch --help 2>/dev/null | grep -q -- "--progress-fd" && pfd=(--progress-fd 3)
         if out="$(bootc switch "${pfd[@]}" "$to" 2>&1 3>>"$PROGRESS")"; then say true "Vertex is downloaded. Restart your PC to switch." true

@@ -2,6 +2,10 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 1.3.2 — December 28, 2026
+**Going back to Vertex is safe again**
+- Since 1.2.0, Alloy's sign-in settings would have gone along to Vertex, which could open the desktop without a password and then have no sign-in screen. Now Vertex gets its own.
+
 ## 1.3.1 — December 28, 2026
 **Every background is its own picture**
 - Alloy and Alloy Night looked the same on a dark theme, because Alloy followed the theme. Now Alloy is always the light aluminium, and "Match my theme" is a choice of its own that shows what you'll get.

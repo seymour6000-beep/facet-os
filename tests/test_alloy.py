@@ -486,5 +486,37 @@ class LoadedFirst(unittest.TestCase):
             self.assertTrue(os.listdir(d + "/share")[0].endswith(".early-ok"))
 
 
+class BackToVertex(unittest.TestCase):
+    """1.3.2: Alloy's sign-in settings don't go along to Vertex, which hasn't got its programs."""
+
+    def go(self, d, shipped=True):
+        for p, text in (("usr/share/facet/image-ref", "ghcr.io/me/alloy-os:stable\n"), ("etc/greetd/config.toml", "greeter-start\n[initial_session]\n")) + ((("usr/etc/greetd/config.toml", "plain\n"),) if shipped else ()):
+            os.makedirs(os.path.dirname(os.path.join(d, p)), exist_ok=True)
+            with open(os.path.join(d, p), "w") as f:
+                f.write(text)
+        os.makedirs(d + "/bin")
+        for n, body in (("bootc", 'echo "$@" >> %s/log; cat %s/etc/greetd/config.toml >> %s/log' % (d, d, d)), ("systemctl", "exit 1"), ("pgrep", "exit 1")):
+            with open(d + "/bin/" + n, "w") as f:
+                f.write("#!/bin/sh\n" + body + "\n")
+            os.chmod(d + "/bin/" + n, 0o755)
+        r = subprocess.run(["bash", os.path.join(ROOT, "system_files/usr/libexec/facet/update"), "vertex"], capture_output=True, text=True,
+                           env=dict(os.environ, PATH=d + "/bin:" + os.environ["PATH"], FACET_ROOT=d, FACET_PROGRESS_DIR=d + "/run"))
+        with open(d + "/etc/greetd/config.toml") as f:
+            return r.stdout, f.read(), open(d + "/log").read() if os.path.exists(d + "/log") else ""
+
+    def test_the_sign_in_settings_are_plain_before_it_switches(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, conf, log = self.go(d)
+            self.assertIn('"ok": true', out)
+            self.assertEqual(conf, "plain\n")
+            self.assertTrue(log.rstrip().endswith("switch ghcr.io/me/facet-os:stable\nplain"), log)
+
+    def test_it_does_not_switch_if_that_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            out, conf, log = self.go(d, shipped=False)
+            self.assertIn('"ok": false', out)
+            self.assertEqual(log, "")
+
+
 if __name__ == "__main__":
     unittest.main()
