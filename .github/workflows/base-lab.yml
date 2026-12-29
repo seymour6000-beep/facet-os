@@ -32,6 +32,7 @@ jobs:
       - name: Build the base
         run: sudo podman build --pull=newer -t localhost/alloy-base:test -f base/Containerfile base
       - name: Build Alloy on it
+        id: alloy
         run: |
           curl -fsSL --max-time 60 -o build_files/awacy-games.json https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/HEAD/games.json || true
           curl -fsSL --max-time 60 -o build_files/adblock-hosts.txt https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts || true
@@ -46,6 +47,7 @@ jobs:
           echo "#BEGIN new"; gzip -9c new.txt | base64 -w 3000 | sed 's/^/#D /'; echo "#END new"
           python3 base/audit.py old.txt new.txt base/left-out.txt
       - name: Does everything find its parts?
+        if: ${{ !cancelled() && steps.alloy.outcome == 'success' }}
         run: |
           own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
           sudo podman run --rm --entrypoint bash -v "$PWD/base:/b:ro,z" "$own/alloy-os:stable" /b/tests/links.sh > lold.txt 2>/dev/null || true
@@ -53,16 +55,22 @@ jobs:
           echo "today: $(wc -l < lold.txt), new: $(wc -l < lnew.txt)"; echo "only in the new one:"; comm -13 lold.txt lnew.txt | tee d; [ ! -s d ]
       # The same tests every Alloy release goes through
       - name: Alloy Core
+        if: ${{ !cancelled() && steps.alloy.outcome == 'success' }}
         run: |
           sudo podman run -d --name core --privileged --systemd=always -v "$PWD/tests:/t:ro,z" --entrypoint /sbin/init localhost/alloy:test
           r=0; sudo podman exec core bash /t/smoke-core.sh || r=$?; sudo podman rm -f core >/dev/null 2>&1 || true; exit $r
       - name: The desktop
+        if: ${{ !cancelled() && steps.alloy.outcome == 'success' }}
         run: mkdir -p shots; sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash localhost/alloy:test /t/smoke-shell.sh
       - name: The taskbar's windows
+        if: ${{ !cancelled() && steps.alloy.outcome == 'success' }}
         run: sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" --entrypoint bash localhost/alloy:test /t/smoke-windows.sh
       - name: The desktop on Niri
+        if: ${{ !cancelled() && steps.alloy.outcome == 'success' }}
         run: sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash localhost/alloy:test /t/smoke-niri.sh
       - name: Get the virtual PCs ready
+        id: vmready
+        if: ${{ !cancelled() && steps.alloy.outcome == 'success' }}
         run: |
           sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils ovmf genisoimage imagemagick >/dev/null
           sudo chmod 666 /dev/kvm; own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
@@ -73,11 +81,12 @@ jobs:
           done
           sudo podman rmi -af >/dev/null 2>&1 || true; df -h /
       - name: "Virtual PC 1: today's Alloy, updated to the new base, then rolled back"
+        if: ${{ !cancelled() && steps.vmready.outcome == 'success' }}
         run: |
           bash base/tests/vm/install.sh old /tmp/up.raw
           python3 -u base/tests/vm/run.py /tmp/up.raw update vmshots; rm -f /tmp/up.raw
       - name: "Virtual PC 2: a fresh install of the new one"
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.vmready.outcome == 'success' }}
         run: |
           rm -f /tmp/*.raw; bash base/tests/vm/install.sh new /tmp/new.raw
           python3 -u base/tests/vm/run.py /tmp/new.raw fresh vmshots

@@ -49,7 +49,7 @@ for f, rows in ((pw, P), (gr, R)):
     open(f, "w").write("".join(":".join(r) + "\n" for r in rows))
 # files inside the image that already belong to a renumbered account
 n = 0
-for top in ("/usr", "/etc"):
+for top in ("/usr", "/etc", "/var/lib", "/var/spool"):
     for d, ds, fs in os.walk(top):
         for x in ds + fs:
             q = os.path.join(d, x)
