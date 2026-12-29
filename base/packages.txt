@@ -70,6 +70,7 @@ default-fonts-other-serif
 distrobox
 dmemcg-booster
 dnf5-plugins
+dnsmasq
 dolphin
 dolphin-plugins
 ds-inhibit
@@ -106,9 +107,12 @@ gdb
 gdouros-symbola-fonts
 geoclue2
 git-core-doc
+glibc-all-langpacks
 glow
+gnome-desktop4
 gnome-disk-utility
 gnupg2-scdaemon
+gnutls-dane
 gobject-introspection
 google-noto-emoji-fonts
 google-noto-sans-balinese-fonts
@@ -122,6 +126,8 @@ greenboot-default-health-checks
 grub2-tools-extra
 gstreamer1-plugin-dav1d
 gstreamer1-plugin-libav
+gstreamer1-plugins-bad-free
+gstreamer1-plugins-bad-free-libs
 gstreamer1-plugins-good-qt6
 gstreamer1-plugins-ugly-free
 gum
@@ -156,6 +162,8 @@ iptstate
 iwlegacy-firmware
 iwlwifi-dvm-firmware
 iwlwifi-mvm-firmware
+jasper-libs
+jemalloc
 jfsutils
 just
 kamera
@@ -231,6 +239,7 @@ libfreeaptx
 libheif
 libimobiledevice-utils
 libinput-utils
+libmng
 libnotify
 libnsl
 libproxy-bin
@@ -238,6 +247,7 @@ libratbag-ratbagd
 libsane-hpaio
 libva-intel-media-driver
 libva-utils
+libwacom
 libwnck3
 libxcrypt-compat
 linuxconsoletools
@@ -269,6 +279,9 @@ ntsync-autoload
 nvtop
 obs-studio-plugin-vkcapture-hook-libs
 ocfs2-tools
+oo7-daemon
+oo7-portal
+open-sans-fonts
 openh264
 openrgb-udev-rules
 opensc
@@ -284,10 +297,12 @@ pam_yubico
 pamu2fcfg
 paps
 passwdqc
+pciutils
 perl-IO-Compress-Brotli
 perl-NDBM_File
 perl-PerlIO-utf8_strict
 phonon-qt6-backend-vlc
+pinentry-qt
 pinfo
 pipewire
 pipewire-alsa
@@ -340,6 +355,7 @@ python3-pygdbmi
 python3-regex
 python3-sentry-sdk
 python3-tkinter
+qt6-qtimageformats
 qt6-qtspeech-flite
 qt6-qtspeech-speechd
 qt6-qttranslations
@@ -348,6 +364,7 @@ rar
 realmd
 rom-properties-kf6
 rom-properties-utils
+rootfiles
 rsync
 rtkit
 samba-client
@@ -440,6 +457,7 @@ vlc-plugin-pipewire
 vulkan-low-latency-layer
 vulkan-tools
 webapp-manager
+wget2-wget
 whois
 wireguard-tools
 wl-clipboard
@@ -453,6 +471,7 @@ xdg-terminal-exec
 xdg-user-dirs
 xdotool
 xdriinfo
+xmlsec1-openssl
 xrandr
 xsettingsd
 xwiimote-ng

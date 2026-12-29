@@ -25,3 +25,13 @@ off systemd-networkd.service
 user podman.socket
 user dmemcg-booster-user.service
 user systemd-tmpfiles-setup.service
+on machines.target
+on systemd-network-generator.service
+on intel_lpmd.service
+on dnf-makecache.timer
+off irqbalance.service
+off clevis-luks-askpass.path
+off plasmalogin.service
+user mpris-proxy.service
+user grub-boot-success.timer
+useroff obex.service

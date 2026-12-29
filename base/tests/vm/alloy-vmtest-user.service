@@ -1,0 +1,9 @@
+[Unit]
+Description=Test account
+Before=greetd.service systemd-user-sessions.service
+After=local-fs.target systemd-tmpfiles-setup.service
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/alloy-vmtest user
+[Install]
+WantedBy=multi-user.target

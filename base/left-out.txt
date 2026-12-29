@@ -31,3 +31,157 @@ inputattach-cec-units | HDMI-CEC for TVs
 linux-cec | HDMI-CEC for TVs
 gpg-pubkey | download keys, not a program
 terra-gpg-keys | download keys, not a program
+cosign | signs Bazzite's images; Alloy never runs it
+lxc | only for Android apps (waydroid)
+lxc-libs | only for Android apps (waydroid)
+lxc-templates | only for Android apps (waydroid)
+lxcfs | only for Android apps (waydroid)
+libgbinder | only for Android apps (waydroid)
+libglibutil | only for Android apps (waydroid)
+python3-gbinder | only for Android apps (waydroid)
+libmspack | only for VMware's tools
+libsigc++30 | only for VMware's tools
+glibmm2.68 | only for VMware's tools
+gtkmm4.0 | only for VMware's tools
+pangomm2.48 | only for VMware's tools
+cairomm1.16 | only for VMware's tools
+qt6-controllable | only for Bazzite's updater
+yaml-cpp | only for Bazzite's updater
+libftdi | only for Framework laptops' tool
+generic-logos | Fedora's own logo package is there instead
+fedora-release-ostree-desktop | a name tag, its settings are in the other release packages
+python3-attrs | only for Bazzite's welcome app
+python3-jsonschema* | only for Bazzite's welcome app
+python3-referencing | only for Bazzite's welcome app
+python3-rpds-py | only for Bazzite's welcome app
+perl-AutoLoader | an old helper for another left-out tool
+[services]
+bazzite-* | Bazzite's own first-start scripts; Alloy's base does the useful parts itself
+brew-setup.service | Homebrew, a terminal app store Alloy never offered
+dev-hugepages1G.mount | for passing a graphics card to a virtual machine
+fedora-kinoite-plasmalogin-workaround.service | for KDE's sign-in screen, which Alloy doesn't use
+incus-workaround.service | for Incus virtual machines
+qemu-guest-agent.service | for running inside a virtual machine
+vboxservice.service | for running inside VirtualBox
+vgauthd.service | for running inside VMware
+vmtoolsd.service | for running inside VMware
+ublue-nvidia-flatpak-runtime-sync.service | alloy-nvidia-flatpak.service does this now
+ublue-nvidia-flatpak-runtime-verify.service | alloy-nvidia-flatpak.service retries by itself instead of showing a Bazzite message
+ntfs-nag.service | Bazzite's pop-up about Windows drives
+systemd-mountfsd.socket | starts when needed
+systemd-nsresourced.socket | starts when needed
+[programs]
+/usr/bin/bazzite-rollback-helper | Bazzite's terminal helper; Alloy has Settings > Updates > Go back
+/usr/bin/bazzite-steam-firstrun | a Bazzite message box before Steam's first download
+/usr/bin/bbrew-helper | Homebrew
+/usr/bin/brh | short name for Bazzite's rollback helper
+/usr/bin/crh | short name for a Bazzite helper
+/usr/bin/bruh | short name for a Bazzite helper
+/usr/bin/cec-control | HDMI-CEC for TVs
+/usr/bin/copr | Bazzite's terminal helper
+/usr/bin/custom-resolution-helper | Bazzite's terminal helper; Alloy sets this in Settings > Display
+/usr/bin/dconf-override-converter | only for Bazzite's own build
+/usr/bin/gameclass | Bazzite's terminal helper
+/usr/bin/mesa-git | Bazzite's terminal helper
+/usr/bin/sd0 | Bazzite's terminal helper
+/usr/bin/missioncenter-helper | opens an app Alloy doesn't include
+/usr/bin/warehouse-helper | opens Warehouse for Bazzite's menus
+/usr/bin/switcherooctl | a message that this tool was replaced
+/usr/bin/ujust-picker | Bazzite's "ujust" commands
+/usr/bin/waydroid* | Android apps, never set up on Alloy
+/usr/libexec/waydroid* | Android apps, never set up on Alloy
+/usr/libexec/bazzite-* | Bazzite's own first-start scripts
+/usr/libexec/hwsupport/* | tells handhelds apart
+/usr/libexec/sunshine-* | game streaming server, not included in Alloy
+/usr/libexec/ublue-* | Bazzite's own scripts; Alloy's base has its own
+/usr/libexec/fedora-kinoite-plasmalogin-workaround | for KDE's sign-in screen
+/usr/libexec/force-wol | was switched off
+/usr/libexec/ntfs-exfat-monitor-script | Bazzite's pop-up about Windows drives
+[drivers]
+ayaneo-platform.ko | AYANEO handhelds only
+system76* | System76 laptops only
+[startup]
+system76* | System76 laptops only
+usr/bin/pcscd | unlocking an encrypted disk with a smart card
+usr/lib/systemd/system/pcscd.* | unlocking an encrypted disk with a smart card
+[driver-settings]
+options cros_charge_control* | Framework laptops only
+[files]
+/usr/share/ublue-os/* | Bazzite's own pages, commands and pictures
+/usr/share/yafti/* | Bazzite's welcome app
+/usr/share/homebrew.tar.zst | Homebrew
+/usr/share/bazzite-cli/* | Bazzite's terminal decorations
+/usr/share/bash-prexec | Bazzite's terminal decorations
+/usr/share/fish/vendor_* | Bazzite's terminal decorations
+/etc/profile.d/verify_motd.sh | Bazzite's terminal message
+/etc/profile.d/dnf-dummy.sh | Bazzite's terminal message
+/etc/profile.d/bazzite-* | Bazzite's terminal message
+/etc/profile.d/brew* | Homebrew
+/etc/security/limits.d/30-brew-limits.conf | Homebrew
+/usr/lib/systemd/system-preset/01-homebrew.preset | Homebrew
+/etc/xdg/autostart/bazzite-announcement.desktop | Bazzite's news pop-up
+/etc/skel/.var/app/* | settings for a virtual machine app Alloy doesn't include
+/etc/distrobox/* | Docker and Incus boxes for developers
+/etc/default/* | handhelds, TVs and Android apps
+/etc/favicon.png | Bazzite's logo
+/etc/dxvk-example.conf | an example file
+/etc/yum.repos.d/* | download addresses that are only needed while building
+/usr/lib/tuned/profiles/*-bazzite/* | same power profiles, now under Alloy's name (the old names still work)
+/usr/lib/fontconfig/cache/* | rebuilt by itself
+/usr/lib/rpm-ostree/tmpfiles.d/* | the build tool's copies of files that are there
+/usr/lib/sysimage/* | the build tool's own records
+/etc/selinux/targeted/active/* | the build tool's own records
+/usr/lib/firmware/cirrus/* | speakers in a few handhelds
+/usr/lib/firmware/edid/* | screens of a few handhelds
+/usr/lib/firmware/aw87* | speakers in a few handhelds
+/usr/share/pixmaps/faces/* | sample account pictures for KDE
+/usr/share/pixmaps/fedora* | logos
+/usr/share/icons/hicolor/* | Bazzite's logos
+/usr/share/color/icc/colord/framework* | Framework laptops only
+/usr/share/templates/* | "new file" samples for KDE's Files
+/usr/share/containers/systemd/cockpit-container.container | web page for managing servers
+/usr/share/applications/Waydroid/* | Android apps
+/usr/lib/waydroid/* | Android apps
+/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/bazzite-pins.js | Bazzite's KDE taskbar
+/usr/share/kde-settings/kde-profile/default/xdg/krunnerrc | Bazzite's KDE search
+/usr/share/polkit-1/*azzite* | Bazzite's own scripts
+/usr/share/polkit-1/*waydroid* | Android apps
+/usr/share/polkit-1/rules.d/20-privileged-ruser.rules | Bazzite's own scripts
+/usr/lib/udev/rules.d/*cec* | HDMI-CEC for TVs
+/usr/lib/udev/rules.d/99-valve-leds.rules | Valve's own PCs
+/usr/lib/udev/rules.d/80-gpu-reset.rules | restarts a sign-in screen Alloy doesn't use
+/usr/lib/udev/hwdb.d/59-bazzite-* | handhelds
+/usr/lib/modprobe.d/fw-charge-control.conf | Framework laptops only
+/usr/lib/tmpfiles.d/bazzite-libvirt.conf | virtual machines
+/usr/lib/tmpfiles.d/incus-workaround.conf | Incus virtual machines
+/usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml | the same setting is in 10-alloy-plymouth.toml
+/usr/lib/bootc/install/20-bazzite.toml | the same setting is in 20-alloy.toml
+/usr/lib/systemd/system/bazzite-* | Bazzite's own first-start scripts
+/usr/lib/systemd/user/bazzite-* | Bazzite's own first-start scripts
+/usr/lib/systemd/system/brew-* | Homebrew
+/usr/lib/systemd/system/cec-* | HDMI-CEC for TVs
+/usr/lib/systemd/system/ublue-* | replaced by Alloy's own
+/usr/lib/systemd/system/cockpit.service | web page for managing servers
+/usr/lib/systemd/system/incus-workaround.service | Incus virtual machines
+/usr/lib/systemd/system/dev-hugepages1G.mount | for passing a graphics card to a virtual machine
+/usr/lib/systemd/system/fedora-kinoite-* | for KDE's sign-in screen
+/usr/lib/systemd/system/fedora-atomic-desktop-appstream-cache-refresh.service | was switched off
+/usr/lib/systemd/system/force-wol.service | was switched off
+/usr/lib/systemd/system/kmod-sleep-workaround@.service | handhelds, was switched off
+/usr/lib/systemd/system-preset/82-kinoite.preset | for KDE's sign-in screen
+/usr/lib/systemd/user/ac3-surround.service | was switched off
+/usr/lib/systemd/user/ntfs-nag.service | Bazzite's pop-up about Windows drives
+/usr/lib/systemd/user/steam-icons-cleanup.service | was switched off
+[apps]
+Waydroid.desktop | Android apps
+waydroid-* | Android apps
+bazzite-* | Bazzite's help page and Steam entry (Steam's own menu has Big Picture)
+bbrew.desktop | Homebrew
+discourse.desktop | Bazzite's forum
+io.github.rfrench3.bazzite-updater.desktop | Bazzite's updater; Alloy has its own
+io.github.ublue_os.yafti_gtk.desktop | Bazzite's welcome app
+[accounts]
+plasma-setup | KDE's first-start wizard
+vboxadd | VirtualBox
+vboxsf | VirtualBox
+gamemode | was already unused

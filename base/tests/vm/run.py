@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Start a virtual PC from a disk, follow the tester inside it (agent.sh), type the
+password at the sign-in screen, take pictures. usage: run.py DISK NAME SHOTDIR"""
+import json, os, re, socket, subprocess, sys, time
+disk, name, shots = sys.argv[1:4]
+os.makedirs(shots, exist_ok=True)
+w = "/tmp/vm-" + name; os.makedirs(w, exist_ok=True)
+log = w + "/agent.log"; open(log, "w").close()
+subprocess.run(["cp", "/usr/share/OVMF/OVMF_VARS_4M.fd", w + "/vars.fd"], check=True)
+q = subprocess.Popen(["qemu-system-x86_64", "-enable-kvm", "-machine", "q35", "-cpu", "host", "-smp", "4", "-m", "7G",
+    "-drive", "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd", "-drive", "if=pflash,format=raw,file=%s/vars.fd" % w,
+    "-drive", "file=%s,format=raw,if=virtio,cache=unsafe,discard=unmap" % disk, "-device", "virtio-vga,xres=1920,yres=1080",
+    "-device", "intel-hda", "-audiodev", "none,id=a", "-device", "hda-duplex,audiodev=a", "-netdev", "user,id=n", "-device", "virtio-net-pci,netdev=n",
+    "-device", "qemu-xhci", "-device", "usb-kbd", "-device", "usb-tablet", "-device", "virtio-rng-pci",
+    "-device", "virtio-serial", "-chardev", "file,id=t,path=" + log, "-device", "virtserialport,chardev=t,name=alloy.test",
+    "-serial", "file:%s/serial.log" % w, "-qmp", "unix:%s/qmp,server,nowait" % w, "-display", "none"])
+for _ in range(50):
+    if os.path.exists(w + "/qmp"): break
+    time.sleep(.2)
+s = socket.socket(socket.AF_UNIX); s.connect(w + "/qmp"); f = s.makefile("rw")
+def cmd(c, **a):
+    f.write(json.dumps({"execute": c, "arguments": a}) + "\n"); f.flush()
+    while True:
+        r = json.loads(f.readline())
+        if "return" in r or "error" in r: return r
+f.readline(); cmd("qmp_capabilities")
+n = 0
+def shot(what):
+    global n; n += 1
+    p = "%s/%s-%02d-%s" % (shots, name, n, what)
+    cmd("screendump", filename=p + ".ppm"); time.sleep(1)
+    subprocess.run(["convert", p + ".ppm", "-resize", "1100x", "-quality", "60", p + ".jpg"]); os.path.exists(p + ".ppm") and os.remove(p + ".ppm")
+def key(*k): cmd("send-key", keys=[{"type": "qcode", "data": x} for x in k]); time.sleep(.15)
+def login():
+    shot("signin"); key("esc"); time.sleep(1)
+    for c in "alloytest1": key(c)
+    time.sleep(1); shot("typed"); key("ret")
+end, seen, last, fails, done = time.time() + 45 * 60, 0, time.time(), 0, False
+while time.time() < end and q.poll() is None:
+    lines = open(log, errors="replace").read().split("\n")[:-1]
+    for l in lines[seen:]:
+        print(l, flush=True); last = time.time(); fails += "CHECK FAIL" in l
+        if l.startswith("READY-LOGIN"): login()
+        if l.startswith("DESKTOP-READY"): shot("desktop"); key("meta_l"); time.sleep(4); shot("start"); key("meta_l")
+        if l.startswith("STEAM-READY"): shot("steam")
+        done |= l.startswith("DONE")
+    seen = len(lines)
+    if time.time() - last > 900: print("CHECK FAIL nothing heard for 15 minutes"); fails += 1; shot("stuck"); break
+    time.sleep(1)
+if q.poll() is None and done: time.sleep(20)
+if q.poll() is None: q.kill()
+if not done:
+    print("CHECK FAIL never finished"); fails += 1
+    print("\n".join(re.sub(r"\x1b[^A-Za-z]*[A-Za-z]", "", open(w + "/serial.log", errors="replace").read()).split("\n")[-120:]))
+print("VM-RESULT %s: %d problems" % (name, fails)); sys.exit(1 if fails else 0)

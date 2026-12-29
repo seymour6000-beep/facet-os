@@ -14,6 +14,8 @@ mkdir -p /var/roothome /var/opt /var/usrlocal /var/tmp && chmod 1777 /var/tmp
 
 # ---------------------------------------------------------------- where software comes from
 dnf5 -y install dnf5-plugins rsync jq
+# Fedora's desktop edition: its list of what starts by itself on a desktop PC
+dnf5 -y install --allowerasing fedora-release-kinoite fedora-release-identity-kinoite redhat-systemd-presets-desktop redhat-systemd-presets-desktop-atomic
 dnf5 config-manager setopt keepcache=0 install_weak_deps=False skip_if_unavailable=False
 dnf5 config-manager setopt fedora-cisco-openh264.enabled=0 || true
 dnf5 -y install --nogpgcheck --repofrompath "terra,https://repos.fyralabs.com/terra$F" terra-release terra-release-extras terra-release-mesa
@@ -114,6 +116,9 @@ sed -i 's@/usr/bin/alloy-steam %U@/usr/bin/alloy-steam -silent %U@' /etc/skel/.c
 grep -q 'alloy-steam -silent' /etc/skel/.config/autostart/steam.desktop
 for a in nvtop btop yad-icon-browser; do [ -f /usr/share/applications/$a.desktop ] && desktop-file-edit --set-key=Hidden --set-value=true /usr/share/applications/$a.desktop; done
 rm -f /usr/share/applications/com.microsoft.edit.desktop /etc/profile.d/toolbox.sh /usr/lib/systemd/system/service.d/50-keep-warm.conf
+# whose updates to accept: Alloy's build adds its own address to this
+[ -s /etc/containers/policy.json ] || printf '%s\n' '{"default": [{"type": "reject"}], "transports": {"docker": {"": [{"type": "insecureAcceptAnything"}]}, "docker-daemon": {"": [{"type": "insecureAcceptAnything"}]}, "containers-storage": {"": [{"type": "insecureAcceptAnything"}]}, "dir": {"": [{"type": "insecureAcceptAnything"}]}, "oci": {"": [{"type": "insecureAcceptAnything"}]}, "oci-archive": {"": [{"type": "insecureAcceptAnything"}]}, "docker-archive": {"": [{"type": "insecureAcceptAnything"}]}, "tarball": {"": [{"type": "insecureAcceptAnything"}]}}}' > /etc/containers/policy.json
+jq -e .default /etc/containers/policy.json
 sed -i 's/#UserspaceHID.*/UserspaceHID=true/' /etc/bluetooth/input.conf; grep -q '^UserspaceHID=true' /etc/bluetooth/input.conf
 sed -i 's|grub_probe\} --target=device /`|grub_probe} --target=device /sysroot`|g' /usr/bin/grub2-mkconfig || true
 cp -P /usr/lib/libdrm.so.2 /usr/lib/libdrm.so; cp -P /usr/lib64/libdrm.so.2 /usr/lib64/libdrm.so
@@ -136,6 +141,7 @@ grep -vE '^#|^$' $CTX/services.txt | while read -r what unit; do
     case "$what" in
         on) systemctl enable "$unit" || echo "$unit" >> /tmp/no-service ;;
         off) systemctl disable "$unit" 2>/dev/null || true ;;
+        useroff) systemctl --global disable "$unit" 2>/dev/null || true ;;
         user) systemctl --global enable "$unit" || echo "$unit (user)" >> /tmp/no-service ;;
     esac
 done
