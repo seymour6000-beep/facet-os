@@ -1,0 +1,49 @@
+name: Alloy base lab
+
+# Work on Alloy's own base (no Bazzite). Only runs on the alloy-base branch, and has
+# no permission to publish, so nothing here can reach a PC.
+on:
+  push:
+    branches: [alloy-base]
+    paths: ["lab/**", ".github/workflows/base-lab.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: base-lab
+  cancel-in-progress: true
+
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jlumbroso/free-disk-space@main
+        with: { tool-cache: true, large-packages: false, swap-storage: false }
+      - name: What images there are
+        run: |
+          ls -l /dev/kvm; nproc; free -g; df -h /
+          for r in quay.io/fedora/fedora-bootc ghcr.io/ublue-os/akmods ghcr.io/ublue-os/akmods-nvidia-open ghcr.io/ublue-os/base-main; do
+            echo "== $r"; skopeo list-tags "docker://$r" | jq -r '.Tags[]' | grep -E '(^|-)4[56](-|$)|^latest$|^stable$' | grep -vE '[0-9]{8}|sha256' | head -30
+          done
+      - name: List what each is made of
+        run: |
+          own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          for p in "alloy=$own/alloy-os:stable" "fedora=quay.io/fedora/fedora-bootc:45"; do
+            n=${p%%=*}; i=${p#*=}
+            sudo podman pull -q "$i"
+            sudo podman run --rm --entrypoint bash -v "$PWD/lab:/lab:ro,z" "$i" /lab/inventory.sh > "$n.txt" 2>"$n.err"
+            wc -l "$n.txt"; tail -3 "$n.err"
+            echo "#BEGIN $n"; gzip -9c "$n.txt" | base64 -w 3000 | sed 's/^/#D /'; echo "#END $n"
+            [ $n = fedora ] || sudo podman images
+          done
+      - name: Which packages plain Fedora and RPM Fusion have
+        run: |
+          grep '^RPM|' alloy.txt | cut -d'|' -f2 | sort -u > names.txt
+          sudo podman run --rm --entrypoint bash -v "$PWD:/w:z" quay.io/fedora/fedora-bootc:45 -c '
+            dnf5 -y -q install https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-45.noarch.rpm https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-45.noarch.rpm
+            dnf5 -q repoquery --available --latest-limit=1 --qf "%{name}|%{version}-%{release}|%{repoid}\n" $(cat /w/names.txt) > /w/avail.txt
+            dnf5 -q repoquery --available --qf "NV|%{name}|%{version}-%{release}|%{repoid}\n" "*nvidia*" "kernel" "xone*" "v4l2loopback*" "gamescope*" "steam*" "mangohud*" | sort -u'
+          wc -l names.txt avail.txt
+          echo "#BEGIN avail"; gzip -9c avail.txt | base64 -w 3000 | sed 's/^/#D /'; echo "#END avail"
