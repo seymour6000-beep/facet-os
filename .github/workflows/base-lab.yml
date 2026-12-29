@@ -5,7 +5,7 @@ name: Alloy base lab
 on:
   push:
     branches: [alloy-base]
-    paths-ignore: ["**.md", "docs/**"]
+    paths-ignore: ["**.md", "docs/**", "base/tests/vm/**", ".github/workflows/base-vm.yml"]
 
 permissions:
   contents: read

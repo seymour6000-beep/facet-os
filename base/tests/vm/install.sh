@@ -18,7 +18,7 @@ write_files:
   - path: /root/go.sh
     content: |
       exec > /dev/ttyS0 2>&1; set -x
-      dnf -y -q install podman
+      for i in 1 2 3 4 5; do dnf -y install podman | tail -3; command -v podman && break; sleep 5; done
       mkdir -p /etc/containers/registries.conf.d; printf '[[registry]]\nlocation = "10.0.2.2:5000"\ninsecure = true\n' > /etc/containers/registries.conf.d/t.conf
       podman run --rm --privileged --pid=host --ipc=host -v /dev:/dev -v /var/lib/containers:/var/lib/containers --security-opt label=type:unconfined_t 10.0.2.2:5000/alloy-vm:$tag \
         bootc install to-disk --wipe --filesystem btrfs --karg console=tty0 --karg console=ttyS0 --karg plymouth.enable=0 --target-imgref 10.0.2.2:5000/alloy-vm:$tag /dev/vdb && echo INSTALL-OK || echo INSTALL-FAILED
@@ -32,4 +32,4 @@ timeout 2400 qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 8G 
     -drive file=$w/run.qcow2,if=virtio,cache=unsafe,discard=unmap -drive file="$disk",format=raw,if=virtio,cache=unsafe,discard=unmap -drive file=$w/seed.iso,media=cdrom \
     -netdev user,id=n -device virtio-net-pci,netdev=n -serial file:$w/serial.log -display none
 rm -f $w/run.qcow2
-grep -aE 'INSTALL-|rror' $w/serial.log | tail -20; grep -aq INSTALL-OK $w/serial.log || { tail -60 $w/serial.log; exit 1; }
+grep -aqE '^INSTALL-OK' $w/serial.log && echo installed || { grep -avE 'audit:|OK  |Stopp|Unmount|Deactiv' $w/serial.log | tail -150; exit 1; }
