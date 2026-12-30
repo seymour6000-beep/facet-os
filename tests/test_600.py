@@ -15,8 +15,8 @@ import unittest
 from unittest import mock
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-CRATE = os.path.join(ROOT, "build_files", "vertex-core")
-BIN = os.path.join(CRATE, "target", "release", "vertex-core")
+CRATE = os.path.join(ROOT, "build_files", "alloy-core")
+BIN = os.path.join(CRATE, "target", "release", "alloy-core")
 SF = os.path.join(ROOT, "system_files", "usr")
 
 
@@ -68,7 +68,7 @@ class Engine(unittest.TestCase):
             self.tool("lib/" + n, "exit 0")
         self.tool("lib/backup.py", 'echo "backup $*" >> $T/did; echo "{\\"saved\\": true, \\"changed\\": [\\"Accent colour\\"]}"')
         self.env = {"PATH": t + "/bin:/usr/bin:/bin:/usr/local/bin", "HOME": t + "/home", "XDG_RUNTIME_DIR": t + "/run", "T": t, "FACET_LIB": t + "/lib",
-                    "VERTEX_CORE_PROC": t + "/proc", "VERTEX_CORE_SYS": t + "/sys", "VERTEX_CORE_MOUNTS": t + "/mounts", "VERTEX_VERSION_FILE": t + "/version", "VERTEX_CORE_QUICK": "1", "LC_ALL": "C.UTF-8"}
+                    "ALLOY_CORE_PROC": t + "/proc", "ALLOY_CORE_SYS": t + "/sys", "ALLOY_CORE_MOUNTS": t + "/mounts", "ALLOY_VERSION_FILE": t + "/version", "ALLOY_CORE_QUICK": "1", "LC_ALL": "C.UTF-8"}
         self.p = None
 
     def tearDown(self):
@@ -97,7 +97,7 @@ class Engine(unittest.TestCase):
 
     def start(self):
         self.p = subprocess.Popen([BIN, "run"], env=self.env, stderr=open(self.t + "/log", "a"))
-        self.until(lambda: os.path.exists(self.t + "/run/vertex/core.sock") and self.ask("ping"))
+        self.until(lambda: os.path.exists(self.t + "/run/alloy/core.sock") and self.ask("ping"))
 
     def stop(self):
         self.p.send_signal(signal.SIGTERM)
@@ -108,7 +108,7 @@ class Engine(unittest.TestCase):
         s = socket.socket(socket.AF_UNIX)
         s.settimeout(20)
         try:
-            s.connect(self.t + "/run/vertex/core.sock")
+            s.connect(self.t + "/run/alloy/core.sock")
         except OSError:
             return None
         with s, s.makefile("rw") as f:
@@ -153,13 +153,13 @@ class Engine(unittest.TestCase):
         self.start()
         self.until(lambda: "start-niri-windows.py" in self.did() and "start-idle" in self.did())
         self.assertEqual({p["state"] for p in self.ask("status")["parts"]}, {"ok"})
-        self.assertEqual(os.stat(self.t + "/run/vertex/core.sock").st_mode & 0o777, 0o600)
+        self.assertEqual(os.stat(self.t + "/run/alloy/core.sock").st_mode & 0o777, 0o600)
         kids = self.pids()
         self.assertGreaterEqual(len(kids), 7)
         self.stop()
         time.sleep(0.3)
         self.assertFalse([k for k in kids if os.path.exists("/proc/%d/stat" % k) and ") Z" not in open("/proc/%d/stat" % k).read()], "left running")
-        self.assertFalse(os.path.exists(self.t + "/run/vertex/core.sock"))
+        self.assertFalse(os.path.exists(self.t + "/run/alloy/core.sock"))
 
     def test_only_one_at_a_time(self):
         self.start()
@@ -193,7 +193,7 @@ class Engine(unittest.TestCase):
     def test_bad_questions(self):
         self.start()
         s = socket.socket(socket.AF_UNIX)
-        s.connect(self.t + "/run/vertex/core.sock")
+        s.connect(self.t + "/run/alloy/core.sock")
         s.sendall(b"hello\n" + b"[1,2]\n" + b"{}\n")
         f = s.makefile()
         for _ in range(3):
@@ -209,7 +209,7 @@ class Engine(unittest.TestCase):
         self.start()
         s = socket.socket(socket.AF_UNIX)
         s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 2048)
-        s.connect(self.t + "/run/vertex/core.sock")
+        s.connect(self.t + "/run/alloy/core.sock")
         s.sendall(b'{"do": "watch"}\n')
         for i in range(400):
             self.ask("set", key="quiet", value=bool(i % 2))
@@ -219,7 +219,7 @@ class Engine(unittest.TestCase):
         self.start()
         s = socket.socket(socket.AF_UNIX)
         s.settimeout(15)
-        s.connect(self.t + "/run/vertex/core.sock")
+        s.connect(self.t + "/run/alloy/core.sock")
         s.sendall(b'{"do": "watch"}\n')
         got = set()
         f = s.makefile()
@@ -245,7 +245,7 @@ class Engine(unittest.TestCase):
         for w in ("gear lights #ff0000", "gear dpi 800", "gear lights mine", "gear dpi mine"):
             self.assertIn(w, self.did())
         self.until(lambda: self.part("mail") == "ok")
-        self.assertFalse(os.path.exists(self.t + "/home/.local/state/vertex-core/put-back.json"))
+        self.assertFalse(os.path.exists(self.t + "/home/.local/state/alloy-core/put-back.json"))
 
     def test_settings_go_back_after_a_power_cut(self):
         self.steam()
@@ -328,7 +328,7 @@ class Engine(unittest.TestCase):
         self.start()
         self.ask("saves-copy", game="1551360")
         c = self.ask("saves", game="1551360")["copies"][0]["copy"]
-        self.write("home/.local/share/vertex/saves/1551360/%s/0.tar.gz" % c, "junk")
+        self.write("home/.local/share/alloy/saves/1551360/%s/0.tar.gz" % c, "junk")
         self.write(d + "Saved Games/s", "precious")
         r = self.ask("saves-back", game="1551360", copy=c)
         self.assertFalse(r["ok"])
@@ -549,32 +549,32 @@ class LockWatch(unittest.TestCase):
 
 class Wiring(unittest.TestCase):
     def test_every_helper_core_runs_is_in_the_fallback(self):
-        e, f = read("build_files/vertex-core/src/engine.rs"), read("system_files/usr/libexec/facet/core-fallback")
+        e, f = read("build_files/alloy-core/src/engine.rs"), read("system_files/usr/libexec/facet/core-fallback")
         for n in ("niri-windows.py", "niri-lock-watch.py", "nightlight", "idle"):
             self.assertIn('lib("%s")' % n, e)
             self.assertIn("start 'libexec/facet/" + n.replace(".", "\\."), f)
         for n in ("facet-mail-check", "facet-report", "facet-auto-restart"):
             self.assertIn(n + ".timer", f)
-            self.assertIn(n + ".timer", read("system_files/usr/lib/systemd/user/vertex-core.service"))
+            self.assertIn(n + ".timer", read("system_files/usr/lib/systemd/user/alloy-core.service"))
 
     def test_if_core_cant_start_the_helpers_do(self):
         s = read("system_files/usr/libexec/facet/niri-startup")
-        self.assertIn("|| ! vertex-core ping; then", s)
-        self.assertIn("OnFailure=vertex-core-fallback.service", read("system_files/usr/lib/systemd/user/vertex-core.service"))
-        self.assertLess(s.index("import-environment"), s.index("vertex-core.service"))
+        self.assertIn("|| ! alloy-core ping; then", s)
+        self.assertIn("OnFailure=alloy-core-fallback.service", read("system_files/usr/lib/systemd/user/alloy-core.service"))
+        self.assertLess(s.index("import-environment"), s.index("alloy-core.service"))
         self.assertIn("XDG_SESSION_ID", s)                  # the lock screen's helper needs it
 
     def test_phone_buttons(self):
         p = read("system_files/usr/bin/facet-phone")
         for w in ("check", "update", "sleep"):
-            self.assertIn('"vertex-core phone %s"' % w, p)
+            self.assertIn('"alloy-core phone %s"' % w, p)
 
     def test_the_shell_asks_itself_when_core_isnt_there(self):
         w = read("system_files/usr/share/vertex/quickshell/facet/Weather.qml")
         self.assertEqual(w.count("!Core.on"), 3)
 
     def test_what_a_rule_can_do_is_the_same_in_settings_and_core(self):
-        r, a = read("system_files/usr/share/vertex/quickshell/facet/RulesSection.qml"), read("build_files/vertex-core/src/actions.rs")
+        r, a = read("system_files/usr/share/vertex/quickshell/facet/RulesSection.qml"), read("build_files/alloy-core/src/actions.rs")
         for k in ("dnd", "volume", "night", "theme", "eq"):
             self.assertIn(('sec.put("%s"' if k == "eq" else 'sec.next("%s"') % k, r)
             self.assertIn('"%s"' % k, a)

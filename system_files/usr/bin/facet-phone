@@ -37,9 +37,9 @@ COMMANDS = [
     ("Lock PC", "loginctl lock-session"),
     ("Restart into Windows", "facet-reboot-windows"),
     # 6.0: Alloy Core answers these with a message on the phone
-    ("Check the PC", "vertex-core phone check"),
-    ("Update Alloy", "vertex-core phone update"),
-    ("Put the PC to sleep", "vertex-core phone sleep"),
+    ("Check the PC", "alloy-core phone check"),
+    ("Update Alloy", "alloy-core phone update"),
+    ("Put the PC to sleep", "alloy-core phone sleep"),
 ]
 
 

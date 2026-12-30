@@ -8,7 +8,7 @@ const KEEP: usize = 5;
 const MAX_BYTES: u64 = 500_000_000;
 const MAX_FILES: usize = 20_000;
 
-pub fn store() -> PathBuf { data_dir().join("vertex/saves") }
+pub fn store() -> PathBuf { data_dir().join("alloy/saves") }
 
 /// Not saves: caches, logs, and what Windows itself keeps in a Proton folder.
 const SKIP: &[&str] = &["cache", "caches", "crash", "crashes", "crashdumps", "logs", "temp", "shadercache", "d3dscache",
@@ -128,7 +128,7 @@ pub fn restore(id: &str, copy: &str) -> Result<(), String> {
     let mut ready: Vec<(PathBuf, PathBuf)> = vec![];
     let clear = |r: &Vec<(PathBuf, PathBuf)>| for (n, _) in r { let _ = std::fs::remove_dir_all(n); };
     for (i, f) in folders.iter().enumerate() {
-        let mut n = f.as_os_str().to_owned(); n.push(".vertex-new");
+        let mut n = f.as_os_str().to_owned(); n.push(".alloy-new");
         let n = PathBuf::from(n);
         let _ = std::fs::remove_dir_all(&n);
         // start from what's there, so files a copy leaves out (caches, mods) stay
@@ -144,7 +144,7 @@ pub fn restore(id: &str, copy: &str) -> Result<(), String> {
     if let Err(e) = keep_now(id, copy, about["name"].as_str().unwrap_or("")) { clear(&ready); return Err(e); }
     let mut done: Vec<(PathBuf, PathBuf)> = vec![];
     for (n, f) in &ready {
-        let mut o = f.as_os_str().to_owned(); o.push(".vertex-old");
+        let mut o = f.as_os_str().to_owned(); o.push(".alloy-old");
         let o = PathBuf::from(o);
         let _ = std::fs::remove_dir_all(&o);
         let had = f.exists();

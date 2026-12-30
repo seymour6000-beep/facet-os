@@ -100,7 +100,7 @@ sleep 2
 # 6.0: Alloy Core starts the taskbar bridge and the other helpers, as on a real PC
 echo 0 > "$HOME/.local/state/facet/idle-screen"
 echo 0 > "$HOME/.local/state/facet/idle-drive"        # or Night Drive covers the later screenshots
-vertex-core run > /tmp/nout/niriwin.log 2>&1 &
+alloy-core run > /tmp/nout/niriwin.log 2>&1 &
 sleep 12
 [ -e "$R/shell-ready" ] && echo EARLY-LOADED >> $L          # the desktop is drawn behind the lock
 shot early-sign-in 1
@@ -430,7 +430,7 @@ timeout 5 facet-system printers find >> $L 2>&1; (sleep 2) | timeout 6 /usr/libe
 ptyxis --new-window > /tmp/nout/ptyxis.log 2>&1 & sleep 7; shot terminal 0; pkill ptyxis
 echo "small apps here: $(ls /usr/share/applications | grep -iE 'calc|kate|kwrite|ark|gwenview|okular|editor|clock|notes' | tr '\n' ' ')" >> $L
 step "Alloy Core (6.0)"     # (its lock screen helper needs a real sign-in, which there is none of here)
-core() { timeout 30 vertex-core ask "$1"; }
+core() { timeout 30 alloy-core ask "$1"; }
 # (6.4: the lock screen helper is tried again every 5 minutes, and "Windows" says "Starting again…"
 # just then: ask again a few seconds later. A part that's really broken stays that way.)
 for _ in 1 2 3 4 5; do

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# 2.6: Alloy Core used to be Vertex Core. Its files move to Alloy's own folders, once:
+#   ~/.local/state/vertex-core    -> alloy-core     undo points, the log, a game's settings to put back
+#   ~/.local/share/vertex/saves   -> alloy/saves    copies of your game saves
+# A link stays where each one was, so the version before this still finds everything
+# if you go back to it. Nothing is ever deleted.
+set -u
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}"; DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+move() {
+    local old="$1" new="$2"
+    [ -d "$old" ] && [ ! -L "$old" ] || return 0
+    mkdir -p "$(dirname "$new")" || return 0
+    if [ -e "$new" ]; then cp -a --update=none "$old/." "$new/"; return 0; fi      # both: add what's missing, leave the old one
+    mv -T "$old" "$new" && ln -s "$new" "$old"
+}
+move "$STATE/vertex-core" "$STATE/alloy-core"
+move "$DATA/vertex/saves" "$DATA/alloy/saves"
+exit 0

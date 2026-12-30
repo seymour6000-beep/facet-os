@@ -2,6 +2,13 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 2.6.0 — not released yet
+**The back-end is Alloy's own**
+- The engine that runs everything in the background is Alloy Core all the way through now, not Vertex's with a new name on it.
+- Your game save copies, undo points, rules and settings for each game move over by themselves the first time you sign in. If you go back to the version before, it still finds them.
+- The accent colour rule is gone, because Alloy has no accent colours.
+- The buttons on your phone keep working.
+
 ## 2.5.0 — December 29, 2026
 **A new logo, and the last of Vertex's looks gone**
 - Fold, the new logo: a petrol blade folded over a steel one, with a short copper one inside. It's on the start-up and sign-in screens, the taskbar, the apps and the browser.

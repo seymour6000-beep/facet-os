@@ -1,9 +1,9 @@
 //! Alloy Core: the engine behind Alloy OS.
 //!
-//!   vertex-core run              the engine itself (vertex-core.service)
-//!   vertex-core ask '{"do": …}'  one question, one line of JSON back
-//!   vertex-core ping             exit 0 if it's running
-//!   vertex-core phone check|update|sleep    the buttons on your phone (KDE Connect)
+//!   alloy-core run              the engine itself (alloy-core.service)
+//!   alloy-core ask '{"do": …}'  one question, one line of JSON back
+//!   alloy-core ping             exit 0 if it's running
+//!   alloy-core phone check|update|sleep    the buttons on your phone (KDE Connect)
 mod actions;
 mod checks;
 mod engine;
@@ -46,7 +46,7 @@ fn main() {
             to_phones(r["text"].as_str().unwrap_or("Alloy Core isn't running on the PC right now."));
             0
         }
-        _ => { eprintln!("usage: vertex-core run | ping | ask JSON | phone check|update|sleep"); 2 }
+        _ => { eprintln!("usage: alloy-core run | ping | ask JSON | phone check|update|sleep"); 2 }
     };
     std::process::exit(code);
 }

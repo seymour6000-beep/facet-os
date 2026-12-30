@@ -5,13 +5,15 @@ ConditionPathExists=!%h/.local/state/facet/core-off
 # Keeps stopping: the separate helpers take over
 StartLimitIntervalSec=180
 StartLimitBurst=5
-OnFailure=vertex-core-fallback.service
+OnFailure=alloy-core-fallback.service
 
 [Service]
 Type=notify
 # Core does what these timers did
-ExecStartPre=-/usr/bin/systemctl --user stop vertex-core-fallback.service facet-mail-check.timer facet-report.timer facet-auto-restart.timer
-ExecStart=/usr/bin/vertex-core run
+ExecStartPre=-/usr/bin/systemctl --user stop alloy-core-fallback.service facet-mail-check.timer facet-report.timer facet-auto-restart.timer
+# what an earlier version kept under Vertex's name (save copies, undo points)
+ExecStartPre=-/usr/libexec/facet/core-move
+ExecStart=/usr/bin/alloy-core run
 ExecStopPost=-/usr/libexec/facet/core-fallback timers
 Restart=on-failure
 RestartSec=2

@@ -11,7 +11,7 @@ fn sound() -> bool {
 }
 fn internet() -> bool { let (c, o) = run(&["nmcli", "-t", "-g", "CONNECTIVITY", "general"], 10); c == 0 && o == "full" }
 fn graphics() -> bool {
-    let sys = env_or("VERTEX_CORE_SYS", "");
+    let sys = env_or("ALLOY_CORE_SYS", "");
     let nvidia = std::fs::read_dir(format!("{sys}/sys/bus/pci/devices")).into_iter().flatten().flatten().any(|d| {
         let r = |f: &str| std::fs::read_to_string(d.path().join(f)).unwrap_or_default();
         r("vendor").trim() == "0x10de" && r("class").trim().starts_with("0x03")
