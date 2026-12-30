@@ -325,14 +325,14 @@ FloatingWindow {
     function fileUrl(p) { return FileInfo.fileUrl(p); }
     function dropped() {}
 
-    FolderListModel {
+    FolderList {
         id: folder
         folder: FileInfo.fileUrl(win.path)
         showDirsFirst: true
         showDotAndDotDot: false
         showFiles: !win.wantFolder
         showHidden: win.showHidden
-        nameFilters: win.globs
+        only: win.globs
         caseSensitive: false
         sortCaseSensitive: false
         sortField: win.sortBy === "modified" ? FolderListModel.Time : win.sortBy === "size" ? FolderListModel.Size

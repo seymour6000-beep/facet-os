@@ -6,6 +6,7 @@ Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-change
 **The whole Start plate is the button**
 - Start opens from anywhere on its coloured plate, right into the bottom left corner of the screen, not just from the logo.
 - Everything else on the taskbar takes a click at the very bottom of the screen too.
+- Files, Photos, the Player and Big screen: when several files landed in a folder at once, one could be left out of the list until something else changed. They all show now.
 
 ## 2.6.0 — December 30, 2026
 **The back-end is Alloy's own**

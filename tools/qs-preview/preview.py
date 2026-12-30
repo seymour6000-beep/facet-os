@@ -32,12 +32,12 @@ W = int(os.environ.get("VP_W", "3440"))
 H = int(os.environ.get("VP_H", "1440"))
 
 
-SHARED = {"facet-files": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip", "Grain"],
+SHARED = {"facet-files": ["FolderList", "Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip", "Grain"],
           "facet-store": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip", "Grain"],
           "facet-tasks": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "FButton", "SlantBox", "MenuStrip", "Grain"],
           "facet-write": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip", "Grain"],
           "facet-mail": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "SlantBox", "MenuStrip", "Grain"],
-          "facet-media": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider", "SlantBox", "MenuStrip", "Grain"],
+          "facet-media": ["FolderList", "Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider", "SlantBox", "MenuStrip", "Grain"],
           "facet-bandbox": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "FSlider", "FSwitch", "SlantBox", "MenuStrip", "Grain"]}
 
 
