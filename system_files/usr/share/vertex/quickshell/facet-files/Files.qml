@@ -407,6 +407,9 @@ FloatingWindow {
         focus: true
         Keys.onPressed: event => {
             var ctrl = event.modifiers & Qt.ControlModifier;
+            // 2.5: once for each press. Held a moment too long (or on a busy PC), Ctrl+V pasted twice.
+            if (event.isAutoRepeat && (ctrl || [Qt.Key_Delete, Qt.Key_Return, Qt.Key_Enter, Qt.Key_F2].indexOf(event.key) >= 0)
+                && [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].indexOf(event.key) < 0) { event.accepted = true; return; }
             if (win.dialog !== "") { if (event.key === Qt.Key_Escape) { win.dialog = ""; event.accepted = true; } return; }
             if (event.key === Qt.Key_Escape) { if (win.dropAsk) win.dropAsk = null; else if (win.menuFor) win.menuFor = null; else if (win.results) win.go(win.path, false); else win.selected = {}; }
             else if (ctrl && event.key === Qt.Key_C) win.copySel(false);

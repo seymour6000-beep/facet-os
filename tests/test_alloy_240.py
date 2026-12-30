@@ -95,6 +95,10 @@ class TheWayIn(unittest.TestCase):
         self.assertRegex(s, r"assist = w\.length > 0 && m\.places\.length > 0 \? m : null")
         self.assertNotRegex(s, r"onCompleted: [^\n]*snap\.assist = null")
 
+    def test_a_held_key_pastes_once(self):
+        s = read(SF + "share/vertex/quickshell/facet-files/Files.qml")
+        self.assertLess(s.index("event.isAutoRepeat && (ctrl"), s.index('win.paste("")'))
+
 
 if __name__ == "__main__":
     unittest.main()
