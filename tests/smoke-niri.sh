@@ -462,7 +462,19 @@ for _ in $(seq 1 40); do sleep 1; /usr/libexec/facet/backup.py undo-list > /tmp/
 cat /tmp/nout/undo.json >> $L
 /usr/libexec/facet/backup.py undo "$(python3 -c 'import json; print(json.load(open("/tmp/nout/undo.json"))[0]["id"])')" >> $L 2>&1
 [ "$(facet-look accent status)" = petrol ] && echo "CORE-UNDO-OK" >> $L
-for pg in core eachgame rules backup; do $Q ipc call settings page $pg >> $L 2>&1; shot settings-$pg 3; done; $Q ipc call settings close >> $L 2>&1
+step "scenes: the shifter (3.0)"
+was=$(facet-wallpaper current)
+$Q ipc call scenes open >> $L 2>&1; shot scenes 4
+wtype -k 5 >> $L 2>&1; sleep 0.8; shot scenes-shifted 0
+for _ in $(seq 1 20); do sleep 0.5; [ "$(facet-wallpaper current)" = dunes ] && break; done; sleep 2
+[ "$(facet-wallpaper current)" = dunes ] && [ "$($Q ipc call scenes now 2>/dev/null | tail -n 1)" = quiet ] && echo "SCENE-ON-OK" >> $L || echo "SCENE-ON-WRONG $(facet-wallpaper current) $($Q ipc call scenes now 2>&1 | tail -n 1)" >> $L
+$Q ipc call scenes close >> $L 2>&1; shot scene-quiet 1
+$Q ipc call scenes open >> $L 2>&1; sleep 1.5; wtype -k n >> $L 2>&1
+for _ in $(seq 1 20); do sleep 0.5; [ "$(facet-wallpaper current)" = "$was" ] && break; done; sleep 2
+[ "$(facet-wallpaper current)" = "$was" ] && [ ! -e "${XDG_STATE_HOME:-$HOME/.local/state}/alloy-core/scene.json" ] && echo "SCENE-NEUTRAL-OK" >> $L || echo "SCENE-NEUTRAL-WRONG $(facet-wallpaper current), was $was" >> $L
+$Q ipc call scenes close >> $L 2>&1
+python3 -c 'import subprocess, json; p = subprocess.Popen(["/usr/libexec/facet/tasks.py", "heat"], stdout=subprocess.PIPE); d = json.loads(p.stdout.readline()); p.terminate(); print("HEAT-OK" if d["mem"]["total"] > 0 else d)' >> $L 2>&1
+for pg in core eachgame rules backup scenes live; do $Q ipc call settings page $pg >> $L 2>&1; shot settings-$pg 3; done; $Q ipc call settings close >> $L 2>&1
 $Q ipc call notify close >> $L 2>&1
 step "changing a password with the system's own passwd (4.5)"
 if [ "$(id -u)" = 0 ] && useradd -M smokeuser >> $L 2>&1; then
@@ -741,6 +753,7 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
     grep -q "^${t%%:*}" /tmp/nout/steps.log || { echo "SMOKE FAIL: ${t#*:}"; fail=1; }
 done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
+for ok in SCENE-ON-OK SCENE-NEUTRAL-OK HEAT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 3.0: $ok is missing: $(grep "^SCENE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in PHONE-TEXT-OK PHONE-SHUT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: the phone window: $ok is missing: $(grep -A6 "^PHONE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
 grep -q "^NOTE-KEYBOARD None$" /tmp/nout/steps.log && grep -q "^NOTE-REPLIED-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: answering a message from its card: $(grep "^NOTE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }

@@ -51,7 +51,7 @@ class Taskbar(unittest.TestCase):
     def test_the_song_can_never_take_the_taskbar_down(self):
         self.assertIn('source: Qt.resolvedUrl("SongChip.qml")', read(QS + "Taskbar.qml"))
         for f in os.listdir(QS):
-            if f.endswith(".qml") and f != "SongChip.qml":
+            if f.endswith(".qml") and f not in ("SongChip.qml", "LiveRail.qml"):      # (3.0: LiveRail is loaded by its file name too, by Wallpaper.qml)
                 self.assertNotIn("Services.Mpris", read(QS + f), f)
 
 

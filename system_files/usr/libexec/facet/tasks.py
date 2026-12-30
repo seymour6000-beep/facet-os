@@ -451,6 +451,24 @@ def watch(every):
         g.stop()
 
 
+def heat(every):
+    """3.0: only what the Live desktop shows. No list of programs, so it costs next to nothing."""
+    g, last = Gpu(every), cpu_times()
+    try:
+        time.sleep(0.8)
+        while True:
+            cpu, busy = cpu_times(), 0
+            if last and cpu and cpu[0][0] > last[0][0]:
+                busy = 100 * (1 - (cpu[0][1] - last[0][1]) / (cpu[0][0] - last[0][0]))
+            last = cpu
+            print(json.dumps({"cpu": {"load": round(max(0, min(100, busy))), "temp": sensors()}, "mem": memory(), "gpu": g.read()}, separators=(",", ":")), flush=True)
+            time.sleep(every)
+    except (BrokenPipeError, KeyboardInterrupt):
+        os._exit(0)
+    finally:
+        g.stop()
+
+
 # ---- ending ----
 def still(pid, start):
     s = stat(pid)
@@ -517,6 +535,9 @@ def main(argv):
         except ValueError:
             every = 2.0
         watch(min(30.0, max(0.2, every)))
+        return 0
+    if argv == ["heat"]:
+        heat(3.0)
         return 0
     if argv[:1] in (["end"], ["force"]) and len(argv) > 1:
         print(json.dumps(end(argv[1:], argv[0] == "force")))

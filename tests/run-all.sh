@@ -80,3 +80,4 @@ echo "== Alloy 2.7 (the deck of cards)"; python3 -W ignore tests/test_alloy_270.
 echo "== Alloy 2.6 (Alloy Core)"; python3 -W ignore tests/test_alloy_260.py 2>&1 | tail -1
 echo "== the phone, live (2.10)"; python3 -W ignore tests/test_phone_live.py 2>&1 | tail -1
 echo "== Alloy 2.10 (the phone window)"; python3 -W ignore tests/test_alloy_2100.py 2>&1 | tail -1
+echo "== Alloy 3.0 (scenes and the live desktop)"; python3 -W ignore tests/test_alloy_300.py 2>&1 | tail -1

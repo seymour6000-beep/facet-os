@@ -56,7 +56,7 @@ pub struct Engine {
     children: Vec<Child>, jobs: Vec<Job>,
     cfg: Value, log: VecDeque<Value>, names: BTreeMap<String, String>,
     game: Option<String>, other: bool, missing: u32, drives: Vec<String>, weather: Value, alerts: Value,
-    check: Value, before: Value, version: String, check_at: Option<Instant>, second_look: bool,
+    check: Value, before: Value, version: String, scene: Option<String>, check_at: Option<Instant>, second_look: bool,
     snap_at: Option<Instant>, minute: i64, dirty: bool, update_asked: Option<Instant>, serial: u64, stopping: bool,
 }
 
@@ -126,7 +126,7 @@ impl Engine {
             ],
             cfg: rules::load(), log: read_json(&core_state().join("log.json")).as_array().cloned().unwrap_or_default().into(),
             names: BTreeMap::new(), game: None, other: false, missing: 0, drives: mounted(), weather: Value::Null, alerts: Value::Null,
-            before: checks["items"].clone(), check: checks, version: alloy_version(), check_at: Some(start + Duration::from_secs(f(60))), second_look: false,
+            before: checks["items"].clone(), check: checks, version: alloy_version(), scene: actions::scene_on(), check_at: Some(start + Duration::from_secs(f(60))), second_look: false,
             snap_at: None, minute: local_minute(), dirty: true, update_asked: None, serial: 0, stopping: false,
         }
     }
@@ -297,7 +297,7 @@ impl Engine {
         }).collect();
         json!({"event": "state", "version": self.version, "quiet": self.cfg["quiet"], "saves": self.cfg["saves"], "gaming": self.game.is_some() || self.other,
             "game": self.game.as_ref().map(|g| json!({"id": g, "name": self.name(g)})), "parts": parts, "log": self.log.iter().take(12).collect::<Vec<_>>(),
-            "rules": self.cfg["rules"], "games": self.cfg["games"], "check": self.check})
+            "rules": self.cfg["rules"], "scenes": self.cfg["scenes"], "scene": self.scene, "games": self.cfg["games"], "check": self.check})
     }
 
     // ------------------------------------------------------------ parts
@@ -472,7 +472,7 @@ impl Engine {
     }
     fn changed(&mut self, f: &str) {
         match f {
-            "facet/core.json" => { let c = rules::load(); if c != self.cfg { self.cfg = c; self.dirty = true; } return; }
+            "facet/core.json" => { let c = rules::load(); if c != self.cfg { self.cfg = c; self.dirty = true; let on = self.scene.clone(); if on.is_some() && !self.cfg["scenes"].as_array().unwrap().iter().any(|s| s["id"].as_str() == on.as_deref()) { self.neutral(); } } return; }
             // you added an account: start looking for mail
             "facet/mail.json" => { if let Some(i) = self.children.iter().position(|c| c.part == "mail" && c.state == Up::Finished) { self.children[i].again = Some(Instant::now() + Duration::from_secs(1)); } return; }
             _ => {}
@@ -485,8 +485,8 @@ impl Engine {
             Some(("autostart", n)) => n.ends_with(".desktop"),
             _ => false,
         };
-        // wait until you've stopped changing things; a game's own settings aren't yours
-        if mine && self.game.is_none() { self.snap_at = Some(Instant::now() + Duration::from_secs(if env_or("ALLOY_CORE_QUICK", "") == "1" { 1 } else { 8 })); }
+        // wait until you've stopped changing things; a game's or a scene's settings aren't yours
+        if mine && self.game.is_none() && self.scene.is_none() { self.snap_at = Some(Instant::now() + Duration::from_secs(if env_or("ALLOY_CORE_QUICK", "") == "1" { 1 } else { 8 })); }
     }
     fn job_done(&mut self, name: &str, code: i32, out: &str) {
         let v: Value = serde_json::from_str(out).unwrap_or(Value::Null);
@@ -575,6 +575,33 @@ impl Engine {
                 None => no("Pick when it should happen, and at least one thing to do."),
             },
             "rule-remove" => { self.cfg["rules"].as_array_mut().unwrap().retain(|r| r["id"] != v["rule"]); self.keep(ok(json!({})), no("Couldn't save that. Is the drive full?")) }
+            // 3.0: scenes. Going to one, back to neutral, and changing them
+            "scene" => match self.cfg["scenes"].as_array().unwrap().iter().find(|s| s["id"] == v["scene"] && !v["scene"].is_null()).cloned() {
+                Some(s) => {
+                    let (list, sid) = (s["do"].as_object().map(actions::from_map).unwrap_or_default(), s["id"].as_str().unwrap_or("").to_string());
+                    if self.scene.as_deref() != Some(&sid) { self.say(format!("Scene: {}", s["name"].as_str().unwrap_or(""))); }
+                    self.scene = Some(sid.clone());
+                    self.work(move || Msg::Applied { failed: actions::scene(Some(&sid), &list), back: false });
+                    ok(json!({"scene": s}))
+                }
+                None => no("There's no such scene."),
+            },
+            "scene-off" => { self.neutral(); ok(json!({})) }
+            "scene-save" => match rules::scene(&v["scene"]) {
+                Some(s) => {
+                    let l = self.cfg["scenes"].as_array_mut().unwrap();
+                    match l.iter().position(|x| x["id"] == s["id"]) { Some(i) => l[i] = s.clone(), None if l.len() >= rules::GEARS => { self.send(id, &no("That's as many scenes as fit. Remove one first.")); return; } None => l.push(s.clone()) }
+                    // the one that's on changes right away
+                    if self.scene.as_deref() == s["id"].as_str() { let (list, sid) = (s["do"].as_object().map(actions::from_map).unwrap_or_default(), s["id"].as_str().unwrap_or("").to_string()); self.work(move || Msg::Applied { failed: actions::scene(Some(&sid), &list), back: false }); }
+                    self.keep(ok(json!({})), no("Couldn't save that. Is the drive full?"))
+                }
+                None => no("Give the scene a name."),
+            },
+            "scene-remove" => {
+                if self.scene.is_some() && self.scene.as_deref() == v["scene"].as_str() { self.neutral(); }
+                self.cfg["scenes"].as_array_mut().unwrap().retain(|r| r["id"] != v["scene"]);
+                self.keep(ok(json!({})), no("Couldn't save that. Is the drive full?"))
+            }
             "restart" => {
                 let p = v["part"].as_str().unwrap_or("").to_string();
                 match PARTS.iter().find(|x| x.0 == p) {
@@ -609,6 +636,10 @@ impl Engine {
             _ => no("Core doesn't know how to do that."),
         };
         self.send(id, &answer);
+    }
+    fn neutral(&mut self) {
+        if self.scene.take().is_some() { self.say("Back to neutral: your usual settings are on".into()); }
+        self.work(|| Msg::Applied { failed: actions::scene(None, &[]), back: false });
     }
     fn keep(&mut self, good: Value, bad: Value) -> Value {
         self.dirty = true;

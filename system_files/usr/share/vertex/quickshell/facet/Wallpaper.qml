@@ -141,12 +141,15 @@ PanelWindow {
         for (i = 0; i < items.length; i++) {
             k = key(items[i]);
             if (out[k]) continue;
-            while (taken[c + "," + r] && r < rows) { c++; if (c >= cols) { c = 0; r++; } }
+            while ((taken[c + "," + r] || railCovers(c, r)) && r < rows) { c++; if (c >= cols) { c = 0; r++; } }
             out[k] = [c, Math.min(r, rows - 1)];
             taken[c + "," + r] = true;
         }
         return out;
     }
+    // 3.0: the Live desktop's plates have the first say about their place; an icon you put there
+    // yourself stays, on top of them
+    function railCovers(c, r) { return rail.item !== null && rail.item.covers(c * cellW, r * cellH, cellW, cellH); }
     function moveTo(it, px, py) {
         var c = Math.max(0, Math.min(cols - 1, Math.round(px / cellW)));
         var r = Math.max(0, Math.min(rows - 1, Math.round(py / cellH)));
@@ -220,6 +223,15 @@ PanelWindow {
             else
                 Ui.closeAll();
         }
+    }
+
+    // 3.0: the Live desktop, on your main screen. By its file name: the desktop is fine without it.
+    Loader {
+        id: rail
+        anchors.fill: parent
+        active: Live.on && Quickshell.screens.length > 0 && root.screen !== null && root.screen.name === Quickshell.screens[0].name
+        source: Qt.resolvedUrl("LiveRail.qml")
+        onLoaded: { item.screen = root.screen; item.hold = Qt.binding(() => root.hold); }
     }
 
     Repeater {

@@ -19,7 +19,7 @@ GROUPS = re.findall(r'\{ key: "(\w+)", +title: "([^"]+)", +facet: "([^"]+)" \}',
 
 class Pages(unittest.TestCase):
     ALL = ("display sound equalizer power bluetooth internet look appearance taskbar snapping weather gaming controllers keyboard mouse phone apps "
-           "startup eachgame rules core notify printers storage files security time access account backup updates about corsair tablet").split()
+           "startup eachgame rules core notify printers storage files security time access account backup updates about corsair tablet scenes live").split()
 
     def test_nothing_was_lost(self):
         self.assertEqual(sorted(p[0] for p in PAGES), sorted(self.ALL))

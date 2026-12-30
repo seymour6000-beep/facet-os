@@ -87,6 +87,11 @@ ShellRoot {
         active: Quickshell.env("VERTEX_COMPOSITOR") === "niri"
         source: Qt.resolvedUrl("SnapLayer.qml")
     }
+    // 3.0: the gear shift for scenes (Super+S). By its file name, like the others here.
+    LazyLoader {
+        active: Quickshell.env("VERTEX_COMPOSITOR") === "niri"
+        source: Qt.resolvedUrl("Shifter.qml")
+    }
     // Night Drive. By its file name, and only while it's shown: it costs nothing otherwise.
     LazyLoader {
         active: Ui.driveOpen

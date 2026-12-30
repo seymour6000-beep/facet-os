@@ -686,6 +686,28 @@ PanelWindow {
                     }
                 }
 
+                // 3.0: the scene you're in. Click for the shifter, right-click to go back to neutral,
+                // turn the wheel to go through the gears. Not there in neutral.
+                IconButton {
+                    hoverColor: bar.endHover
+                    pressedColor: bar.endPressed
+                    ownInk: bar.endText
+                    id: sceneBtn
+                    reach: bar.reach(height)
+                    visible: Scenes.current !== null
+                    implicitWidth: bar.btn
+                    implicitHeight: bar.btn
+                    active: Scenes.open
+                    facet: Scenes.current ? Scenes.current.icon : "shifter"
+                    iconSize: 20
+                    tint: bar.endText
+                    onClicked: Scenes.open = !Scenes.open
+                    onRightClicked: Scenes.neutral()
+                    onWheeled: delta => { if (!turned.running) { turned.start(); Scenes.shift(delta > 0 ? 1 : -1); } }
+                    Timer { id: turned; interval: 400 }
+                    HoverHandler { onHoveredChanged: hovered && Scenes.current ? bar.tip(sceneBtn, "Scene: " + Scenes.current.name + " · right-click for neutral") : bar.untip(sceneBtn) }
+                }
+
                 // 6.3: the on-screen keyboard, on a PC with a touch screen
                 IconButton {
                     hoverColor: bar.endHover

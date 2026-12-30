@@ -49,6 +49,8 @@ PanelWindow {
         { id: "look",         label: "Theme & colours",  facet: "palette",         group: "look",     blurb: "Theme, accent colour, glass and motion" },
         { id: "appearance",   label: "Background",       facet: "background",      group: "look",     blurb: "Background pictures, and your own photo" },
         { id: "taskbar",      label: "Taskbar",          facet: "taskbar",         group: "look",     blurb: "Size, what's on it, and where" },
+        { id: "live",         label: "Live desktop",     facet: "desktops",        group: "look",     blurb: "Weather, games, music and more on the desktop" },
+        { id: "scenes",       label: "Scenes",           facet: "shifter",         group: "look",     blurb: "One shift sets the whole PC up" },
         { id: "snapping",     label: "Window snapping",  facet: "desktops",        group: "look",     blurb: "Windows side by side, in corners and layouts" },
         { id: "weather",      label: "Weather",          facet: "weather-partly",  group: "look",     blurb: "Your town, °C or °F, on or off" },
         { id: "bluetooth",    label: "Bluetooth",        facet: "bluetooth",       group: "devices",  blurb: "Headphones, controllers and other devices" },
@@ -88,6 +90,8 @@ PanelWindow {
         look: "look & feel theme light mode dark mode black accent colour color glass motion animation",
         appearance: "appearance background wallpaper picture photo animated",
         taskbar: "taskbar bar size icons centre center search clock date weather town desktops auto-hide hide left right middle song music volume corner show desktop",
+        live: "widgets widget plates desktop weather game music temperature heat phone rail side",
+        scenes: "scene shifter gear mode racing gaming music movie quiet neutral routine profile",
         snapping: "snap windows side by side half halves quarter corner layout layouts split tile tiling arrange drag edge resize gap",
         weather: "town city temperature celsius fahrenheit forecast storm warning snow alert",
         gaming: "clips record fps overlay controller dlss windows anti-cheat boost steam",
@@ -920,6 +924,8 @@ PanelWindow {
                 CoreSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "core" }
                 EachGameSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "eachgame" }
                 RulesSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "rules" }
+                ScenesSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "scenes" }
+                LiveSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "live" }
                 UndoSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "backup"; onRestored: now => backup.restored(now) }
                 BackupSection {
                     id: backup

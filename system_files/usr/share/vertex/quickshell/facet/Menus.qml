@@ -17,6 +17,7 @@ Singleton {
         return [
             { title: "Alloy OS" },
             { label: "Search apps", action: () => Ui.toggleLauncher(), facet: "search" },
+            { label: "Scenes (Super+S)", action: () => Scenes.open = true, facet: "shifter" },
             { label: "Files", action: () => Apps.open("files"), facet: "files" },
             { label: "Terminal", action: () => Apps.open("terminal"), facet: "terminal" },
             { label: "Task manager", action: () => Ui.run(["facet-open", "taskmanager"]), facet: "activity" },
@@ -177,6 +178,8 @@ Singleton {
     function desktop() {
         return [
             { title: "Desktop" },
+            { label: "Scenes (Super+S)", action: () => Scenes.open = true, facet: "shifter" },
+            { label: "Live desktop…", action: () => Ui.openSettings("live"), facet: "desktops" },
             { label: "Change background…", action: () => Ui.openSettings("appearance"), facet: "background" },
             { label: "Display settings…", action: () => Ui.openSettings("display"), facet: "display" },
             sep,

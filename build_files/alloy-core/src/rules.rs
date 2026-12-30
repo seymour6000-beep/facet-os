@@ -16,8 +16,36 @@ pub fn clean(v: &Value) -> Value {
         "quiet": v["quiet"].as_bool().unwrap_or(true),
         "saves": v["saves"].as_bool().unwrap_or(true),
         "games": games,
+        "scenes": scenes(v),
         "rules": v["rules"].as_array().into_iter().flatten().filter_map(rule).take(50).collect::<Vec<_>>(),
     })
+}
+
+/// 3.0: the gears of the shifter. Never chosen yet: the five Alloy comes with.
+pub const GEARS: usize = 6;
+fn scenes(v: &Value) -> Vec<Value> {
+    let given = v["scenes"].as_array().cloned().unwrap_or_else(|| json!([
+        {"id": "racing", "name": "Racing", "picture": "redrock", "icon": "wheel", "do": {"dnd": true, "eq": "engines", "lights": "#ff0000", "wallpaper": "redrock"}},
+        {"id": "gaming", "name": "Gaming", "picture": "nighthaul", "icon": "controller", "do": {"dnd": true, "wallpaper": "nighthaul"}, "big": true},
+        {"id": "music", "name": "Music", "picture": "alloycopper", "icon": "music", "do": {"eq": "music", "wallpaper": "alloycopper"}, "open": ["facet-bandbox"]},
+        {"id": "movie", "name": "Movie", "picture": "aurora", "icon": "video", "do": {"dnd": true, "eq": "movies", "lights": "off", "night": "off", "wallpaper": "aurora"}},
+        {"id": "quiet", "name": "Quiet", "picture": "dunes", "icon": "night", "do": {"dnd": true, "volume": 30, "eq": "quiet", "wallpaper": "dunes"}},
+    ]).as_array().cloned().unwrap());
+    let mut out: Vec<Value> = vec![];
+    for s in given.iter().filter_map(scene) { if out.len() < GEARS && !out.iter().any(|o| o["id"] == s["id"]) { out.push(s); } }
+    out
+}
+/// An app by its desktop file's name, or a Steam game as "steam:270880". The shell opens it.
+fn app(s: &str) -> bool { s.strip_prefix("steam:").map(is_id).unwrap_or(!s.is_empty() && s.len() <= 200 && s.starts_with(|c: char| c.is_alphanumeric()) && s.chars().all(|c| c.is_alphanumeric() || " ._-+()".contains(c))) }
+/// {"id", "name", "picture", "icon", "do": {action: value}, "open": [app], "big": bool}
+pub fn scene(s: &Value) -> Option<Value> {
+    let id = s["id"].as_str().filter(|x| is_word(x))?;
+    let name: String = s["name"].as_str()?.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(16).collect();
+    if name.is_empty() { return None; }
+    let word = |k: &str, other: &str| s[k].as_str().filter(|x| is_word(x)).unwrap_or(other).to_string();
+    let todo: Map<String, Value> = s["do"].as_object().map(actions::from_map).unwrap_or_default().into_iter().filter(|a| !matches!(a.0.as_str(), "message" | "dpi" | "mouse")).collect();
+    let open: Vec<&str> = s["open"].as_array().into_iter().flatten().filter_map(|a| a.as_str()).filter(|a| app(a)).take(5).collect();
+    Some(json!({"id": id, "name": name, "picture": word("picture", "alloy"), "icon": word("icon", "apps"), "do": todo, "open": open, "big": s["big"] == json!(true)}))
 }
 
 /// {"id", "on", "when": {"type", "value"}, "do": {action: value}}
@@ -68,6 +96,16 @@ mod tests {
         assert_eq!(c["quiet"], json!(true));
         assert_eq!(actions_for(&c, "game", "270880").len(), 2);
         assert!(actions_for(&c, "game", "1").is_empty());
+    }
+    #[test]
+    fn scenes_are_checked() {
+        assert_eq!(clean(&json!({}))["scenes"].as_array().unwrap().len(), 5);
+        assert_eq!(clean(&json!({"scenes": []}))["scenes"], json!([]));
+        let c = clean(&json!({"scenes": [
+            {"id": "a", "name": "  My   very long name for a scene", "picture": "../x", "do": {"volume": 40, "message": "hi", "run": "x"}, "open": ["steam:270880", "steam:x", "org.kde.kate", "-rf", "a/b", 7], "big": 1},
+            {"id": "a", "name": "again"}, {"id": "B!", "name": "bad"}, {"id": "c", "name": " "}]}))["scenes"].clone();
+        assert_eq!(c, json!([{"id": "a", "name": "My very long nam", "picture": "alloy", "icon": "apps", "do": {"volume": 40}, "open": ["steam:270880", "org.kde.kate"], "big": false}]));
+        assert_eq!(clean(&clean(&json!({}))), clean(&json!({})));
     }
     #[test]
     fn clock() { assert_eq!(minutes("21:30"), Some(1290)); assert_eq!(minutes("9:30"), None); assert_eq!(minutes("24:00"), None); }

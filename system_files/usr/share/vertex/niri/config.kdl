@@ -209,6 +209,10 @@ binds {
     Mod+Space        hotkey-overlay-title="Start menu"   { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "launcher" "toggle"; }
     Mod+Shift+G      hotkey-overlay-title="Games on the big screen" { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "bigscreen" "toggle"; }
     Mod+G            hotkey-overlay-title="Game bar"     { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "gamebar" "toggle"; }
+    // 3.0: scenes. Super+S is the shifter; Super+Alt+Up/Down goes through the gears without it
+    Mod+S            hotkey-overlay-title="Scenes"       { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "scenes" "toggle"; }
+    Mod+Alt+Up       hotkey-overlay-title="Next scene"     { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "scenes" "up"; }
+    Mod+Alt+Down     hotkey-overlay-title="Scene before"   { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "scenes" "down"; }
     Mod+A            hotkey-overlay-title="Control deck" { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "deck" "toggle"; }
     Ctrl+Shift+Escape hotkey-overlay-title="Task Manager" { spawn "vertex-tasks"; }
     Ctrl+Alt+Delete  hotkey-overlay-title="Power menu"   { spawn "qs" "-p" "/usr/share/vertex/quickshell/facet/shell.qml" "ipc" "call" "power" "open"; }

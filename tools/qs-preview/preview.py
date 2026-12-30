@@ -321,7 +321,11 @@ def fixtures(tmp):
              ("updates", "Updates", "New versions of Alloy, and the check after one"), ("games", "Games", "Rules, settings per game and save backups"),
              ("guard", "Guard", "Watches the other parts, and looks for problems")]
     canned["facet-core status"] = "on"
-    canned["alloy-core watch"] = {"event": "state", "version": "6.0.0", "quiet": True, "saves": True, "gaming": False, "game": None,
+    _sc = [("racing", "Racing", "redrock", "wheel", {"wallpaper": "redrock", "dnd": True, "eq": "engines", "lights": "#ff0000"}, ["steam:1551360"], False), ("gaming", "Gaming", "nighthaul", "controller", {"wallpaper": "nighthaul", "dnd": True}, [], True),
+           ("music", "Music", "alloycopper", "music", {"wallpaper": "alloycopper", "eq": "music"}, ["facet-bandbox"], False), ("movie", "Movie", "aurora", "video", {"wallpaper": "aurora", "dnd": True, "eq": "movies", "lights": "off", "night": "off"}, [], False),
+           ("quiet", "Quiet", "dunes", "night", {"wallpaper": "dunes", "dnd": True, "volume": 30, "eq": "quiet"}, [], False)][:int(os.environ.get("VP_SCENES", "5"))]
+    canned["alloy-core scene"] = {"ok": True}
+    canned["alloy-core watch"] = {"event": "state", "scene": os.environ.get("VP_SCENE") or None, "scenes": [{"id": i, "name": n, "picture": pic, "icon": ic, "do": d, "open": o, "big": b} for i, n, pic, ic, d, o, b in _sc], "version": "6.0.0", "quiet": True, "saves": True, "gaming": False, "game": None,
         "parts": [{"id": i, "name": n, "detail": d, "state": "ok", "restarts": i not in ("drives", "updates", "games")} for i, n, d in parts],
         "log": [{"t": now - k * 1500, "text": t} for k, t in enumerate(("Saved a copy of your American Truck Simulator saves", "Your usual settings are back", "You closed American Truck Simulator",
                 "Changed: Accent colour. You can go back in Settings", "Drives saw “GREG USB”", "Alloy 6.0.0 is in, and everything works"))],
@@ -358,6 +362,7 @@ def fixtures(tmp):
     canned["facet-phone status"] = {"home": True, "network": "Home", "phones": [] if not os.environ.get("VP_PHONE") else [
         {"id": "abcd1234", "name": os.environ["VP_PHONE"], "type": "phone", "reachable": os.environ.get("VP_AWAY", "") == "", "battery": 72, "charging": False, "notifications": []},
         {"id": "ios1", "name": "Greg's iPhone", "type": "phone", "reachable": True, "battery": 40, "charging": False, "notifications": []}]}
+    canned["/usr/libexec/facet/tasks.py heat"] = json.dumps({"cpu": {"load": 23, "temp": 61}, "mem": {"total": 32e9, "used": 12.2e9}, "gpu": {"name": "x", "load": 41, "temp": 54, "used": 1, "total": 2, "watts": 90}})
     canned["/usr/libexec/facet/phone-live.py abcd1234"] = phone_lines(now)
     canned["facet-phone nearby"] = [{"id": "x1", "name": "Greg's Galaxy", "type": "phone", "state": "asked", "code": "4F2A 91C0"}]
     canned["/usr/libexec/facet/emoji.py recent"] = ["😂", "👍", "🚚", "🎄", "❤️", "🔥", "🍁"]
@@ -468,6 +473,19 @@ Window {
                         QTest.sendKeyEvent(QTest.KeyAction.Click, win, Qt.Key(ord(c.upper())), c, Qt.NoModifier)
                 else:
                     QTest.keyClick(win, getattr(Qt, "Key_" + what))
+                return
+            if js.split(" ")[0] == "drag":       # "drag X Y X Y X Y": press on the first, over the others, let go on the last
+                from PySide6.QtCore import QPoint, Qt
+                from PySide6.QtTest import QTest
+                v = [int(x) for x in js.split(" ")[1:]]
+                pts = list(zip(v[::2], v[1::2]))
+                QTest.mouseMove(win, QPoint(*pts[0]))
+                QTest.mousePress(win, Qt.LeftButton, Qt.NoModifier, QPoint(*pts[0]))
+                for a, b in zip(pts, pts[1:]):
+                    for k in range(1, 9):
+                        QTest.mouseMove(win, QPoint(round(a[0] + (b[0] - a[0]) * k / 8), round(a[1] + (b[1] - a[1]) * k / 8)), 12)
+                if os.environ.get("VP_HOLD") != "1":
+                    QTest.mouseRelease(win, Qt.LeftButton, Qt.NoModifier, QPoint(*pts[-1]))
                 return
             if js.split(" ")[0] in ("click", "rclick", "move"):       # "click X Y": the pointer, for real
                 from PySide6.QtCore import QPoint, Qt

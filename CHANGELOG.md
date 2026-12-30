@@ -2,6 +2,18 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 3.0.0 — December 30, 2026
+**Scenes, with a gear shift**
+- Super+S opens the shifter: a gear gate in brushed metal, where every gear sets the whole PC up. Racing, Gaming, Music, Movie and Quiet to start with, and room for one of your own.
+- Drag the copper knob through the gate, click a gear, press its number, or use the arrows or a controller. Super+Alt+Up and Down go through the gears without opening it.
+- A scene can change the background, Do not disturb, the volume, the equalizer, mouse and keyboard lights, the night light and the theme, open up to five apps or games, and start Big screen. Settings, Look, Scenes is where you change them.
+- Neutral puts everything back the way it was before, even after a restart. A game's own settings still win while you play it.
+
+**A live desktop**
+- Plates down the side of the desktop: your scene, the weather, your last game, music, how warm the PC is, and your phone.
+- Drag one up or down to move it, or right-click it. Settings, Look, Live desktop has the rest: left or right, which plates, or none at all.
+- Nothing on it runs while a game or a window fills the screen.
+
 ## 2.10.0 — December 30, 2026
 **A new phone window**
 - Your phone opens as a set of glass and metal plates: the phone itself, its newest photos, your messages, what's playing, and the tools.
