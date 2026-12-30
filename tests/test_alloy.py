@@ -189,7 +189,7 @@ class Own(unittest.TestCase):
 class Alerts(unittest.TestCase):
     def test_kinds_and_quiet(self):
         n = read(QML + "Notifications.qml")
-        self.assertIn('urgent || front.appName === "Weather" ? "warning"', n)
+        self.assertIn('n.urgency === NotificationUrgency.Critical || n.appName === "Weather" ? "warning"', read(QML + "NoteCard.qml"))
         self.assertIn("readonly property bool shown: cards.length > 0 && !quiet && !waiting", n)
         self.assertIn("mask: Region { item: stack }", n)      # clicks beside it reach the desktop
         self.assertIn("root.full ? Theme.gap", n)             # over a full-screen video there's no taskbar
@@ -222,7 +222,7 @@ class Motion(unittest.TestCase):
             self.assertIn("animations {\n    off", open(out).read())
 
     def test_panels_lean_as_they_arrive(self):
-        for n in ("Prism", "Glass", "LiftCard", "BarPopup", "VolumeOsd", "Notifications"):
+        for n in ("Prism", "Glass", "LiftCard", "BarPopup", "VolumeOsd", "NoteCard"):
             self.assertIn("Theme.leanBy", read("system_files/usr/share/vertex/quickshell/facet/%s.qml" % n), n)
 
 

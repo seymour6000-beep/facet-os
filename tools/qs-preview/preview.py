@@ -9,7 +9,7 @@ Quickshell itself isn't needed, so this runs anywhere PySide6 does.
   xvfb-run -a python3 tools/qs-preview/preview.py OUT.png "Taskbar {}" [steps.json]
 
 The QML after OUT.png is put inside the preview screen (any shell component,
-with properties). steps.json: [[ms, "js expression" or "click X Y" / "rclick X Y" / "move X Y"], ...] run against the
+with properties). steps.json: [[ms, "js expression" or "click X Y" / "rclick X Y" / "move X Y" / "type WORDS" / "press Return"], ...] run against the
 root (ids of the snippet are reachable). Env: VP_ACCENT, VP_CORNERS, VP_W, VP_H.
 """
 import json
@@ -439,6 +439,16 @@ Window {
     for ms, js in steps:
         def go(js=js):
             from PySide6.QtCore import QMetaObject, Q_RETURN_ARG, Q_ARG
+            if js.split(" ")[0] in ("type", "press"):       # "type some words", "press Return": the keyboard, for real
+                from PySide6.QtCore import Qt
+                from PySide6.QtTest import QTest
+                how, what = js.split(" ", 1)
+                if how == "type":
+                    for c in what:
+                        QTest.sendKeyEvent(QTest.KeyAction.Click, win, Qt.Key(ord(c.upper())), c, Qt.NoModifier)
+                else:
+                    QTest.keyClick(win, getattr(Qt, "Key_" + what))
+                return
             if js.split(" ")[0] in ("click", "rclick", "move"):       # "click X Y": the pointer, for real
                 from PySide6.QtCore import QPoint, Qt
                 from PySide6.QtTest import QTest

@@ -41,6 +41,17 @@ Singleton {
         add("file://" + runtime + "/app/" + id + "/" + name, true);
         add("file://" + runtime + "/.flatpak/" + id + p, true);
     }
+    // 2.7: which app it's really from. A phone's come through KDE Connect, which says so in
+    // hints: the app on the phone, and the phone's name.
+    function hint(n, name) { var h = n && n.hints ? n.hints[name] : undefined; return h === undefined || h === null ? "" : String(h).trim(); }
+    function app(n) { return n ? hint(n, "x-kde-display-appname") || n.appName || "" : ""; }
+    function from(n) { return hint(n, "x-kde-origin-name"); }
+    // one of Alloy's own icons, for an app that sent none
+    function facet(n) {
+        var t = (app(n) + " " + (n ? n.desktopEntry || "" : "")).toLowerCase();
+        return /mail|outlook/.test(t) ? "mail" : /messag|sms|whatsapp|signal|telegram|discord|chat|slack|teams/.test(t) ? "chat" : /calendar/.test(t) ? "calendar"
+             : /phone|dialer|call/.test(t) ? "phone" : /spotify|music/.test(t) ? "music" : /photo|camera/.test(t) ? "photo" : /steam|store|lutris/.test(t) ? "controller" : /youtube|video/.test(t) ? "video" : "bell";
+    }
     function candidates(n) {
         var out = [], seen = {};
         function add(src, picture) {
