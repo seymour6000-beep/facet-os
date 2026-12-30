@@ -128,7 +128,7 @@ ColumnLayout {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 40
-            radius: Theme.cornerR(10, 2)
+            radius: Theme.cornerR(10)
             color: Theme.field
             border.width: 1
             border.color: addrField.activeFocus ? Theme.acc(0.6) : Theme.edge

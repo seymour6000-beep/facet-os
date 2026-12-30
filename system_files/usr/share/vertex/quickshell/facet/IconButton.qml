@@ -28,7 +28,7 @@ Rectangle {
 
     implicitWidth: 40
     implicitHeight: 40
-    radius: Theme.cornerR(12, 5)        // 4.0: follows Corner style
+    radius: Theme.cornerR(12)        // 4.0: follows Corner style
     color: mouse.pressed ? pressedColor : (mouse.containsMouse || active ? hoverColor : "transparent")
     Behavior on color { ColorAnimation { duration: Theme.anim } }
 

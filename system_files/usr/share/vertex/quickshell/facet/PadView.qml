@@ -38,7 +38,7 @@ Item {
     component Trigger: Rectangle {
         property real v: 0
         property string label: ""
-        width: 70; height: 18; radius: Theme.cornerR(7, 2)
+        width: 70; height: 18; radius: Theme.cornerR(7)
         color: Theme.over(0.05)
         border.width: 1
         border.color: v > 0.05 ? Theme.accentLight : Theme.edge

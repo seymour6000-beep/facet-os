@@ -103,7 +103,7 @@ PanelWindow {
                     readonly property color tone: win.tone(modelData.state)
                     width: list.width
                     height: 104
-                    radius: Theme.cornerR(14, 4)
+                    radius: Theme.cornerR(14)
                     color: rowMouse.containsMouse ? Theme.hover : Theme.field
                     border.width: 1
                     border.color: modelData.state === "sent" ? Theme.lit(0.5) : Theme.edge
@@ -141,7 +141,7 @@ PanelWindow {
                                     required property int index
                                     width: (steps.width - 12) / 3
                                     height: 5
-                                    radius: Theme.cornerR(2.5, 1)
+                                    radius: Theme.cornerR(2.5)
                                     color: index < win.stage(row.modelData.state) ? row.tone : Theme.over(0.12)
                                 }
                             }

@@ -225,12 +225,5 @@ class Fixes(unittest.TestCase):
         self.assertNotIn('root.facet = ""', i)
         self.assertIn("root.failedFacet = root.facet", i)
 
-    def test_vcard_follows_corner_styles(self):
-        v = qml("VCard.qml")
-        for c in ("tl", "tr", "br", "bl"):
-            self.assertIn('Theme.radiusFor(Theme.cornerStyle, card.radius, "%s")' % c, v)
-        self.assertIn("visible: !Theme.roundCorners", v)
-
-
 if __name__ == "__main__":
     unittest.main(verbosity=1)

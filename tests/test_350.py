@@ -182,7 +182,7 @@ class Wiring(unittest.TestCase):
             self.assertIn('id: "%s"' % pid, w)
             self.assertIn(sec + " {", w)
             self.assertTrue(os.path.exists(os.path.join(QML, sec + ".qml")))
-        self.assertIn("Theme.timeFormat", read(QML, "Taskbar.qml"))
+        self.assertIn("Theme.clock24", read(QML, "BridgeBlock.qml"))
         self.assertIn("clock24: Theme.clock24", read(QML, "LockScreen.qml"))
         self.assertIn("notify-muted", read(QML, "Notifications.qml"))
 

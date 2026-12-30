@@ -233,8 +233,8 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: Eq.ready
         implicitHeight: inside.implicitHeight + 36
-        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
-        color: Theme.halo ? Theme.card : Theme.field
+        radius: 10
+        color: Theme.card
         border.width: 1
         border.color: Theme.edge
         ColumnLayout { id: inside; x: 20; y: 18; width: parent.width - 40; spacing: 12 }

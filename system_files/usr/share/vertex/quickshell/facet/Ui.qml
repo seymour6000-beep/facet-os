@@ -119,10 +119,10 @@ Singleton {
     // 5.5: Settings rises out of the line too. One panel at a time: opening Start, the deck,
     // a menu… puts it away (it keeps its page). The emoji picker and the clipboard don't:
     // they type into it.
-    readonly property bool settingsLift: settingsOpen && Theme.lifts
+    readonly property bool settingsLift: settingsOpen
     // (a count, so one opening while another is still up is noticed too)
     readonly property int takesOver: [launcherOpen, deckOpen, powerOpen, weatherOpen, calendarOpen, menuOpen && menuY < 0, reportQuick].filter(x => x).length
-    onTakesOverChanged: if (takesOver > 0 && Theme.lifts) settingsOpen = false
+    onTakesOverChanged: if (takesOver > 0) settingsOpen = false
     property bool clipboardOpen: false      // (these two open themselves: ClipboardPanel.qml, EmojiPanel.qml)
     property bool emojiOpen: false
 
@@ -225,19 +225,8 @@ Singleton {
     function run(cmd) {
         Quickshell.execDetached(cmd);
     }
-    // 2.0.0: corner style (Settings > Look & feel). Remembered by facet-look.
-    function setCorners(style) {
-        // 3.8.0: a style name; true/false still mean Rounded/Cut
-        if (style === true) style = "round";
-        if (style === false) style = "cut";
-        if (!Theme.validCorner(style)) return;
-        Theme.cornerStyle = style;
-        Quickshell.execDetached(["facet-look", "corners", style]);
-    }
-
     IpcHandler {
         target: "look"
-        function corners(style: string): void { ui.setCorners(style); }
         function open(): void { ui.closeAll(); }
         function close(): void { }
     }

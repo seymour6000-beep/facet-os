@@ -17,7 +17,7 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: 64
-    radius: Theme.cornerR(16, 4)
+    radius: Theme.cornerR(16)
     color: Theme.acc(0.12)
     border.width: 1
     border.color: pad.activeFocus ? Theme.acc(0.7) : Theme.edge

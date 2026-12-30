@@ -211,9 +211,6 @@ Singleton {
     // 5.0 "Halo": the colour of the line of light at `t` (0 = left edge of the screen,
     // 1 = right): your accent, brightest a third of the way in, then its second colour.
     function haloAt(t, a) { var e = edge; return Qt.rgba(e.r, e.g, e.b, e.a * (a === undefined ? 1 : a)); }     // Alloy: a plain metal edge, no light
-    readonly property bool halo: cornerStyle === "halo"
-    // panels rise out of the taskbar's line of light (LiftCard.qml)
-    readonly property bool lifts: halo && taskbarStyle === "halo"
     // the Halo taskbar itself: solid, so the panels above it join on without a seam
     readonly property color barInk: solid
     // 5.4 "Glass": the line's light falls down into the taskbar. Its colour just under the
@@ -307,19 +304,6 @@ Singleton {
         onLoadFailed: lineIcons = ({})
     }
 
-    // 3.10.0: taskbar style (Settings > Look & feel > Taskbar). Kept in
-    // ~/.local/state/facet/taskbar-style (one word); "halo" if missing (5.0).
-    readonly property var taskbarStyles: [
-        { id: "halo",     label: "Bridge",   blurb: "Dark glass, the clock on a block of metal" },
-        { id: "vertex",   label: "Crystal",  blurb: "Edge to edge with the crystal texture" },
-        { id: "floating", label: "Floating", blurb: "One bar lifted off the screen edges" },
-        { id: "islands",  label: "Islands",  blurb: "Three separate floating pieces" },
-        { id: "clear",    label: "Clear",    blurb: "See-through glass, no texture" },
-        { id: "solid",    label: "Solid",    blurb: "Deep and plain with an accent line" },
-        // 4.3
-        { id: "tinted",   label: "Tinted",   blurb: "Glass washed in your accent colour" },
-        { id: "dock",     label: "Dock",     blurb: "Your apps in a floating dock in the middle" }
-    ]
     // 4.3: more taskbar choices (facet-look bar KEY VALUE), one "key=value" a line in
     // ~/.local/state/facet/taskbar-options. Anything missing or odd is the first one.
     readonly property var barChoices: ({
@@ -342,21 +326,6 @@ Singleton {
             barOptions = o;
         }
         onLoadFailed: barOptions = ({})
-    }
-    function validTaskbar(s) {
-        for (var i = 0; i < taskbarStyles.length; i++) if (taskbarStyles[i].id === s) return true;
-        return false;
-    }
-    property string taskbarStyle: "halo"
-    property FileView taskbarFile: FileView {
-        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/taskbar-style"
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            var n = text().trim();
-            taskbarStyle = validTaskbar(n) ? n : "halo";
-        }
-        onLoadFailed: taskbarStyle = "halo"
     }
 
     property FileView accentFile: FileView {
@@ -436,101 +405,8 @@ Singleton {
     readonly property string font: "Barlow"
     readonly property string mono: "JetBrains Mono"
 
-    // Alloy 2 (2.0.0, design branch): cut corners at the logo's angle instead of
-    // rounded ones. `cut` is the panel corner, `cutSmall` buttons and tiles.
-    // Settings > Look & feel > Corner style can switch back to rounded (1.x).
-    // 3.8.0: six corner styles. The "cut" family (cut, gem, sharp) draws panels as
-    // straight-edged shapes; the "rounded" family (round, soft, leaf) uses curves.
-    readonly property var cornerStyles: [
-        { id: "halo",  label: "Metal",   blurb: "Straight and nearly square, like machined metal" },
-        { id: "cut",   label: "Cut",     blurb: "Two corners cut at the logo's angle (Alloy 2)" },
-        { id: "gem",   label: "Gem",     blurb: "All four corners cut" },
-        { id: "sharp", label: "Sharp",   blurb: "Square corners" },
-        { id: "round", label: "Rounded", blurb: "Smooth rounded corners (1.x)" },
-        { id: "soft",  label: "Soft",    blurb: "Gently rounded corners" },
-        { id: "leaf",  label: "Leaf",    blurb: "Top-left and bottom-right rounded" },
-        // 3.9.0
-        { id: "notch", label: "Notch",   blurb: "Just the top-left corner cut" },
-        { id: "mirror", label: "Mirror", blurb: "Top-right and bottom-left cut" },
-        { id: "bubble", label: "Bubble", blurb: "Extra round, soft and bubbly" }
-    ]
-    function validCorner(s) {
-        for (var i = 0; i < cornerStyles.length; i++) if (cornerStyles[i].id === s) return true;
-        return false;
-    }
-    property string cornerStyle: {
-        var s = Quickshell.env("VERTEX_CORNER_STYLE") || "";
-        if (validCorner(s)) return s;
-        return Quickshell.env("VERTEX_ROUND_CORNERS") === "1" ? "round" : "halo";
-    }
-    // 5.0: follows the file too (facet-look whole and upgrade change it from outside)
-    property FileView cornerFile: FileView {
-        path: stateDir + "/corner-style"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: { var n = text().trim(); if (validCorner(n)) cornerStyle = n; }
-    }
-    readonly property bool roundCorners: isRounded(cornerStyle)
-    function isRounded(s) { return s === "round" || s === "soft" || s === "leaf" || s === "bubble"; }
-    // panel cut size and button/tile cut size for the cut family
-    function cutFor(s, small) {
-        if (s === "cut" || s === "notch" || s === "mirror") return small ? 10 : 22;
-        if (s === "halo") return 0;
-        return s === "gem" ? (small ? 7 : 15) : 0;
-    }
-    readonly property int cut: cutFor(cornerStyle, false)
-    readonly property int cutSmall: cutFor(cornerStyle, true)
-    // cut sizes per corner, clockwise from the top left
-    function cutsFor(s, c) {
-        if (s === "halo") return [c, c, 0, 0];
-        if (s === "gem") return [c, c, c, c];
-        if (s === "cut") return [c, 0, c, 0];
-        if (s === "notch") return [c, 0, 0, 0];
-        if (s === "mirror") return [0, c, 0, c];
-        return [0, 0, 0, 0];
-    }
-    // outline of a cut-family shape (closed polyline)
-    function cutOutline(s, c, w, h) {
-        var k = cutsFor(s, c);
-        return [Qt.point(k[0], 0), Qt.point(w - k[1], 0), Qt.point(w, k[1]), Qt.point(w, h - k[2]),
-                Qt.point(w - k[2], h), Qt.point(k[3], h), Qt.point(0, h - k[3]), Qt.point(0, k[0]), Qt.point(k[0], 0)];
-    }
-    // 3.9.2: the lit edges follow the corner style, so a corner that isn't cut
-    // (Mirror's top left, Notch's bottom right…) gets a straight lit corner, not
-    // a diagonal over a square corner (which looked like a shadow in the corner).
-    // Halo's top is a HaloLine; these are its two slanted ends.
-    function litTL(s, c, w, h) {
-        if (s === "halo") return [Qt.point(0, c), Qt.point(c, 0)];
-        var k = cutsFor(s, c)[0];
-        return [Qt.point(0, k + h * 0.25), Qt.point(0, k), Qt.point(k, 0), Qt.point(k + w * 0.2, 0)];
-    }
-    function litBR(s, c, w, h) {
-        if (s === "halo") return [Qt.point(w - c, 0), Qt.point(w, c)];
-        var k = cutsFor(s, c)[2];
-        return [Qt.point(w, h - k - h * 0.25), Qt.point(w, h - k), Qt.point(w - k, h), Qt.point(w - k - w * 0.2, h)];
-    }
-    // radius of one corner ("tl", "tr", "br", "bl") for the rounded family;
-    // `r` is what Rounded uses there.
-    function radiusFor(s, r, corner) {
-        if (s === "round") return r;
-        if (s === "soft") return Math.round(r * 0.4);
-        if (s === "bubble") return Math.round(r * 1.7);
-        if (s === "leaf") return (corner === "tl" || corner === "br") ? Math.round(r * 1.2) : Math.min(3, r);
-        return 0;
-    }
-    // A single radius for small things (buttons, tiles, chips): `round` is the
-    // Rounded value, `cut` the value the cut family used.
-    function cornerR(round, cutValue) {
-        var s = cornerStyle;
-        if (s === "round") return round;
-        if (s === "soft") return Math.round(round * 0.45);
-        if (s === "bubble") return Math.round(round * 1.5);
-        if (s === "leaf") return Math.round(round * 0.8);
-        if (s === "sharp") return 0;
-        if (s === "halo") return Math.min(8, round);          // 2.0: softly rounded
-        return cutValue;
-    }
+    // 2.5: one shape for everything, softly rounded (the old corner styles are gone).
+    function cornerR(r) { return Math.min(8, r); }
     readonly property color ink: "#05070f"          // deepest navy (sign-in, game mode)
     readonly property color edgeLit: lit(0.55)
     readonly property int islandGap: 16             // space between the taskbar's three islands

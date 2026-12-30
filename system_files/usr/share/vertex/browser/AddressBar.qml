@@ -238,7 +238,7 @@ Item {
         width: bar.width + 12
         height: list.height + 16
         z: 50
-        Prism { anchors.fill: parent; strong: true; cut: 16 }
+        Prism { anchors.fill: parent; strong: true }
         Column {
             id: list
             y: 8

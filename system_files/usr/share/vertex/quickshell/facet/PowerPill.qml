@@ -11,7 +11,7 @@ Rectangle {
 
     implicitWidth: 132
     implicitHeight: 40
-    radius: Theme.cornerR(12, 3)
+    radius: Theme.cornerR(12)
     color: m.pressed ? Theme.pressed
          : m.containsMouse ? (danger ? Qt.rgba(0.97, 0.44, 0.44, 0.16) : Theme.acc(0.16))
          : Theme.over(0.04)

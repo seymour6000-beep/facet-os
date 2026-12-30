@@ -203,7 +203,7 @@ PanelWindow {
                         required property var modelData
                         implicitWidth: swText.implicitWidth + 32
                         implicitHeight: 40
-                        radius: Theme.cornerR(10, 4)
+                        radius: Theme.cornerR(10)
                         color: swMouse.pressed ? Theme.pressed : (swMouse.containsMouse ? Theme.hover : Theme.over(0.06))
                         border.width: 1
                         border.color: Theme.edge

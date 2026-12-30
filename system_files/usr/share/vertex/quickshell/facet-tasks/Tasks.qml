@@ -288,7 +288,7 @@ FloatingWindow {
             Rectangle {
                 Layout.preferredWidth: 240
                 implicitHeight: 36
-                radius: Theme.cornerR(10, 2)
+                radius: Theme.cornerR(10)
                 color: Theme.field
                 border.width: 1
                 border.color: search.activeFocus ? Theme.acc(0.6) : Theme.edge
@@ -316,7 +316,7 @@ FloatingWindow {
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: Theme.cornerR(14, 2)
+            radius: Theme.cornerR(14)
             color: Theme.card
             border.width: 1
             border.color: Theme.edge
@@ -368,7 +368,7 @@ FloatingWindow {
                         anchors.rightMargin: 8
                         anchors.topMargin: 1
                         anchors.bottomMargin: 1
-                        radius: Theme.cornerR(9, 2)
+                        radius: Theme.cornerR(9)
                         color: row.sel ? Theme.acc(0.2) : rowMouse.containsMouse || endBtn.containsMouse ? Theme.hover : "transparent"
                         border.width: row.sel ? 1 : 0
                         border.color: Theme.lit(0.4)
@@ -411,7 +411,7 @@ FloatingWindow {
                                 anchors.right: parent.right
                                 width: 92
                                 height: 30
-                                radius: Theme.cornerR(8, 2)
+                                radius: Theme.cornerR(8)
                                 color: endBtn.containsMouse ? Qt.rgba(0.97, 0.44, 0.44, 0.22) : Theme.field
                                 border.width: 1
                                 border.color: endBtn.containsMouse ? Theme.bad : Theme.edge
@@ -455,8 +455,6 @@ FloatingWindow {
         width: 440
         height: dlg.implicitHeight + 40
         strong: true
-        facets: true
-        cut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? 14 : 0
         radius: 16
         MouseArea { anchors.fill: parent }
         ColumnLayout {

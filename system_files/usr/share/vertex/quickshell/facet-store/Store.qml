@@ -317,7 +317,7 @@ FloatingWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 40
-                    radius: Theme.cornerR(11, 2)
+                    radius: Theme.cornerR(11)
                     color: Theme.field
                     border.width: 1
                     border.color: search.activeFocus ? Theme.acc(0.7) : Theme.edge
@@ -371,7 +371,7 @@ FloatingWindow {
                             visible: win.page === "home" && a !== null && a !== undefined
                             Layout.fillWidth: true
                             implicitHeight: 250
-                            radius: Theme.cornerR(18, 3)
+                            radius: Theme.cornerR(18)
                             gradient: Gradient { GradientStop { position: 0; color: Theme.plateTop } GradientStop { position: 1; color: Theme.plateBottom } }      // the taskbar's dark metal
                             clip: true
                             Image {
@@ -436,7 +436,7 @@ FloatingWindow {
                                     readonly property var job: win.jobs[modelData.id] || null
                                     Layout.fillWidth: true
                                     implicitHeight: 64
-                                    radius: Theme.cornerR(12, 2)
+                                    radius: Theme.cornerR(12)
                                     color: ownMouse.containsMouse ? Theme.hover : Theme.field
                                     border.width: 1
                                     border.color: Theme.edge
@@ -548,7 +548,7 @@ FloatingWindow {
                                 required property int index
                                 height: 300
                                 width: Math.round(300 * Math.max(0.5, Math.min(2.2, modelData.w / Math.max(1, modelData.h))))
-                                radius: Theme.cornerR(12, 2)
+                                radius: Theme.cornerR(12)
                                 color: Theme.field
                                 border.width: 1
                                 border.color: shMouse.containsMouse ? Theme.lit(0.5) : Theme.edge
@@ -603,7 +603,6 @@ FloatingWindow {
     VCard {
         visible: win.toast !== ""
         strong: true
-        cut: Theme.cutFor(Theme.cornerStyle, true) > 0 ? 9 : 0
         radius: 12
         width: Math.min(win.width - 80, toastText.implicitWidth + 48)
         height: 46
@@ -638,8 +637,6 @@ FloatingWindow {
         width: 440
         height: rem.implicitHeight + 40
         strong: true
-        facets: true
-        cut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? 14 : 0
         radius: 16
         MouseArea { anchors.fill: parent }
         ColumnLayout {
@@ -654,7 +651,7 @@ FloatingWindow {
                 spacing: 12
                 Rectangle {
                     implicitWidth: 22; implicitHeight: 22
-                    radius: Theme.cornerR(6, 2)
+                    radius: Theme.cornerR(6)
                     color: win.withData ? Theme.accent : Theme.field
                     border.width: 1
                     border.color: win.withData ? Theme.accentLight : Theme.edge

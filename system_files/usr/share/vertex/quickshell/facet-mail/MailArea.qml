@@ -8,7 +8,7 @@ Rectangle {
     property alias placeholder: hint.text
     function focusIt() { area.forceActiveFocus(); area.cursorPosition = 0; }
 
-    radius: Theme.cornerR(12, 4)
+    radius: Theme.cornerR(12)
     color: Theme.field
     border.width: 1
     border.color: area.activeFocus ? Theme.accent : Theme.edge

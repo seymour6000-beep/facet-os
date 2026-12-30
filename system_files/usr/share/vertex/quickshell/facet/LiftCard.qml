@@ -15,7 +15,7 @@ Item {
     property real radius: Theme.radius
     property int standoff: Theme.gap            // the gap above the taskbar when it isn't lifted
     property bool liftable: true                // false: always a separate panel (a menu at the pointer)
-    readonly property bool lifted: Theme.lifts && liftable
+    readonly property bool lifted: liftable
     readonly property int gap: lifted ? 0 : standoff
     default property alias content: holder.data
     property alias inside: holder

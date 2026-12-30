@@ -56,10 +56,10 @@ PanelWindow {
         Keys.onEscapePressed: Ui.updatesOpen = false
     }
 
-    // 2.0.0: drawn in the Alloy 2 style. `cutPath` outlines a box with the
-    // logo-angle cuts at top-left and bottom-right (square when corners are rounded).
-    function cutPath(c, w, h) {
-        return Theme.cutOutline(Theme.cornerStyle, c, w, h);   // 3.8.0: follows the corner style
+    // 2.0.0: `boxPath` outlines a box with softly rounded corners.
+    function boxPath(w, h) {
+        var r = 10;
+        return "M" + r + " 0H" + (w - r) + "Q" + w + " 0 " + w + " " + r + "V" + (h - r) + "Q" + w + " " + h + " " + (w - r) + " " + h + "H" + r + "Q0 " + h + " 0 " + (h - r) + "V" + r + "Q0 0 " + r + " 0Z";
     }
     readonly property bool downloadingNow: (Updates.working && Updates.downloading) || Updates.busy
     readonly property bool progressKnown: Updates.downloading && Updates.progress >= 0
@@ -93,7 +93,6 @@ PanelWindow {
                     id: tile
                     implicitWidth: 108
                     implicitHeight: 108
-                    readonly property real c: Theme.roundCorners ? 0 : Theme.cutSmall + 6
                     // How much of the chevron is lit: the download's progress, a
                     // moving band while the size isn't known yet, all of it when ready.
                     property real sweep: 0
@@ -120,7 +119,7 @@ PanelWindow {
                             strokeWidth: 1.5
                             strokeColor: Updates.ready ? Qt.rgba(0.2, 0.83, 0.6, 0.5) : Theme.edgeLit
                             fillColor: Theme.field
-                            PathPolyline { path: win.cutPath(tile.c, tile.width, tile.height) }
+                            PathSvg { path: win.boxPath(tile.width, tile.height) }
                         }
                         // the empty chevron
                         ShapePath {
@@ -291,7 +290,6 @@ PanelWindow {
                 id: notesBox
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                readonly property real c: Theme.roundCorners ? 0 : Theme.cutSmall
                 Shape {
                     anchors.fill: parent
                     antialiasing: true
@@ -304,7 +302,7 @@ PanelWindow {
                             GradientStop { position: 0; color: Theme.over(0.07) }
                             GradientStop { position: 1; color: Theme.over(0.035) }
                         }
-                        PathPolyline { path: win.cutPath(notesBox.c, notesBox.width, notesBox.height) }
+                        PathSvg { path: win.boxPath(notesBox.width, notesBox.height) }
                     }
                 }
                 Rectangle {
@@ -314,7 +312,7 @@ PanelWindow {
                     y: 18 + notesFlick.visibleArea.yPosition * notesFlick.height
                     width: 4
                     height: Math.max(24, notesFlick.visibleArea.heightRatio * notesFlick.height)
-                    radius: Theme.cornerR(2, 1)
+                    radius: Theme.cornerR(2)
                     color: Theme.lit(notesFlick.moving ? 0.6 : 0.25)
                     Behavior on color { ColorAnimation { duration: Theme.motionNormal } }
                 }

@@ -542,15 +542,5 @@ class Files(Case):
         r = self.fs.transfer("copy", self.t + "/link/sub", [self.src + "/dir"])
         self.assertEqual(r["failed"], ["dir"])
 
-    def test_window_opens_with_the_corner_style_you_have_now(self):
-        self.mk("qs", 'echo "corners=$VERTEX_CORNER_STYLE motion=$FACET_REDUCE_MOTION" >> "%s"' % self.log)
-        open(self.st + "/corner-style", "w").write("leaf\n")
-        s = self.script("usr/bin/facet-files")
-        txt = open(s).read().replace("[ -f /usr/share/vertex/quickshell/facet-files/shell.qml ]", "true")
-        open(s, "w").write(txt)
-        self.sh("bash", s, self.home, VERTEX_CORNER_STYLE="cut")
-        self.assertIn("corners=leaf motion=0", self.logged())
-
-
 if __name__ == "__main__":
     unittest.main(verbosity=1)

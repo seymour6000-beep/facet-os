@@ -76,8 +76,9 @@ class Look(unittest.TestCase):
                 open(d + "/facet/" + k, "w").write(v + "\n")
             r = look(d, "upgrade")
             self.assertEqual(r.returncode, 0, r.stderr)
-            got = {k: open(d + "/facet/" + k).read().strip() for k in ("theme", "accent", "corner-style", "taskbar-style", "wallpaper")}
-            self.assertEqual(got, {"theme": "alloy", "accent": "petrol", "corner-style": "halo", "taskbar-style": "halo", "wallpaper": "own"})
+            got = {k: open(d + "/facet/" + k).read().strip() for k in ("theme", "accent", "wallpaper")}
+            self.assertEqual(got, {"theme": "alloy", "accent": "petrol", "wallpaper": "own"})
+            self.assertFalse(os.path.exists(d + "/facet/taskbar-style"))
             self.assertIn("accent=ember", open(d + "/facet/look-vertex").read())
             # only once: what you pick afterwards stays
             look(d, "theme", "night")

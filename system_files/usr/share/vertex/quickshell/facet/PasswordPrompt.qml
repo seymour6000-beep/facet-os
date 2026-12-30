@@ -118,8 +118,6 @@ Scope {
             width: 500
             height: col.implicitHeight + 52
             strong: true
-            facets: true
-            cut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? 16 : 0
             radius: 20
 
             ColumnLayout {
@@ -135,7 +133,7 @@ Scope {
                         Layout.preferredWidth: 46
                         Layout.preferredHeight: 46
                         Layout.alignment: Qt.AlignTop
-                        radius: Theme.cornerR(13, 3)
+                        radius: Theme.cornerR(13)
                         color: Theme.acc(0.18)
                         border.width: 1
                         border.color: Theme.lit(0.4)
@@ -172,7 +170,7 @@ Scope {
                             readonly property bool on: root.open && root.flow.selectedIdentity === modelData
                             width: whoText.implicitWidth + 24
                             height: 32
-                            radius: Theme.cornerR(9, 2)
+                            radius: Theme.cornerR(9)
                             color: on ? Theme.acc(0.3) : whoMouse.containsMouse ? Theme.hover : Theme.field
                             border.width: 1
                             border.color: on ? Theme.lit(0.5) : Theme.edge
@@ -196,12 +194,12 @@ Scope {
                     }
                     Rectangle {
                         anchors.fill: parent
-                        radius: Theme.cornerR(11, 2)
+                        radius: Theme.cornerR(11)
                         color: Theme.field
                         border.width: 1
-                        border.color: root.wrong ? Theme.bad : Theme.halo ? Theme.edge : Theme.acc(0.6)
+                        border.color: root.wrong ? Theme.bad : Theme.edge
                     }
-                    HaloLine { visible: Theme.halo && !root.wrong; y: parent.height - 1; width: parent.width }
+                    HaloLine { visible: !root.wrong; y: parent.height - 1; width: parent.width }
                     TextInput {
                         id: pw
                         anchors.left: parent.left

@@ -38,7 +38,6 @@ using namespace QtWaylandClient;
 namespace Alloy
 {
 constexpr int TitleHeight = 44;
-constexpr int Cut = 16;
 constexpr int Side = 1;
 constexpr int Grab = 6;           // invisible resize strip around the frame
 constexpr int ButtonW = 46;       // from one plate to the next
@@ -58,23 +57,6 @@ static QString readWord(const QString &file)
 {
     QFile f(stateDir() + QStringLiteral("/facet/") + file);
     return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.read(32)).trimmed() : QString();
-}
-// 4.0: how far the title bar's two corners are cut, for the corner styles that cut
-// (Theme.qml: cut, notch, mirror, gem). Sharp has none; the rounded styles are
-// rounded by Niri itself (niri-config).
-struct Corners { int tl, tr; };
-static Corners cornerCuts()
-{
-    const QString s = readWord(QStringLiteral("corner-style"));
-    if (s == QLatin1String("halo") || (s.isEmpty() && qEnvironmentVariable("VERTEX_ROUND_CORNERS") != QLatin1String("1")))
-        return {0, 0};       // Alloy: square, like machined metal
-    if (s == QLatin1String("cut") || s == QLatin1String("notch"))
-        return {Cut, 0};
-    if (s == QLatin1String("mirror"))
-        return {0, Cut};
-    if (s == QLatin1String("gem"))
-        return {11, 11};
-    return {0, 0};
 }
 static Edge accentEdges()
 {
@@ -204,8 +186,7 @@ class Decoration : public QWaylandAbstractDecoration
 {
 public:
     Decoration()
-        : m_cuts(cornerCuts())
-        , m_edge(accentEdges())
+        : m_edge(accentEdges())
         , m_metal(metalNow())
     {
         // Alloy 2.4: rest the pointer on the maximise button and the window layouts show
@@ -535,12 +516,10 @@ private:
         if (m_looked.isValid() && m_looked.elapsed() < 500)
             return;
         m_looked.start();
-        m_cuts = cornerCuts();
         m_edge = accentEdges();
         m_metal = metalNow();
     }
 
-    Corners m_cuts;
     QElapsedTimer m_looked;
     Edge m_edge;
     Metal m_metal;

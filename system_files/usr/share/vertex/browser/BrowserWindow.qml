@@ -22,7 +22,7 @@ Window {
     property string hoverLink: ""
     property var findResult: null
     readonly property bool maxed: visibility === Window.Maximized || visibility === Window.FullScreen || Host.env("VERTEX_TEST_MAXED") === "1"
-    readonly property real cornerCut: maxed || Theme.roundCorners || Theme.cutsFor(Theme.cornerStyle, 22)[0] === 0 ? 0 : 22
+    readonly property real cornerCut: maxed ? 0 : 8        // the window's top corners
     property alias menu: menuItem
     property alias importer: importPanel
     property alias address: addr
@@ -499,7 +499,7 @@ Window {
         id: frame
         anchors.fill: parent
 
-        // window body: navy with the top-left corner cut (square when maximised)
+        // window body, its top corners softly rounded (square when maximised)
         CutRect {
             anchors.fill: parent
             cut: bw.cornerCut
@@ -547,7 +547,7 @@ Window {
 
             Image {
                 id: logo
-                x: bw.cornerCut > 0 ? 22 : 14
+                x: 14
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: 2
                 source: Qt.resolvedUrl("logo.svg")
@@ -847,7 +847,7 @@ Window {
             anchors.margins: 10
             width: 420; height: 48
             z: 60
-            Prism { anchors.fill: parent; strong: true; cut: 12 }
+            Prism { anchors.fill: parent; strong: true }
             TextInput {
                 id: findField
                 x: 16
@@ -1076,7 +1076,7 @@ Window {
             z: 920
             function show() { visible = true; dp.revealed = false; dp.revealed = true; }
             function hide() { visible = false; }
-            Prism { id: dp; anchors.fill: parent; strong: true; cut: 16; revealOrigin: Item.TopRight }
+            Prism { id: dp; anchors.fill: parent; strong: true; revealOrigin: Item.TopRight }
             MouseArea { id: dlHover; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
             Column {
                 id: dlCol
@@ -1102,7 +1102,7 @@ Window {
             property string url: ""
             width: 380; height: 520
             z: 930
-            Prism { anchors.fill: parent; strong: true; cut: 14 }
+            Prism { anchors.fill: parent; strong: true }
             Loader {
                 anchors.fill: parent
                 anchors.margins: 6

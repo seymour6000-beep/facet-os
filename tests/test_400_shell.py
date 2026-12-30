@@ -135,8 +135,6 @@ class Shell(unittest.TestCase):
         self.assertIn('QStringLiteral("vertex-hidden")', d)
         self.assertNotIn('QStringLiteral("99")', d)
         self.assertIn('workspace "vertex-hidden"', read(USR, "share", "vertex", "niri", "config.kdl"))
-        for style in ("cut", "notch", "mirror", "gem"):
-            self.assertIn('QLatin1String("%s")' % style, d)
 
     def test_pop_ups_do_not_pile_up_during_a_game(self):
         t = read(QS, "Notifications.qml")

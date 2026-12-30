@@ -132,7 +132,7 @@ PanelWindow {
             y: parent.r.y + parent.r.height + 8 > parent.height - 40 ? parent.r.y - 34 : parent.r.y + parent.r.height + 8
             width: sizeText.implicitWidth + 16
             height: 26
-            radius: Theme.cornerR(8, 2)
+            radius: Theme.cornerR(8)
             color: Theme.panelStrong
             border.width: 1
             border.color: Theme.edge
@@ -183,8 +183,6 @@ PanelWindow {
             width: snipRow.implicitWidth + 16
             height: 52
             strong: true
-            facets: true
-            cut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? 12 : 0
             radius: 14
             Row {
                 id: snipRow

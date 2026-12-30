@@ -462,7 +462,7 @@ FloatingWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
                         Layout.leftMargin: 4
-                        radius: Theme.cornerR(10, 2)
+                        radius: Theme.cornerR(10)
                         color: Theme.field
                         border.width: 1
                         border.color: Theme.edge
@@ -483,7 +483,7 @@ FloatingWindow {
                                     Rectangle {
                                         width: ct.implicitWidth + 14
                                         height: 28
-                                        radius: Theme.cornerR(8, 2)
+                                        radius: Theme.cornerR(8)
                                         color: cm.containsMouse && crumb.modelData.path !== "" ? Theme.hover : "transparent"
                                         Text { id: ct; anchors.centerIn: parent; text: crumb.modelData.label; textFormat: Text.PlainText; color: crumb.here ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 15; font.weight: crumb.here ? Font.DemiBold : Font.Normal }
                                         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: if (crumb.modelData.path !== "") win.go(crumb.modelData.path) }
@@ -495,7 +495,7 @@ FloatingWindow {
                     Rectangle {
                         Layout.preferredWidth: 210
                         Layout.preferredHeight: 38
-                        radius: Theme.cornerR(10, 2)
+                        radius: Theme.cornerR(10)
                         color: Theme.field
                         border.width: 1
                         border.color: searchField.activeFocus ? Theme.acc(0.6) : Theme.edge
@@ -612,7 +612,7 @@ FloatingWindow {
                         Rectangle {
                             visible: opt.tick
                             width: 20; height: 20
-                            radius: Theme.cornerR(6, 2)
+                            radius: Theme.cornerR(6)
                             anchors.verticalCenter: parent.verticalCenter
                             color: opt.value === "true" ? Theme.accent : Theme.field
                             border.width: 1
@@ -629,7 +629,7 @@ FloatingWindow {
                                 readonly property bool on: opt.value === modelData[0]
                                 width: wt.implicitWidth + 22
                                 height: 30
-                                radius: Theme.cornerR(9, 2)
+                                radius: Theme.cornerR(9)
                                 color: on ? Theme.acc(0.3) : wm.containsMouse ? Theme.hover : Theme.field
                                 border.width: 1
                                 border.color: on ? Theme.lit(0.5) : Theme.edge
@@ -646,8 +646,8 @@ FloatingWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 74
                 Rectangle { anchors.fill: parent; color: Theme.over(0.03) }
-                HaloLine { visible: Theme.halo; width: parent.width; y: -1 }
-                Rectangle { visible: !Theme.halo; width: parent.width; height: 1; color: Theme.edge }
+                HaloLine { visible: true; width: parent.width; y: -1 }
+                Rectangle { visible: false; width: parent.width; height: 1; color: Theme.edge }
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 20
@@ -657,7 +657,7 @@ FloatingWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 40
-                        radius: Theme.cornerR(10, 2)
+                        radius: Theme.cornerR(10)
                         color: Theme.field
                         border.width: 1
                         border.color: nameField.activeFocus ? Theme.acc(0.7) : Theme.edge
@@ -696,7 +696,7 @@ FloatingWindow {
                         visible: win.ask.filters.length > 0 && !win.wantFolder
                         Layout.preferredWidth: 230
                         Layout.preferredHeight: 40
-                        radius: Theme.cornerR(10, 2)
+                        radius: Theme.cornerR(10)
                         color: km.containsMouse || win.filterOpen ? Theme.hover : Theme.field
                         border.width: 1
                         border.color: win.filterOpen ? Theme.acc(0.7) : Theme.edge
@@ -726,7 +726,6 @@ FloatingWindow {
     VCard {
         visible: win.filterOpen
         strong: true
-        cut: Theme.cutFor(Theme.cornerStyle, true) > 0 ? 9 : 0
         radius: 12
         width: 300
         height: Math.min(kindList.contentHeight + 12, win.height - 140)
@@ -744,7 +743,7 @@ FloatingWindow {
                 required property int index
                 width: ListView.view.width
                 height: 34
-                radius: Theme.cornerR(8, 2)
+                radius: Theme.cornerR(8)
                 color: krm.containsMouse ? Theme.acc(0.18) : "transparent"
                 Text { x: 12; width: parent.width - 44; anchors.verticalCenter: parent.verticalCenter; text: kindRow.modelData.name; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 15; elide: Text.ElideRight }
                 Icon { visible: kindRow.index === win.filterIndex; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; facet: "check"; size: 13; tint: Theme.accentLight }
@@ -767,8 +766,6 @@ FloatingWindow {
         width: 440
         height: dlgCol.implicitHeight + 40
         strong: true
-        facets: true
-        cut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? 14 : 0
         radius: 16
         onVisibleChanged: {
             if (!visible) return;
@@ -804,7 +801,7 @@ FloatingWindow {
                 visible: win.naming
                 Layout.fillWidth: true
                 Layout.preferredHeight: 40
-                radius: Theme.cornerR(10, 2)
+                radius: Theme.cornerR(10)
                 color: Theme.field
                 border.width: 1
                 border.color: Theme.acc(0.6)

@@ -84,8 +84,6 @@ VCard {
     width: Math.max(toolbar.implicitWidth + 32, view.width + 32)
     height: toolbar.height + view.height + 56
     strong: true
-    facets: true
-    cut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? 16 : 0
     radius: 18
 
     // a toolbar button

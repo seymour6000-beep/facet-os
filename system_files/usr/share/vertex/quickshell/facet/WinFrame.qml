@@ -3,7 +3,7 @@ import QtQuick.Shapes
 import Quickshell
 
 // Alloy's window: its name on a dark slanted tab at the top left with the close plate
-// beside it, no bar across the top, and the bottom right corner cut. Used for the
+// beside it, and no bar across the top. Used for the
 // shell's own windows (Settings, Updates, the phone…). App windows get the same from
 // vertexdeco (KDE apps) and AppFrame.qml (Alloy's apps).
 Item {
@@ -14,10 +14,9 @@ Item {
     property bool closable: true
     property color paper: Theme.glassPage
     readonly property alias glassArea: area        // for the window's BackgroundEffect.blurRegion
-    Region { id: area; item: holder; topRightRadius: 12; bottomLeftRadius: 12; bottomRightRadius: 30 }
+    Region { id: area; item: holder; topRightRadius: 12; bottomLeftRadius: 12; bottomRightRadius: 12 }
     property bool metal: true              // the page is brushed too (lightly: you read on it)
     readonly property int tabH: 46
-    readonly property int cutCorner: 34
     default property alias content: holder.data
     property alias body: holder
     signal closed()
@@ -73,14 +72,12 @@ Item {
             strokeWidth: Theme.glass ? 2 : 0
             strokeColor: Theme.glass ? Theme.glint : "transparent"
             fillColor: frame.paper
-            PathSvg {      // 2.0: softened corners, and the cut one
+            PathSvg {
                 readonly property real w: frame.width
                 readonly property real h: frame.height - frame.tabH
-                readonly property real c: frame.cutCorner
-                path: "M0 0H" + (w - 12) + "Q" + w + " 0 " + w + " 12V" + (h - c - 6) + "Q" + w + " " + (h - c) + " " + (w - 3) + " " + (h - c + 6) + "L" + (w - c * 0.55 + 4) + " " + (h - 7) + "Q" + (w - c * 0.55) + " " + h + " " + (w - c * 0.55 - 9) + " " + h + "H12Q0 " + h + " 0 " + (h - 12) + "Z"
+                path: "M0 0H" + (w - 12) + "Q" + w + " 0 " + w + " 12V" + (h - 12) + "Q" + w + " " + h + " " + (w - 12) + " " + h + "H12Q0 " + h + " 0 " + (h - 12) + "Z"
             }
         }
     }
-    Grain { visible: false && frame.metal; y: frame.tabH; width: frame.width; height: frame.height - frame.tabH; corner: frame.cutCorner; strength: Theme.grainOn(frame.paper) * 0.36; sheen: 0 }
     Item { id: holder; y: frame.tabH; width: frame.width; height: frame.height - frame.tabH }
 }

@@ -22,7 +22,7 @@ Rectangle {
 
     function focusInput() { input.forceActiveFocus(); input.selectAll(); }
 
-    radius: Theme.cornerR(12, 4)
+    radius: Theme.cornerR(12)
     color: current ? Theme.acc(0.30) : (looped ? Theme.acc2(0.16) : (hover.hovered ? Theme.over(0.08) : Theme.field))
     border.width: current || input.activeFocus || problem !== "" ? 2 : 1
     border.color: problem !== "" ? Theme.bad : (current ? Theme.accent : (input.activeFocus ? Theme.acc(0.7) : (looped ? Theme.acc2(0.45) : Theme.edge)))
@@ -64,7 +64,7 @@ Rectangle {
         y: 6
         width: numText.implicitWidth + 12
         height: 20
-        radius: Theme.cornerR(6, 2)
+        radius: Theme.cornerR(6)
         color: numMouse.containsMouse ? Theme.over(0.14) : (cell.looped ? Theme.acc2(0.35) : "transparent")
         Text {
             id: numText
@@ -91,7 +91,7 @@ Rectangle {
         anchors.margins: 6
         width: 22
         height: 20
-        radius: Theme.cornerR(6, 2)
+        radius: Theme.cornerR(6)
         color: playMouse.containsMouse ? Theme.accent : Theme.over(0.10)
         Text {
             anchors.centerIn: parent

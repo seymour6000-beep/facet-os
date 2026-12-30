@@ -37,8 +37,6 @@ BarPopup {
         width: row.implicitWidth + 20
         height: row.implicitHeight + 20
         strong: true
-        facets: true
-        cut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? 14 : 0
         radius: 16
 
         Row {
@@ -102,7 +100,7 @@ BarPopup {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 22
                             height: 22
-                            radius: Theme.cornerR(11, 2)
+                            radius: Theme.cornerR(11)
                             opacity: cardMouse.containsMouse || closeMouse.containsMouse ? 1 : 0
                             color: closeMouse.containsMouse ? Qt.rgba(0.97, 0.44, 0.44, 0.85) : Theme.hover
                             Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
@@ -129,7 +127,7 @@ BarPopup {
                         y: 34
                         width: parent.width - 16
                         height: peek.thumbH - 2
-                        radius: Theme.cornerR(8, 2)
+                        radius: Theme.cornerR(8)
                         clip: true
                         color: Qt.rgba(0, 0, 0, 0.28)
                         border.width: 1

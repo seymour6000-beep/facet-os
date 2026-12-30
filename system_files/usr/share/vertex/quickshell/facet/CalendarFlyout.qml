@@ -188,7 +188,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             width: 32
                             height: 32
-                            radius: Theme.cornerR(10, 3)
+                            radius: Theme.cornerR(10)
                             visible: modelData.isToday
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
@@ -289,7 +289,7 @@ PanelWindow {
                 width: list.width
                 height: col.implicitHeight + 20
                 color: rowMouse.containsMouse ? Theme.hover : Theme.over(0.035)
-                radius: Theme.cornerR(8, 0)
+                radius: Theme.cornerR(8)
                 Rectangle {
                     width: 2
                     height: parent.height

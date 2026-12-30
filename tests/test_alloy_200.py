@@ -56,8 +56,8 @@ class Refresh(unittest.TestCase):
 
     def test_the_power_menu_says_one_thing_at_a_time(self):
         s = read(QML + "PowerMenu.qml")
-        self.assertIn('pm.uptime !== "" && !Theme.lifts', s)
-        self.assertIn('Theme.lifts && pm.uptime !== ""', s)
+        self.assertEqual(s.count('pm.uptime + '), 1)
+        self.assertIn('(pm.uptime !== "" ? pm.uptime', s)
 
 
 if __name__ == "__main__":

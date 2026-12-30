@@ -31,13 +31,10 @@ echo "== snapping (2.4)"; python3 -W ignore tests/test_snap.py 2>&1 | tail -1
 echo "== Super key (3.3.0)"; python3 -W ignore tests/test_superkey.py 2>&1 | tail -1
 echo "== minimise (3.6.1)"; python3 -W ignore tests/test_minimize_361.py 2>&1 | tail -1
 echo "== wallpapers (3.7.0)"; python3 -W ignore tests/test_wallpapers_370.py 2>&1 | tail -1
-echo "== corner styles (3.8.0)"; python3 -W ignore tests/test_corners_380.py 2>&1 | tail -1
 echo "== notifications (3.8.1)"; python3 -W ignore tests/test_notify_381.py 2>&1 | tail -1
 echo "== accents (3.9.0)"; python3 -W ignore tests/test_accents_390.py 2>&1 | tail -1
-echo "== lit corners (3.9.2)"; python3 -W ignore tests/test_corners_392.py 2>&1 | tail -1
 echo "== Google sign-in (3.9.2)"; python3 -W ignore tests/test_google_signin_392.py 2>&1 | tail -1
 echo "== boot screen (3.9.3)"; python3 -W ignore tests/test_boot_393.py 2>&1 | tail -1
-echo "== taskbar styles (3.10.0)"; python3 -W ignore tests/test_taskbar_3100.py 2>&1 | tail -1
 echo "== notifications (3.10.1)"; python3 -W ignore tests/test_notify_3101.py 2>&1 | tail -1
 echo "== rise notifications, glass taskbar (5.4.0)"; python3 -W ignore tests/test_540.py 2>&1 | tail -1
 echo "== logo and boot screen (6.4.0)"; python3 -W ignore tests/test_640.py 2>&1 | tail -1

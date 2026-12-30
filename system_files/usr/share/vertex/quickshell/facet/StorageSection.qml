@@ -35,7 +35,7 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: 74
             color: Theme.over(0.035)
-            radius: Theme.cornerR(8, 0)
+            radius: Theme.cornerR(8)
             border.width: 1
             border.color: Theme.edge
             Text {

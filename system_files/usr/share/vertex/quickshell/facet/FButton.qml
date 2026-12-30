@@ -21,9 +21,9 @@ Rectangle {
 
     implicitWidth: label.implicitWidth + (plate ? 28 + implicitHeight * 0.55 : 28)
     implicitHeight: 34
-    radius: Theme.cornerR(10, 3)        // 4.0: follows Corner style
+    radius: Theme.cornerR(10)        // 4.0: follows Corner style
     opacity: enabled2 ? 1 : 0.45
-    readonly property bool plate: Theme.halo         // Alloy: a slanted plate
+    readonly property bool plate: true         // Alloy: a slanted plate
     readonly property color fill: danger ? (m.containsMouse ? "#ef5a5a" : Qt.rgba(0.97, 0.44, 0.44, 0.85))
          : primary ? (m.containsMouse ? Theme.accentMid : Theme.accent)      // 4.0: hover in your accent (was fixed blue)
          : (m.pressed ? Theme.pressed : (m.containsMouse ? Theme.over(0.16) : plate ? Theme.over(0.10) : Theme.field))

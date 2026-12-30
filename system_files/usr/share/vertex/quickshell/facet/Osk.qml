@@ -157,7 +157,7 @@ Item {
             y: modelData.y
             width: modelData.w
             height: modelData.h
-            radius: Theme.cornerR(10, 2)
+            radius: Theme.cornerR(10)
             color: held ? Theme.acc(0.5) : lit ? Theme.acc(0.32) : k.main ? Theme.acc(0.22) : k.dark ? Theme.over(0.05) : Theme.over(0.11)
             border.width: 1
             border.color: lit || k.main ? Theme.lit(0.4) : Theme.edge
@@ -192,7 +192,7 @@ Item {
         y: osk.strip ? osk.strip.y : 0
         width: osk.strip ? osk.strip.w * osk.strip.list.length : 0
         height: osk.strip ? osk.strip.h : 0
-        radius: Theme.cornerR(10, 2)
+        radius: Theme.cornerR(10)
         color: Theme.solid
         border.width: 1
         border.color: Theme.lit(0.6)
@@ -205,7 +205,7 @@ Item {
                     required property int index
                     width: osk.strip ? osk.strip.w : 0
                     height: parent ? parent.height : 0
-                    radius: Theme.cornerR(10, 2)
+                    radius: Theme.cornerR(10)
                     color: osk.strip && osk.strip.pick === index ? Theme.acc(0.5) : "transparent"
                     Text { anchors.centerIn: parent; text: parent.modelData; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 24 }
                 }

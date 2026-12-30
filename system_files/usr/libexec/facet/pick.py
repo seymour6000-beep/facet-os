@@ -153,7 +153,6 @@ class Ask:
             open(answer, "w").close()
             env = dict(os.environ, VERTEX_PICK=box, QS_APP_ID="vertex-picker", QT_QPA_PLATFORM="wayland", QT_QPA_PLATFORMTHEME="kde",
                        QT_WAYLAND_DECORATION="vertex", VERTEX_COMPOSITOR="niri",
-                       VERTEX_CORNER_STYLE=re.sub(r"[^a-z]", "", state("corner-style")) or ("round" if os.path.exists(os.path.join(state_dir(), "round-corners")) else "halo"),
                        FACET_REDUCE_MOTION="1" if os.path.exists(os.path.join(state_dir(), "reduce-motion")) else "0")
             log = open(os.path.join(box, "log"), "w+", encoding="utf-8", errors="replace")
             with self.lock:

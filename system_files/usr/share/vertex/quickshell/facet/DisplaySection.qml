@@ -85,7 +85,7 @@ ColumnLayout {
                         readonly property bool rec: Math.abs(mon.modelData.recommendedScale - modelData) < 0.01
                         width: chipText.implicitWidth + 18
                         height: 28
-                        radius: Theme.cornerR(9, 3)
+                        radius: Theme.cornerR(9)
                         color: on ? Theme.accent : (chipMouse.containsMouse ? Theme.over(0.12) : Theme.field)
                         border.width: rec && !on ? 1 : 0
                         border.color: Theme.accent
@@ -122,7 +122,7 @@ ColumnLayout {
                         readonly property bool on: !!mon.modelData.current && Math.abs(mon.modelData.current.hz - modelData) < 0.05
                         width: rateText.implicitWidth + 18
                         height: 28
-                        radius: Theme.cornerR(9, 3)
+                        radius: Theme.cornerR(9)
                         color: on ? Theme.accent2 : (rateMouse.containsMouse ? Theme.over(0.12) : Theme.field)
                         Text {
                             id: rateText

@@ -147,7 +147,7 @@ ColumnLayout {
                         readonly property bool on: cardBox.modelData.mode === modelData.id
                         width: modeText.implicitWidth + 26
                         height: 34
-                        radius: Theme.cornerR(10, 2)
+                        radius: Theme.cornerR(10)
                         color: on ? Theme.acc(0.24) : modeMouse.containsMouse ? Theme.hover : Theme.field
                         border.width: 1
                         border.color: on ? Theme.lit(0.5) : Theme.edge

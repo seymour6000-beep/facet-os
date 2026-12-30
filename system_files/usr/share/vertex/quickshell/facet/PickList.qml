@@ -18,7 +18,7 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: 40
             color: mouse.containsMouse ? Theme.hover : Theme.over(0.03)
-            radius: Theme.cornerR(6, 0)
+            radius: Theme.cornerR(6)
             Row {
                 x: 14
                 anchors.verticalCenter: parent.verticalCenter

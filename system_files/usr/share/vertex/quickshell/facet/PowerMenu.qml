@@ -214,15 +214,15 @@ PanelWindow {
     Text {
         z: 5                              // 2.0: on the card, across from its name
         anchors.top: card.top
-        anchors.topMargin: Theme.lifts ? 24 : -30
+        anchors.topMargin: 24
         anchors.right: card.right
         anchors.rightMargin: 26
         width: card.width - 130
         horizontalAlignment: Text.AlignRight
         visible: pm.pending === null
-        text: pm.hint !== "" ? pm.hint : (Theme.lifts && pm.uptime !== "" ? pm.uptime + "  ·  " : "") + "Hold Shut down for a second"
-        color: Theme.lifts ? Theme.dim : Theme.text                 // (over the desktop: an outline keeps it readable on any picture)
-        style: Theme.lifts ? Text.Normal : Text.Outline
+        text: pm.hint !== "" ? pm.hint : (pm.uptime !== "" ? pm.uptime + "  ·  " : "") + "Hold Shut down for a second"
+        color: Theme.dim                 // (over the desktop: an outline keeps it readable on any picture)
+        style: Text.Normal
         styleColor: Theme.panelStrong
         font.family: Theme.font
         font.pixelSize: 15
@@ -264,13 +264,6 @@ PanelWindow {
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
-                Text {
-                    visible: pm.pending === null && pm.uptime !== "" && !Theme.lifts      // (on the card it's in the line above)
-                    text: pm.uptime
-                    color: Theme.dim
-                    font.family: Theme.font
-                    font.pixelSize: 14
-                }
             }
 
             Text {
@@ -287,7 +280,7 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 visible: pm.pending === null
-                spacing: Theme.halo ? -20 : 8
+                spacing: -20
                 Repeater {
                     model: pm.actions
                     delegate: Item {
@@ -296,11 +289,6 @@ PanelWindow {
                         required property int index
                         readonly property bool sel: pm.selected === index
                         readonly property bool isHold: modelData.hold === true
-                        readonly property int cutSize: Theme.roundCorners ? 0 : Theme.cutSmall
-                        readonly property color fillColor: bm.pressed && !isHold ? Theme.pressed
-                            : isHold ? (bm.containsMouse || sel ? Theme.acc(0.55) : Theme.acc(0.40))
-                            : (bm.containsMouse || sel ? Theme.acc(0.22) : Theme.field)
-                        readonly property color edgeColor: sel ? Theme.lit(0.8) : Theme.edge
                         Layout.fillWidth: true
                         Layout.preferredWidth: 90
                         implicitHeight: 96
@@ -309,7 +297,6 @@ PanelWindow {
 
                         // Alloy: slanted plates; Shut down is the dark one
                         SlantBox {
-                            visible: Theme.halo
                             anchors.fill: parent
                             anchors.leftMargin: 2
                             anchors.rightMargin: 2
@@ -317,28 +304,6 @@ PanelWindow {
                             round: 10
                             color: bm.containsMouse || big.sel ? Theme.accent : big.isHold ? Theme.plateTop : Theme.over(0.09)
                         }
-                        Shape {
-                            anchors.fill: parent
-                            antialiasing: true
-                            visible: big.cutSize > 0 && !Theme.halo
-                            ShapePath {
-                                strokeWidth: big.sel ? 2 : 1
-                                strokeColor: big.edgeColor
-                                fillColor: big.fillColor
-                                PathPolyline {
-                                    path: Theme.cutOutline(Theme.cornerStyle, big.cutSize, big.width, big.height)
-                                }
-                            }
-                        }
-                        Rectangle {
-                            anchors.fill: parent
-                            visible: big.cutSize === 0 && !Theme.halo
-                            radius: Theme.cornerR(16, 2)
-                            color: big.fillColor
-                            border.width: big.sel ? 2 : 1
-                            border.color: big.edgeColor
-                        }
-
                         // Hold progress: fills from the bottom while Shut down is held
                         Item {
                             anchors.fill: parent
@@ -350,7 +315,7 @@ PanelWindow {
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom
                                 height: parent.height * pm.holdProgress
-                                radius: Theme.cornerR(14, 2)
+                                radius: Theme.cornerR(14)
                                 gradient: Gradient {
                                     GradientStop { position: 0; color: Theme.accent }
                                     GradientStop { position: 1; color: Theme.accent2 }
@@ -368,15 +333,15 @@ PanelWindow {
                                 names: big.modelData.icons
                                 facet: big.modelData.facet
                                 size: 24
-                                tint: Theme.halo && (big.isHold || big.sel || bm.containsMouse) ? "#ffffff" : Theme.text
+                                tint: (big.isHold || big.sel || bm.containsMouse) ? "#ffffff" : Theme.text
                             }
                             Text {
-                                width: parent.width - (Theme.halo ? 22 : 0)
+                                width: parent.width - (22)
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.horizontalCenterOffset: Theme.halo ? -5 : 0        // the plate leans: its lower half is further left
+                                anchors.horizontalCenterOffset: -5        // the plate leans: its lower half is further left
                                 horizontalAlignment: Text.AlignHCenter
                                 text: big.modelData.label
-                                color: Theme.halo && (big.isHold || big.sel || bm.containsMouse) ? "#ffffff" : Theme.text
+                                color: (big.isHold || big.sel || bm.containsMouse) ? "#ffffff" : Theme.text
                                 font.family: Theme.font
                                 font.pixelSize: 15
                                 font.weight: Font.DemiBold

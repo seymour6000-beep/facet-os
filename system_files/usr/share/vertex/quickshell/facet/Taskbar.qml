@@ -1,20 +1,15 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 import QtQuick.Effects
 
-// Alloy 2 taskbar (2.0.0): three groups along the bottom. 2.0.3: one piece that
-// runs edge to edge and sits on the bottom of the screen, so there's no strip of
-// background showing below or beside it when a window or Chrome is open.
-//   left:        Alloy button + search (opens the start menu)
-//   middle-left: pinned / open apps (open ones get a small chevron) + overview
-//   right:       tray, phone, weather, status (opens the control deck), clock, power
-// With Settings > Look & feel > Corner style = rounded (Theme.roundCorners)
-// the islands are drawn rounded like 1.x instead of with cut corners.
+// Alloy's taskbar: one strip of dark glass along the bottom (BarBridge.qml).
+//   left:  Start, then your pinned and open apps (each open one is a plate) and the desktops
+//   the clock's block of metal: left, middle or right (BridgeBlock.qml)
+//   right: the song, tray, phone, storm warnings, status (opens Quick controls), volume, power
 PanelWindow {
     id: bar
     visible: Ui.oskHeight === 0          // 6.3: the on-screen keyboard takes its place
@@ -25,11 +20,11 @@ PanelWindow {
         right: true
     }
     // Same height as 1.x so menus/flyouts that line up above the taskbar
-    // (Theme.barHeight + Theme.gap) still sit just above the islands.
+    // (Theme.barHeight + Theme.gap) sit just above it.
     readonly property int barH: Theme.barHeight + Theme.gap
     // 2.4: room above the bar for the clock's block to stand in. Windows still end at the
     // bar, and clicks beside the block go through.
-    readonly property int headroom: bridge && !narrow && !Theme.tablet ? 30 : 0
+    readonly property int headroom: !narrow && !Theme.tablet ? 30 : 0
     implicitHeight: barH + headroom
     // Auto-hide (1.1.2): no reserved space, so windows and games use the full height.
     exclusiveZone: Ui.taskbarAutoHide ? 0 : barH
@@ -39,8 +34,8 @@ PanelWindow {
 
     // When hidden, only a thin strip along the bottom edge reacts (to bring it back);
     // everything else passes clicks straight through to the window underneath.
-    mask: Region { item: bar.shown ? panel : edge; Region { item: bar.shown && bar.bridge ? block : null } }
-    BackgroundEffect.blurRegion: Theme.glass && bar.halo && bar.shown ? barGlass : null
+    mask: Region { item: bar.shown ? panel : edge; Region { item: bar.shown ? block : null } }
+    BackgroundEffect.blurRegion: Theme.glass && bar.shown ? barGlass : null
     Region { id: barGlass; item: haloBar }
 
     readonly property bool hovering: panelHover.hovered || edgeHover.hovered
@@ -67,7 +62,7 @@ PanelWindow {
     readonly property int btn: Theme.barHeight - 10
     // an open app shows its name, while there's room for them all
     readonly property int plateW: Theme.barHeight >= 60 ? 236 : 208
-    readonly property bool names: halo && Theme.barOption("names") === "on" && !Theme.tablet
+    readonly property bool names: Theme.barOption("names") === "on" && !Theme.tablet
         && (openPins + Windows.extras.length) * plateW + (Apps.pins.length - openPins) * (btn + 18) + extrasW < room.w
     // 2.4: where the apps can be. The clock's block may stand in the middle, so they go on
     // one side of it: `from` is the left end of that room, `w` how wide it is.
@@ -75,10 +70,10 @@ PanelWindow {
     readonly property var room: {
         var l = startIsland.x + startIsland.width + (clockSide === "left" ? block.width - block.lean : 0) + 14;
         var r = statusIsland.x - 14;
-        if (!bridge || clockSide !== "center") return { from: l, w: r - l };
+        if (clockSide !== "center") return { from: l, w: r - l };
         return appSide === "right" ? { from: block.x + block.width + 8, w: r - block.x - block.width - 8 } : { from: l, w: block.x + 4 - l };
     }
-    readonly property bool tight: bridge && Apps.pins.length * (btn + 18) + Windows.extras.length * (btn + 18) + extrasW > room.w       // smaller steps before anything is cut off
+    readonly property bool tight: Apps.pins.length * (btn + 18) + Windows.extras.length * (btn + 18) + extrasW > room.w       // smaller steps before anything is cut off
     readonly property int openPins: { var n = 0; for (var i = 0; i < Apps.pins.length; i++) if (Windows.forPin(Apps.pins[i].id).length > 0) n++; return n; }
     property int dragFrom: -1     // 1.7.0: pinned app being dragged (its index), and where it would land
     property int dragTo: -1
@@ -95,13 +90,9 @@ PanelWindow {
         }
         return to;
     }
-    // Alloy 2 island look (local tokens; Theme's cut is sized for big panels)
-    readonly property int islandCut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? (Theme.cornerStyle === "gem" ? 10 : 14) : 0
-    readonly property int islandRadius: 16
     readonly property int islandPad: 6
     // 2.4: Bridge. The clock's block: left, middle or right. It stands up on an open desktop,
     // and comes level with the bar when a window reaches down to it or a panel is open.
-    readonly property bool bridge: halo
     readonly property bool narrow: width < 1500
     readonly property string clockSide: narrow && Theme.barOption("clock") === "center" ? "right" : Theme.barOption("clock")
     readonly property string appSide: Theme.barOption("apps")
@@ -115,26 +106,16 @@ PanelWindow {
         }
         return true;
     }
-    // 3.10.0: taskbar style (Settings > Look & feel > Taskbar)
-    readonly property string look: Theme.taskbarStyle
-    readonly property bool halo: look === "halo"            // Alloy's own: Bridge
-    readonly property bool floating: look === "floating"
-    readonly property bool islands: look === "islands" || look === "dock"
-    readonly property bool centered: look === "dock" || Theme.barOption("apps") === "center"      // 4.3
     readonly property bool searchBox: roomy && Theme.barOption("search") === "box"
-    readonly property bool strongLine: look === "solid" || look === "glow"
-    readonly property int floatSide: 10      // floating: gap to the screen's left/right edges
-    readonly property int islandInset: 5     // floating and islands: gap above and below
-    // Alloy: the ends of the Cut bar are dark on every theme
-    readonly property color endText: halo ? Theme.plateText : Theme.text
-    readonly property color endDim: halo ? Theme.plateDim : Theme.dim
-    readonly property color endWarn: halo ? "#fbbf24" : Theme.warn
-    readonly property color endBad: halo ? "#f87171" : Theme.bad
-    readonly property color endEdge: halo ? Qt.rgba(1, 1, 1, 0.18) : Theme.edge
-    readonly property color endHover: halo ? Qt.rgba(1, 1, 1, 0.12) : Theme.hover
-    readonly property color endPressed: halo ? Qt.rgba(1, 1, 1, 0.20) : Theme.pressed
-    readonly property color endOn: halo ? Qt.rgba(1, 1, 1, 0.16) : Theme.lit(0.18)
-    readonly property int edgePad: floating ? floatSide + 6 : 6
+    // the bar is dark on every theme
+    readonly property color endText: Theme.plateText
+    readonly property color endDim: Theme.plateDim
+    readonly property color endWarn: "#fbbf24"
+    readonly property color endBad: "#f87171"
+    readonly property color endEdge: Qt.rgba(1, 1, 1, 0.18)
+    readonly property color endHover: Qt.rgba(1, 1, 1, 0.12)
+    readonly property color endPressed: Qt.rgba(1, 1, 1, 0.20)
+    readonly property color endOn: Qt.rgba(1, 1, 1, 0.16)
     // Facet's own status icons (1.2.0)
     readonly property string netIcon: Net.wired ? "net-wired"
         : Net.activeSsid === "" ? "wifi-off"
@@ -198,8 +179,6 @@ PanelWindow {
             width: tipLabel.implicitWidth + 26
             height: 34
             strong: true
-            sheen: false
-            cut: Theme.cutFor(Theme.cornerStyle, true) > 0 ? 7 : 0
             radius: 10
             Text {
                 id: tipLabel
@@ -267,7 +246,7 @@ PanelWindow {
         }
     }
 
-    // The strip holding the three islands; slides down out of sight when auto-hidden.
+    // The bar itself; slides down out of sight when auto-hidden.
     Item {
         id: panel
         anchors.left: parent.left
@@ -278,75 +257,9 @@ PanelWindow {
 
         HoverHandler { id: panelHover }
 
-        // ── 2.0.3: one bar, edge to edge, flush with the bottom of the screen ──
-        // 3.10.0: five looks. Alloy (this), Floating (the same bar lifted off the
-        // edges), Islands (three pieces, drawn by each island below), Clear
-        // (see-through, no texture) and Solid (deep, plain, accent line on top).
-        Rectangle {
-            id: rail
-            visible: !bar.islands && !bar.floating && !bar.halo
-            anchors.fill: parent
-            color: bar.look === "clear" ? Qt.rgba(Theme.panelStrong.r, Theme.panelStrong.g, Theme.panelStrong.b, 0.12)
-                 : bar.look === "solid" || bar.look === "glow" ? Theme.solid
-                 : bar.look === "tinted" ? Qt.tint(Theme.panelStrong, Theme.acc(0.30))
-                 : Theme.panelStrong
-            // soft sheen and the faint crystal lines from the 1.4.0 texture
-            Prism {
-                anchors.fill: parent
-                visible: !Theme.roundCorners && (bar.look === "vertex" || bar.look === "tinted")
-                cut: 0
-                facets: true
-                fill: "transparent"
-            }
-            Rectangle {
-                anchors.fill: parent
-                visible: bar.look === "vertex"
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.over(0.06) }
-                    GradientStop { position: 0.5; color: Theme.over(0.0) }
-                }
-            }
-            // 4.0: depth: the glass darkens a touch towards the screen's edge,
-            // and the lit top edge throws a soft glow of your accent into it
-            Rectangle {
-                anchors.fill: parent
-                visible: bar.look !== "clear"
-                gradient: Gradient {
-                    GradientStop { position: 0.55; color: Theme.shade(0.0) }
-                    GradientStop { position: 1.0; color: Theme.shade(bar.look === "solid" ? 0.10 : 0.22) }
-                }
-            }
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                height: bar.look === "glow" ? parent.height : 14
-                visible: bar.look === "vertex" || bar.look === "glow"
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: bar.look === "glow" ? Theme.acc(0.42) : Theme.lit(0.09) }
-                    GradientStop { position: 1.0; color: Theme.lit(0.0) }
-                }
-            }
-            // top edge lit blue on the left, fading to violet on the right
-            // (Solid: your accent all the way across)
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                height: bar.strongLine ? 3 : 1.5
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Theme.lit(bar.strongLine ? 1 : 0.75) }
-                    GradientStop { position: 0.3; color: bar.strongLine ? Theme.lit(0.9) : Theme.over(bar.look === "clear" ? 0.22 : 0.10) }
-                    GradientStop { position: 0.7; color: bar.strongLine ? Theme.lit2(0.9) : Theme.over(bar.look === "clear" ? 0.22 : 0.10) }
-                    GradientStop { position: 1.0; color: Theme.lit2(bar.strongLine ? 1 : 0.75) }
-                }
-            }
-        }
         // Alloy's own: Bridge (BarBridge.qml, and the clock's block further down)
         Item {
             id: haloBar
-            visible: bar.halo
             anchors.fill: parent
             BarBridge {
                 anchors.fill: parent
@@ -354,42 +267,7 @@ PanelWindow {
                 lit: startHover.hovered || Ui.launcherOpen
             }
         }
-        // Floating: one bar with your corner style, lifted off the edges
-        Item {
-            id: floatBar
-            visible: bar.floating
-            anchors.fill: parent
-            anchors.leftMargin: bar.floatSide
-            anchors.rightMargin: bar.floatSide
-            anchors.topMargin: bar.islandInset - 1
-            anchors.bottomMargin: bar.islandInset + 1
-            VCard {
-                anchors.fill: parent
-                strong: true
-                facets: true
-                cut: bar.islandCut
-                radius: bar.islandRadius
-            }
-        }
-        // thin dividers where the islands used to end
-        Rectangle {
-            x: startIsland.x + startIsland.width + Math.round(Theme.islandGap / 2)
-            visible: !bar.islands && !bar.halo
-            anchors.verticalCenter: parent.verticalCenter
-            width: 1
-            height: Math.round(parent.height * 0.5)
-            color: Theme.edge
-        }
-        Rectangle {
-            x: statusIsland.x - Math.round(Theme.islandGap / 2)
-            visible: !bar.islands && !bar.halo
-            anchors.verticalCenter: parent.verticalCenter
-            width: 1
-            height: Math.round(parent.height * 0.5)
-            color: Theme.edge
-        }
-
-        // Right-click on an empty part of the taskbar (between or inside the islands).
+        // Right-click on an empty part of the taskbar .
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.RightButton
@@ -399,28 +277,17 @@ PanelWindow {
         // ── Left island: Alloy button + search ────────────────────────────
         Item {
             id: startIsland
-            x: bar.bridge ? 0 : bar.edgePad
-            width: startRow.implicitWidth + (bar.bridge ? 22 + Math.round(bar.barH * 0.55) : bar.islandPad * 2)
+            x: 0
+            width: startRow.implicitWidth + 22 + Math.round(bar.barH * 0.55)
             HoverHandler { id: startHover }
             height: parent.height
-
-            VCard {      // 3.10.0: Islands style (4.0: VCard follows every corner style)
-                anchors.fill: parent
-                anchors.topMargin: bar.islandInset - 1
-                anchors.bottomMargin: bar.islandInset + 1
-                visible: bar.islands
-                strong: true
-                facets: true
-                cut: bar.islandCut
-                radius: bar.islandRadius
-            }
 
             RowLayout {
                 id: startRow
                 anchors.left: parent.left
-                anchors.leftMargin: bar.bridge ? 12 : bar.islandPad
+                anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: bar.bridge ? 1 : 0
+                anchors.verticalCenterOffset: 1
                 spacing: 6
 
                 IconButton {
@@ -428,99 +295,40 @@ PanelWindow {
                     pressedColor: bar.endPressed
                     ownInk: bar.endText
                     id: facetBtn
-                    implicitWidth: bar.btn + (bar.bridge ? 20 : 6)
+                    implicitWidth: bar.btn + 20
                     implicitHeight: bar.btn
-                    active: Ui.launcherOpen && !bar.bridge
                     onClicked: Ui.toggleLauncher()
                     onRightClicked: bar.menuAt(facetBtn, Menus.facet())
                     FacetLogo {
                         anchors.centerIn: parent
-                        width: bar.bridge ? Math.round(bar.barH * 0.55) : 25
+                        width: Math.round(bar.barH * 0.55)
                         height: width
                         ink: bar.endText
                     }
                 }
 
-                // Search: opens the start menu, which has the search box.
-                Rectangle {
-                    id: searchBtn
-                    visible: bar.halo ? Theme.barOptions.search === "icon" || Theme.barOptions.search === "box" : Theme.barOption("search") !== "off"     // Cut: just start typing in Start
-                    implicitWidth: bar.searchBox ? 168 : bar.btn
-                    implicitHeight: bar.btn - 6
-                    radius: Theme.cornerR(12, 5)
-                    color: searchMouse.pressed ? bar.endPressed : (searchMouse.containsMouse ? bar.endHover : bar.halo ? "transparent" : Theme.field)
-                    border.width: bar.halo ? 0 : 1
-                    border.color: Ui.launcherOpen ? bar.endEdge : Theme.edge
-                    Behavior on color { ColorAnimation { duration: Theme.anim } }
-                    Row {
-                        anchors.left: parent.left
-                        anchors.leftMargin: bar.searchBox ? 12 : (searchBtn.width - 16) / 2
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 9
-                        Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            facet: "search"
-                            size: 16
-                            tint: bar.endDim
-                        }
-                        Text {
-                            visible: bar.searchBox
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "Search"
-                            color: bar.endDim
-                            font.family: Theme.font
-                            font.pixelSize: 14
-                        }
-                    }
-                    MouseArea {
-                        id: searchMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: mouse => {
-                            if (mouse.button === Qt.RightButton) { bar.menuAt(searchBtn, Menus.facet()); return; }
-                            Ui.toggleLauncher();
-                        }
-                    }
-                }
             }
         }
 
         // ── Middle-left island: pinned and open apps ──────────────────────
         Item {
             id: appsIsland
-            readonly property real leftmost: startIsland.x - 6 + startIsland.width + Theme.islandGap
             readonly property real roomEnd: bar.room.from + bar.room.w - width
             // 4.3: in the middle if you like, but never over the pieces beside it
-            x: bar.bridge ? (bar.appSide === "left" ? bar.room.from
+            x: (bar.appSide === "left" ? bar.room.from
                 : Math.max(bar.room.from, bar.appSide === "right" || bar.clockSide === "center" ? roomEnd : Math.min(roomEnd, Math.round((parent.width - width) / 2))))
-             : bar.centered ? Math.max(leftmost, Math.min(statusIsland.x - Theme.islandGap - width, Math.round((parent.width - width) / 2))) : leftmost
             // never runs under the right island on narrow screens
-            width: bar.bridge ? Math.max(bar.btn + 24, Math.min(appsRow.implicitWidth + 24, bar.room.w))
-                 : Math.min(appsRow.implicitWidth + bar.islandPad * 2,
-                            Math.max(bar.btn + bar.islandPad * 2, parent.width - startIsland.width - statusIsland.width - Theme.islandGap * 2))
+            width: Math.max(bar.btn + 24, Math.min(appsRow.implicitWidth + 24, bar.room.w))
             height: parent.height
-            clip: bar.bridge ? bar.tight : !bar.names
-
-            VCard {      // 3.10.0: Islands style (4.0: VCard follows every corner style)
-                anchors.fill: parent
-                anchors.topMargin: bar.islandInset - 1
-                anchors.bottomMargin: bar.islandInset + 1
-                visible: bar.islands
-                strong: true
-                facets: true
-                cut: bar.islandCut
-                radius: bar.islandRadius
-            }
+            clip: bar.tight
 
             RowLayout {
                 id: appsRow
                 anchors.left: parent.left
-                anchors.leftMargin: bar.bridge ? 12 : bar.islandPad
+                anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: bar.bridge ? 2 : 0
-                spacing: bar.halo ? 0 : 4
+                anchors.verticalCenterOffset: 2
+                spacing: 0
 
                 // 4.0: TaskButton.qml (pins, then open apps you haven't pinned)
                 Repeater {
@@ -531,16 +339,9 @@ PanelWindow {
                         entry: modelData
                         taskbar: bar
                         pinned: true
-                        implicitWidth: bar.halo ? plateSlot : bar.btn
+                        implicitWidth: plateSlot
                         implicitHeight: bar.btn
                     }
-                }
-                Rectangle {
-                    visible: Windows.extras.length > 0 && !bar.halo
-                    implicitWidth: 1
-                    implicitHeight: 18
-                    color: Theme.edge
-                    opacity: 0.6
                 }
                 Repeater {
                     model: Windows.extras
@@ -549,7 +350,7 @@ PanelWindow {
                         entry: modelData
                         taskbar: bar
                         pinned: false
-                        implicitWidth: bar.halo ? plateSlot : bar.btn
+                        implicitWidth: plateSlot
                         implicitHeight: bar.btn
                     }
                 }
@@ -558,15 +359,15 @@ PanelWindow {
                     implicitWidth: 1
                     implicitHeight: 22
                     color: bar.endEdge
-                    Layout.leftMargin: bar.bridge ? 10 : 2
-                    Layout.rightMargin: bar.bridge ? 6 : 2
+                    Layout.leftMargin: 10
+                    Layout.rightMargin: 6
                 }
 
                 IconButton {
                     id: overviewBtn
                     hoverColor: bar.endHover
                     pressedColor: bar.endPressed
-                    ownInk: bar.bridge ? bar.endText : "transparent"
+                    ownInk: bar.endText
                     visible: Theme.barOption("overview") === "on"
                     implicitWidth: bar.btn
                     implicitHeight: bar.btn
@@ -597,10 +398,10 @@ PanelWindow {
                             width: 26
                             height: 26
                             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                            radius: Theme.cornerR(8, 2)
-                            color: bar.bridge ? (modelData.active ? bar.endOn : deskMouse.containsMouse ? bar.endHover : "transparent") : modelData.active ? Theme.lit(0.20) : deskMouse.containsMouse ? Theme.hover : Theme.over(0.03)
+                            radius: Theme.cornerR(8)
+                            color: (modelData.active ? bar.endOn : deskMouse.containsMouse ? bar.endHover : "transparent")
                             border.width: 1
-                            border.color: bar.bridge ? bar.endEdge : modelData.active ? Theme.lit(0.6) : Theme.edge
+                            border.color: bar.endEdge
                             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                             Text {
                                 anchors.centerIn: parent
@@ -618,7 +419,7 @@ PanelWindow {
                                 spacing: 2
                                 Repeater {
                                     model: Math.min(3, deskChip.modelData.count)
-                                    Rectangle { width: 3; height: 3; radius: 1.5; color: bar.bridge ? bar.endDim : deskChip.modelData.active ? Theme.accentLight : Theme.faint }
+                                    Rectangle { width: 3; height: 3; radius: 1.5; color: bar.endDim }
                                 }
                             }
                             MouseArea {
@@ -638,10 +439,10 @@ PanelWindow {
                         visible: Windows.desktopCount < 9
                         width: 26
                         height: 26
-                        radius: Theme.cornerR(8, 2)
+                        radius: Theme.cornerR(8)
                         color: addMouse.containsMouse ? bar.endHover : "transparent"
                         border.width: 1
-                        border.color: addMouse.containsMouse ? Theme.lit(0.45) : bar.bridge ? bar.endEdge : Theme.over(0.06)
+                        border.color: addMouse.containsMouse ? Theme.lit(0.45) : bar.endEdge
                         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                         Icon {
                             anchors.centerIn: parent
@@ -666,33 +467,22 @@ PanelWindow {
         Item {
             id: statusIsland
             anchors.right: parent.right
-            anchors.rightMargin: bar.bridge ? (bar.clockSide === "right" ? block.width + 4 : 14) : bar.edgePad
+            anchors.rightMargin: (bar.clockSide === "right" ? block.width + 4 : 14)
             width: rightRow.implicitWidth + bar.islandPad * 2
             height: parent.height
-
-            VCard {      // 3.10.0: Islands style (4.0: VCard follows every corner style)
-                anchors.fill: parent
-                anchors.topMargin: bar.islandInset - 1
-                anchors.bottomMargin: bar.islandInset + 1
-                visible: bar.islands
-                strong: true
-                facets: true
-                cut: bar.islandCut
-                radius: bar.islandRadius
-            }
 
             RowLayout {
                 id: rightRow
                 anchors.right: parent.right
                 anchors.rightMargin: bar.islandPad
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: bar.bridge ? 1 : 0
+                anchors.verticalCenterOffset: 1
                 spacing: 4
 
                 // 2.4: the song that's playing
                 Loader {
                     id: song
-                    active: bar.bridge && Theme.barOption("song") === "on" && bar.width >= 1800
+                    active: Theme.barOption("song") === "on" && bar.width >= 1800
                     visible: active && item !== null && item.on
                     source: Qt.resolvedUrl("SongChip.qml")
                     onLoaded: { item.ink = Qt.binding(() => bar.endText); item.dim = Qt.binding(() => bar.endDim); item.glow = Qt.binding(() => bar.endHover); item.room = Qt.binding(() => bar.width > 3000 ? 300 : 150); }
@@ -720,16 +510,6 @@ PanelWindow {
                         onRightClicked: {
                             if (modelData.hasMenu) openMenu();
                             else modelData.secondaryActivate();
-                        }
-                        Image {
-                            id: trayImg
-                            anchors.centerIn: parent
-                            width: 18
-                            height: 18
-                            sourceSize: Qt.size(36, 36)
-                            source: modelData.icon
-                            smooth: true
-                            visible: false
                         }
                         // App tray icons drawn in Facet's colour so they match (1.2.0).
                         MultiEffect {
@@ -759,7 +539,7 @@ PanelWindow {
                         readonly property bool on: Phone.isShown(modelData.id)
                         implicitWidth: chipRow.implicitWidth + 20
                         implicitHeight: 34
-                        radius: Theme.cornerR(12, 5)
+                        radius: Theme.cornerR(12)
                         color: on ? Theme.lit(0.22) : (chipMouse.containsMouse ? bar.endHover : bar.endPressed)
                         border.width: on ? 1 : 0
                         border.color: Theme.lit(0.5)
@@ -803,95 +583,47 @@ PanelWindow {
                     }
                 }
 
-                // Weather (1.6.0): crystal icon + temperature (+ place on wide screens);
-                // click for the forecast. Hidden until there's a first reading, or when switched off.
+                // 4.4.1: a storm warning for your town (the weather itself is on the clock's block)
                 Rectangle {
                     id: weatherBtn
-                    visible: Weather.enabled && (Weather.storm !== null || (Weather.has && !bar.bridge))       // Bridge: on the clock's block
-                    implicitWidth: weatherRow.implicitWidth + 22
-                    implicitHeight: bar.btn - 2
-                    radius: Theme.cornerR(12, 5)
-                    color: Ui.weatherOpen ? bar.endOn : (weatherMouse.containsMouse ? bar.endHover : "transparent")
-                    border.width: Ui.weatherOpen ? 1 : 0
-                    border.color: bar.endEdge
-                    opacity: Weather.stale ? 0.6 : 1
-                    Behavior on color { ColorAnimation { duration: Theme.anim } }
+                    visible: Weather.enabled && Weather.storm !== null
+                    readonly property color ink: Weather.alertColor(Weather.storm, true)
+                    implicitWidth: stormRow.implicitWidth + 22
+                    implicitHeight: 32
+                    radius: Theme.cornerR(9)
+                    color: Qt.rgba(ink.r, ink.g, ink.b, weatherMouse.containsMouse ? 0.28 : 0.16)
+                    border.width: 1
+                    border.color: Qt.rgba(ink.r, ink.g, ink.b, 0.6)
                     Row {
-                        id: weatherRow
+                        id: stormRow
                         anchors.centerIn: parent
                         spacing: 7
-                        // 4.4.1: a storm warning for your town
-                        Rectangle {
-                            id: stormTag
-                            visible: Weather.storm !== null
-                            readonly property color ink: Weather.alertColor(Weather.storm, bar.halo)
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: stormRow.implicitWidth + 16
-                            height: 28
-                            radius: Theme.cornerR(9, 3)
-                            color: Qt.rgba(ink.r, ink.g, ink.b, 0.16)
-                            border.width: 1
-                            border.color: Qt.rgba(ink.r, ink.g, ink.b, 0.6)
-                            Row {
-                                id: stormRow
-                                anchors.centerIn: parent
-                                spacing: 6
-                                Icon { anchors.verticalCenter: parent.verticalCenter; facet: "warning"; size: 16; tint: stormTag.ink; exact: true }
-                                Text {
-                                    visible: bar.roomy
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: Weather.storm ? Weather.storm.title : ""
-                                    textFormat: Text.PlainText
-                                    color: stormTag.ink
-                                    font.family: Theme.font
-                                    font.pixelSize: 13
-                                    font.weight: Font.DemiBold
-                                    elide: Text.ElideRight
-                                    width: Math.min(implicitWidth, 220)
-                                }
-                            }
-                        }
-                        Icon {
-                            visible: !bar.bridge
-                            anchors.verticalCenter: parent.verticalCenter
-                            facet: Weather.has ? "weather-" + Weather.data.current.icon : "weather-cloudy"
-                            size: 22
-                            tint: Weather.has ? Weather.tintOf(Weather.data.current.icon, bar.halo) : bar.endText
-                        }
+                        Icon { anchors.verticalCenter: parent.verticalCenter; facet: "warning"; size: 17; tint: weatherBtn.ink; exact: true }
                         Text {
-                            visible: !bar.bridge
+                            visible: bar.roomy
                             anchors.verticalCenter: parent.verticalCenter
-                            text: Weather.has ? Weather.data.current.temp + "°" : ""
-                            color: bar.endText
+                            text: Weather.storm ? Weather.storm.title : ""
+                            textFormat: Text.PlainText
+                            color: weatherBtn.ink
                             font.family: Theme.font
-                            font.pixelSize: 15
+                            font.pixelSize: 14
                             font.weight: Font.DemiBold
-                            font.features: { "tnum": 1 }
-                        }
-                        Text {
-                            visible: !bar.bridge && bar.roomy && text !== "" && Theme.barOption("weather") === "full"
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: Weather.has && Weather.data.place ? Weather.data.place : ""
-                            color: bar.endDim
-                            font.family: Theme.font
-                            font.pixelSize: 12
                             elide: Text.ElideRight
-                            width: Math.min(implicitWidth, 120)
+                            width: Math.min(implicitWidth, 220)
                         }
                     }
                     MouseArea {
                         id: weatherMouse
                         anchors.fill: parent
                         hoverEnabled: true
-                        onContainsMouseChanged: containsMouse && !Ui.weatherOpen && Weather.has
-                            ? bar.tip(weatherBtn, (Weather.storm ? Weather.storm.title + (Weather.storm.when ? " · " + Weather.storm.when.charAt(0).toLowerCase() + Weather.storm.when.slice(1) : "") + "  —  " : "") + Weather.data.current.word + " · H " + Weather.data.high + "°  L " + Weather.data.low + "°")
-                            : bar.untip(weatherBtn)
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
+                        onContainsMouseChanged: containsMouse && !Ui.weatherOpen && Weather.storm
+                            ? bar.tip(weatherBtn, Weather.storm.title + (Weather.storm.when ? " · " + Weather.storm.when.charAt(0).toLowerCase() + Weather.storm.when.slice(1) : ""))
+                            : bar.untip(weatherBtn)
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton) { bar.menuAt(weatherBtn, Menus.weather()); return; }
-                            var p = weatherBtn.mapToItem(null, weatherBtn.width, 0);
-                            Ui.weatherRight = p.x;
+                            Ui.weatherRight = weatherBtn.mapToItem(null, weatherBtn.width, 0).x;
                             Ui.flyoutScreen = bar.screen;
                             Ui.toggleWeather();
                         }
@@ -973,7 +705,7 @@ PanelWindow {
                             name: Net.icon
                             names: ["network-wireless", "network-wired"]
                             facet: bar.netIcon
-                            size: bar.halo ? 21 : 18
+                            size: 21
                             tint: Net.online || Net.wired || Net.activeSsid !== "" ? bar.endText : bar.endWarn
                         }
                         Row {
@@ -984,7 +716,7 @@ PanelWindow {
                                 name: Audio.icon
                                 names: ["audio-volume-high"]
                                 facet: bar.volIcon
-                                size: bar.halo ? 21 : 18
+                                size: 21
                                 tint: bar.endText
                             }
                             Text {
@@ -993,7 +725,7 @@ PanelWindow {
                                 text: Audio.ready ? Math.round(Audio.volume * 100) + "%" : ""
                                 color: bar.endDim
                                 font.family: Theme.font
-                                font.pixelSize: bar.halo ? 16 : 13
+                                font.pixelSize: 16
                             }
                         }
                         Row {
@@ -1012,7 +744,7 @@ PanelWindow {
                                 text: Battery.percent + "%"
                                 color: bar.endDim
                                 font.family: Theme.font
-                                font.pixelSize: bar.halo ? 16 : 13
+                                font.pixelSize: 16
                             }
                         }
                         Icon {
@@ -1021,7 +753,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             names: ["security-medium-symbolic", "security-medium"]
                             facet: "shield-warn"
-                            size: bar.halo ? 21 : 18
+                            size: 21
                             tint: bar.endWarn
                         }
                     }
@@ -1030,7 +762,7 @@ PanelWindow {
                 // 2.4: the volume, right on the bar
                 Item {
                     id: volBar
-                    visible: bar.bridge && Theme.barOption("volume") === "slider" && Audio.ready && bar.width >= 1800
+                    visible: Theme.barOption("volume") === "slider" && Audio.ready && bar.width >= 1800
                     implicitWidth: 128
                     implicitHeight: bar.btn
                     Layout.rightMargin: 12
@@ -1064,7 +796,7 @@ PanelWindow {
                     visible: bar.recSince > 0
                     implicitWidth: recRow.implicitWidth + 20
                     implicitHeight: bar.btn - 6
-                    radius: Theme.cornerR(12, 5)
+                    radius: Theme.cornerR(12)
                     color: recMouse.containsMouse ? Qt.rgba(0.97, 0.44, 0.44, 0.25) : Qt.rgba(0.97, 0.44, 0.44, 0.12)
                     border.width: 1
                     border.color: Qt.rgba(0.97, 0.44, 0.44, 0.5)
@@ -1114,103 +846,6 @@ PanelWindow {
                     }
                 }
 
-                // Clock (1.6.0): time over date, lit Alloy edge. Click for the calendar.
-                Rectangle {
-                    id: clockBtn
-                    visible: !bar.bridge             // Bridge: on its own block
-                    implicitWidth: clockCol.implicitWidth + 30
-                    implicitHeight: bar.btn - 2
-                    radius: Theme.cornerR(12, 5)
-                    color: Ui.calendarOpen ? bar.endOn : (clockMouse.containsMouse ? bar.endHover : "transparent")
-                    border.width: Ui.calendarOpen && !bar.halo ? 1 : 0
-                    border.color: bar.endEdge
-                    // 3.3.0: a dot when there are notifications you haven't seen
-                    Rectangle {
-                        visible: Ui.notifyUnseen > 0
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.rightMargin: 5
-                        anchors.topMargin: 5
-                        width: 8
-                        height: 8
-                        radius: 4
-                        color: Theme.accent
-                        border.width: 1
-                        border.color: Theme.ink
-                        z: 5
-                    }
-                    Behavior on color { ColorAnimation { duration: Theme.anim } }
-                    clip: true
-                    // the Alloy edge: a short blue-to-violet line along the bottom, cut at the chevron angle
-                    Canvas {
-                        visible: !bar.halo
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.rightMargin: 10
-                        anchors.bottomMargin: 2
-                        width: Math.max(24, parent.width * 0.42)
-                        height: 3
-                        opacity: clockMouse.containsMouse || Ui.calendarOpen ? 1 : 0.6
-                        onWidthChanged: requestPaint()
-                        readonly property string accentKey: Theme.accentName
-                        onAccentKeyChanged: requestPaint()
-                        onPaint: {
-                            var ctx = getContext("2d");
-                            ctx.reset();
-                            var g = ctx.createLinearGradient(0, 0, width, 0);
-                            g.addColorStop(0, Theme.accentLight.toString());
-                            g.addColorStop(0.55, Theme.accent.toString());
-                            g.addColorStop(1, Theme.accent2.toString());
-                            ctx.fillStyle = g;
-                            ctx.beginPath();
-                            ctx.moveTo(0, 0); ctx.lineTo(width - 3, 0); ctx.lineTo(width, height); ctx.lineTo(3, height);
-                            ctx.closePath();
-                            ctx.fill();
-                        }
-                    }
-                    Column {
-                        id: clockCol
-                        anchors.centerIn: parent
-                        anchors.verticalCenterOffset: bar.halo ? 0 : -2
-                        spacing: -1
-                        Text {
-                            anchors.right: bar.halo ? undefined : parent.right
-                            text: Qt.formatDateTime(clock.date, Theme.timeFormat)
-                            color: bar.endText
-                            font.family: Theme.font
-                            font.pixelSize: bar.halo ? 19 : 16
-                            font.weight: Font.DemiBold
-                            font.features: { "tnum": 1 }
-                        }
-                        Text {
-                            visible: bar.width > 760 && Theme.barOption("date") === "on"
-                            anchors.right: bar.halo ? undefined : parent.right
-                            text: Qt.formatDateTime(clock.date, bar.halo ? "dddd, MMMM d" : "ddd MMM d")
-                            color: bar.endDim
-                            font.family: Theme.font
-                            font.pixelSize: bar.halo ? 15 : 11
-                            font.letterSpacing: bar.halo ? 0 : 0.3
-                        }
-                    }
-                    MouseArea {
-                        id: clockMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onContainsMouseChanged: containsMouse && !Ui.calendarOpen
-                            ? bar.tip(clockBtn, Qt.formatDateTime(clock.date, "dddd, MMMM d, yyyy"))
-                            : bar.untip(clockBtn)
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: mouse => {
-                            if (mouse.button === Qt.RightButton) { bar.menuAt(clockBtn, Menus.clock()); return; }
-                            var p = clockBtn.mapToItem(null, bar.halo ? 0 : clockBtn.width, 0);
-                            Ui.calendarRight = p.x;
-                            Ui.flyoutScreen = bar.screen;
-                            Ui.toggleCalendar();
-                        }
-                    }
-                }
-
                 // Power menu
                 IconButton {
                     hoverColor: bar.endHover
@@ -1222,7 +857,7 @@ PanelWindow {
                     active: Ui.powerOpen
                     icons: ["system-shutdown-symbolic", "system-shutdown"]
                     facet: "power"
-                    iconSize: bar.halo ? 21 : 19
+                    iconSize: 21
                     tint: bar.endText
                     onClicked: Ui.togglePower()
                     onRightClicked: bar.menuAt(powerBtn, Menus.power())
@@ -1233,7 +868,6 @@ PanelWindow {
         // ── 2.4: the clock on its block, over everything else on the bar ──
         BridgeBlock {
             id: block
-            visible: bar.bridge
             side: bar.clockSide
             barH: bar.barH
             compact: bar.narrow
@@ -1252,7 +886,7 @@ PanelWindow {
         // 2.4: the very corner shows the desktop, and brings your windows back
         MouseArea {
             id: cornerBtn
-            visible: bar.bridge && Theme.barOption("corner") === "on"
+            visible: Theme.barOption("corner") === "on"
             anchors.right: parent.right
             width: 9
             height: parent.height

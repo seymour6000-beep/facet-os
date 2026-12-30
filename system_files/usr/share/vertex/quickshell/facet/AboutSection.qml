@@ -30,8 +30,8 @@ GridLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 100
             implicitHeight: 82
-            radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
-            color: Theme.halo ? Theme.card : Theme.field
+            radius: 10
+            color: Theme.card
             border.width: 1
             border.color: Theme.edge
             Rectangle {
@@ -40,7 +40,7 @@ GridLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 42
                 height: 42
-                radius: Theme.cornerR(12, 4)
+                radius: Theme.cornerR(12)
                 color: Theme.acc(0.16)
                 border.width: 1
                 border.color: Theme.lit(0.3)

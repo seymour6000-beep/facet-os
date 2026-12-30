@@ -9,8 +9,5 @@ if pgrep -u "$(id -u)" -f "quickshell/facet-store/shell.qml" >/dev/null && timeo
     exit 0
 fi
 state="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
-style="$(head -c 16 "$state/corner-style" 2>/dev/null | tr -cd a-z)"
-[ -n "$style" ] || { [ -f "$state/round-corners" ] && style=round || style=halo; }
-export VERTEX_CORNER_STYLE="$style"
 [ -f "$state/reduce-motion" ] && export FACET_REDUCE_MOTION=1 || export FACET_REDUCE_MOTION=0
 QS_APP_ID=vertex-store FACET_OPEN="${1:-}" exec qs -p /usr/share/vertex/quickshell/facet-store/shell.qml

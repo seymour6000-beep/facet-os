@@ -290,7 +290,7 @@ FloatingWindow {
                         visible: win.hasAccount
                         implicitWidth: 100
                         implicitHeight: 42
-                        radius: Theme.cornerR(21, 6)
+                        radius: Theme.cornerR(21)
                         color: cancelMouse.containsMouse ? Theme.hover : "transparent"
                         border.width: 1
                         border.color: Theme.edge
@@ -487,8 +487,8 @@ FloatingWindow {
                     readonly property bool open: win.current !== null && win.current.uid === modelData.uid
                     width: list.width
                     height: 78
-                    radius: Theme.cornerR(12, 4)
-                    color: open ? Theme.picked : Theme.halo ? (rowMouse.containsMouse ? Qt.tint(Theme.card, Theme.hover) : Theme.card) : (rowMouse.containsMouse ? Theme.hover : Theme.over(0.03))
+                    radius: Theme.cornerR(12)
+                    color: open ? Theme.picked : (rowMouse.containsMouse ? Qt.tint(Theme.card, Theme.hover) : Theme.card)
                     border.width: 1
                     border.color: open ? Theme.acc(0.6) : Theme.edge
                     Rectangle {
@@ -683,7 +683,7 @@ FloatingWindow {
                             required property int index
                             width: attRow.implicitWidth + 24
                             height: 38
-                            radius: Theme.cornerR(19, 5)
+                            radius: Theme.cornerR(19)
                             color: attMouse.containsMouse ? Theme.hover : Theme.over(0.06)
                             border.width: 1
                             border.color: Theme.edge

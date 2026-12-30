@@ -152,7 +152,7 @@ PanelWindow {
                 color: index === win.current ? Theme.lit(0.16) : (rowMouse.containsMouse ? Theme.hover : Theme.over(0.035))
                 border.width: index === win.current ? 1 : 0
                 border.color: Theme.lit(0.45)
-                radius: Theme.cornerR(8, 3)
+                radius: Theme.cornerR(8)
                 Image {
                     visible: row.modelData.kind === "image"
                     x: 12

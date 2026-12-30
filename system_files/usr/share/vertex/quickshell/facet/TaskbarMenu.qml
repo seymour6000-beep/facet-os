@@ -78,7 +78,7 @@ PanelWindow {
     }
 
     // Alloy: our own menus are slanted plates (MenuStrip.qml)
-    readonly property bool plates: Theme.lifts && !tray
+    readonly property bool plates: !tray
     function hop(d) {        // left and right a plate, up and down a row
         if (!plates) return false;
         var n = strip.items.length, at = strip.items.indexOf(rows[current]);
@@ -184,12 +184,12 @@ PanelWindow {
                     Rectangle {
                         visible: !row.sep
                         anchors.fill: parent
-                        radius: Theme.cornerR(10, 2)
+                        radius: Theme.cornerR(10)
                         color: rm.pressed ? Theme.pressed : (row.lit ? Theme.hover : "transparent")
                         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                         // Alloy 2: a lit bar on the left of the row you're on
                         Rectangle {
-                            visible: !Theme.roundCorners
+                            visible: true
                             anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
                             width: 3

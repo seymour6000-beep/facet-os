@@ -169,7 +169,7 @@ PanelWindow {
                         readonly property bool on: win.topic === modelData.label
                         width: chipRow.implicitWidth + 26
                         height: 38
-                        radius: Theme.cornerR(10, 3)
+                        radius: Theme.cornerR(10)
                         color: on ? Theme.acc(0.24) : chipMouse.containsMouse ? Theme.hover : Theme.field
                         border.width: 1
                         border.color: on ? Theme.lit(0.7) : Theme.edge
@@ -195,7 +195,7 @@ PanelWindow {
                 visible: win.step === "write" || win.step === "sending"
                 Layout.fillWidth: true
                 implicitHeight: 108
-                radius: Theme.cornerR(12, 4)
+                radius: Theme.cornerR(12)
                 color: Theme.field
                 border.width: words.activeFocus ? 1.5 : 1
                 border.color: words.activeFocus ? Theme.acc(0.8) : Theme.edge
@@ -241,7 +241,7 @@ PanelWindow {
                 visible: win.step === "write" || win.step === "sending"
                 Layout.fillWidth: true
                 implicitHeight: 88
-                radius: Theme.cornerR(12, 4)
+                radius: Theme.cornerR(12)
                 color: Theme.over(0.04)
                 opacity: Ui.reportPicture !== "" && win.connected ? 1 : 0.6
                 RowLayout {
@@ -308,7 +308,7 @@ PanelWindow {
                     Rectangle {
                         Layout.alignment: Qt.AlignTop
                         implicitWidth: 26; implicitHeight: 26
-                        radius: Theme.cornerR(13, 3)
+                        radius: Theme.cornerR(13)
                         color: Theme.acc(0.24)
                         border.width: 1
                         border.color: Theme.lit(0.5)

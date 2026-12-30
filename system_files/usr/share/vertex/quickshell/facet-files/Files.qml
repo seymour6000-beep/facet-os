@@ -718,7 +718,7 @@ FloatingWindow {
                     anchors.fill: parent
                     anchors.margins: 6
                     visible: win.dropOn === win.path && !win.dragging
-                    radius: Theme.cornerR(12, 3)
+                    radius: Theme.cornerR(12)
                     color: Theme.acc(0.07)
                     border.width: 1
                     border.color: Theme.acc(0.6)
@@ -920,7 +920,6 @@ FloatingWindow {
         id: asker
         visible: win.dropAsk !== null
         strong: true
-        cut: Theme.cutFor(Theme.cornerStyle, true) > 0 ? 9 : 0
         radius: 12
         width: 250
         height: askCol.implicitHeight + 12
@@ -951,7 +950,7 @@ FloatingWindow {
                     required property var modelData
                     width: askCol.width
                     height: 34
-                    radius: Theme.cornerR(8, 2)
+                    radius: Theme.cornerR(8)
                     color: askMouse.containsMouse ? Theme.acc(0.18) : "transparent"
                     Text {
                         x: 12
@@ -991,8 +990,6 @@ FloatingWindow {
         width: 440
         height: dlgCol.implicitHeight + 40
         strong: true
-        facets: true
-        cut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? 14 : 0
         radius: 16
         onVisibleChanged: if (visible && win.dialog !== "info") {
             nameField.text = win.dialog === "rename" ? win.dialogPath.substring(win.dialogPath.lastIndexOf("/") + 1) : "New folder";
@@ -1017,7 +1014,7 @@ FloatingWindow {
                 visible: win.dialog !== "info"
                 Layout.fillWidth: true
                 Layout.preferredHeight: 40
-                radius: Theme.cornerR(10, 2)
+                radius: Theme.cornerR(10)
                 color: Theme.field
                 border.width: 1
                 border.color: Theme.acc(0.6)

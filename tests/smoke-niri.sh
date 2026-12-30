@@ -124,9 +124,7 @@ step "accent colour (3.1.0)"; echo ember > "$HOME/.local/state/facet/accent"; sl
 $Q ipc call settings page look >> $L 2>&1; shot settings-accent-ember 3; $Q ipc call settings close >> $L 2>&1
 $Q ipc call launcher open >> $L 2>&1; shot start-menu-ember 2; $Q ipc call launcher close >> $L 2>&1
 echo vertex > "$HOME/.local/state/facet/accent"; sleep 2
-step "taskbar styles (3.10.0)"
-for t in floating islands clear solid vertex; do echo $t > "$HOME/.local/state/facet/taskbar-style"; sleep 1; shot taskbar-$t 1; done
-echo halo > "$HOME/.local/state/facet/taskbar-style"; sleep 1
+step "taskbar page"
 $Q ipc call settings page taskbar >> $L 2>&1; shot settings-taskbar 3; $Q ipc call settings close >> $L 2>&1
 step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 2; $Q ipc call notify close >> $L 2>&1
 # 1.0.1: they go by themselves
@@ -290,13 +288,13 @@ printf '[Desktop Entry]\nType=Application\nName=Steam\nIcon=steam\nExec=steam %%
 facet-system startup steam.desktop on >> $L 2>&1
 grep -q "^Exec=steam -silent" "$HOME/.config/autostart/steam.desktop" && echo "STARTUP-OK" >> $L
 # Settings > Backup, with every real tool: save, change, restore
-facet-look accent ember >> $L 2>&1; facet-look corners gem >> $L 2>&1
+facet-look accent ember >> $L 2>&1; facet-look bar clock left >> $L 2>&1
 /usr/libexec/facet/backup.py save > /tmp/nout/backup-save.json 2>> $L
-facet-look accent petrol >> $L 2>&1; facet-look corners cut >> $L 2>&1; rm -f "$HOME/.config/autostart/steam.desktop"
+facet-look accent petrol >> $L 2>&1; facet-look bar clock right >> $L 2>&1; rm -f "$HOME/.config/autostart/steam.desktop"
 /usr/libexec/facet/backup.py restore "$(python3 -c 'import json; print(json.load(open("/tmp/nout/backup-save.json"))["path"])')" > /tmp/nout/backup-restore.json 2>> $L
 cat /tmp/nout/backup-save.json /tmp/nout/backup-restore.json >> $L
-[ "$(facet-look accent status)" = ember ] && [ "$(facet-look corners status)" = gem ] && [ -f "$HOME/.config/autostart/steam.desktop" ] && echo "BACKUP-OK" >> $L
-facet-look accent petrol >> $L 2>&1; facet-look corners halo >> $L 2>&1; sleep 1
+[ "$(facet-look accent status)" = ember ] && facet-look bar status | grep -qx clock=left && [ -f "$HOME/.config/autostart/steam.desktop" ] && echo "BACKUP-OK" >> $L
+facet-look accent petrol >> $L 2>&1; facet-look bar clock center >> $L 2>&1; sleep 1
 for pg in mouse startup backup; do $Q ipc call settings page $pg >> $L 2>&1; shot settings-$pg 3; done
 $Q ipc call settings close >> $L 2>&1
 step "emoji picker (4.2)"
@@ -531,18 +529,18 @@ $Q ipc call settings page look >> $L 2>&1; shot gpu-settings 3; $Q ipc call sett
 $Q ipc call settings page equalizer >> $L 2>&1; sleep 2; pw-play /tmp/noise.wav >> $L 2>&1 & sleep 5; shot gpu-equalizer 1; $Q ipc call settings close >> $L 2>&1
 echo "headphones: $(timeout 40 $EQPY phones find corsair hs80 | cut -c1-200)" >> $L
 $Q ipc call updates open >> $L 2>&1; shot gpu-updates 3; $Q ipc call updates close >> $L 2>&1
-step "themes and taskbar styles (4.3)"
+step "themes (4.3)"
 for th in light cream black pine; do facet-look theme $th >> $L 2>&1; sleep 2
     $Q ipc call deck open >> $L 2>&1; shot theme-$th 2; $Q ipc call deck close >> $L 2>&1; done
 for th in copper steel; do facet-look theme $th >> $L 2>&1; facet-files "$HOME" > /tmp/nout/files-$th.log 2>&1 & sleep 7; shot theme-$th 1; pkill -f quickshell/facet-files; sleep 1
     $Q ipc call launcher open >> $L 2>&1; shot theme-$th-start 2; $Q ipc call launcher tools >> $L 2>&1; shot theme-$th-tools 2; $Q ipc call launcher close >> $L 2>&1; done
 facet-wallpaper nighthaul; shot wall-nighthaul 3; facet-wallpaper on; shot wall-animated 5; facet-wallpaper alloy
-facet-look theme light; facet-look taskbar dock; $Q ipc call launcher open >> $L 2>&1; shot theme-light-start 2; $Q ipc call launcher close >> $L 2>&1
+facet-look theme light; $Q ipc call launcher open >> $L 2>&1; shot theme-light-start 2; $Q ipc call launcher close >> $L 2>&1
 $Q ipc call settings page look >> $L 2>&1; shot theme-light-settings 3; $Q ipc call settings close >> $L 2>&1
 facet-files "$HOME" > /tmp/nout/files-light.log 2>&1 & sleep 5; shot theme-light-files 1; pkill -f quickshell/facet-files; sleep 1
-facet-look theme dark; facet-look taskbar glow; facet-look bar size large; facet-look bar apps center; sleep 2; shot taskbar-glow-large 1
-facet-look taskbar tinted; facet-look bar size small; facet-look bar search icon; sleep 2; shot taskbar-tinted-small 1
-facet-look taskbar halo; rm -f "$HOME/.local/state/facet/taskbar-options"; facet-look theme alloy; [ "$(facet-look theme status)" = alloy ] && echo "THEMES-OK" >> $L; sleep 1
+facet-look theme dark; facet-look bar size large; facet-look bar apps center; sleep 2; shot taskbar-large 1
+facet-look bar size small; facet-look bar search icon; sleep 2; shot taskbar-small 1
+rm -f "$HOME/.local/state/facet/taskbar-options"; facet-look theme alloy; [ "$(facet-look theme status)" = alloy ] && echo "THEMES-OK" >> $L; sleep 1
 mv /tmp/steam-kept "$ST"
 facet-look theme light; sleep 1; $Q ipc call bigscreen open >> $L 2>&1; shot big-screen-light 5; $Q ipc call bigscreen close >> $L 2>&1; facet-look theme alloy; sleep 1
 $Q ipc call bigscreen open >> $L 2>&1; shot gpu-big-screen 5; $Q ipc call bigscreen close >> $L 2>&1; sleep 1

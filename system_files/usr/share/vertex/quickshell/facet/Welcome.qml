@@ -83,17 +83,7 @@ PanelWindow {
         anchors.centerIn: parent
         readonly property bool side: width > 820          // the picture beside the words
 
-        Shape {
-            anchors.fill: parent
-            antialiasing: true
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeWidth: 0
-                strokeColor: "transparent"
-                fillColor: Theme.paper
-                PathPolyline { path: [Qt.point(0, 0), Qt.point(card.width, 0), Qt.point(card.width, card.height - 44), Qt.point(card.width - 24, card.height), Qt.point(0, card.height), Qt.point(0, 0)] }
-            }
-        }
+        Rectangle { anchors.fill: parent; radius: 12; topLeftRadius: 0; bottomLeftRadius: 0; color: Theme.paper }
         // the dark plate the picture is on
         SlantBox {
             id: plate

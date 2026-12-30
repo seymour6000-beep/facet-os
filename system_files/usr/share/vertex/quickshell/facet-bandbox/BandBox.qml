@@ -891,7 +891,7 @@ FloatingWindow {
                         Rectangle {
                             implicitWidth: 190
                             implicitHeight: 40
-                            radius: Theme.cornerR(12, 4)
+                            radius: Theme.cornerR(12)
                             color: Theme.field
                             border.width: 1
                             border.color: Theme.edge
@@ -1162,7 +1162,7 @@ FloatingWindow {
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: soloCol.implicitHeight + 20
-                                radius: Theme.cornerR(12, 4)
+                                radius: Theme.cornerR(12)
                                 color: Theme.field
                                 border.width: 1
                                 border.color: Theme.edge
@@ -1358,7 +1358,7 @@ FloatingWindow {
                 delegate: Rectangle {
                     width: menuList.width
                     height: modelData.header ? 28 : 34
-                    radius: Theme.cornerR(8, 2)
+                    radius: Theme.cornerR(8)
                     color: modelData.header ? "transparent" : (mm.containsMouse ? Theme.hover : (modelData.on ? Theme.acc(0.18) : "transparent"))
                     Text {
                         anchors.left: parent.left

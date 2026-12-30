@@ -78,7 +78,7 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: 30
         height: 30
-        radius: Theme.cornerR(8, 2)
+        radius: Theme.cornerR(8)
         color: em.containsMouse ? Theme.acc(0.3) : "transparent"
         Icon { anchors.centerIn: parent; facet: "eject"; size: 16; tint: em.containsMouse ? Theme.text : Theme.dim }
         MouseArea {

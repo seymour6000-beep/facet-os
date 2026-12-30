@@ -74,11 +74,11 @@ PanelWindow {
     property var games: []
     property var files: []
     readonly property bool showGames: games.length > 0 && resting && !typing
-    readonly property bool sheet: Theme.lifts && width >= 1100 && height >= 700 && !Theme.tablet      // Alloy: the Deck (StartSheet.qml)
+    readonly property bool sheet: width >= 1100 && height >= 700 && !Theme.tablet      // Alloy: the Deck (StartSheet.qml)
     readonly property var box: sheet ? view.input : input
     readonly property bool typing: Ui.oskHeight > 0      // 6.3: the on-screen keyboard is up: only the search and what it finds
 
-    readonly property int tileRadius: Theme.cornerR(12, 4)
+    readonly property int tileRadius: Theme.cornerR(12)
     readonly property string userName: Ui.accountName
 
     // 3.6.0: "ipc call launcher search TEXT"
@@ -274,7 +274,7 @@ PanelWindow {
         id: card
         visible: !win.sheet
         revealed: win.visible
-        x: Theme.lifts ? 34 : 16
+        x: 34
         width: Math.min(parent.width - x * 2, 1240)
         readonly property int foot: Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap)
         height: Math.min(parent.height - foot - gap - 30, body.wants + 52)
