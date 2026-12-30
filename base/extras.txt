@@ -26,7 +26,9 @@ libipa_hbac | goes with Fedora's sign-in parts
 libva-nvidia-driver | same package as now
 qemu-user-static | goes with qemu-user-static-aarch64, which is there now too
 astc-encoder-libs | new part of the video codecs (negativo17, Dec 30)
+astc-encoder-libs.i686 | same, for 32-bit games
 libfdk-xhe-aac | new part of the video codecs (negativo17, Dec 30)
+libfdk-xhe-aac.i686 | same, for 32-bit games
 [apps]
 [services]
 alloy-flatpak-setup.service | Store app permissions (Bazzite's script did this)
