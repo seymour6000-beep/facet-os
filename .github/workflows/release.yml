@@ -32,6 +32,10 @@ jobs:
             echo "$n: review is $got, VERSION is $want"
             [ "$got" = "$want" ] || { echo "::error::$n:review is $got, not $want"; exit 1; }
           done
+          curl -fsSL -o /tmp/pieces.py "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/b9b489d91aee50444c1afe4deb77a6db7b1c195e/base/tests/pieces.py"
+          # every piece must really be downloadable before a PC is offered it
+          for n in alloy-os alloy-os-live; do python3 /tmp/pieces.py "$owner/$n" review; done
           for n in alloy-os-live alloy-os; do
             skopeo copy --all --preserve-digests "docker://ghcr.io/$owner/$n:review" "docker://ghcr.io/$owner/$n:stable"
           done
+          python3 /tmp/pieces.py "$owner/alloy-os" stable
