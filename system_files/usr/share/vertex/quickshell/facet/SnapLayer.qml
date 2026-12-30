@@ -22,7 +22,7 @@ Scope {
         if (m.t === "drag") { drag = m; where = m.output; menu = null; assist = null; }
         else if (m.t === "idle") drag = null;
         else if (m.t === "menu") { if (m.hover && menu) return; Ui.closeAll(); assist = null; menu = menu ? null : m; }
-        else if (m.t === "assist") assist = m;
+        else if (m.t === "assist") offer(m);
     }
     function tell(o) { if (door.connected) { door.write(JSON.stringify(o) + "\n"); door.flush(); } }
     // where windows can be: the screen without the taskbar
@@ -267,6 +267,22 @@ Scope {
     }
 
     // ── what goes beside it? your other windows, in the next empty place ──
+    // The list is made here, before the window exists: a window that closed itself while it was being
+    // made stayed behind, and came back empty the next time (2.5).
+    property var besideWins: []          // as they were when it opened: nothing moves under the pointer
+    property int besideAt: 0
+    property int besideHot: 0
+    function offer(m) {
+        var w = others(m.skip || []);
+        besideWins = w;
+        besideAt = 0;
+        besideHot = 0;
+        assist = w.length > 0 && m.places.length > 0 ? m : null;
+    }
+    IpcHandler {
+        target: "snap"
+        function beside(): string { return snap.assist ? String(snap.besideWins.length) : "closed"; }
+    }
     function others(skip) {
         var out = [];
         for (var i = 0; i < Windows.list.length; i++) {
@@ -294,20 +310,19 @@ Scope {
                 Region { id: sheetBlur; item: sheet }
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
                 color: "transparent"
-                property var wins: []            // as they were when it opened: nothing moves under the pointer
-                property int at: 0
-                property int hot: 0
+                readonly property var wins: snap.besideWins
+                readonly property int at: snap.besideAt
+                readonly property int hot: snap.besideHot
                 readonly property var place: snap.assist && at < snap.assist.places.length ? snap.assist.places[at] : null
-                Component.onCompleted: { wins = snap.others(snap.assist.skip); if (wins.length === 0) snap.assist = null; }
                 function take(i) {
                     var w = wins[i];
                     if (!w || !place) return;
                     snap.tell({ do: "put", id: w.n, zone: place.zone, bring: w.away });
                     var left = wins.filter((_, k) => k !== i);
                     if (left.length === 0 || at + 1 >= snap.assist.places.length) { snap.assist = null; return; }
-                    wins = left;
-                    hot = 0;
-                    at++;
+                    snap.besideWins = left;
+                    snap.besideHot = 0;
+                    snap.besideAt++;
                 }
                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: snap.assist = null }
                 Item {
@@ -316,10 +331,10 @@ Scope {
                     Keys.onPressed: e => {
                         e.accepted = true;
                         var n = beside.wins.length;
-                        if (e.key === Qt.Key_Right || e.key === Qt.Key_Tab) beside.hot = (beside.hot + 1) % n;
-                        else if (e.key === Qt.Key_Left) beside.hot = (beside.hot + n - 1) % n;
-                        else if (e.key === Qt.Key_Down) beside.hot = Math.min(n - 1, beside.hot + grid.across);
-                        else if (e.key === Qt.Key_Up) beside.hot = Math.max(0, beside.hot - grid.across);
+                        if (e.key === Qt.Key_Right || e.key === Qt.Key_Tab) snap.besideHot = (beside.hot + 1) % n;
+                        else if (e.key === Qt.Key_Left) snap.besideHot = (beside.hot + n - 1) % n;
+                        else if (e.key === Qt.Key_Down) snap.besideHot = Math.min(n - 1, beside.hot + grid.across);
+                        else if (e.key === Qt.Key_Up) snap.besideHot = Math.max(0, beside.hot - grid.across);
                         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) beside.take(beside.hot);
                         else if (e.key !== Qt.Key_Meta && e.key !== Qt.Key_Super_L) snap.assist = null;
                     }
@@ -413,7 +428,7 @@ Scope {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onEntered: beside.hot = tile.index
+                                    onEntered: snap.besideHot = tile.index
                                     onClicked: beside.take(tile.index)
                                 }
                             }

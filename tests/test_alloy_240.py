@@ -88,6 +88,13 @@ class TheWayIn(unittest.TestCase):
         fade = int(re.search(r"Behavior on cover \{ NumberAnimation \{ duration: Theme\.reduceMotion \? 0 : (\d+)", e).group(1))
         self.assertGreater(wait, fade)                     # it opens only once it's covered
 
+    def test_the_list_beside_a_snapped_window_is_made_first(self):
+        """a window that closed itself while it was being made came back empty the next time"""
+        s = read(QS + "SnapLayer.qml")
+        self.assertIn('else if (m.t === "assist") offer(m);', s)
+        self.assertRegex(s, r"assist = w\.length > 0 && m\.places\.length > 0 \? m : null")
+        self.assertNotRegex(s, r"onCompleted: [^\n]*snap\.assist = null")
+
 
 if __name__ == "__main__":
     unittest.main()

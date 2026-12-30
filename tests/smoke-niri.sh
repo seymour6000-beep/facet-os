@@ -247,11 +247,12 @@ step "snap (3.3.0)"
 timeout 10 niri msg action focus-window --id "$(python3 -c 'import json; w=json.load(open("/tmp/nout/windows.json")); print(w[0]["id"])' 2>/dev/null)" >> $L 2>&1
 vertex-snap left >> $L 2>&1; sleep 2
 timeout 10 niri msg --json windows > /tmp/nout/windows-snap.json 2>&1
+echo "SNAP-ALONE $($Q ipc call snap beside 2>&1)" >> $L
 shot snap-left 1
 # 2.4: what goes beside it, the layouts, and a window dragged to the edge as Niri tells it (its own drags need a real mouse)
 konsole > /dev/null 2>&1 & sleep 5
 sn="$(python3 -c 'import json; w=json.load(open("/tmp/nout/windows.json")); print(w[0]["id"])' 2>/dev/null)"
-timeout 10 niri msg action focus-window --id "$sn" >> $L 2>&1; vertex-snap restore >> $L 2>&1; sleep 1; vertex-snap left >> $L 2>&1; shot snap-beside 3; wtype -k Escape; sleep 1
+timeout 10 niri msg action focus-window --id "$sn" >> $L 2>&1; vertex-snap restore >> $L 2>&1; sleep 1; vertex-snap left >> $L 2>&1; sleep 2; echo "SNAP-BESIDE $($Q ipc call snap beside 2>&1)" >> $L; shot snap-beside 1; wtype -k Escape; sleep 1
 vertex-snap menu >> $L 2>&1; shot snap-layouts 2; wtype -k Escape; sleep 1
 say() { python3 -c 'import os, socket, sys; s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM); s.sendto("\t".join(sys.argv[1:]).encode(), os.environ["XDG_RUNTIME_DIR"] + "/facet/drag.sock")' "$@" >> $L 2>&1; }
 out="$(timeout 10 niri msg --json focused-output | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])')"
@@ -714,6 +715,7 @@ done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
 grep -q "^NOTIFY-LEAVES-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: pop-ups stay up: $(grep "^NOTIFY-LEAVES" /tmp/nout/steps.log)"; fail=1; }
+grep -q "^SNAP-ALONE closed" /tmp/nout/steps.log && grep -qE "^SNAP-BESIDE [1-9]" /tmp/nout/steps.log || { echo "SMOKE FAIL: what goes beside a snapped window: $(grep -E "^SNAP-(ALONE|BESIDE)" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }
 grep -q "^SNAP-DRAG-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: dragging to the edge: $(grep "^SNAP" /tmp/nout/steps.log)"; fail=1; }
 for ok in "START-SEARCH-OK" "START-KEYS-OK 1" "START-KEYS-OK 2"; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: Start's search box: $(grep -E '^START-(SEARCH|KEYS)' /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in OSK-OPENS-OK OSK-TYPES-OK OSK-CLOSES-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.3: $(grep "^${ok%OK}" /tmp/nout/steps.log || echo "$ok is missing")"; fail=1; }; done
