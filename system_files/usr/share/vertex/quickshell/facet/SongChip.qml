@@ -48,6 +48,8 @@ Item {
     MouseArea {
         id: area
         anchors.fill: parent
+        anchors.topMargin: -12             // the bar's whole height, to the screen's edge
+        anchors.bottomMargin: -12
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onContainsMouseChanged: chip.hint(containsMouse ? chip.title + (chip.artist !== "" ? " · " + chip.artist : "") : "")

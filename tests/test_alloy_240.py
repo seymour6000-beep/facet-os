@@ -99,6 +99,14 @@ class TheWayIn(unittest.TestCase):
         s = read(SF + "share/vertex/quickshell/facet-files/Files.qml")
         self.assertLess(s.index("event.isAutoRepeat && (ctrl"), s.index('win.paste("")'))
 
+    def test_the_whole_start_plate_is_the_button(self):
+        t = read(QS + "Taskbar.qml")
+        area = t[t.index("id: startArea"):t.index("id: startMark")]
+        self.assertIn("anchors.fill: parent", area)
+        self.assertIn("Ui.toggleLauncher()", area)
+        self.assertIn("lit: startArea.containsMouse", t)
+        self.assertIn("reach: taskbar ? taskbar.reach(height) : 0", read(QS + "TaskButton.qml"))
+
 
 if __name__ == "__main__":
     unittest.main()

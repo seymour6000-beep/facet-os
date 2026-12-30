@@ -17,6 +17,7 @@ Rectangle {
     property string letter: ""
     default property alias content: holder.data
     property alias under: below.data        // drawn behind the icon
+    property real reach: 0                  // how far above and below it still takes a click (2.5.1: the taskbar, to the screen's edge)
     property real iconX: 0                  // the icon, off the middle
 
     signal clicked()
@@ -68,6 +69,8 @@ Rectangle {
         id: mouse
         anchors.fill: parent
         anchors.margins: Theme.tablet ? -Math.max(0, Math.min(6, (44 - Math.min(btn.width, btn.height)) / 2)) : 0     // 6.3: easier to hit with a finger
+        anchors.topMargin: Math.min(anchors.margins, -btn.reach)
+        anchors.bottomMargin: Math.min(anchors.margins, -btn.reach)
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor

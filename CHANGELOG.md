@@ -2,6 +2,11 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 2.5.1 — December 30, 2026
+**The whole Start plate is the button**
+- Start opens from anywhere on its coloured plate, right into the bottom left corner of the screen, not just from the logo.
+- Everything else on the taskbar takes a click at the very bottom of the screen too.
+
 ## 2.5.0 — December 29, 2026
 **A new logo, and the last of Vertex's looks gone**
 - Fold, the new logo: a petrol blade folded over a steel one, with a short copper one inside. It's on the start-up and sign-in screens, the taskbar, the apps and the browser.
