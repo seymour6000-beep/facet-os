@@ -4,7 +4,7 @@ name: Release Alloy
 # on the alloy branch changes: its one line is the commit that was built and looked at.
 on:
   push:
-    branches: [alloy]
+    branches: [alloy, alloy-2.7]        # (2.7.0 went out from its own branch: 2.9.0 was already building on alloy)
     paths: ["RELEASE"]
 
 permissions:
