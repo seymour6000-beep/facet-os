@@ -12,6 +12,7 @@ def read(f):
 
 
 QML = read("Notifications.qml")
+CARD = read("NoteCard.qml")
 
 
 class Rise(unittest.TestCase):
@@ -24,12 +25,11 @@ class Rise(unittest.TestCase):
         self.assertNotIn("            top: true", win)
 
     def test_front_one_and_the_ones_waiting(self):
-        for must in ("model: root.cards.slice(1, 6)", "root.bringForward(row.modelData)", "row.modelData.dismiss()",
-                     "model: win.acts.slice(0, 3)"):
+        for must in ("ScriptModel { values: root.cards }", "onPicked: root.bringForward(modelData)", "onShut: root.leave(modelData)"):
             self.assertIn(must, QML)
 
     def test_countdown_and_pause(self):
-        self.assertIn("root.leftOf(win.front)) / root.life", QML)
+        self.assertIn("root.leftOf(modelData)) / root.life", QML)
         self.assertIn("root.held = true; left.restart();", QML)
         # hidden while the pointer was on it: it must not stay paused for ever
         self.assertIn("if (!shown) held = false;", QML)
@@ -62,7 +62,7 @@ class Rise(unittest.TestCase):
         self.assertIn("liftable: !root.full", QML)
 
     def test_motion_respects_reduce_motion(self):
-        self.assertIn("!Theme.reduceMotion) arrive.restart()", QML)
+        self.assertIn("!Theme.reduceMotion && !going) arrive.restart()", CARD)
 
 
 class Glass(unittest.TestCase):

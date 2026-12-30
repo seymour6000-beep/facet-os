@@ -13,3 +13,4 @@ Region 1.0 Region.qml
 QsMenuOpener 1.0 QsMenuOpener.qml
 PanelAnchors 1.0 PanelAnchors.qml
 PanelMargins 1.0 PanelMargins.qml
+ScriptModel 1.0 ScriptModel.qml

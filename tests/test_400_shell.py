@@ -144,10 +144,10 @@ class Shell(unittest.TestCase):
 
     def test_text_from_other_apps_is_plain(self):
         # a title with HTML in it could load a picture from the internet
-        for f, what in (("Notifications.qml", "win.front.summary"), ("CalendarFlyout.qml", "row.modelData.summary"),
+        for f, what in (("NoteCard.qml", "card.n.summary"), ("CalendarFlyout.qml", "row.modelData.summary"),
                         ("ControlDeck.qml", "deck.mediaTitle\n"), ("Wallpaper.qml", "tile.modelData.name")):
             t = read(QS, f)
-            i = t.index("text: " + ("win.front ? (" if what.startswith("win") else "") + what)
+            i = t.index("text: " + ("card.n ? (" if what.startswith("card.n") else "") + what)
             self.assertIn("Text.PlainText", t[i:i + 160], f)
 
     def test_start_menu_down_key_matches_the_grid(self):

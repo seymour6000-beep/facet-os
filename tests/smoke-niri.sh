@@ -137,6 +137,17 @@ notify-send -a YouTube -i "$pic" -A watch=Watch -A later=Later "Building a cabin
 sleep 1; notify-send -a Gmail "Home Depot: your order is ready" "Pick it up today" >> $L 2>&1
 notify-send -a YouTube -i "$pic" -A watch=Watch -A later=Later "Building a cabin in 30 days, start to finish" "Northwoods Builds · just uploaded" >> $L 2>&1 &
 shot notifications-rise 2; $Q ipc call notify close >> $L 2>&1
+step "answer a message from its card (2.7)"
+if command -v dbus-monitor > /dev/null; then dbus-monitor --session "interface='org.freedesktop.Notifications',member='NotificationReplied'"; else busctl --user monitor org.freedesktop.Notifications; fi > /tmp/nout/replied.log 2>&1 & replied=$!
+notify-send -a Alloy -i "$pic" -A open=Open -A show="Show in Files" "Clip saved" "Last 30 seconds of Forza Horizon 5, in Videos, Clips" >> $L 2>&1 &
+sleep 0.5; notify-send -a "KDE Connect" -h string:x-kde-display-appname:Messages -h string:x-kde-origin-name:Pixel -A inline-reply=Reply "Sam Keller" "Running ten minutes late. Can you save me a seat near the front?" >> $L 2>&1 &
+sleep 1; echo "NOTE-KEYBOARD $(niri msg --json layers 2>/dev/null | python3 -c 'import json,sys; print(" ".join(l["keyboard_interactivity"] for l in json.load(sys.stdin) if l["namespace"] == "vertex-notifications"))' 2>&1)" >> $L
+shot notifications-reply 1
+$Q ipc call notify close >> $L 2>&1        # (the picture just taken sends one too, and the first message's 5 seconds may be over)
+notify-send -a "KDE Connect" -A inline-reply=Reply "Sam Keller" "Are you there?" >> $L 2>&1 &
+sleep 1; echo "NOTE-REPLY $($Q ipc call notify reply 'On my way' 2>/dev/null | tail -n 1)" >> $L; sleep 1; kill $replied 2>/dev/null
+grep -q "On my way" /tmp/nout/replied.log && echo "NOTE-REPLIED-OK" >> $L || { echo "NOTE-REPLIED-WRONG" >> $L; tail -5 /tmp/nout/replied.log >> $L; }
+$Q ipc call notify close >> $L 2>&1
 step "volume"; $Q ipc call osd open >> $L 2>&1; shot volume 1; $Q ipc call osd close >> $L 2>&1
 step "storm warning (4.4.1)"
 $Q ipc call weather refresh >> $L 2>&1; sleep 4; facet-weather alerts | head -c 400 >> $L; echo >> $L
@@ -718,6 +729,7 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
 done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
+grep -q "^NOTE-KEYBOARD None$" /tmp/nout/steps.log && grep -q "^NOTE-REPLIED-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: answering a message from its card: $(grep "^NOTE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }
 grep -q "^NOTIFY-LEAVES-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: pop-ups stay up: $(grep "^NOTIFY-LEAVES" /tmp/nout/steps.log)"; fail=1; }
 grep -q "^SNAP-ALONE closed" /tmp/nout/steps.log && grep -qE "^SNAP-BESIDE [1-9]" /tmp/nout/steps.log || { echo "SMOKE FAIL: what goes beside a snapped window: $(grep -E "^SNAP-(ALONE|BESIDE)" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }
 grep -q "^SNAP-DRAG-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: dragging to the edge: $(grep "^SNAP" /tmp/nout/steps.log)"; fail=1; }

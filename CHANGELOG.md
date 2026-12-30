@@ -9,6 +9,13 @@ Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-change
 - The same kernel, Nvidia driver and wheel and controller drivers as before, signed with the same key.
 - Gone: Bazzite's welcome app, updater, news and forum links, its terminal commands (ujust, Homebrew), Android apps (Waydroid), and parts for handhelds and other makers' laptops.
 
+## 2.7.0 — December 30, 2026
+**Notifications come in as a deck of cards**
+- The newest is in front, on dark glass, with its picture filling the end of the card. The others wait behind it with their names showing: click one to bring it forward, or close it without opening it.
+- Answer a message right on its card, for apps that take an answer. Messages from an Android phone do. Nothing goes away while you're writing, and a new one waits behind.
+- A message from your phone says who wrote, which app it came from and which phone.
+- They still go away by themselves after 5 seconds, and wait while you point at them.
+
 ## 2.6.1 — December 30, 2026
 **The whole Start plate is the button**
 - Start opens from anywhere on its coloured plate, right into the bottom left corner of the screen, not just from the logo.

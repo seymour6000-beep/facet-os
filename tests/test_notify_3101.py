@@ -58,13 +58,13 @@ class Timing(unittest.TestCase):
         self.assertIn("readonly property int life: 5000", s)
         self.assertNotIn("interval: 7000", s)
         t = s.split("readonly property int life: 5000")[1].split("function bringForward")[0]
-        self.assertIn("running: root.shown && !root.held", t)
-        self.assertIn("root.remove(list[j]); list[j].expire();", t)   # off screen even if the app ignores it
+        self.assertIn("running: root.shown && !root.held && !root.typing", t)
+        self.assertIn("root.remove(n); n.expire();", t)   # off screen even if the app ignores it
 
     def test_cards_and_list_use_the_picture_chain(self):
-        self.assertIn("sources: NotifyPics.candidates(win.front)", read("Notifications.qml"))
+        self.assertIn("NotifyPics.candidates(card.n)", read("NoteCard.qml"))
         self.assertIn("NotifyPic {", read("CalendarFlyout.qml"))
-        self.assertNotIn("Quickshell.iconPath(card.n.appIcon", read("Notifications.qml"))
+        self.assertNotIn("Quickshell.iconPath(card.n.appIcon", read("NoteCard.qml"))
 
 
 if __name__ == "__main__":

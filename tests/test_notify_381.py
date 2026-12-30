@@ -13,7 +13,7 @@ class T(unittest.TestCase):
         q = open(QML).read()
         self.assertIn("readonly property int life: 5000", q)
         self.assertIn("!root.held", q)
-        self.assertIn("list[j].expire();", q)
+        self.assertIn("n.expire();", q)
 
 
 if __name__ == "__main__":

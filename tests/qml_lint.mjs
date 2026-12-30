@@ -34,7 +34,7 @@ const known = new Set(`Matrix4x4 Scale Shape ShapePath PathPolyline PathCubic Pa
 Transition ListModel Behavior ColorAnimation NumberAnimation FrameAnimation ShaderEffect Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect PathSvg Component
 ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region QsMenuOpener
 PwObjectTracker QtObject TextMetrics Connections Flow SequentialAnimation FileView TextEdit HoverHandler TapHandler DragHandler MultiPointTouchArea Binding ParallelAnimation PropertyAction PauseAnimation ScriptAction
-FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader ListView Grid Shortcut Translate DragHandler NotificationServer LazyLoader PolkitAgent PamContext WlSessionLock WlSessionLockSurface Socket ParticleSystem ImageParticle Emitter AngleDirection Wander Gravity ScreencopyView`.split(/\s+/));
+ScriptModel FontMetrics FloatingWindow MediaPlayer AudioOutput VideoOutput FolderListModel DropArea Loader ListView Grid Shortcut Translate DragHandler NotificationServer LazyLoader PolkitAgent PamContext WlSessionLock WlSessionLockSurface Socket ParticleSystem ImageParticle Emitter AngleDirection Wander Gravity ScreencopyView`.split(/\s+/));
 const enums = new Set(`Qt Font Text TextInput Image GridView Flickable Easing Gradient WlrLayershell WlrLayer WlrKeyboardFocus ExclusionMode
 SystemClock UPowerDeviceState Math JSON Quickshell Pipewire UPower SystemTray DesktopEntries Logic Layout TextEdit ListView
 MediaPlayer VideoOutput FolderListModel ToplevelManager Greetd PamResult NotificationUrgency`.split(/\s+/));

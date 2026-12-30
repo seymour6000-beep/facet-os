@@ -6,11 +6,11 @@ import Quickshell.Wayland
 import Quickshell.Services.Notifications
 
 // Alloy 3.0 (Niri): the shell is the notification service.
-// The newest alert is a plate of metal that slides out of the taskbar above the clock
-// (Greg asked for one in the Cut taskbar's shape), with its picture, its buttons and a
-// grey bar that counts down its 5 seconds; the others wait as strips above it, and a click on one brings it forward. The pointer on it pauses them
-// all, and shows more of a long message. Never during a game or Do not disturb. Only the
-// card takes clicks; the rest of the screen stays yours.
+// 2.7: they come in as a deck of cards in the corner (NoteCard.qml): the newest in front, with
+// its picture, its buttons, a box to answer in and a bar that counts down its 5 seconds; the
+// others behind it with their names showing, and a click on one brings it forward. The pointer
+// on them pauses them all, and shows more of a long message. Never during a game or Do not
+// disturb. Only the cards take clicks; the rest of the screen stays yours.
 Scope {
     id: root
 
@@ -64,7 +64,7 @@ Scope {
         stampSeq += 1;
         Ui.addHistory({
             stamp: Date.now() + "-" + stampSeq,
-            app: n.appName || "",
+            app: NotifyPics.app(n),
             summary: n.summary || n.appName || "",
             body: n.body || "",
             icon: (NotifyPics.candidates(n)[0] || { src: "" }).src,
@@ -77,7 +77,8 @@ Scope {
         n.tracked = true;
         var l0 = timeLeft; l0[n.id] = life; timeLeft = l0;
         var list = cards.slice();
-        list.unshift(n);
+        // you're answering the front one: a new one waits behind it
+        if (typing && list.length > 0) list.splice(1, 0, n); else list.unshift(n);
         while (list.length > 6) {
             var old = list.pop();
             if (old) old.dismiss();
@@ -90,12 +91,13 @@ Scope {
     readonly property int life: 5000
     property var timeLeft: ({})
     property bool held: false
+    property bool typing: false              // you're writing an answer: nothing leaves
     property int tick: 0
     function leftOf(n) { return (n && timeLeft[n.id] !== undefined) ? timeLeft[n.id] : life; }
     Timer {
         interval: 200
         repeat: true
-        running: root.shown && !root.held
+        running: root.shown && !root.held && !root.typing
         onTriggered: {
             var l = root.timeLeft, list = [];
             for (var i = 0; i < root.cards.length; i++) {
@@ -106,9 +108,23 @@ Scope {
             }
             root.timeLeft = l;
             root.tick += 1;
-            for (var j = 0; j < list.length; j++) { root.remove(list[j]); list[j].expire(); }
+            for (var j = 0; j < list.length; j++) root.leave(list[j]);
         }
     }
+    // it slides out first, then it's gone (at once with less motion)
+    property var going: []
+    function leave(n) {
+        if (!n || cards.indexOf(n) < 0 || going.indexOf(n) >= 0) return;
+        if (Theme.reduceMotion) { gone(n); return; }
+        going = going.concat([n]);
+        if (!sweep.running) sweep.start();
+    }
+    function gone(n) { root.remove(n); n.expire(); }         // off the screen even if the app ignores it
+    Timer { id: sweep; interval: 220; onTriggered: { var l = root.going; root.going = []; for (var i = 0; i < l.length; i++) if (root.cards.indexOf(l[i]) >= 0) root.gone(l[i]); } }
+    readonly property bool answering: shown && deck.length > 0 && deck[0].hasInlineReply === true
+    readonly property var deck: cards.filter(function (c) { return going.indexOf(c) < 0; })
+    // more words in the same conversation while its card is up: its time starts again
+    function fresh(n) { if (n && timeLeft[n.id] !== undefined) timeLeft[n.id] = life; }
     function bringForward(n) {
         var list = cards.filter(function (c) { return c !== n; });
         list.unshift(n);
@@ -118,15 +134,18 @@ Scope {
     // press one of its buttons, then it's done. (It may close itself on the press: then it's
     // already gone, and the next one must not be closed in its place.)
     function act(n, action) { action.invoke(); finish(n); }
+    function answer(n, text) { n.sendInlineReply(text); finish(n); }
     function finish(n) { if (n && cards.indexOf(n) >= 0) n.dismiss(); }
 
     function remove(n) {
         var list = cards.filter(function (c) { return c !== n; });
         if (list.length !== cards.length) cards = list;
         if (n) delete timeLeft[n.id];
+        if (going.indexOf(n) >= 0) going = going.filter(function (c) { return c !== n; });
         // 4.0: closing the last one with × leaves the pointer "on" a strip that's
         // gone, and the next pop-up would then never leave by itself
         if (list.length === 0) held = false;
+        if (list.length === 0) typing = false;
     }
 
     // Do not disturb (Settings / control deck) and game mode keep pop-ups away.
@@ -150,6 +169,8 @@ Scope {
         id: server
         keepOnReload: false
         actionsSupported: true
+        inlineReplySupported: true            // 2.7: answer a message from its card
+        extraHints: ["x-kde-display-appname", "x-kde-origin-name"]      // KDE Connect: say who, which app and which phone, each by itself
         bodySupported: true
         bodyMarkupSupported: false
         imageSupported: true
@@ -163,6 +184,7 @@ Scope {
     onShownChanged: {
         Ui.notifyOpen = shown;           // brings a hidden taskbar back, for the line it rises from
         if (!shown) held = false;
+        if (!shown) typing = false;
     }
     // a video or game fills the screen: there's no taskbar to rise from, so it's a separate card
     readonly property bool full: { var t = ToplevelManager.toplevels.values; for (var i = 0; i < t.length; i++) if (t[i].fullscreen && t[i].activated) return true; return false; }
@@ -180,40 +202,47 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "vertex-notifications"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        // Never the keyboard by itself: Niri gives it to a window that may have it the moment it
+        // comes up, and what you were typing somewhere else would land in here. Only once
+        // you're pointing at a card you can answer; a click on its box then takes it, and a
+        // click anywhere else gives it back.
+        WlrLayershell.keyboardFocus: root.answering && (root.typing || root.held && over.hovered) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         mask: Region { item: stack }            // only the alerts take the pointer
 
-        readonly property var front: root.cards.length > 0 ? root.cards[0] : null
-        readonly property bool urgent: front !== null && front.urgency === NotificationUrgency.Critical
-        readonly property var acts: front ? front.actions.filter(function (a) { return a.identifier !== "default"; }) : []
-        readonly property color tone: urgent ? Theme.warn : Theme.accentLight
-
-        // ── Alloy: a plate of metal that slides out of the taskbar above the clock, with the
-        // taskbar's slanted cut. Its dark end turns yellow, rust or teal by what it's about. ──
-        readonly property string look: {
-            if (!front) return "";
-            var t = ((front.appIcon || "") + " " + (front.image || "")).toLowerCase();
-            // (Environment Canada's warnings come from facet-weather, urgent or not)
-            return urgent || front.appName === "Weather" ? "warning" : /batter/.test(t) ? "battery" : /update/.test(t) ? "update" : "";
-        }
-        readonly property color plate: look === "warning" ? "#e8b72e" : look === "battery" ? "#a8431f" : look === "update" ? "#0b6878" : Theme.deepTop
-        readonly property color plateInk: look === "warning" ? "#1c2328" : "#ffffff"
         readonly property int floor: root.full ? Theme.gap : Theme.barHeight + Theme.gap
+        // the front card, whose height the others stand on. (Asked of the cards, not told by them: a
+        // new one that goes in second is at the front for a moment while it's being made.)
+        readonly property var lead: { for (var i = 0; i < cardsOf.count; i++) { var c = cardsOf.itemAt(i); if (c && c.place === 0) return c; } return null; }
+        readonly property real nowH: lead ? lead.needs : 0
+        readonly property real nowSlope: lead ? lead.slope : 0
+        onNowHChanged: if (nowH > 0) frontH = nowH
+        onNowSlopeChanged: if (nowSlope > 0) slope = nowSlope
+        property real frontH: 200
+        property real slope: 110
+        readonly property real cardW: Math.min(760, width - 130)
+        readonly property int behind: Math.min(3, Math.max(0, root.deck.length - 1))
+        BackgroundEffect.blurRegion: Theme.glass && visible && root.deck.length > 0 && !settle.running ? glassArea : null
+        GlassShape { id: glassArea; left: stack.x; top: stack.y + stack.height - win.frontH; w: win.cardW; h: win.frontH; slant: win.slope }
+        // (the glass is there once the card is: a new one is still sliding in)
+        Timer { id: settle; interval: Theme.reduceMotion ? 1 : 340 }
+        Connections { target: root; function onDeckChanged() { settle.restart(); } }
 
         Item {
             id: stack
             anchors.bottom: parent.bottom
             anchors.right: parent.right
-            anchors.bottomMargin: win.floor + 18         // 2.0: clear of the taskbar and the edge
-            anchors.rightMargin: 22
-            width: card.width
-            height: card.height + queue.height
+            anchors.bottomMargin: win.floor + 20         // 2.0: clear of the taskbar and the edge
+            anchors.rightMargin: 24
+            width: win.cardW + 56                        // (the ones behind reach a little further right)
+            height: win.frontH + 46 * win.behind
             // Pointing at them keeps them. A pointer that was just lying there when they came up, or
             // that's been left there, doesn't: they'd never go (1.0.1).
+            property bool more: false
+            readonly property bool closing: { for (var i = 0; i < cardsOf.count; i++) { var c = cardsOf.itemAt(i); if (c && c.closing) return true; } return false; }
             HoverHandler {
                 id: over
                 property point at: Qt.point(-1, -1)
-                onHoveredChanged: { at = Qt.point(-1, -1); root.held = false; if (!hovered) card.more = false; }
+                onHoveredChanged: { at = Qt.point(-1, -1); root.held = false; if (!hovered) stack.more = false; }
                 onPointChanged: {
                     if (!hovered) return;
                     var p = over.point.scenePosition;
@@ -222,262 +251,41 @@ Scope {
                 }
             }
             Timer { id: left; interval: 15000; onTriggered: root.held = false }
-
-            // the ones waiting (up to five), as slim strips above it: click one to bring it forward
-            Column {
-                id: queue
-                anchors.bottom: card.top
-                anchors.right: parent.right
-                bottomPadding: root.cards.length > 1 ? 8 : 0
-                spacing: 6
-                Repeater {
-                    model: root.cards.slice(1, 6).reverse()
-                    delegate: Item {
-                        id: row
-                        required property var modelData
-                        required property int index
-                        readonly property int step: Math.min(5, root.cards.length - 1) - index      // 1 = the lowest
-                        readonly property real slant: Math.round(height * 0.55)
-                        anchors.right: parent ? parent.right : undefined
-                        width: card.width - card.slant - Math.round((step - 1) * 50 * 0.55)
-                        height: 44
-                        SlantBox { anchors.fill: parent; slant: row.slant; flatRight: true; loose: true; round: 9; edge: Theme.edge; color: rowMouse.containsMouse || rowClose.hovered ? Qt.tint(Theme.paper, Theme.hover) : Theme.light ? Theme.card : Theme.panel }
-                        NotifyPic {
-                            id: rowPic
-                            x: 44
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 20
-                            height: 20
-                            sourceSize: Qt.size(40, 40)
-                            fillMode: Image.PreserveAspectCrop
-                            sources: NotifyPics.candidates(row.modelData)
-                        }
-                        Icon { x: 45; anchors.verticalCenter: parent.verticalCenter; visible: !rowPic.ok; facet: "bell"; size: 17; tint: Theme.dim }
-                        Text {
-                            x: 78
-                            width: parent.width - x - 52
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: row.modelData ? (row.modelData.summary || row.modelData.appName) : ""
-                            textFormat: Text.PlainText
-                            color: Theme.text
-                            font.family: Theme.font
-                            font.pixelSize: 16
-                            elide: Text.ElideRight
-                        }
-                        MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.bringForward(row.modelData) }
-                        Item {
-                            id: rowClose
-                            readonly property bool hovered: rowCloseMouse.containsMouse
-                            anchors.right: parent.right
-                            anchors.rightMargin: 6
-                            width: 40
-                            height: parent.height
-                            Icon { anchors.centerIn: parent; facet: "close"; size: 13; tint: rowClose.hovered ? Theme.text : Theme.faint }
-                            MouseArea { id: rowCloseMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (row.modelData) row.modelData.dismiss() }
-                        }
-                    }
-                }
-            }
+            // more of a long message after a moment's pointing. Not while it's on a × (the card
+            // grows upwards, so the × would move out from under it).
+            Timer { interval: 450; running: root.held && !stack.more && !stack.closing; onTriggered: stack.more = true }
 
             Item {
-                id: card
-                readonly property int plateW: 96
-                readonly property real slant: Math.min(130, Math.round(height * 0.55))
-                // the words start right of the plate at its top, where it reaches furthest in
-                readonly property real wordsX: slant + plateW + 24
-                width: Math.min(win.width, 660)
-                height: Math.max(150, words.implicitHeight + (win.acts.length > 0 ? 62 : 0) + 44)
                 anchors.bottom: parent.bottom
-                anchors.right: parent.right
-                transform: Translate { id: slide; y: -x / 4 * Theme.leanBy }      // Alloy: in from the side, dropping a little as it comes
-                Behavior on height { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
-
-                // more of a long message after a moment's pointing. Not while it's on the × (the card
-                // grows upwards, so the × would move out from under it).
-                property bool more: false
-                Timer { interval: 450; running: root.held && !card.more && !closeBtn.hovered; onTriggered: card.more = true }
-                Connections {
-                    target: root
-                    function onShownChanged() { if (root.shown && !Theme.reduceMotion) arrive.restart(); }
-                }
-                Connections {
-                    target: win
-                    function onFrontChanged() { if (win.front && !Theme.reduceMotion) arrive.restart(); }
-                }
-                ParallelAnimation {
-                    id: arrive
-                    NumberAnimation { target: slide; property: "x"; from: 420; to: 0; duration: 340; easing.type: Easing.OutQuint }
-                    NumberAnimation { target: card; property: "opacity"; from: 0; to: 1; duration: Theme.motionFast; easing.type: Easing.OutCubic }
-                }
-
-                // 2.0: a card on the slant with a soft shadow; the coloured key on it says what it's about
+                height: 0
+                width: parent.width
                 Repeater {
-                    model: 6
-                    SlantBox {
-                        required property int index
-                        readonly property int d: 3 + index * 4
-                        x: -d; y: -d + 8
-                        width: card.width + d * 2
-                        height: card.height + d * 2
-                        slant: card.slant
-                        flatRight: true
-                        loose: true
-                        round: 14 + d
-                        color: Qt.rgba(0.04, 0.07, 0.09, 0.035)
-                    }
-                }
-                SlantBox {
-                    anchors.fill: parent
-                    slant: card.slant
-                    flatRight: true
-                    loose: true
-                    round: 14
-                    brushing: 0
-                    edge: Theme.edge
-                    color: Theme.light ? Theme.card : Qt.lighter(Theme.sheetTop, 1.12)
-                    color2: Theme.light ? Theme.card : Theme.sheetBottom
-                }
-                SlantBox {
-                    readonly property real k: card.slant / card.height
-                    x: 12 + 12 * k
-                    y: 12
-                    width: card.plateW + slant - 14
-                    height: card.height - 24
-                    slant: height * k
-                    round: 10
-                    brushing: 0
-                    color: win.plate
-                    color2: Qt.darker(win.plate, 1.18)
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onClicked: mouse => {
-                        var n = win.front;
-                        if (!n) return;
-                        if (mouse.button === Qt.LeftButton) {
-                            var d = n.actions.filter(function (a) { return a.identifier === "default"; });
+                    id: cardsOf
+                    model: ScriptModel { values: root.cards }          // (keeps each card as the others come and go)
+                    delegate: NoteCard {
+                        id: note
+                        required property var modelData
+                        n: modelData
+                        going: root.going.indexOf(modelData) >= 0
+                        place: root.deck.indexOf(modelData)
+                        full: win.cardW
+                        frontH: front ? needs : win.frontH
+                        extra: depth === 3 ? root.deck.length - 4 : 0
+                        part: (root.tick, root.leftOf(modelData)) / root.life
+                        reading: stack.more && front
+                        onTypingChanged: if (front) root.typing = typing
+                        onPicked: root.bringForward(modelData)
+                        onShut: root.leave(modelData)
+                        onPressed: action => root.act(modelData, action)
+                        onAnswered: text => root.answer(modelData, text)
+                        onOpened: {
+                            var d = modelData.actions.filter(function (a) { return a.identifier === "default"; });
                             if (d.length > 0) d[0].invoke();
+                            root.finish(modelData);
                         }
-                        root.finish(n);
+                        Connections { target: note.modelData; ignoreUnknownSignals: true; function onBodyChanged() { root.fresh(note.modelData); } }
+                        Connections { target: root; function onShownChanged() { if (root.shown && note.front) note.enter(); } }
                     }
-                }
-                // on the plate: the app's icon, or a bell (a wide picture goes beside the words)
-                Item {
-                    x: card.slant / 2 + card.plateW / 2 - width / 2
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 34
-                    height: 34
-                    readonly property string own: win.look === "warning" ? "warning" : win.look === "update" ? "update" : ""
-                    NotifyPic {
-                        id: pic
-                        anchors.fill: parent
-                        visible: !picture && parent.own === ""
-                        sourceSize: Qt.size(68, 68)
-                        fillMode: Image.PreserveAspectFit
-                        sources: NotifyPics.candidates(win.front)
-                    }
-                    Icon { anchors.centerIn: parent; visible: parent.own !== "" || !pic.ok || pic.picture; facet: parent.own || "bell"; size: 30; tint: win.plateInk; exact: true }
-                }
-
-                Column {
-                    id: words
-                    x: card.wordsX
-                    y: 18
-                    width: card.width - x - 26
-                    spacing: 4
-                    Row {
-                        width: parent.width
-                        spacing: 16
-                        Rectangle {
-                            visible: wide.picture && wide.ok
-                            width: 142
-                            height: 80
-                            color: Theme.field
-                            clip: true
-                            NotifyPic {
-                                id: wide
-                                anchors.fill: parent
-                                sourceSize: Qt.size(284, 160)
-                                fillMode: Image.PreserveAspectCrop
-                                sources: NotifyPics.candidates(win.front)
-                            }
-                        }
-                        Column {
-                            width: parent.width - (wide.picture && wide.ok ? 158 : 0) - 34
-                            spacing: 3
-                            Text {
-                                width: parent.width
-                                text: win.front ? (win.front.summary || win.front.appName) : ""
-                                textFormat: Text.PlainText
-                                color: Theme.text
-                                font.family: Theme.font
-                                font.pixelSize: 21
-                                font.weight: Font.DemiBold
-                                wrapMode: Text.Wrap
-                                maximumLineCount: 2
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                width: parent.width
-                                visible: text !== ""
-                                text: win.front ? win.front.body : ""
-                                textFormat: Text.PlainText
-                                color: Theme.dim
-                                font.family: Theme.font
-                                font.pixelSize: 18
-                                wrapMode: Text.Wrap
-                                maximumLineCount: card.more ? 5 : 2        // point at it to read more
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                width: parent.width
-                                text: win.front ? (win.front.appName || "Alloy") : ""
-                                color: Theme.faint
-                                font.family: Theme.font
-                                font.pixelSize: 15
-                                elide: Text.ElideRight
-                                textFormat: Text.PlainText
-                            }
-                        }
-                    }
-                }
-                IconButton {
-                    id: closeBtn
-                    anchors.right: parent.right
-                    anchors.rightMargin: 10
-                    y: 8
-                    facet: "close"
-                    onClicked: if (win.front) win.front.dismiss()
-                }
-                Row {
-                    visible: win.acts.length > 0
-                    x: card.wordsX
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 20
-                    spacing: 8
-                    Repeater {
-                        model: win.acts.slice(0, 3)
-                        delegate: FButton {
-                            required property var modelData
-                            required property int index
-                            text: modelData.text
-                            primary: index === 0
-                            onClicked: root.act(win.front, modelData)
-                        }
-                    }
-                }
-                // its 5 seconds, running out: a plain grey bar
-                Rectangle {
-                    x: card.plateW + 26
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 9
-                    height: 3
-                    radius: 1.5
-                    width: (card.width - x - 24) * Math.max(0, Math.min(1, (root.tick, root.leftOf(win.front)) / root.life))
-                    color: Theme.accent
-                    opacity: 0.7
-                    Behavior on width { NumberAnimation { duration: 200 } }
                 }
             }
         }
@@ -491,6 +299,8 @@ Scope {
             Quickshell.execDetached(["notify-send", "-a", "Gmail", "-i", "mail", "New email · Gmail", "Home Depot — Your order is ready for pickup"]);
             Quickshell.execDetached(["notify-send", "-a", "Alloy", "-i", "camera-photo", "-A", "open=Open", "-A", "show=Show in Files", "Clip saved", "Last 30 seconds of Forza Horizon 5 → Videos › Clips"]);
         }
+        // what a click on the box, some words and Enter do (smoke test)
+        function reply(text: string): string { var n = root.deck.filter(function (c) { return c.hasInlineReply === true; })[0]; if (!n) return "no box"; root.answer(n, text); return "sent"; }
         function count(): string { return String(root.cards.length); }
         function close(): void {
             var list = root.cards.slice();
