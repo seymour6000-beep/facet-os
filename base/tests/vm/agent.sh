@@ -82,7 +82,11 @@ journalctl -b -p err --no-pager -o cat | sed -E 's/[0-9a-fx]{4,}/N/g' | sort | u
 case "$mode/$stage" in
     upgrade/first)
         echo "alloy keeps this" > /var/home/$U/my-file.txt; chown $U: /var/home/$U/my-file.txt
-        say "SWITCHING"; if bootc switch 10.0.2.2:5000/alloy-vm:new > /tmp/sw 2>&1; then echo switched > $S/stage; ok "update to the new base downloads"; say "DEPLOY $(dep)"; sync; say "REBOOT"; systemctl reboot; else sed -i "s/upgrade/fresh/" $S/mode; bad "update to the new base downloads" "$(tail -5 /tmp/sw | tr '\n' ' ' | cut -c1-600)"; say DONE; systemctl poweroff; fi ;;
+        say "SWITCHING"
+        # says every minute how far it is; stuck for good = over 50 minutes
+        ( for i in $(seq 60); do sleep 60; say "PROGRESS $i min, disk used $(df -BM --output=used /sysroot | tail -1 | tr -d ' '), received $(cat /sys/class/net/e*/statistics/rx_bytes | head -1 | awk '{print int($1/1048576)}') MB"; done ) & hb=$!
+        timeout 3000 bootc switch 10.0.2.2:5000/alloy-vm:new > /tmp/sw 2>&1; r=$?; kill $hb
+        if [ $r = 0 ]; then echo switched > $S/stage; ok "update to the new base downloads"; say "DEPLOY $(dep)"; sync; say "REBOOT"; systemctl reboot; else sed -i "s/upgrade/fresh/" $S/mode; bad "update to the new base downloads" "$(tail -5 /tmp/sw | tr '\n' ' ' | cut -c1-600)"; say DONE; systemctl poweroff; fi ;;
     upgrade/switched)
         [ $base = new ] && ok "started on the new base after the update" || bad "started on the new base after the update"
         is "person's files kept" grep -q "keeps this" /var/home/$U/my-file.txt
