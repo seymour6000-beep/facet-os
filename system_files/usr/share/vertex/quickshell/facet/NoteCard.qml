@@ -184,7 +184,8 @@ Item {
         Item {
             id: art
             readonly property real k: card.slant / Math.max(1, card.height)
-            readonly property bool wide: pic.ok && pic.picture && pic.implicitWidth > pic.implicitHeight * 1.2
+            // a photo, a thumbnail or an album cover fills it; a small picture (a phone app's icon) sits in the middle
+            readonly property bool wide: pic.ok && pic.picture && (pic.implicitWidth > pic.implicitHeight * 1.2 || Math.min(pic.implicitWidth, pic.implicitHeight) >= 200)
             x: 4 + 4 * k
             y: 4
             width: 134 + slant - 8 * k - 4
@@ -203,10 +204,12 @@ Item {
                 id: pic
                 readonly property bool spread: art.wide && !card.soft
                 anchors.centerIn: parent
-                width: art.wide ? (card.soft ? 118 : parent.width) : picture ? 84 : 60
-                height: art.wide ? (card.soft ? 72 : parent.height) : width
+                width: art.wide ? (card.soft ? 92 : parent.width) : picture ? 70 : 60
+                height: art.wide ? (card.soft ? 60 : parent.height) : width
                 visible: ok && !spread && card.look !== "warning"
-                sourceSize.height: 460
+                // (an icon is drawn at the size it's asked for: at a photo's, only its corner would show)
+                sourceSize.width: picture ? 0 : 120
+                sourceSize.height: picture ? 460 : 120
                 fillMode: Image.PreserveAspectCrop       // (always: changing it would load the picture again, round and round)
                 sources: NotifyPics.candidates(card.n)
             }

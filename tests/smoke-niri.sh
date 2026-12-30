@@ -143,7 +143,9 @@ notify-send -a Alloy -i "$pic" -A open=Open -A show="Show in Files" "Clip saved"
 sleep 0.5; notify-send -a "KDE Connect" -h string:x-kde-display-appname:Messages -h string:x-kde-origin-name:Pixel -A inline-reply=Reply "Sam Keller" "Running ten minutes late. Can you save me a seat near the front?" >> $L 2>&1 &
 sleep 1; echo "NOTE-KEYBOARD $(niri msg --json layers 2>/dev/null | python3 -c 'import json,sys; print(" ".join(l["keyboard_interactivity"] for l in json.load(sys.stdin) if l["namespace"] == "vertex-notifications"))' 2>&1)" >> $L
 shot notifications-reply 1
-echo "NOTE-REPLY $($Q ipc call notify reply 'On my way' 2>/dev/null | tail -n 1)" >> $L; sleep 1; kill $replied 2>/dev/null
+$Q ipc call notify close >> $L 2>&1        # (the picture just taken sends one too, and the first message's 5 seconds may be over)
+notify-send -a "KDE Connect" -A inline-reply=Reply "Sam Keller" "Are you there?" >> $L 2>&1 &
+sleep 1; echo "NOTE-REPLY $($Q ipc call notify reply 'On my way' 2>/dev/null | tail -n 1)" >> $L; sleep 1; kill $replied 2>/dev/null
 grep -q "On my way" /tmp/nout/replied.log && echo "NOTE-REPLIED-OK" >> $L || { echo "NOTE-REPLIED-WRONG" >> $L; tail -5 /tmp/nout/replied.log >> $L; }
 $Q ipc call notify close >> $L 2>&1
 step "volume"; $Q ipc call osd open >> $L 2>&1; shot volume 1; $Q ipc call osd close >> $L 2>&1

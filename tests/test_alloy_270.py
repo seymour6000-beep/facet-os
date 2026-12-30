@@ -46,6 +46,10 @@ class Deck(unittest.TestCase):
         self.assertIn("if (c && c.place === 0) return c;", N)
         self.assertNotIn("function tell()", N)
 
+    def test_an_icon_isnt_asked_for_at_a_photos_size(self):
+        self.assertIn("sourceSize.width: picture ? 0 : 120", C)
+        self.assertIn("sourceSize.height: picture ? 460 : 120", C)
+
     def test_all_text_is_plain(self):
         for part in C.split(" Text {")[1:]:
             self.assertIn("textFormat: Text.PlainText", part.split("}\n")[0])

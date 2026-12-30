@@ -300,7 +300,7 @@ Scope {
             Quickshell.execDetached(["notify-send", "-a", "Alloy", "-i", "camera-photo", "-A", "open=Open", "-A", "show=Show in Files", "Clip saved", "Last 30 seconds of Forza Horizon 5 → Videos › Clips"]);
         }
         // what a click on the box, some words and Enter do (smoke test)
-        function reply(text: string): string { var n = root.deck[0]; if (!n || !n.hasInlineReply) return "no box"; root.answer(n, text); return "sent"; }
+        function reply(text: string): string { var n = root.deck.filter(function (c) { return c.hasInlineReply === true; })[0]; if (!n) return "no box"; root.answer(n, text); return "sent"; }
         function count(): string { return String(root.cards.length); }
         function close(): void {
             var list = root.cards.slice();
