@@ -9,3 +9,4 @@ RUN chmod 755 /usr/libexec/alloy-vmtest && systemctl enable alloy-vmtest-user.se
 # 2026-12-29T1451
 # final, Alloy 2.0.0
 # Alloy 2.5.0
+# Alloy 2.9.0
