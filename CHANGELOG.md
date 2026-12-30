@@ -2,7 +2,7 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
-## 2.6.0 — not released yet
+## 2.6.0 — December 30, 2026
 **The back-end is Alloy's own**
 - The engine that runs everything in the background is Alloy Core all the way through now, not Vertex's with a new name on it.
 - Your game save copies, undo points, rules and settings for each game move over by themselves the first time you sign in. If you go back to the version before, it still finds them.

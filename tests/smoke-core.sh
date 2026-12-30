@@ -21,8 +21,15 @@ no_timers() { ! active facet-mail-check.timer && ! active facet-report.timer && 
 sc set-environment VERTEX_COMPOSITOR=niri
 
 echo "== before: the timers run on their own"; soon 10 timers || bad "the timers aren't on at sign-in: $(sc list-timers --all --no-pager)"
+echo "== what Vertex Core kept moves over (2.6)"; H=/home/coretest
+as mkdir -p $H/.local/share/vertex/saves/270880/202612290101 $H/.local/state/vertex-core/undo
+as sh -c "echo save > $H/.local/share/vertex/saves/270880/202612290101/0.tar.gz; echo undo > $H/.local/state/vertex-core/undo/old"
 echo "== starts"; sc start alloy-core.service || bad "Core didn't start"
 ping || bad "Core doesn't answer"
+[ "$(cat $H/.local/share/alloy/saves/270880/202612290101/0.tar.gz)" = save ] && [ "$(cat $H/.local/share/vertex/saves/270880/202612290101/0.tar.gz)" = save ] || bad "the save copies didn't move over"
+[ "$(cat $H/.local/state/alloy-core/undo/old)" = undo ] && [ -L $H/.local/state/vertex-core ] || bad "the undo points didn't move over"
+as rm -f $H/.local/state/alloy-core/undo/old
+as vertex-core ping || bad "the phone's old button name doesn't work"
 no_timers || bad "the old timers still run beside Core"
 echo "== crashes once"; a="$(pid)"; kill -9 "$a"; soon 15 ping || bad "Core didn't come back after a crash"
 [ "$(pid)" != "$a" ] || bad "same process?"; soon 5 no_timers || bad "timers left on after Core came back"
