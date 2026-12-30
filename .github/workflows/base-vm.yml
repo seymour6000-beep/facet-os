@@ -1,5 +1,5 @@
 name: Alloy base lab - virtual PC
-# Alloy on its own base in virtual PCs, with the image the last build handed over. Publishes nothing.
+# Alloy on its own base in virtual PCs, with the build waiting as :review. Publishes nothing.
 on:
   workflow_run:
     workflows: ["Alloy base lab"]
@@ -28,13 +28,12 @@ jobs:
       - name: Get the image
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=alloy-base-test&per_page=1" --jq '.artifacts[0].workflow_run.id'); echo "from run $id"
-          gh run download "$id" -R "$GITHUB_REPOSITORY" -n alloy-base-test
           sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick >/dev/null
           sudo chmod 666 /dev/kvm; own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
           sudo podman run -d --name reg -p 5000:5000 docker.io/library/registry:2
-          zstd -dq --rm image.tar.zst -o /tmp/image.tar; sudo podman load -q -i /tmp/image.tar; sudo rm -f /tmp/image.tar; sudo podman images
-          for p in "old=$own/alloy-os:stable" "new=localhost/alloy:test"; do
+          # the very build waiting to be released
+          sudo podman pull -q "$own/alloy-os:review"; echo "TESTING $(sudo podman inspect -f '{{index .Labels "org.opencontainers.image.version"}} {{.Digest}}' "$own/alloy-os:review")"
+          for p in "old=$own/alloy-os:stable" "new=$own/alloy-os:review"; do
             t=${p%%=*}; [ $t = old ] && [ ${{ matrix.try }} = fresh ] && continue
             sudo podman build -q --pull=missing --build-arg IMG=${p#*=} -t localhost:5000/alloy-vm:$t base/tests/vm
             sudo podman push -q --tls-verify=false localhost:5000/alloy-vm:$t
