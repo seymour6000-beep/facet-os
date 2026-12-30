@@ -251,7 +251,7 @@ shot snap-left 1
 # 2.4: what goes beside it, the layouts, and a window dragged to the edge as Niri tells it (its own drags need a real mouse)
 konsole > /dev/null 2>&1 & sleep 5
 sn="$(python3 -c 'import json; w=json.load(open("/tmp/nout/windows.json")); print(w[0]["id"])' 2>/dev/null)"
-timeout 10 niri msg action focus-window --id "$sn" >> $L 2>&1; vertex-snap left >> $L 2>&1; shot snap-beside 3; wtype -k Escape; sleep 1
+timeout 10 niri msg action focus-window --id "$sn" >> $L 2>&1; vertex-snap restore >> $L 2>&1; sleep 1; vertex-snap left >> $L 2>&1; shot snap-beside 3; wtype -k Escape; sleep 1
 vertex-snap menu >> $L 2>&1; shot snap-layouts 2; wtype -k Escape; sleep 1
 say() { python3 -c 'import os, socket, sys; s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM); s.sendto("\t".join(sys.argv[1:]).encode(), os.environ["XDG_RUNTIME_DIR"] + "/facet/drag.sock")' "$@" >> $L 2>&1; }
 out="$(timeout 10 niri msg --json focused-output | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])')"

@@ -1281,7 +1281,7 @@ PanelWindow {
                     spacing: 10
                     RowLayout {
                         spacing: 16
-                        Image { source: "mark.png"; Layout.preferredWidth: 104; Layout.preferredHeight: 72; sourceSize.width: 208; smooth: true; mipmap: true }
+                        Image { source: "mark.png"; Layout.preferredWidth: 104; Layout.preferredHeight: 78; sourceSize.width: 208; smooth: true; mipmap: true }
                         ColumnLayout {
                             spacing: 2
                             Text { text: "Alloy OS " + Ui.version; color: Theme.text; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold }

@@ -43,7 +43,9 @@ class Taskbar(unittest.TestCase):
     def test_windows_and_clicks_are_left_alone(self):
         t = read(QS + "Taskbar.qml")
         self.assertIn("exclusiveZone: Ui.taskbarAutoHide ? 0 : barH", t)           # not the room the clock stands in
-        self.assertIn("Region { item: bar.shown ? block : null }", t)
+        self.assertIn("y: bar.shown ? bar.implicitHeight - block.height : 0;", t)          # only the block's own part takes clicks
+        # a Region doesn't follow an item whose parent moves: the blur would sit above the bar (it did, in 2.4's test build)
+        self.assertIn("Region { id: barGlass; y: bar.headroom; width: bar.width; height: bar.barH }", t)
         self.assertIn("if (w.g[1] + w.g[3] > sh - barH - headroom + 2", t)          # it comes down for a window
 
     def test_the_song_can_never_take_the_taskbar_down(self):

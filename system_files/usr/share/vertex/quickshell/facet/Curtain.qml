@@ -60,7 +60,7 @@ Item {
                 Image {                      // where the start-up screen has it, at the same size
                     source: "mark.png"
                     width: 468 * curtain.s
-                    height: 324 * curtain.s
+                    height: 350 * curtain.s
                     smooth: true
                     mipmap: true
                     anchors.horizontalCenter: parent.horizontalCenter

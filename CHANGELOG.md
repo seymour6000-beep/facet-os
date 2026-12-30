@@ -2,6 +2,12 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 2.5.0 — December 29, 2026
+**A new logo, and the last of Vertex's looks gone**
+- Fold, the new logo: a petrol blade folded over a steel one, with a short copper one inside. It's on the start-up and sign-in screens, the taskbar, the apps and the browser.
+- One taskbar: the old styles (Crystal, Floating, Islands, Clear, Solid, Tinted, Dock) are gone from Settings.
+- One window shape: no more cut corners or corner styles. Every window, panel and the Alloy Browser has the same soft corners.
+
 ## 2.4.0 — December 29, 2026
 **A new taskbar, windows that snap, and a new way in**
 - Bridge, the new taskbar: dark glass under a metal rail, with the clock, the date and the weather on a block of metal. The block stands up on an open desktop and comes level when a window needs the room.

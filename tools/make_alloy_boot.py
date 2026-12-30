@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "system_files", "usr", "share")
 PLY = os.path.join(ROOT, "plymouth", "themes", "facet")
-LEFT, RIGHT, PEAK = "0,18 10,0 16,0 6,18", "17.3,1.75 26.35,18 19.75,18 14,7.7", "9.4,18 12.9,11.7 16.4,18"          # the same as FacetLogo.qml
+LEFT, RIGHT, SHORT = "0,19 9.8,0.74 12.7,6.15 5.8,19", "10.2,0 16,0 26.2,19 20.4,19", "8.3,19 12.75,10.64 15.25,15.29 13.25,19"          # the same as FacetLogo.qml
 WHITE, COPPER = "#f4f6f7", "#dd8a58"
 
 
@@ -74,8 +74,11 @@ def main():
     for name, text in (("off.png", "Shutting down"), ("restart.png", "Restarting"), ("update.png", "Installing an update. Keep the PC on.")):
         words(name, text, 32, "#c0cbd1", 700, 50, "Medium")
     # the same mark, on a dark plate, as Alloy's app icon and the browser's
-    mark = ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M16 4h44v44L48 60H4V16z" fill="#1c2328"/>'
-            f'<g transform="translate(12.240 18.500) scale(1.5)"><polygon points="{LEFT}" fill="#ffffff"/><polygon points="{RIGHT}" fill="#d3dade"/><polygon points="{PEAK}" fill="{COPPER}"/></g></svg>\n')
+    mark = ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs>'
+            '<linearGradient id="b" x2="0" y2="1"><stop offset="0" stop-color="#303c44"/><stop offset="1" stop-color="#151c20"/></linearGradient>'
+            '<linearGradient id="p" x2="0" y2="1"><stop offset="0" stop-color="#5cbccc"/><stop offset="1" stop-color="#1b8194"/></linearGradient></defs>'
+            '<rect x="4" y="4" width="56" height="56" rx="13" fill="url(#b)"/>'
+            f'<g transform="translate(11.04 16.8) scale(1.6)"><polygon points="{LEFT}" fill="#f4f6f7"/><polygon points="{RIGHT}" fill="url(#p)"/><polygon points="{SHORT}" fill="{COPPER}"/></g></svg>\n')
     for f in ("icons/hicolor/scalable/apps/facet.svg", "vertex/browser/logo.svg"):
         with open(os.path.join(ROOT, f), "w") as out:
             out.write(mark)
