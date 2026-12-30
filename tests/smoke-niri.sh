@@ -312,7 +312,9 @@ wtype -M ctrl v -m ctrl; sleep 2
 # (6.4: until Files says it was cut: on a slow test machine a key press can come too early)
 for _ in 1 2 3 4; do
     wtype -M ctrl a -m ctrl; sleep 0.7; wtype -M ctrl x -m ctrl; sleep 1.5
-    grep -q '"cut":true' "$XDG_RUNTIME_DIR/facet/files-clip.json" && break; echo "cut: once more" >> $L; sleep 2
+    # (2.6.1: both of them: a window that is still drawing the first file has only that one to select)
+    n=$(python3 -c 'import json, sys; c = json.load(open(sys.argv[1])); print(len(c["paths"]) if c["cut"] else 0)' "$XDG_RUNTIME_DIR/facet/files-clip.json" 2>/dev/null)
+    [ "$n" = 2 ] && break; echo "cut: once more (it had ${n:-nothing})" >> $L; sleep 3
 done
 fa=$(timeout 10 niri msg --json windows | python3 -c 'import json, sys; print([w["id"] for w in json.load(sys.stdin) if w["app_id"] == "vertex-files" and w["title"].startswith("from")][0])' 2>> $L)
 timeout 10 niri msg action focus-window --id "$fa" >> $L 2>&1; sleep 1.5
