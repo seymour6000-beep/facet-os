@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// 6.0: the shell's line to Alloy Core (vertex-core.service). One socket stays open;
+// 6.0: the shell's line to Alloy Core (alloy-core.service). One socket stays open;
 // Core sends its state whenever it changes, and the weather and warnings when it has them.
 // `on` is false when Core isn't there; then the shell asks for things itself, as before 6.0.
 Singleton {
@@ -52,7 +52,7 @@ Singleton {
 
     Socket {
         id: sock
-        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/vertex/core.sock"
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/alloy/core.sock"
         connected: core.possible
         parser: SplitParser { onRead: line => core.heard(line) }
         onConnectionStateChanged: {

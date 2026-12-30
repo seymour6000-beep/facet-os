@@ -209,7 +209,7 @@ class V4(unittest.TestCase):
         self.assertIn('Mod+Ctrl+Left', cfg)
         self.assertNotIn("hot-corners {\n        on", cfg)
         start = open(os.path.join(root, "system_files/usr/libexec/facet/niri-startup")).read()
-        self.assertLess(start.index("focus-workspace 2"), start.index("start vertex-core.service"))
+        self.assertLess(start.index("focus-workspace 2"), start.index("start alloy-core.service"))
 
 
 if __name__ == "__main__":

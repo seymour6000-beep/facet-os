@@ -107,8 +107,8 @@ jobs:
             -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}" \
             -f Containerfile .
 
-      # 6.0: Vertex Core with the real systemd: crashes, getting stuck, and falling back.
-      - name: Smoke-test Vertex Core
+      # 6.0: Alloy Core with the real systemd: crashes, getting stuck, and falling back.
+      - name: Smoke-test Alloy Core
         if: matrix.name == 'alloy-os' && hashFiles('tests/smoke-core.sh') != ''
         run: |
           sudo podman run -d --name core --privileged --systemd=always -v "$PWD/tests:/t:ro,z" --entrypoint /sbin/init \

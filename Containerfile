@@ -76,15 +76,15 @@ RUN --mount=type=cache,dst=/var/cache \
     install -D -m 0755 /tmp/niri/target/release/niri /out/niri && \
     /out/niri --version
 
-# 6.0: Vertex Core, the engine behind Vertex (Rust). Its own tests run here too.
+# 6.0: Alloy Core, the engine behind Alloy (Rust). Its own tests run here too.
 FROM ${BASE_IMAGE} AS core
-COPY build_files/vertex-core /src
+COPY build_files/alloy-core /src
 RUN --mount=type=cache,dst=/var/cache \
     dnf5 -y install --setopt=install_weak_deps=False cargo rust gcc && \
     cp -r /src /tmp/core && cd /tmp/core && \
     CARGO_HOME=/var/cache/cargo cargo test --release --locked && \
     CARGO_HOME=/var/cache/cargo cargo build --release --locked && \
-    install -D -m 0755 target/release/vertex-core /out/vertex-core
+    install -D -m 0755 target/release/alloy-core /out/alloy-core
 
 # 6.2: OpenLinkHub, which talks to the Corsair mouse and keyboard (Settings > Corsair).
 # Built from its source at one exact commit with build_files/vertex-gear/openlinkhub.patch:
@@ -160,11 +160,13 @@ COPY --from=browser /out/vertex-browser-host /usr/libexec/vertex-browser-host
 COPY --from=niri /out/niri /usr/bin/niri
 RUN niri --version && niri validate -c /usr/share/vertex/niri/config.kdl && niri validate -c /usr/share/vertex/greeter/niri.kdl
 
-# 6.0: Vertex Core (built in the "core" stage above)
-COPY --from=core /out/vertex-core /usr/bin/vertex-core
-RUN vertex-core 2>/dev/null; test $? = 2
-RUN mkdir -p /tmp/xr && XDG_RUNTIME_DIR=/tmp/xr systemd-analyze verify --user --man=no /usr/lib/systemd/user/vertex-core.service /usr/lib/systemd/user/vertex-core-fallback.service > /tmp/verify.txt 2>&1; \
-    cat /tmp/verify.txt; ! grep -E "vertex-core.*(Unknown|Failed|Invalid|not executable|[Bb]ad)" /tmp/verify.txt; r=$?; rm -rf /tmp/xr /tmp/verify.txt; exit $r
+# 6.0: Alloy Core (built in the "core" stage above)
+COPY --from=core /out/alloy-core /usr/bin/alloy-core
+# The buttons on a paired phone keep the old name until the next sign-in rewrites them.
+RUN ln -s alloy-core /usr/bin/vertex-core
+RUN alloy-core 2>/dev/null; test $? = 2
+RUN mkdir -p /tmp/xr && XDG_RUNTIME_DIR=/tmp/xr systemd-analyze verify --user --man=no /usr/lib/systemd/user/alloy-core.service /usr/lib/systemd/user/alloy-core-fallback.service > /tmp/verify.txt 2>&1; \
+    cat /tmp/verify.txt; ! grep -E "alloy-core.*(Unknown|Failed|Invalid|not executable|[Bb]ad)" /tmp/verify.txt; r=$?; rm -rf /tmp/xr /tmp/verify.txt; exit $r
 
 # 6.2: what talks to the Corsair mouse and keyboard (built and tried in the "gear" stage above)
 COPY --from=gear /out/vertex-gear /usr/lib/vertex-gear

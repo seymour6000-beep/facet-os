@@ -141,7 +141,7 @@ class Settings(unittest.TestCase):
 
 class Wiring(unittest.TestCase):
     def test_everywhere(self):
-        self.assertIn('lib("eq.py"), "run"', read("build_files/vertex-core/src/engine.rs"))
+        self.assertIn('lib("eq.py"), "run"', read("build_files/alloy-core/src/engine.rs"))
         self.assertIn("eq.py run", read("system_files/usr/libexec/facet/core-fallback"))
         self.assertIn('indexOf("vertex.equalizer") !== 0', read(QS + "SoundSection.qml"), "it isn't listed as a device or an app")
         for f in ("EachGameSection.qml", "RulesSection.qml"):

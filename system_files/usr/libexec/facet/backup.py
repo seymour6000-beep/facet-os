@@ -197,7 +197,7 @@ def save(folder, title="Alloy settings"):
 # Alloy Core asks for a snapshot shortly after you change something. Each one is an
 # ordinary backup in Alloy's own folder; "what changed after it" is worked out from
 # the one that follows, so nothing has to be written down before a change.
-UNDO = os.path.join(os.path.dirname(STATE), "vertex-core", "undo")
+UNDO = os.path.join(os.path.dirname(STATE), "alloy-core", "undo")
 UNDO_KEEP = 20
 UNDO_BYTES = 300_000_000
 SOON = 600          # changes this close together are one step back

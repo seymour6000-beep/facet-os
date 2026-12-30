@@ -73,7 +73,7 @@ fn local_minute() -> i64 {
 
 /// Sticks and discs you can see in Files.
 pub fn mounted() -> Vec<String> {
-    let t = std::fs::read_to_string(env_or("VERTEX_CORE_MOUNTS", "/proc/self/mountinfo")).unwrap_or_default();
+    let t = std::fs::read_to_string(env_or("ALLOY_CORE_MOUNTS", "/proc/self/mountinfo")).unwrap_or_default();
     let mut v: Vec<String> = t.lines().filter_map(|l| l.split(' ').nth(4)).filter(|p| p.starts_with("/run/media/") || p.starts_with("/media/")).map(|p| p.replace("\\040", " ")).collect();
     v.sort(); v.dedup();
     v
@@ -97,7 +97,7 @@ impl Engine {
         let start = Instant::now();
         let child = |part, name, cmd: Vec<String>, quiet| Child { part, name, cmd, quiet, pid: 0, run: 0, state: Up::Restarting, fails: VecDeque::new(), again: Some(start), told: false };
         let job = |part, name, cmd: Vec<String>, first: u64, every: u64, quiet| Job { part, name, cmd, every, quiet, next: start + Duration::from_secs(first), busy: false, bad: 0 };
-        let quick = env_or("VERTEX_CORE_QUICK", "") == "1";         // the tests don't wait minutes
+        let quick = env_or("ALLOY_CORE_QUICK", "") == "1";         // the tests don't wait minutes
         let f = |n: u64| if quick { 1 } else { n };
         let clip = lib("clipboard.py");
         let checks = read_json(&core_state().join("check.json"));
@@ -126,7 +126,7 @@ impl Engine {
             ],
             cfg: rules::load(), log: read_json(&core_state().join("log.json")).as_array().cloned().unwrap_or_default().into(),
             names: BTreeMap::new(), game: None, other: false, missing: 0, drives: mounted(), weather: Value::Null, alerts: Value::Null,
-            before: checks["items"].clone(), check: checks, version: vertex_version(), check_at: Some(start + Duration::from_secs(f(60))), second_look: false,
+            before: checks["items"].clone(), check: checks, version: alloy_version(), check_at: Some(start + Duration::from_secs(f(60))), second_look: false,
             snap_at: None, minute: local_minute(), dirty: true, update_asked: None, serial: 0, stopping: false,
         }
     }
@@ -295,7 +295,7 @@ impl Engine {
             };
             json!({"id": id, "name": name, "detail": detail, "state": st, "restarts": !kids.is_empty() || self.jobs.iter().any(|j| j.part == *id && j.name != "updates")})
         }).collect();
-        json!({"event": "state", "version": env!("CARGO_PKG_VERSION"), "quiet": self.cfg["quiet"], "saves": self.cfg["saves"], "gaming": self.game.is_some() || self.other,
+        json!({"event": "state", "version": self.version, "quiet": self.cfg["quiet"], "saves": self.cfg["saves"], "gaming": self.game.is_some() || self.other,
             "game": self.game.as_ref().map(|g| json!({"id": g, "name": self.name(g)})), "parts": parts, "log": self.log.iter().take(12).collect::<Vec<_>>(),
             "rules": self.cfg["rules"], "games": self.cfg["games"], "check": self.check})
     }
@@ -380,7 +380,7 @@ impl Engine {
             });
         }
         let m = local_minute();
-        if m != self.minute { self.minute = m; let v = format!("{:02}:{:02}", m / 60, m % 60); self.rule("time", &v); let new = vertex_version(); if !new.is_empty() && new != self.version { self.version = new; self.check_at = Some(t + Duration::from_secs(60)); } }
+        if m != self.minute { self.minute = m; let v = format!("{:02}:{:02}", m / 60, m % 60); self.rule("time", &v); let new = alloy_version(); if !new.is_empty() && new != self.version { self.version = new; self.check_at = Some(t + Duration::from_secs(60)); } }
         if self.snap_at.is_some_and(|a| a <= t) && self.game.is_none() { self.snap_at = None; for j in &mut self.jobs { if j.name == "a point to go back to" { j.next = t; } } }
         if !q && self.check_at.is_some_and(|a| a <= t) { self.check_at = None; self.look_after_update(); }
     }
@@ -417,7 +417,7 @@ impl Engine {
     }
     fn copy_saves(&self, id: &str, wait: u64) {
         let (id, name, tx) = (id.to_string(), self.name(id), self.tx.clone());
-        let wait = if env_or("VERTEX_CORE_QUICK", "") == "1" { 0 } else { wait };
+        let wait = if env_or("ALLOY_CORE_QUICK", "") == "1" { 0 } else { wait };
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_secs(wait));         // it may still be writing
             let result = saves::backup(&id, &name, "After playing");
@@ -486,7 +486,7 @@ impl Engine {
             _ => false,
         };
         // wait until you've stopped changing things; a game's own settings aren't yours
-        if mine && self.game.is_none() { self.snap_at = Some(Instant::now() + Duration::from_secs(if env_or("VERTEX_CORE_QUICK", "") == "1" { 1 } else { 8 })); }
+        if mine && self.game.is_none() { self.snap_at = Some(Instant::now() + Duration::from_secs(if env_or("ALLOY_CORE_QUICK", "") == "1" { 1 } else { 8 })); }
     }
     fn job_done(&mut self, name: &str, code: i32, out: &str) {
         let v: Value = serde_json::from_str(out).unwrap_or(Value::Null);
@@ -508,12 +508,12 @@ impl Engine {
         }
     }
     fn checked(&mut self, items: Value) {
-        let v = vertex_version();
+        let v = alloy_version();
         let updated = self.check["version"].as_str().is_some_and(|o| !o.is_empty() && o != v);
         let bad = if updated { checks::broken(&self.before, &items) } else { vec![] };
         if !bad.is_empty() && !self.second_look {          // it may only have been slow to start
             self.second_look = true;
-            self.check_at = Some(Instant::now() + Duration::from_secs(if env_or("VERTEX_CORE_QUICK", "") == "1" { 1 } else { 60 }));
+            self.check_at = Some(Instant::now() + Duration::from_secs(if env_or("ALLOY_CORE_QUICK", "") == "1" { 1 } else { 60 }));
             return;
         }
         self.second_look = false;
