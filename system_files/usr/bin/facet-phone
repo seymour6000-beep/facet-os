@@ -14,6 +14,8 @@
   facet-phone clipboard ID        send this PC's clipboard to the phone
   facet-phone texts ID            open the phone's text messages (Android)
   facet-phone browse ID           open the phone's storage in Files (Android)
+  facet-phone photos ID           open the phone's camera folder in Files (Android, 2.10)
+  facet-phone keep FILE           put a photo from the phone's window in Pictures, From phone
   facet-phone commands            add Alloy's buttons to KDE Connect on every paired phone
                                   (Save clip, Lock PC, Restart into Windows, Check the PC, Update Alloy,
                                   Put the PC to sleep)
@@ -22,6 +24,7 @@ Phone link is reachable only on networks you mark as home, never on public Wi-Fi
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import uuid
@@ -192,6 +195,63 @@ def add_commands():
     return 0 if done else 1
 
 
+def storage(pid):
+    """Where the phone's storage is on this PC, once KDE Connect has it (asks the phone; it must be unlocked)."""
+    path, iface = "/modules/kdeconnect/devices/" + pid + "/sftp", KDEC + ".device.sftp"
+
+    def call(what, timeout=6):
+        code, out = run(["busctl", "--user", "--json=short", "--timeout=%d" % timeout, "call", KDEC, path, iface, what], timeout=timeout + 2)
+        try:
+            return json.loads(out)["data"][0] if code == 0 else None
+        except (ValueError, KeyError, IndexError, TypeError):
+            return None
+    if call("mountAndWait", 40) is not True:
+        return "", []
+    at, dirs = call("mountPoint"), call("getDirectories")
+    if not isinstance(at, str) or not os.path.isdir(at):
+        return "", []
+    return at, [d for d in (dirs if isinstance(dirs, dict) else {}) if os.path.normpath(d).startswith(at) and os.path.isdir(d)]
+
+
+def look(pid, camera):
+    """Alloy's Files, at the phone's storage or its camera folder."""
+    at, dirs = storage(pid)
+    if not at:
+        run(["notify-send", "-a", "Phone link", "-i", "phone", "Your phone didn't open its storage",
+             "Unlock it, then allow KDE Connect to use its files."])
+        return 1
+    dirs.sort(key=len)
+    where = dirs[0] if dirs else at
+    if camera:
+        for d in dirs + [at]:
+            hit = next((os.path.join(d, c) for c in ("DCIM/Camera", "Camera", "DCIM") if os.path.isdir(os.path.join(d, c))), "")
+            if hit or os.path.basename(os.path.normpath(d)).lower() == "camera":
+                where = hit or d
+                break
+    subprocess.Popen(["facet-files", where], start_new_session=True)
+    return 0
+
+
+def keep(path):
+    """A photo the window copied here, into Pictures."""
+    cache = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "facet", "phone") + os.sep
+    path = os.path.realpath(path)
+    if not path.startswith(os.path.realpath(cache) + os.sep) or not os.path.isfile(path):
+        return 2
+    top = run(["xdg-user-dir", "PICTURES"])[1] or os.path.expanduser("~/Pictures")
+    folder = os.path.join(top, "From phone")
+    os.makedirs(folder, exist_ok=True)
+    to = os.path.join(folder, re.sub(r"^\d+-", "", os.path.basename(path)))
+    if not (os.path.isfile(to) and os.path.getsize(to) == os.path.getsize(path)):
+        stem, ext = os.path.splitext(to)
+        n = 2
+        while os.path.exists(to):
+            to = "%s (%d)%s" % (stem, n, ext)
+            n += 1
+        shutil.copyfile(path, to)
+    return 0
+
+
 def main(argv):
     a = argv[1:]
     if a == ["status"]:
@@ -211,6 +271,8 @@ def main(argv):
         return run(["busctl", "--user", "call", KDEC, path, KDEC + ".device", what])[0]
     if a == ["commands"]:
         return add_commands()
+    if len(a) == 2 and a[0] == "keep":
+        return keep(a[1])
     if len(a) >= 2 and ID_RE.match(a[1]):
         pid = a[1]
         if a[0] == "ring" and len(a) == 2:
@@ -228,8 +290,9 @@ def main(argv):
             subprocess.Popen(["kdeconnect-sms", "--device", pid], start_new_session=True)
             return 0
         if a[0] == "browse" and len(a) == 2:
-            subprocess.Popen(["dolphin", "kdeconnect://" + pid], start_new_session=True)
-            return 0
+            return look(pid, False)
+        if a[0] == "photos" and len(a) == 2:
+            return look(pid, True)
     print(__doc__.strip(), file=sys.stderr)
     return 2
 

@@ -41,6 +41,23 @@ SHARED = {"facet-files": ["FolderList", "Theme", "Prism", "HaloLine", "VCard", "
           "facet-bandbox": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "FSlider", "FSwitch", "SlantBox", "MenuStrip", "Grain"]}
 
 
+def phone_lines(now):
+    """What phone-live.py says, for the phone window (2.10)."""
+    ms = int(now) * 1000
+    people = [("11", "Sam Keller", "Running ten minutes late. Can you save me a seat near the front?", 3, True), ("12", "Mom", "Supper is at six on Sunday", 45, True),
+              ("13", "Dave", "That last lap was unreal", 141, False), ("14", "Dave, Sam, Kim", "Ice time moved to 9", 2900, False), ("15", "88811", "Your code is 004217", 9000, False), ("16", "Rink office", "Thanks, see you then", 14000, False)]
+    pics = [q for q in (os.path.join(ROOT, "system_files/usr/share/wallpapers", n, "contents/images/3440x1440.jpg") for n in ("AlloyRedRock", "AlloyDunes", "AlloyOcean", "AlloyAurora", "AlloyFirstLight")) if os.path.exists(q)]
+    said = [("You still coming tonight?", False, 40), ("Yep, leaving in five", True, 38), ("Running ten minutes late. Can you save me a seat near the front?", False, 3), ("Got you one by the glass", True, 1)]
+    out = [{"t": "signal", "net": "5G", "bars": 3},
+           {"t": "chats", "ready": True, "list": [{"id": i, "name": n, "text": x, "time": ms - a * 60000, "mine": i == "16", "unread": u, "group": False} for i, n, x, a, u in people]},
+           {"t": "notes", "list": [{"id": "7", "app": "WhatsApp", "title": "Jess", "text": "Are you bringing the trailer?", "icon": "", "answer": True, "close": True},
+                                   {"id": "8", "app": "Gmail", "title": "Home Depot", "text": "Your order is ready for pickup", "icon": "", "answer": False, "close": True}]},
+           {"t": "song", "title": "Roll On, Alabama", "artist": "Alabama", "app": "Spotify", "playing": True, "art": "file://" + pics[-1] if pics else ""},
+           {"t": "photos", "state": "ok", "list": pics},
+           {"t": "talk", "id": "11", "name": "Sam Keller", "more": False, "list": [{"id": k + 1, "text": x, "mine": m, "time": ms - a * 60000, "who": "", "pics": 0, "state": "sending" if k == 3 else ""} for k, (x, m, a) in enumerate(said)]}]
+    return "\n".join(json.dumps(o) for o in out)
+
+
 def preprocess(src_dir, dst_dir):
     os.makedirs(dst_dir, exist_ok=True)
     # the apps get some of the shell's files at build time (build.sh); do the same
@@ -338,7 +355,10 @@ def fixtures(tmp):
     canned["facet-system printers find"] = [{"name": "Brother HL-L2350DW series", "uri": "ipp://b.local/ipp/print", "model": "Brother HL-L2350DW"}]
     canned["facet-system printers"] = {"available": True, "printers": [{"name": "HP_ENVY_6000", "default": True, "state": "ready"}]}
     canned["facet-system sound"] = {"cards": [{"id": "c1", "name": "Realtek ALC897", "mode": "a", "modes": [{"id": "a", "name": "Stereo with microphone"}, {"id": "b", "name": "Surround 5.1"}, {"id": "off", "name": "Off"}]}]}
-    canned["facet-phone status"] = {"home": True, "network": "Home", "phones": []}
+    canned["facet-phone status"] = {"home": True, "network": "Home", "phones": [] if not os.environ.get("VP_PHONE") else [
+        {"id": "abcd1234", "name": os.environ["VP_PHONE"], "type": "phone", "reachable": os.environ.get("VP_AWAY", "") == "", "battery": 72, "charging": False, "notifications": []},
+        {"id": "ios1", "name": "Greg's iPhone", "type": "phone", "reachable": True, "battery": 40, "charging": False, "notifications": []}]}
+    canned["/usr/libexec/facet/phone-live.py abcd1234"] = phone_lines(now)
     canned["facet-phone nearby"] = [{"id": "x1", "name": "Greg's Galaxy", "type": "phone", "state": "asked", "code": "4F2A 91C0"}]
     canned["/usr/libexec/facet/emoji.py recent"] = ["😂", "👍", "🚚", "🎄", "❤️", "🔥", "🍁"]
     def task(k, name, icon, kind, cpu, mem, end=True):

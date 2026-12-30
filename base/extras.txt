@@ -29,3 +29,4 @@ qemu-user-static | goes with qemu-user-static-aarch64, which is there now too
 [services]
 alloy-flatpak-setup.service | Store app permissions (Bazzite's script did this)
 alloy-nvidia-flatpak.service | the graphics driver inside Store apps (Bazzite's script did this)
+fuse-sshfs | opens your phone's files and photos

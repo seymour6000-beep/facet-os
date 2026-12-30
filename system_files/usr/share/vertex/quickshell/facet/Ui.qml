@@ -319,8 +319,9 @@ Singleton {
     }
     IpcHandler {
         target: "phone"
-        function open(): void { Phone.list = [{ id: "smoke", name: "Test phone", type: "phone", reachable: true, battery: 82, charging: true, notifications: [{ app: "Messages", text: "Dinner at 6?" }, { app: "Steam", text: "Steam Guard code requested" }, { app: "Gmail", text: "Your order is ready" }] }, { id: "smoke2", name: "iPhone", type: "phone", reachable: false, battery: -1, charging: false, notifications: [] }]; Phone.toggle("smoke"); }
-        function close(): void { Phone.shown = ({}); }
+        // a made-up phone, for the build's own pictures and checks (tests/fake_kdeconnect.py plays its part)
+        function open(): void { Phone.held = true; Phone.list = [{ id: "smoke", name: "Pixel 8", type: "phone", reachable: true, battery: 72, charging: false, notifications: [] }, { id: "smoke2", name: "iPhone", type: "phone", reachable: true, battery: 40, charging: false, notifications: [] }]; if (!Phone.isShown("smoke")) Phone.toggle("smoke"); }
+        function close(): void { Phone.shown = ({}); Phone.held = false; Phone.refresh(); }
         function toggle(): void { Phone.refresh(); }
     }
 

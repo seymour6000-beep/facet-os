@@ -553,20 +553,18 @@ class Release201(unittest.TestCase):
         self.assertIn("Autolock=false", lock)   # 1.0.1 setting kept
 
     def test_phone_link_window(self):
+        # 2.10: the Plates window (tests/test_alloy_2100.py has the rest)
         q = read("system_files", "usr", "share", "vertex", "quickshell", "facet", "PhoneWindow.qml")
-        self.assertIn("WinFrame {", q)
-        self.assertIn("Latest from your phone", q)
-        for label in ("Texts", "Phone files", "Send a file", "Ring it", "Clipboard", "Recent photos"):
-            self.assertIn('"' + label + '"', q)
+        for label in ("Messages", "Notifications", "New photos", "Phone files", "Send a file", "Ring it", "Clipboard"):
+            self.assertIn('"' + label, q)
         self.assertIn("Keys.onEscapePressed", q)
-        self.assertIn("Switch to", q)
         # the actions are only the ones facet-phone accepts
         helper = read("system_files", "usr", "bin", "facet-phone")
-        for cmd in set(re.findall(r'cmd: "([a-z-]+)"', q)):
+        cmds = set(re.findall(r'win\.act\("([a-z-]+)"', q)) | set(re.findall(r'Phone\.act\(\["([a-z-]+)"', q))
+        cmds |= set(re.findall(r'\["[A-Z][^"]*", "[a-z]+", "([a-z-]+)"', q)) - {"settings", "switch"}
+        self.assertTrue({"send-pick", "ring", "browse", "photos", "texts", "clipboard"} <= cmds, cmds)
+        for cmd in cmds:
             self.assertIn('"' + cmd + '"', helper, cmd)
-        # 3.7.0: the sign-in picture (Northern Shore), in its 21:9 size
-        self.assertIn("source: Theme.wallpaperFile(Theme.signInWallpaper, 2560, 1080)", q)
-        self.assertTrue(os.path.isfile(os.path.join(SF, "usr/share/wallpapers/AlloyNight/contents/images/2560x1080.jpg")))
 
 
 class Release202(unittest.TestCase):

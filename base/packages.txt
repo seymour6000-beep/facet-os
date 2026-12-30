@@ -101,6 +101,7 @@ flatpak-spawn
 fprintd-pam
 fuse
 fuse-libs
+fuse-sshfs
 fzf
 game-devices-udev
 gdb

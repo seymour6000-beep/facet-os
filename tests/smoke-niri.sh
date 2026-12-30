@@ -483,7 +483,20 @@ notify-send -a Steam "Download complete" "Forza Horizon 5 is ready to play" >> $
 notify-send -a Alloy "Update ready" "Alloy OS 3.3.0 is ready. Restart when you like." >> $L 2>&1
 sleep 8
 $Q ipc call calendar open >> $L 2>&1; shot notification-history 2; $Q ipc call calendar close >> $L 2>&1
-step "welcome, game bar and phone (Alloy)"; for w in welcome gamebar phone; do $Q ipc call $w open >> $L 2>&1; shot $w 3; $Q ipc call $w close >> $L 2>&1; sleep 1; done
+step "welcome and game bar (Alloy)"; for w in welcome gamebar; do $Q ipc call $w open >> $L 2>&1; shot $w 3; $Q ipc call $w close >> $L 2>&1; sleep 1; done
+step "the phone window, with a stand-in phone (2.10)"
+pkill -x kdeconnectd 2>/dev/null; phone=/tmp/nout/phone; mkdir -p $phone/files/storage/emulated/0/DCIM/Camera
+n=0; for p in AlloyFirstLight AlloyAurora AlloyOcean AlloyDunes AlloyRedRock; do n=$((n + 1)); cp /usr/share/wallpapers/$p/contents/images/2560x1080.jpg $phone/files/storage/emulated/0/DCIM/Camera/PXL_$n.jpg 2>> $L; touch -d "2026-12-01 10:0$n" $phone/files/storage/emulated/0/DCIM/Camera/PXL_$n.jpg; done
+cards=$HOME/.local/share/kpeoplevcard/kdeconnect-smoke; mkdir -p $cards
+i=0; for c in "Sam Keller:+19025550142" "Mom:9025550177" "Dave Ross:9025550119"; do i=$((i + 1)); printf 'BEGIN:VCARD\nVERSION:2.1\nFN:%s\nTEL;CELL:%s\nEND:VCARD\n' "${c%%:*}" "${c#*:}" > $cards/$i.vcf; done
+sleep 0.5; python3 /t/fake_kdeconnect.py smoke $phone/files > $phone/log 2>&1 & fakephone=$!
+for _ in $(seq 1 20); do grep -q ready $phone/log 2>/dev/null && break; sleep 0.5; done
+$Q ipc call phone open >> $L 2>&1; shot phone 5
+wtype -k Down >> $L 2>&1; sleep 0.5; wtype -k Return >> $L 2>&1; sleep 2; wtype "Saved you one" >> $L 2>&1; sleep 0.5; wtype -k Return >> $L 2>&1; sleep 2; shot phone-talk 1
+grep -qx "sms 11 Saved you one" $phone/asked && echo "PHONE-TEXT-OK" >> $L || { echo "PHONE-TEXT-WRONG" >> $L; cat $phone/log $phone/asked >> $L 2>&1; }
+wtype -k Escape >> $L 2>&1; sleep 1; wtype -k Escape >> $L 2>&1; sleep 1.5
+pgrep -f "phone-live.py smoke" > /dev/null && echo "PHONE-LEFTOVER" >> $L || echo "PHONE-SHUT-OK" >> $L
+$Q ipc call phone close >> $L 2>&1; kill $fakephone 2>/dev/null
 step "night drive"
 $Q ipc call drive open >> $L 2>&1; sleep 9; [ "$($Q ipc call drive shown 2>/dev/null | tail -1)" = true ] && echo "DRIVE-OPENS-OK" >> $L
 wtype -k Escape >> $L 2>&1; sleep 6; [ "$($Q ipc call drive shown 2>/dev/null | tail -1)" = false ] && echo "DRIVE-ESC-OK" >> $L
@@ -728,6 +741,7 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
     grep -q "^${t%%:*}" /tmp/nout/steps.log || { echo "SMOKE FAIL: ${t#*:}"; fail=1; }
 done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
+for ok in PHONE-TEXT-OK PHONE-SHUT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: the phone window: $ok is missing: $(grep -A6 "^PHONE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
 grep -q "^NOTE-KEYBOARD None$" /tmp/nout/steps.log && grep -q "^NOTE-REPLIED-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: answering a message from its card: $(grep "^NOTE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }
 grep -q "^NOTIFY-LEAVES-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: pop-ups stay up: $(grep "^NOTIFY-LEAVES" /tmp/nout/steps.log)"; fail=1; }

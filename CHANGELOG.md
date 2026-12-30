@@ -2,6 +2,16 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 2.10.0 — December 30, 2026
+**A new phone window**
+- Your phone opens as a set of glass and metal plates: the phone itself, its newest photos, your messages, what's playing, and the tools.
+- Read whole conversations and write back, with people's names from your phone. What you write stays with the person you wrote it for, even if someone else texts meanwhile.
+- See the notifications on your phone, answer the ones that take an answer, or clear them.
+- The newest photos show by themselves. Click one to save it in Pictures, From phone, or see them all in Alloy Files.
+- Play, pause and skip what's playing on your phone.
+- Drop a file on the window to send it. Phone files opens in Alloy Files now.
+- An iPhone gets a small window with what it can do: files, the clipboard and ringing it.
+
 ## 2.9.0 — December 30, 2026
 **Alloy stands on its own base**
 - Alloy is built straight from Fedora now, with only what it needs. Before, it was Bazzite underneath.

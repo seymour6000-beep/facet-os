@@ -21,7 +21,9 @@ Singleton {
     property string network: ""
     property var shown: ({})       // phone id -> true while its Phone link window is open
 
-    function refresh() { if (!proc.running) proc.running = true; }
+    property bool held: false      // a made-up phone is being shown (the build's own pictures)
+
+    function refresh() { if (!held && !proc.running) proc.running = true; }
     function isShown(pid) { return shown[pid] === true; }
     function toggle(pid) {
         var s = Object.assign({}, shown);
@@ -36,6 +38,7 @@ Singleton {
         command: ["facet-phone", "status"]
         stdout: StdioCollector {
             onStreamFinished: {
+                if (phone.held) return;
                 try {
                     var data = JSON.parse(this.text);
                     phone.list = data.phones || [];
