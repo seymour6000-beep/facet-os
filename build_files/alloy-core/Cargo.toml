@@ -1,6 +1,6 @@
 [package]
-name = "vertex-core"
-version = "1.4.0"
+name = "alloy-core"
+version = "2.6.0"
 edition = "2021"
 description = "Alloy Core: the engine behind Alloy OS"
 publish = false

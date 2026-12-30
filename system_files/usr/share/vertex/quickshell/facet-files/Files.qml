@@ -90,7 +90,7 @@ FloatingWindow {
     // (6.0: Alloy Core says so straight away; without it, look every 4 seconds as before)
     Socket {
         id: core
-        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/vertex/core.sock"
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/alloy/core.sock"
         connected: true
         parser: SplitParser { onRead: line => { if (line.indexOf('"event":"drives"') >= 0) win.loadDrives(); } }
         onConnectionStateChanged: if (core.connected) { core.write('{"do": "watch"}\n'); core.flush(); }

@@ -62,7 +62,7 @@ class Pam(unittest.TestCase):
 
     def test_handed_over_inside_the_session_before_apps_start(self):
         s = read("system_files/usr/libexec/facet/niri-startup")
-        self.assertLess(s.index("timeout 10 /usr/libexec/pam_kwallet_init"), s.index("vertex-core.service"))
+        self.assertLess(s.index("timeout 10 /usr/libexec/pam_kwallet_init"), s.index("alloy-core.service"))
         self.assertLess(s.index("timeout 10 /usr/libexec/pam_kwallet_init"), s.index("start vertex-session.target"))
 
 

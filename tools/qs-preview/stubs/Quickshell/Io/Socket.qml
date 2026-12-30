@@ -1,5 +1,5 @@
 import QtQuick
-// Stands in for Alloy Core (6.0): answers from the preview's canned "vertex-core …" lines.
+// Stands in for Alloy Core (6.0): answers from the preview's canned "alloy-core …" lines.
 QtObject {
     id: s
     property string path: ""
@@ -9,7 +9,7 @@ QtObject {
     Component.onCompleted: if (connected) Qt.callLater(connectionStateChanged)
     function write(line) {
         var q = JSON.parse(line);
-        var a = PreviewEnv.run(JSON.stringify(["vertex-core", q.do]));
+        var a = PreviewEnv.run(JSON.stringify(["alloy-core", q.do]));
         if (a === "") return;
         var m = JSON.parse(a);
         if (q.id) m.id = q.id;

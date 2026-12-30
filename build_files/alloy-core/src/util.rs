@@ -15,23 +15,23 @@ pub fn state_home() -> PathBuf { std::env::var("XDG_STATE_HOME").ok().filter(|v|
 /// The shell's own settings files.
 pub fn facet_state() -> PathBuf { state_home().join("facet") }
 /// What Core keeps for itself.
-pub fn core_state() -> PathBuf { state_home().join("vertex-core") }
+pub fn core_state() -> PathBuf { state_home().join("alloy-core") }
 pub fn data_dir() -> PathBuf { std::env::var("XDG_DATA_HOME").ok().filter(|v| v.starts_with('/')).map(PathBuf::from).unwrap_or_else(|| home().join(".local/share")) }
 pub fn runtime_dir() -> PathBuf {
     PathBuf::from(env_or("XDG_RUNTIME_DIR", &format!("/run/user/{}", unsafe { libc::getuid() })))
 }
-pub fn socket_path() -> PathBuf { runtime_dir().join("vertex").join("core.sock") }
+pub fn socket_path() -> PathBuf { runtime_dir().join("alloy").join("core.sock") }
 /// A helper in /usr/libexec/facet (another folder in the tests).
 pub fn lib(name: &str) -> String { format!("{}/{}", env_or("FACET_LIB", "/usr/libexec/facet"), name) }
-pub fn proc_root() -> String { env_or("VERTEX_CORE_PROC", "/proc") }
+pub fn proc_root() -> String { env_or("ALLOY_CORE_PROC", "/proc") }
 
 pub fn now() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0) }
 
-pub fn vertex_version() -> String {
-    std::fs::read_to_string(env_or("VERTEX_VERSION_FILE", "/usr/share/facet/version")).unwrap_or_default().trim().to_string()
+pub fn alloy_version() -> String {
+    std::fs::read_to_string(env_or("ALLOY_VERSION_FILE", "/usr/share/facet/version")).unwrap_or_default().trim().to_string()
 }
 
-pub fn log(s: &str) { eprintln!("vertex-core: {s}"); }
+pub fn log(s: &str) { eprintln!("alloy-core: {s}"); }
 
 /// Run a program with no input. Gives its exit code (127 if it can't start, 124 if it
 /// took too long and was stopped with everything it started) and what it printed.

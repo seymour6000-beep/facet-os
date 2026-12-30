@@ -11,7 +11,7 @@ pub fn valid(kind: &str, v: &Value) -> bool {
         "mouse" => v.as_i64().is_some_and(|n| (-100..=100).contains(&n)),
         "dnd" => v.is_boolean(),
         "night" => matches!(v.as_str(), Some("off" | "sunset" | "on")),
-        "theme" | "accent" => v.as_str().is_some_and(|s| is_word(s) && s != "status"),
+        "theme" => v.as_str().is_some_and(|s| is_word(s) && s != "status"),
         // 6.1: an equalizer preset, or "off"
         "eq" => v.as_str().is_some_and(is_word),
         // 6.2: Corsair lights: "off", "accent", "mine", an effect or a colour. DPI: a number, or "mine" (going back)
@@ -43,7 +43,7 @@ fn get(kind: &str) -> Option<Value> {
             let v = o.parse::<i64>().map(|n| json!(n)).unwrap_or(json!(o));
             (c == 0 && valid(kind, &v)).then_some(v)
         }
-        "theme" | "accent" => { let (c, o) = run(&["facet-look", kind, "status"], 10); (c == 0 && is_word(&o)).then(|| json!(o)) }
+        "theme" => { let (c, o) = run(&["facet-look", kind, "status"], 10); (c == 0 && is_word(&o)).then(|| json!(o)) }
         _ => None,
     }
 }
@@ -60,7 +60,7 @@ fn set(kind: &str, v: &Value) -> bool {
         "eq" => run(&[&lib("eq.py"), "use", s], 10).0,
         "lights" => run(&[&lib("gear.py"), "use", kind, s], 10).0,
         "dpi" => { let d = if s.is_empty() { n.to_string() } else { s.into() }; run(&[&lib("gear.py"), "use", kind, &d], 10).0 }
-        "theme" | "accent" => run(&["facet-look", kind, s], 30).0,
+        "theme" => run(&["facet-look", kind, s], 30).0,
         "message" => { notify("Alloy", s); 0 }
         _ => 1,
     }

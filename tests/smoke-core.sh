@@ -14,15 +14,22 @@ as() { runuser -u coretest -- env HOME=/home/coretest XDG_RUNTIME_DIR="/run/user
 sc() { as systemctl --user "$@"; }
 active() { [ "$(sc is-active "$1")" = active ]; }
 soon() { local n="$1"; shift; for _ in $(seq 1 "$n"); do "$@" && return 0; sleep 1; done; return 1; }
-ping() { as vertex-core ping; }
-pid() { sc show -p MainPID --value vertex-core.service; }
+ping() { as alloy-core ping; }
+pid() { sc show -p MainPID --value alloy-core.service; }
 timers() { active facet-mail-check.timer && active facet-report.timer && active facet-auto-restart.timer; }
 no_timers() { ! active facet-mail-check.timer && ! active facet-report.timer && ! active facet-auto-restart.timer; }
 sc set-environment VERTEX_COMPOSITOR=niri
 
 echo "== before: the timers run on their own"; soon 10 timers || bad "the timers aren't on at sign-in: $(sc list-timers --all --no-pager)"
-echo "== starts"; sc start vertex-core.service || bad "Core didn't start"
+echo "== what Vertex Core kept moves over (2.6)"; H=/home/coretest
+as mkdir -p $H/.local/share/vertex/saves/270880/202612290101 $H/.local/state/vertex-core/undo
+as sh -c "echo save > $H/.local/share/vertex/saves/270880/202612290101/0.tar.gz; echo undo > $H/.local/state/vertex-core/undo/old"
+echo "== starts"; sc start alloy-core.service || bad "Core didn't start"
 ping || bad "Core doesn't answer"
+[ "$(cat $H/.local/share/alloy/saves/270880/202612290101/0.tar.gz)" = save ] && [ "$(cat $H/.local/share/vertex/saves/270880/202612290101/0.tar.gz)" = save ] || bad "the save copies didn't move over"
+[ "$(cat $H/.local/state/alloy-core/undo/old)" = undo ] && [ -L $H/.local/state/vertex-core ] || bad "the undo points didn't move over"
+as rm -f $H/.local/state/alloy-core/undo/old
+as vertex-core ping || bad "the phone's old button name doesn't work"
 no_timers || bad "the old timers still run beside Core"
 echo "== crashes once"; a="$(pid)"; kill -9 "$a"; soon 15 ping || bad "Core didn't come back after a crash"
 [ "$(pid)" != "$a" ] || bad "same process?"; soon 5 no_timers || bad "timers left on after Core came back"
@@ -30,16 +37,16 @@ echo "== gets stuck"; a="$(pid)"; kill -STOP "$a"; stuck() { [ "$(pid)" != "$a" 
 soon 60 stuck || bad "a stuck Core wasn't started again"
 echo "== keeps crashing"
 for _ in $(seq 1 12); do p="$(pid)"; [ "$p" != 0 ] && kill -9 "$p" 2>/dev/null; sleep 3; done
-soon 20 active vertex-core-fallback.service || bad "nothing took over: $(sc status vertex-core.service --no-pager | head -20)"
+soon 20 active alloy-core-fallback.service || bad "nothing took over: $(sc status alloy-core.service --no-pager | head -20)"
 soon 10 timers || bad "the timers didn't come back"
 [ "$(as facet-core status)" = stopped ] || bad "status says $(as facet-core status)"
 echo "== the switch"
 as facet-core on || bad "couldn't switch it on again"; ping || bad "Core isn't back"
-soon 5 no_timers || bad "timers still on"; active vertex-core-fallback.service && bad "the separate helpers still run"
+soon 5 no_timers || bad "timers still on"; active alloy-core-fallback.service && bad "the separate helpers still run"
 as facet-core off; ping && bad "off, but it still answers"; soon 10 timers || bad "off, but no timers"
 [ "$(as facet-core status)" = off ] || bad "status says $(as facet-core status)"
 as facet-core on; [ "$(as facet-core status)" = on ] || bad "status says $(as facet-core status)"
-echo "== signing out"; sc stop vertex-core.service; soon 5 timers || bad "stopped, and no timers"
+echo "== signing out"; sc stop alloy-core.service; soon 5 timers || bad "stopped, and no timers"
 echo "== the wallet opens with the sign-in password (6.0.1)"
 echo 'coretest:Tr0ub4dor-vertex' | chpasswd
 python3 /t/pam_signin.py greetd coretest 'wrong-one' > /tmp/bad.txt 2>&1 && bad "a wrong password was let in"

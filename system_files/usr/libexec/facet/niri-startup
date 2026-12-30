@@ -44,8 +44,9 @@ start /usr/bin/facet-look share
 # 6.0: Alloy Core keeps the rest running (taskbar windows, snapping, night light, screen
 # off and sleep, clipboard history, the lock screen, mail, weather, updates). If it can't
 # start, or you switched it off, core-fallback starts the same helpers one by one.
-if [ -e "$FACET_STATE/core-off" ] || ! timeout 20 systemctl --user start vertex-core.service 2>/dev/null || ! vertex-core ping; then
-    systemctl --user start vertex-core-fallback.service 2>/dev/null || start /usr/libexec/facet/core-fallback
+/usr/libexec/facet/core-move          # (also with Core off: Settings reads the undo points)
+if [ -e "$FACET_STATE/core-off" ] || ! timeout 20 systemctl --user start alloy-core.service 2>/dev/null || ! alloy-core ping; then
+    systemctl --user start alloy-core-fallback.service 2>/dev/null || start /usr/libexec/facet/core-fallback
 fi
 
 # Password prompts: the shell asks itself since 5.1 (PasswordPrompt.qml), and starts
