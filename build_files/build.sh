@@ -169,6 +169,8 @@ if [ "$ENABLE_PLYMOUTH" = "1" ]; then
 fi
 
 # ---------------------------------------------------------------- Facet Photos + Player (1.3.0)
+# 2.6.1: the folder list that doesn't miss a file
+for a in facet-files facet-media; do cp /usr/share/vertex/quickshell/facet/FolderList.qml /usr/share/vertex/quickshell/$a/FolderList.qml; done
 # The two apps share Facet's look: copy the shell's building blocks next to them.
 for f in Theme Glass HaloLine Icon IconButton FSlider; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/quickshell/facet-media/$f.qml

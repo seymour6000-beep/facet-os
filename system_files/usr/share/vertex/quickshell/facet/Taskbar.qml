@@ -61,6 +61,8 @@ PanelWindow {
     // Narrow screens (portrait monitors, small laptops at high scale) drop text labels.
     readonly property bool roomy: width > 1100
     readonly property int btn: Theme.barHeight - 10
+    // 2.5.1: everything on the bar takes clicks over the bar's whole height, down to the last line of the screen
+    function reach(h) { return Math.max(0, Math.ceil((barH - h) / 2) + 2); }
     // an open app shows its name, while there's room for them all
     readonly property int plateW: Theme.barHeight >= 60 ? 236 : 208
     readonly property bool names: Theme.barOption("names") === "on" && !Theme.tablet
@@ -265,7 +267,7 @@ PanelWindow {
             BarBridge {
                 anchors.fill: parent
                 startW: startIsland.width
-                lit: startHover.hovered || Ui.launcherOpen
+                lit: startArea.containsMouse || Ui.launcherOpen
             }
         }
         // Right-click on an empty part of the taskbar .
@@ -279,35 +281,39 @@ PanelWindow {
         Item {
             id: startIsland
             x: 0
-            width: startRow.implicitWidth + 22 + Math.round(bar.barH * 0.55)
-            HoverHandler { id: startHover }
+            width: startMark.width + 22 + Math.round(bar.barH * 0.55)
             height: parent.height
 
-            RowLayout {
-                id: startRow
-                anchors.left: parent.left
-                anchors.leftMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: 1
-                spacing: 6
-
-                IconButton {
-                    hoverColor: bar.endHover
-                    pressedColor: bar.endPressed
-                    ownInk: bar.endText
-                    id: facetBtn
-                    implicitWidth: bar.btn + 20
-                    implicitHeight: bar.btn
-                    onClicked: Ui.toggleLauncher()
-                    onRightClicked: bar.menuAt(facetBtn, Menus.facet())
-                    FacetLogo {
-                        anchors.centerIn: parent
-                        width: Math.round(bar.barH * 0.55)
-                        height: width
-                        ink: bar.endText
+            // The button is the whole plate, into the corner of the screen (2.5.1), not just the logo
+            MouseArea {
+                id: startArea
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                cursorShape: Qt.PointingHandCursor
+                containmentMask: QtObject {
+                    function contains(p: point): bool {
+                        var h = startArea.height;
+                        return p.x >= 0 && p.y >= 0 && p.y <= h && p.x <= startArea.width - Math.round(bar.barH * 0.55) * p.y / Math.max(1, h);
                     }
                 }
-
+                onClicked: mouse => { if (mouse.button === Qt.RightButton) bar.menuAt(startMark, Menus.facet()); else Ui.toggleLauncher(); }
+            }
+            Item {
+                id: startMark
+                x: 12
+                width: bar.btn + 20
+                height: bar.btn
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: 1
+                FacetLogo {
+                    anchors.centerIn: parent
+                    width: Math.round(bar.barH * 0.55)
+                    height: width
+                    ink: bar.endText
+                    scale: startArea.pressed ? 0.92 : 1
+                    Behavior on scale { NumberAnimation { duration: 90 } }
+                }
             }
         }
 
@@ -366,6 +372,7 @@ PanelWindow {
 
                 IconButton {
                     id: overviewBtn
+                    reach: bar.reach(height)
                     hoverColor: bar.endHover
                     pressedColor: bar.endPressed
                     ownInk: bar.endText
@@ -426,6 +433,8 @@ PanelWindow {
                             MouseArea {
                                 id: deskMouse
                                 anchors.fill: parent
+                                anchors.topMargin: -bar.reach(parent.height)
+                                anchors.bottomMargin: -bar.reach(parent.height)
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: Windows.goDesktop(deskChip.modelData.n)
@@ -454,6 +463,8 @@ PanelWindow {
                         MouseArea {
                             id: addMouse
                             anchors.fill: parent
+                            anchors.topMargin: -bar.reach(parent.height)
+                            anchors.bottomMargin: -bar.reach(parent.height)
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: Windows.goDesktop(Math.max(1, Windows.desktopCount) + 1)
@@ -499,6 +510,7 @@ PanelWindow {
                         implicitWidth: Math.min(32, bar.btn)
                         implicitHeight: Math.min(32, bar.btn)
                         id: trayBtn
+                        reach: bar.reach(height)
                         // 2.0.3: tray apps' menus open in the Alloy style, like every taskbar menu
                         function openMenu() {
                             var p = trayBtn.mapToItem(null, trayBtn.width / 2, 0);
@@ -577,6 +589,8 @@ PanelWindow {
                         MouseArea {
                             id: chipMouse
                             anchors.fill: parent
+                            anchors.topMargin: -bar.reach(parent.height)
+                            anchors.bottomMargin: -bar.reach(parent.height)
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: Phone.toggle(modelData.id)
@@ -616,6 +630,8 @@ PanelWindow {
                     MouseArea {
                         id: weatherMouse
                         anchors.fill: parent
+                        anchors.topMargin: -bar.reach(parent.height)
+                        anchors.bottomMargin: -bar.reach(parent.height)
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
@@ -638,6 +654,7 @@ PanelWindow {
                     pressedColor: bar.endPressed
                     ownInk: bar.endText
                     id: updateBtn
+                    reach: bar.reach(height)
                     readonly property string state2: Updates.ready ? "ready"
                         : (Updates.busy || Updates.downloading) ? "downloading"
                         : Updates.canDownload ? "available" : ""
@@ -675,6 +692,7 @@ PanelWindow {
                     pressedColor: bar.endPressed
                     ownInk: bar.endText
                     id: oskBtn
+                    reach: bar.reach(height)
                     visible: Theme.tablet || (Theme.touch && Theme.touchKeys)
                     implicitWidth: bar.btn
                     implicitHeight: bar.btn
@@ -691,6 +709,7 @@ PanelWindow {
                     pressedColor: bar.endPressed
                     ownInk: bar.endText
                     id: statusBtn
+                    reach: bar.reach(height)
                     implicitWidth: statusRow.implicitWidth + 22
                     implicitHeight: bar.btn
                     active: Ui.deckOpen
@@ -779,6 +798,8 @@ PanelWindow {
                     MouseArea {
                         id: volMouse
                         anchors.fill: parent
+                        anchors.topMargin: -bar.reach(parent.height)
+                        anchors.bottomMargin: -bar.reach(parent.height)
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -841,6 +862,8 @@ PanelWindow {
                     MouseArea {
                         id: recMouse
                         anchors.fill: parent
+                        anchors.topMargin: -bar.reach(parent.height)
+                        anchors.bottomMargin: -bar.reach(parent.height)
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: { bar.recSince = 0; Ui.run(["facet-record", "stop"]); }
@@ -853,6 +876,7 @@ PanelWindow {
                     pressedColor: bar.endPressed
                     ownInk: bar.endText
                     id: powerBtn
+                    reach: bar.reach(height)
                     implicitWidth: bar.btn
                     implicitHeight: bar.btn
                     active: Ui.powerOpen

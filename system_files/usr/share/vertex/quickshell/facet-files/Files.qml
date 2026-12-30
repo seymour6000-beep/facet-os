@@ -388,7 +388,7 @@ FloatingWindow {
     function human(n) { return FileInfo.human(n); }
     function when(d) { return FileInfo.when(d); }
 
-    FolderListModel {
+    FolderList {
         id: folder
         folder: win.fileUrl(win.path)
         showDirsFirst: true
@@ -587,7 +587,7 @@ FloatingWindow {
             Layout.fillHeight: true
             Layout.preferredWidth: 270
             Rectangle { anchors.right: parent.right; width: 2; height: parent.height; color: Theme.rule }
-            FolderListModel {
+            FolderList {
                 id: parentFolder
                 folder: win.fileUrl(beside.visible ? win.path.substring(0, win.path.lastIndexOf("/")) || "/" : win.home)
                 showDirsFirst: true

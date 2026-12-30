@@ -168,19 +168,19 @@ PanelWindow {
     }
     property var clipList: []
     property var shotList: []
-    FolderListModel {
+    FolderList {
         id: clips
         folder: win.fileUrl(win.home + "/Videos" + (win.visible ? "/Clips" : ""))      // looked up afresh each time it opens
-        nameFilters: ["*.mp4", "*.mkv", "*.webm"]
+        only: ["*.mp4", "*.mkv", "*.webm"]
         showDirs: false
         sortField: FolderListModel.Time
         onStatusChanged: if (win.visible && status === FolderListModel.Ready) win.clipList = win.listed(clips)
         onCountChanged: if (win.visible) win.clipList = win.listed(clips)
     }
-    FolderListModel {
+    FolderList {
         id: shots
         folder: win.fileUrl(win.home + "/Pictures" + (win.visible ? "/Screenshots" : ""))      // looked up afresh each time it opens
-        nameFilters: ["*.png", "*.jpg"]
+        only: ["*.png", "*.jpg"]
         showDirs: false
         sortField: FolderListModel.Time
         onStatusChanged: if (win.visible && status === FolderListModel.Ready) win.shotList = win.listed(shots)

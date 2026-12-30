@@ -9,7 +9,7 @@ Quickshell itself isn't needed, so this runs anywhere PySide6 does.
   xvfb-run -a python3 tools/qs-preview/preview.py OUT.png "Taskbar {}" [steps.json]
 
 The QML after OUT.png is put inside the preview screen (any shell component,
-with properties). steps.json: [[ms, "js expression"], ...] run against the
+with properties). steps.json: [[ms, "js expression" or "click X Y" / "rclick X Y" / "move X Y"], ...] run against the
 root (ids of the snippet are reachable). Env: VP_ACCENT, VP_CORNERS, VP_W, VP_H.
 """
 import json
@@ -32,12 +32,12 @@ W = int(os.environ.get("VP_W", "3440"))
 H = int(os.environ.get("VP_H", "1440"))
 
 
-SHARED = {"facet-files": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip", "Grain"],
+SHARED = {"facet-files": ["FolderList", "Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip", "Grain"],
           "facet-store": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip", "Grain"],
           "facet-tasks": ["Theme", "Prism", "HaloLine", "VCard", "Icon", "FButton", "SlantBox", "MenuStrip", "Grain"],
           "facet-write": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "SlantBox", "MenuStrip", "Grain"],
           "facet-mail": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "SlantBox", "MenuStrip", "Grain"],
-          "facet-media": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider", "SlantBox", "MenuStrip", "Grain"],
+          "facet-media": ["FolderList", "Theme", "Glass", "HaloLine", "Icon", "IconButton", "FSlider", "SlantBox", "MenuStrip", "Grain"],
           "facet-bandbox": ["Theme", "Glass", "HaloLine", "Icon", "IconButton", "FButton", "FSlider", "FSwitch", "SlantBox", "MenuStrip", "Grain"]}
 
 
@@ -439,6 +439,14 @@ Window {
     for ms, js in steps:
         def go(js=js):
             from PySide6.QtCore import QMetaObject, Q_RETURN_ARG, Q_ARG
+            if js.split(" ")[0] in ("click", "rclick", "move"):       # "click X Y": the pointer, for real
+                from PySide6.QtCore import QPoint, Qt
+                from PySide6.QtTest import QTest
+                how, x, y = js.split(" ")
+                QTest.mouseMove(win, QPoint(int(x), int(y)))
+                if how != "move":
+                    QTest.mouseClick(win, Qt.RightButton if how == "rclick" else Qt.LeftButton, Qt.NoModifier, QPoint(int(x), int(y)))
+                return
             res = QMetaObject.invokeMethod(win, "step", Q_RETURN_ARG("QVariant"), Q_ARG("QVariant", js))
             print("STEP", js, "=>", res, flush=True)
         QTimer.singleShot(ms, go)

@@ -99,6 +99,23 @@ class TheWayIn(unittest.TestCase):
         s = read(SF + "share/vertex/quickshell/facet-files/Files.qml")
         self.assertLess(s.index("event.isAutoRepeat && (ctrl"), s.index('win.paste("")'))
 
+    def test_the_whole_start_plate_is_the_button(self):
+        t = read(QS + "Taskbar.qml")
+        area = t[t.index("id: startArea"):t.index("id: startMark")]
+        self.assertIn("anchors.fill: parent", area)
+        self.assertIn("Ui.toggleLauncher()", area)
+        self.assertIn("lit: startArea.containsMouse", t)
+        self.assertIn("reach: taskbar ? taskbar.reach(height) : 0", read(QS + "TaskButton.qml"))
+
+    def test_no_app_uses_qts_own_folder_list(self):
+        """it can miss a file for good (2.6.1): FolderList.qml looks a second time"""
+        apps = SF + "share/vertex/quickshell/"
+        for a in ("facet", "facet-files", "facet-media"):
+            for f in sorted(os.listdir(apps + a)):
+                if f.endswith(".qml") and f != "FolderList.qml":
+                    self.assertNotIn("FolderListModel {", read(apps + a + "/" + f), f)
+        self.assertIn("for a in facet-files facet-media; do cp /usr/share/vertex/quickshell/facet/FolderList.qml", read(os.path.join(ROOT, "build_files/build.sh")))
+
 
 if __name__ == "__main__":
     unittest.main()

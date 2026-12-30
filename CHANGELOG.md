@@ -2,12 +2,18 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
-## 2.9.0 — not released yet
+## 2.9.0 — December 30, 2026
 **Alloy stands on its own base**
 - Alloy is built straight from Fedora now, with only what it needs. Before, it was Bazzite underneath.
 - Your files, apps, games and settings stay as they are, and you can go back to the version before from the start-up menu.
 - The same kernel, Nvidia driver and wheel and controller drivers as before, signed with the same key.
 - Gone: Bazzite's welcome app, updater, news and forum links, its terminal commands (ujust, Homebrew), Android apps (Waydroid), and parts for handhelds and other makers' laptops.
+
+## 2.6.1 — December 30, 2026
+**The whole Start plate is the button**
+- Start opens from anywhere on its coloured plate, right into the bottom left corner of the screen, not just from the logo.
+- Everything else on the taskbar takes a click at the very bottom of the screen too.
+- Files, Photos, the Player and Big screen: when several files landed in a folder at once, one could be left out of the list until something else changed. They all show now.
 
 ## 2.6.0 — December 30, 2026
 **The back-end is Alloy's own**

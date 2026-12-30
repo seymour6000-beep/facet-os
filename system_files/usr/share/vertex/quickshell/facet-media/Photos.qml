@@ -121,7 +121,7 @@ FloatingWindow {
         trash.running = true;
     }
 
-    FolderListModel {
+    FolderList {
         id: photos
         folder: win.toUrl(win.folder)
         showDirsFirst: true
@@ -129,7 +129,7 @@ FloatingWindow {
         showHidden: false
         caseSensitive: false
         sortField: FolderListModel.Time
-        nameFilters: ["*.jpg", "*.jpeg", "*.jfif", "*.png", "*.webp", "*.gif", "*.bmp", "*.avif", "*.heic", "*.heif",
+        only: ["*.jpg", "*.jpeg", "*.jfif", "*.png", "*.webp", "*.gif", "*.bmp", "*.avif", "*.heic", "*.heif",
                       "*.jxl", "*.tif", "*.tiff", "*.svg", "*.tga", "*.ico", "*.qoi", "*.exr", "*.hdr"]
         onStatusChanged: {
             if (status !== FolderListModel.Ready) return;

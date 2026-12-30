@@ -138,14 +138,14 @@ FloatingWindow {
         onTriggered: if (win.playing && !stripHover.hovered) win.controlsShown = false
     }
 
-    FolderListModel {
+    FolderList {
         id: lib
         folder: win.toUrl(win.libFolder)
         showDirsFirst: true
         showDotAndDotDot: false
         caseSensitive: false
         sortField: FolderListModel.Time
-        nameFilters: ["*.mp4", "*.mkv", "*.webm", "*.mov", "*.avi", "*.m4v", "*.ts", "*.flv", "*.wmv", "*.mpg", "*.mpeg",
+        only: ["*.mp4", "*.mkv", "*.webm", "*.mov", "*.avi", "*.m4v", "*.ts", "*.flv", "*.wmv", "*.mpg", "*.mpeg",
                       "*.mp3", "*.flac", "*.ogg", "*.opus", "*.m4a", "*.aac", "*.wav", "*.wma"]
     }
 

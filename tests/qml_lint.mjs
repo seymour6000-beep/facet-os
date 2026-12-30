@@ -20,8 +20,8 @@ const shared = target === "facet-mail" ? ["Theme", "Glass", "HaloLine", "SlantBo
     : target === "facet-bandbox" ? ["Theme", "Glass", "HaloLine", "SlantBox", "Grain", "MenuStrip", "Icon", "IconButton", "FButton", "FSlider", "FSwitch"]
     : target === "facet-tasks" ? ["Theme", "Prism", "HaloLine", "SlantBox", "Grain", "MenuStrip", "VCard", "Icon", "FButton"]
     : target === "facet-store" ? ["Theme", "Prism", "HaloLine", "SlantBox", "Grain", "MenuStrip", "VCard", "Icon", "IconButton", "FButton"]
-    : target === "facet-files" ? ["Theme", "Prism", "HaloLine", "SlantBox", "Grain", "MenuStrip", "VCard", "Icon", "IconButton", "FButton"]
-    : ["Theme", "Glass", "HaloLine", "SlantBox", "Grain", "MenuStrip", "Icon", "IconButton", "FSlider"];
+    : target === "facet-files" ? ["FolderList", "Theme", "Prism", "HaloLine", "SlantBox", "Grain", "MenuStrip", "VCard", "Icon", "IconButton", "FButton"]
+    : ["FolderList", "Theme", "Glass", "HaloLine", "SlantBox", "Grain", "MenuStrip", "Icon", "IconButton", "FSlider"];
 const where = {};
 for (const f of fs.readdirSync(ownDir).filter(f => f.endsWith(".qml"))) where[f] = path.join(ownDir, f);
 if (target !== "facet") for (const n of shared) if (!where[n + ".qml"]) where[n + ".qml"] = path.join(dir, n + ".qml");
@@ -84,7 +84,7 @@ for (const f of files) {
     info[f.replace(".qml", "")] = { root, signals, props: props.concat(aliases), src, s, singleton: /pragma Singleton/.test(src) };
 }
 
-const baseHandlers = {
+const baseHandlers = { FolderListModel: ["statusChanged", "countChanged", "folderChanged"],
     Rectangle: ["clicked"], Item: [], Canvas: ["paint"], ColumnLayout: [], PanelWindow: [],
 };
 const commonChanged = p => p.endsWith("Changed");

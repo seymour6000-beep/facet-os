@@ -82,19 +82,17 @@ IconButton {
         }
     }
     // ── hover: previews (open) or the name (closed) ──
-    HoverHandler {
-        id: hover
-        onHoveredChanged: {
-            if (!tb.taskbar) return;
-            if (hovered) wait.restart();
-            else { wait.stop(); tb.taskbar.peekLeave(); tb.taskbar.untip(tb); }
-        }
+    reach: taskbar ? taskbar.reach(height) : 0
+    onHoveredChanged: {
+        if (!taskbar) return;
+        if (hovered) wait.restart();
+        else { wait.stop(); taskbar.peekLeave(); taskbar.untip(tb); }
     }
     Timer {
         id: wait
         interval: 420
         onTriggered: {
-            if (!hover.hovered || drag.active || Ui.menuOpen || !tb.taskbar) return;
+            if (!tb.hovered || drag.active || Ui.menuOpen || !tb.taskbar) return;
             if (tb.windowCount > 0) tb.taskbar.peekAt(tb, false);
             else tb.taskbar.tip(tb, tb.entry.name);
         }
