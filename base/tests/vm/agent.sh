@@ -64,7 +64,9 @@ if pgrep -u $U -x niri >/dev/null; then
     for u in $(cat /tmp/f); do say "ULOG $u: $(journalctl -b _UID=$(id -u $U) --user-unit $u -o cat --no-pager 2>/dev/null | tail -5 | tr '\n' '|' | cut -c1-600)"; done
     for s in pipewire wireplumber pipewire-pulse xdg-desktop-portal; do is "person's $s" as systemctl --user is-active $s; done
     is "sound output" bash -c "$(declare -f as); U=$U; as pactl list short sinks | grep -m1 alsa"
-    is "Alloy Core" as pgrep -u $U -x vertex-core
+    # (called vertex-core before 2.6, and only one of the two exists)
+    core=vertex-core; [ -f /usr/lib/systemd/user/alloy-core.service ] && core=alloy-core
+    is "Alloy Core" bash -c "$(declare -f as); U=$U; as systemctl --user is-active $core && [ \$(as systemctl --user show -p MainPID --value $core) -gt 1 ] && as systemctl --user show -p SubState --value $core"
     for c in "facet-net status" "facet-display list" "facet-security status" "facet-system" "facet-drives list"; do is "$c" bash -c "$(declare -f as); U=$U; as timeout 30 $c | head -c 150"; done
     is "Files opens" bash -c "$(declare -f as); U=$U; as timeout 12 facet-files >/tmp/files.log 2>&1; ! grep -iE 'ReferenceError|TypeError|failed to load|is not installed' /tmp/files.log"
     is "Browser opens" bash -c "$(declare -f as); U=$U; as timeout 15 vertex-browser >/tmp/br.log 2>&1; ! grep -iE 'ReferenceError|TypeError|failed to load|is not installed|cannot open shared' /tmp/br.log"
