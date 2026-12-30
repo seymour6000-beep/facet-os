@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import Qt.labs.folderlistmodel
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 
 // Alloy Files (4.0; Alloy's own layout since 0.0.1): where you are is a row of plates
@@ -72,7 +73,9 @@ FloatingWindow {
     title: folderName + " — Alloy Files"
     implicitWidth: 1440
     implicitHeight: 900
-    color: Theme.paper
+    color: "transparent"
+    BackgroundEffect.blurRegion: Theme.glass ? windowGlass : null      // 2.3
+    Region { id: windowGlass; item: win.contentItem }
 
     // Closing the window ends the program (each window is its own), once anything
     // still being copied or moved is done.
@@ -404,6 +407,9 @@ FloatingWindow {
         focus: true
         Keys.onPressed: event => {
             var ctrl = event.modifiers & Qt.ControlModifier;
+            // 2.5: once for each press. Held a moment too long (or on a busy PC), Ctrl+V pasted twice.
+            if (event.isAutoRepeat && (ctrl || [Qt.Key_Delete, Qt.Key_Return, Qt.Key_Enter, Qt.Key_F2].indexOf(event.key) >= 0)
+                && [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].indexOf(event.key) < 0) { event.accepted = true; return; }
             if (win.dialog !== "") { if (event.key === Qt.Key_Escape) { win.dialog = ""; event.accepted = true; } return; }
             if (event.key === Qt.Key_Escape) { if (win.dropAsk) win.dropAsk = null; else if (win.menuFor) win.menuFor = null; else if (win.results) win.go(win.path, false); else win.selected = {}; }
             else if (ctrl && event.key === Qt.Key_C) win.copySel(false);
@@ -433,7 +439,7 @@ FloatingWindow {
         }
     }
 
-    Rectangle { anchors.fill: parent; color: Theme.paper }
+    Rectangle { anchors.fill: parent; color: Theme.glassPaper }
 
     // ── across the top: where you are, as plates; then find, and the buttons ──
     Rectangle {
@@ -715,7 +721,7 @@ FloatingWindow {
                     anchors.fill: parent
                     anchors.margins: 6
                     visible: win.dropOn === win.path && !win.dragging
-                    radius: Theme.cornerR(12, 3)
+                    radius: Theme.cornerR(12)
                     color: Theme.acc(0.07)
                     border.width: 1
                     border.color: Theme.acc(0.6)
@@ -917,7 +923,6 @@ FloatingWindow {
         id: asker
         visible: win.dropAsk !== null
         strong: true
-        cut: Theme.cutFor(Theme.cornerStyle, true) > 0 ? 9 : 0
         radius: 12
         width: 250
         height: askCol.implicitHeight + 12
@@ -948,7 +953,7 @@ FloatingWindow {
                     required property var modelData
                     width: askCol.width
                     height: 34
-                    radius: Theme.cornerR(8, 2)
+                    radius: Theme.cornerR(8)
                     color: askMouse.containsMouse ? Theme.acc(0.18) : "transparent"
                     Text {
                         x: 12
@@ -988,8 +993,6 @@ FloatingWindow {
         width: 440
         height: dlgCol.implicitHeight + 40
         strong: true
-        facets: true
-        cut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? 14 : 0
         radius: 16
         onVisibleChanged: if (visible && win.dialog !== "info") {
             nameField.text = win.dialog === "rename" ? win.dialogPath.substring(win.dialogPath.lastIndexOf("/") + 1) : "New folder";
@@ -1014,7 +1017,7 @@ FloatingWindow {
                 visible: win.dialog !== "info"
                 Layout.fillWidth: true
                 Layout.preferredHeight: 40
-                radius: Theme.cornerR(10, 2)
+                radius: Theme.cornerR(10)
                 color: Theme.field
                 border.width: 1
                 border.color: Theme.acc(0.6)

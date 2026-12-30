@@ -19,7 +19,7 @@ Item {
     function show() { visible = true; p.revealed = false; p.revealed = true; }
     function hide() { visible = false; }
 
-    Prism { id: p; anchors.fill: parent; strong: true; cut: 16; revealOrigin: Item.TopRight }
+    Prism { id: p; anchors.fill: parent; strong: true; revealOrigin: Item.TopRight }
     Column {
         id: col
         x: 18; y: 16

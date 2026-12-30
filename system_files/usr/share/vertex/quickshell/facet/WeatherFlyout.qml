@@ -17,6 +17,7 @@ PanelWindow {
         right: true
     }
     color: "transparent"
+    BackgroundEffect.blurRegion: Theme.glass && visible ? card.glassArea : null
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "facet-weather"
@@ -100,7 +101,7 @@ PanelWindow {
                     property bool all: false
                     Layout.fillWidth: true
                     implicitHeight: alCol.implicitHeight + 24
-                    radius: Theme.cornerR(12, 4)
+                    radius: Theme.cornerR(12)
                     color: Qt.rgba(ink.r, ink.g, ink.b, 0.12)
                     border.width: 1
                     border.color: Qt.rgba(ink.r, ink.g, ink.b, 0.5)
@@ -299,12 +300,12 @@ PanelWindow {
                             implicitWidth: 110
                             implicitHeight: 6
                             readonly property real per: width / Math.max(1, win.week.max - win.week.min)
-                            Rectangle { anchors.fill: parent; radius: Theme.cornerR(3, 1); color: Theme.over(0.07) }
+                            Rectangle { anchors.fill: parent; radius: Theme.cornerR(3); color: Theme.over(0.07) }
                             Rectangle {
                                 x: (modelData.lo - win.week.min) * span.per
                                 width: Math.max(6, (modelData.hi - modelData.lo) * span.per)
                                 height: parent.height
-                                radius: Theme.cornerR(3, 1)
+                                radius: Theme.cornerR(3)
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
                                     GradientStop { position: 0; color: Theme.accent }

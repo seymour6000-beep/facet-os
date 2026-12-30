@@ -576,7 +576,7 @@ class Wiring(unittest.TestCase):
     def test_what_a_rule_can_do_is_the_same_in_settings_and_core(self):
         r, a = read("system_files/usr/share/vertex/quickshell/facet/RulesSection.qml"), read("build_files/vertex-core/src/actions.rs")
         for k in ("dnd", "volume", "night", "theme", "eq"):
-            self.assertIn('sec.next("%s"' % k, r)
+            self.assertIn(('sec.put("%s"' if k == "eq" else 'sec.next("%s"') % k, r)
             self.assertIn('"%s"' % k, a)
 
 

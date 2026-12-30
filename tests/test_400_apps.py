@@ -143,7 +143,7 @@ class Media(unittest.TestCase):
             env = dict(os.environ, PATH=d + "/bin:" + os.environ["PATH"], XDG_STATE_HOME=d + "/state", VERTEX_CORNER_STYLE="cut")
             for app in ("facet-photos", "facet-player"):
                 o = subprocess.run(["bash", os.path.join(USR, "bin", app), d + "/Trip.2024"], env=env, capture_output=True, text=True).stdout
-                self.assertTrue(o.startswith(os.path.realpath(d) + "/Trip.2024/|leaf|0|"), o)     # the style as it is now
+                self.assertTrue(o.startswith(os.path.realpath(d) + "/Trip.2024/|"), o)
             o = subprocess.run(["bash", os.path.join(USR, "bin/facet-photos"), d + "/state/facet/corner-style"], env=env, capture_output=True, text=True).stdout
             self.assertTrue(o.split("|")[0].endswith("corner-style"))
             self.assertEqual(o.strip().split("|")[3], "2048")

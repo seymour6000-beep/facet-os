@@ -8,7 +8,7 @@ Rectangle {
     property var job: null                   // being installed: { step, pct }
     signal hit()
     height: 92
-    radius: Theme.cornerR(14, 2)
+    radius: Theme.cornerR(14)
     color: m.containsMouse ? Qt.tint(Theme.card, Theme.hover) : Theme.card
     border.width: 1
     border.color: m.containsMouse ? Theme.lit(0.4) : Theme.edge

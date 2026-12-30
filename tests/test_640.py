@@ -17,10 +17,10 @@ def read(*p):
 
 class Mark(unittest.TestCase):
     def test_same_shape_in_the_shell_the_icon_and_the_boot_screen(self):
-        want = [[0, 18, 10, 0, 16, 0, 6, 18], [17.3, 1.75, 26.35, 18, 19.75, 18, 14, 7.7], [9.4, 18, 12.9, 11.7, 16.4, 18]]
+        want = [[0, 19.0, 9.8, 0.74, 12.7, 6.15, 5.8, 19.0], [10.2, 0.0, 16, 0.0, 26.2, 19.0, 20.4, 19.0], [8.3, 19.0, 12.75, 10.64, 15.25, 15.29, 13.25, 19.0]]
         qml = read("system_files/usr/share/vertex/quickshell/facet/FacetLogo.qml")
-        self.assertIn("[[[0, 18], [10, 0], [16, 0], [6, 18]], [[17.3, 1.75], [26.35, 18], [19.75, 18], [14, 7.7]], [[9.4, 18], [12.9, 11.7], [16.4, 18]]]", qml)
-        self.assertIn('LEFT, RIGHT, PEAK = "0,18 10,0 16,0 6,18", "17.3,1.75 26.35,18 19.75,18 14,7.7", "9.4,18 12.9,11.7 16.4,18"', read("tools/make_alloy_boot.py"))
+        self.assertIn('[[[0, 19], [9.8, 0.74], [12.7, 6.15], [5.8, 19]], [[10.2, 0], [16, 0], [26.2, 19], [20.4, 19]], [[8.3, 19], [12.75, 10.64], [15.25, 15.29], [13.25, 19]]]', qml)
+        self.assertIn('LEFT, RIGHT, SHORT = "0,19 9.8,0.74 12.7,6.15 5.8,19", "10.2,0 16,0 26.2,19 20.4,19", "8.3,19 12.75,10.64 15.25,15.29 13.25,19"', read("tools/make_alloy_boot.py"))
         for f in ("usr/share/icons/hicolor/scalable/apps/facet.svg", "usr/share/vertex/browser/logo.svg"):
             root = ET.parse(os.path.join(SF, f)).getroot()
             got = [[float(x) for x in re.split(r"[ ,]", p.get("points"))] for p in root.iter() if p.tag.endswith("polygon")]

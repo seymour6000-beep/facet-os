@@ -76,8 +76,9 @@ class Look(unittest.TestCase):
                 open(d + "/facet/" + k, "w").write(v + "\n")
             r = look(d, "upgrade")
             self.assertEqual(r.returncode, 0, r.stderr)
-            got = {k: open(d + "/facet/" + k).read().strip() for k in ("theme", "accent", "corner-style", "taskbar-style", "wallpaper")}
-            self.assertEqual(got, {"theme": "alloy", "accent": "petrol", "corner-style": "halo", "taskbar-style": "halo", "wallpaper": "own"})
+            got = {k: open(d + "/facet/" + k).read().strip() for k in ("theme", "accent", "wallpaper")}
+            self.assertEqual(got, {"theme": "alloy", "accent": "petrol", "wallpaper": "own"})
+            self.assertFalse(os.path.exists(d + "/facet/taskbar-style"))
             self.assertIn("accent=ember", open(d + "/facet/look-vertex").read())
             # only once: what you pick afterwards stays
             look(d, "theme", "night")
@@ -87,8 +88,8 @@ class Look(unittest.TestCase):
 
 class SignIn(unittest.TestCase):
     def test_the_greeter_gets_every_part_it_draws_with(self):
-        line = next(l for l in read("build_files/build.sh").splitlines() if "SignInView BarCut" in l)
-        for part in ("Theme", "BarCut", "FacetLogo", "Icon", "Osk", "Prism"):
+        line = next(l for l in read("build_files/build.sh").splitlines() if "SignInView Osk" in l)
+        for part in ("Theme", "SlantBox", "Grain", "FacetLogo", "Icon", "Osk", "Prism"):
             self.assertIn(part, line)
         for w in re.search(r"for w in (AlloyMetal [^;]*);", read("build_files/build.sh")).group(1).split():
             self.assertTrue(os.path.isdir(os.path.join(SYS, "usr/share/wallpapers", w)), w)
@@ -175,10 +176,10 @@ class Own(unittest.TestCase):
     def test_every_app_gets_the_shapes(self):
         b = read("build_files/build.sh")
         self.assertIn("{Shapes.js,grain.frag.qsb} /usr/share/vertex/quickshell/facet/{SlantBox,MenuStrip,Grain}.qml", b)
-        self.assertIn("facet/{Shapes.js,grain.frag.qsb,mark.png} /usr/share/vertex/greeter/", b)
+        self.assertIn("facet/{Shapes.js,grain.frag.qsb,mark.png,boot-back.png,boot-block.png} /usr/share/vertex/greeter/", b)
 
     def test_apps_start_from_the_left(self):
-        self.assertIn('apps: ["left", "center"]', read(QML + "Theme.qml"))
+        self.assertIn('apps: ["left", "center", "right"]', read(QML + "Theme.qml"))
 
     def test_window_tab_on_the_left(self):
         d = read("build_files/vertex-qtdeco/vertexdeco.cpp")
@@ -228,7 +229,7 @@ class Motion(unittest.TestCase):
 class Brushed(unittest.TestCase):
     """1.1: the metal is brushed (Grain.qml), and copper and steel are themes."""
     # grain.frag.qsb is made from grain.frag (its first lines say how); then put its new sha256 here
-    MADE_FROM = "5c2d96a32a244fdd1f21cd8f6234d4de5acbd30c903699d3b7309bbd12fdf095"
+    MADE_FROM = "ea6f8d0ad1e07613995b1af7084d58eb59e145890060e5101f72b39e0e18af8d"
 
     def test_the_shader_is_the_one_in_the_source(self):
         import hashlib
@@ -240,7 +241,7 @@ class Brushed(unittest.TestCase):
         b = read("build_files/build.sh")
         for line in ("{Shapes.js,grain.frag.qsb} /usr/share/vertex/quickshell/facet/{SlantBox,MenuStrip,Grain}.qml",
                      "{Shapes.js,grain.frag.qsb,SlantBox.qml,Grain.qml} /usr/share/vertex/browser/",
-                     "{Shapes.js,grain.frag.qsb,mark.png} /usr/share/vertex/greeter/", "SlantBox Grain Curtain; do"):
+                     "{Shapes.js,grain.frag.qsb,mark.png,boot-back.png,boot-block.png} /usr/share/vertex/greeter/", "SlantBox Grain Curtain; do"):
             self.assertIn(line, b)
 
     def test_copper_and_steel(self):

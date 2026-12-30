@@ -35,6 +35,7 @@ void main() {
     float m = 1.0;
     if (slants.x > 0.0) m *= clamp(p.x - slants.x * (1.0 - t) + 0.5, 0.0, 1.0);
     if (slants.y > 0.0) m *= clamp(size.x - slants.y * t - p.x + 0.5, 0.0, 1.0);
+    if (slants.y < 0.0) m *= clamp(size.x + slants.y * (1.0 - t) - p.x + 0.5, 0.0, 1.0);      // leaning the other way (the clock's block)
     if (corner > 0.0) m *= clamp(((size.x - p.x) / 0.55 + size.y - p.y - corner) * 0.5 + 0.5, 0.0, 1.0);
     vec2 g = p;
     float turn = 0.0;

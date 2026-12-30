@@ -20,6 +20,9 @@ Item {
     readonly property real slantW: footW - topW
     function edgeAt(y) { return width - topW - slantW * y / Math.max(1, height); }
 
+    readonly property alias glassArea: area                 // for the window's BackgroundEffect.blurRegion
+    GlassShape { id: area; on: sheet.visible && sheet.slide === 0; left: sheet.x + sheet.width - sheet.footW; top: sheet.y; w: sheet.footW; h: sheet.height; slant: sheet.slantW; flatRight: true }
+
     property real slide: 0
     NumberAnimation { id: come; target: sheet; property: "slide"; from: Theme.reduceMotion ? 0 : 120; to: 0; duration: Theme.reduceMotion ? 0 : 260; easing.type: Easing.OutQuint }
     NumberAnimation { id: fade; target: sheet; property: "opacity"; from: Theme.reduceMotion ? 1 : 0; to: 1; duration: Theme.motionFast }
@@ -53,7 +56,7 @@ Item {
             SlantBox {
                 required property int index
                 x: sheet.width - sheet.footW - (index + 1) * 7
-                width: sheet.footW - 60
+                width: (index + 1) * 7 + slant          // (only beside it: the sheet is glass)
                 height: parent.height
                 slant: sheet.slantW
                 color: Qt.rgba(0.04, 0.07, 0.09, 0.045)
@@ -65,9 +68,20 @@ Item {
             height: parent.height
             slant: sheet.slantW
             flatRight: true
-            color: Theme.sheetTop
+            color: Theme.glassSheet
             brushing: 0.6                // (you read on it)
-            color2: Theme.sheetBottom
+            color2: Theme.glassSheet2
+        }
+        Grain { visible: Theme.glass && GraphicsInfo.api !== GraphicsInfo.Software; x: sheet.width - sheet.footW; width: sheet.footW; height: parent.height; slantLeft: sheet.slantW; strength: 0; sheen: Theme.gloss * 1.3 }
+        SlantBox {      // its metal edge
+            x: sheet.width - sheet.footW - 4
+            width: 10 + slant
+            height: parent.height
+            slant: sheet.slantW
+            round: 0
+            brushing: 0
+            color: Theme.metalTop
+            color2: Theme.metalBottom
         }
 
         // a page (Internet, Display, Security, More) uses the straight part on the right
@@ -111,7 +125,7 @@ Item {
                 SlantBox {
                     anchors.fill: parent
                     round: 10
-                    color: line.lit ? (lineHit.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent) : lineHit.containsMouse ? Theme.plateHover : Theme.light ? "#ffffff" : Theme.plateLight
+                    color: line.lit ? (lineHit.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent) : lineHit.containsMouse ? Theme.plateHover : Theme.glassKey
                     color2: line.lit ? Qt.darker(Theme.accent, 1.2) : color
                 }
                 Icon { id: lineIcon; x: 58; anchors.verticalCenter: parent.verticalCenter; facet: line.facet; size: 30; tint: line.lit ? "#ffffff" : "transparent" }
@@ -333,7 +347,7 @@ Item {
                             anchors.margins: 6
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: foot.index === 0 ? Eq.step() : foot.index === 1 ? Ui.openSettings("sound") : foot.index === 2 ? Ui.openSettings("") : (Ui.deckView = "more")
+                            onClicked: foot.index === 0 ? Ui.openSettings("equalizer") : foot.index === 1 ? Ui.openSettings("sound") : foot.index === 2 ? Ui.openSettings("") : (Ui.deckView = "more")
                         }
                     }
                 }

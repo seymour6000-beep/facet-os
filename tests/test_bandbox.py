@@ -1,4 +1,4 @@
-"""BandBox (2.1.0): the music engine and how the app is put into the system.
+"""BandBox (2.2.0): the music engine and how the app is put into the system.
 
 Runs with the standard library only. When FluidSynth and a General MIDI
 soundfont are installed (they are in the image; CI's test runner may not have
@@ -113,8 +113,8 @@ class Arranging(unittest.TestCase):
             chorus_bars = [b for b in bars if b["section"] == "chorus"]
             self.assertEqual(len(chorus_bars), len(d["bars"]) * d["choruses"])
         self.assertEqual(styles, {s["id"] for s in bb.STYLES}, "every style has an example song")
-        self.assertEqual(len(bb.STYLES), 17)
-        self.assertEqual(len(bb.DEMOS), 18)
+        self.assertEqual(len(bb.STYLES), 32)
+        self.assertEqual(len(bb.DEMOS), 33)
 
     def test_style_instruments_are_on_the_lists(self):
         for st in bb.STYLES:
@@ -201,6 +201,114 @@ class Arranging(unittest.TestCase):
         self.assertEqual(data.count(b"MTrk"), ntracks)
 
 
+class Upgrade(unittest.TestCase):
+    """2.2: parts, key changes, the speed-up loop, harmony, written songs, charts and tracks."""
+
+    def song(self, **kw):
+        return bb.normalise(dict(dict(title="t", style="pop-rock", key="C", choruses=2, bars=["C", "Am", "F", "G"] * 4), **kw))
+
+    def test_old_songs_still_open(self):
+        s = bb.normalise(dict(title="Old", style="funk", bars=["E9"], soloist=dict(mode="solo", intensity=0.2)))
+        self.assertEqual((s["marks"], s["keys"], s["tune"], s["soloist"]["harmony"]), ({}, "same", 0, "none"))
+        s = bb.normalise(dict(bars=["C"] * 4, marks={"2": "B", "9": "B", "x": "A", "1": "Z", "-1": "B"}, keys="sideways"))
+        self.assertEqual((s["marks"], s["keys"]), ({"2": "B"}, "same"))
+
+    def test_parts(self):
+        s = self.song(marks={"8": "B", "12": "A"})
+        parts, _, bars = bb.arrange(s, "export")[2:5]
+        chorus = [b for b in bars if b["section"] == "chorus" and b["chorus"] == 1]
+        self.assertEqual("".join(b["part"] for b in chorus), "A" * 8 + "B" * 4 + "A" * 4)
+        self.assertTrue(chorus[7]["fill"] and chorus[8]["crash"] and chorus[11]["fill"])
+        drums = [p for p in parts if p.name == "drums"][0]
+        a, b = chorus[4], chorus[9]
+        inside = lambda x: {e[3] for e in drums.ev if x["start"] + 60 <= e[1] < x["start"] + x["ticks"] - 60}
+        self.assertIn(bb.HHC, inside(a))
+        self.assertIn(bb.RIDE, inside(b))
+        self.assertNotIn(bb.HHC, inside(b))
+
+    def test_key_changes(self):
+        for how, want in (("same", [0, 0, 0]), ("last", [0, 0, 1]), ("step", [0, 1, 2]), ("fourths", [0, 5, 10])):
+            bars = bb.arrange(self.song(keys=how, choruses=3), "export")[4]
+            self.assertEqual([b["pieces"][0][2].root for b in bars if b["idx"] == 0], want, how)
+            self.assertEqual(bars[-1]["pieces"][0][2].root, want[-1], "the ending is in the last key")
+        s = self.song(keys="fourths", choruses=12)
+        self.assertEqual(len({b["shift"] for b in bb.arrange(s, "export")[4] if b["idx"] == 0}), 12)
+
+    def test_tune_moves_with_the_key(self):
+        s = self.song(keys="last", choruses=2, intro=False, ending=False)
+        s["soloist"]["mode"] = "melody"
+        solo = [p for p in bb.arrange(s, "export")[2] if p.name == "soloist"][0]
+        n = [e[3] % 12 for e in sorted(solo.ev, key=lambda e: e[1]) if e[0] == "n"]
+        half = len(n) // 2
+        self.assertEqual([(x + 1) % 12 for x in n[:half]], n[half:])
+
+    def test_harmony_and_new_tune(self):
+        s = self.song(intro=False, ending=False)
+        s["soloist"]["mode"] = "melody"
+        count = lambda x: len([e for p in bb.arrange(x, "export")[2] if p.name == "soloist" for e in p.ev if e[0] == "n"])
+        notes = lambda x: [e[3] for p in bb.arrange(x, "export")[2] if p.name == "soloist" for e in p.ev if e[0] == "n"]
+        for h in ("thirds", "octave"):
+            two = bb.normalise(dict(s, soloist=dict(s["soloist"], harmony=h)))
+            self.assertEqual(count(two), 2 * count(s), h)
+        self.assertNotEqual(notes(s), notes(bb.normalise(dict(s, tune=5))))
+
+    def test_speed_up_loop(self):
+        s = self.song(tempo=120)
+        bars = bb.arrange(s, ("train", 0, 1, 80))[4]
+        self.assertEqual([b["speed"] for b in bars if b["idx"] == 0], [80, 85, 90, 95, 100, 100])
+        tm = bb.tempo_map(s, bars)
+        self.assertEqual([round(b) for _, b in tm], [96, 102, 108, 114, 120])
+        self.assertAlmostEqual(bb.clock(tm, bars[1]["start"]), 4 * 60 / 96)
+        self.assertAlmostEqual(bb.clock([(0, 120)], bb.TPB * 8), 4.0)
+
+    def test_new_styles_keep_to_the_chord(self):
+        for sid in bb.RECIPES:
+            sid = [x["id"] for x in bb.STYLES if x["feel"] == sid][0]
+            for chart in (["Cmaj7", "Am7 D7", "Dm7b5", "G7"], ["C5", "Ebdim7", "Fsus4", "Gaug"]):
+                song, style, parts, mix, bars, bad, total = bb.arrange(bb.normalise(dict(title="t", style=sid, bars=chart, choruses=2)), "export")
+                flat = [(b["start"] + beat * bb.TPB, c) for b in bars for beat, _, c in b["pieces"]]
+                bass = [e for p in parts if p.name == "bass" for e in p.ev if e[0] == "n"]
+                hits = 0
+                for e in bass:
+                    c = [c for t, c in flat if t <= e[1] + 40][-1]
+                    hits += (e[3] - c.root) % 12 in {i % 12 for i in c.tones} | {9, 10, (c.bass - c.root) % 12}
+                self.assertGreater(hits / len(bass), 0.8, (sid, chart))
+
+    def test_a_chord_in_the_middle_of_a_bar_is_heard(self):
+        for sid in bb.RECIPES:
+            sid = [x["id"] for x in bb.STYLES if x["feel"] == sid][0]
+            parts, _, bars = bb.arrange(bb.normalise(dict(style=sid, bars=["C F#"] * 4, choruses=1, intro=False, ending=False)), "export")[2:5]
+            bass = [e for p in parts if p.name == "bass" for e in p.ev if e[0] == "n"]
+            for b in bars:
+                self.assertTrue(any(abs(e[1] - b["start"] - 960) < 40 and e[3] % 12 == 6 for e in bass), sid)
+
+    def test_written_songs(self):
+        for st in bb.STYLES:
+            for seed in range(4):
+                s = bb.compose(dict(style=st["id"], bars=["C"]), seed)
+                self.assertEqual(s["style"], st["id"])
+                self.assertIn(len(s["bars"]), (12, 16, 32))
+                self.assertEqual(bb.arrange(s, "export")[5], [], (st["id"], s["bars"]))
+                home = bb.parse_chord(s["bars"][-1].split()[0]) if st["group"] != "Blues" else bb.parse_chord(s["bars"][0])
+                self.assertIsNotNone(home)
+
+    def test_names_on_screen(self):
+        c = bb.parse_chord("Am7/G").transposed(1)
+        self.assertEqual((c.shown(False), c.shown(True)), ("A#m7/G#", "Bbm7/Ab"))
+        self.assertEqual(bb.parse_chord("N.C.").shown(True), "N.C.")
+
+    def test_chord_chart_pdf(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "c.pdf")
+            bb.export_pdf(self.song(title="Caf\u00e9 (live) \u2603", bars=["C#m7b5 F#7(b9)", ""] * 60, marks={"8": "B"}), out)
+            data = open(out, "rb").read()
+            self.assertTrue(data.startswith(b"%PDF-1.4") and data.endswith(b"%%EOF\n"))
+            self.assertIn(b"/Count 3", data)
+            self.assertIn(b"F#7\\(b9\\)", data)
+            at = int(data.rsplit(b"startxref", 1)[1].split()[0])
+            self.assertEqual(data[at:at + 4], b"xref")
+
+
 class Files(unittest.TestCase):
     def test_save_open_remember(self):
         with tempfile.TemporaryDirectory() as home:
@@ -223,7 +331,7 @@ class Files(unittest.TestCase):
     def test_info(self):
         info = run(["info"])
         self.assertTrue(info["ok"])
-        self.assertEqual(len(info["styles"]), 17)
+        self.assertEqual(len(info["styles"]), 32)
         self.assertEqual(len(info["keys"]), 24)
         self.assertEqual([p["id"] for p in info["parts"]], bb.PARTS)
 
@@ -258,6 +366,41 @@ class Sound(unittest.TestCase):
             r = run(["export-wav", out], bb.normalise(dict(bb.DEMOS[9])), home)
             self.assertTrue(r["ok"], r)
             self.assertGreater(os.path.getsize(out), 1_000_000)
+
+
+@unittest.skipUnless(bb.sound_ok()[0], "FluidSynth or the soundfont isn't installed here")
+class Sound22(unittest.TestCase):
+    def test_no_style_distorts(self):
+        with tempfile.TemporaryDirectory() as home:
+            for sid in ("synthwave", "house", "metal"):
+                d = [x for x in bb.DEMOS if x["style"] == sid][0]
+                r = run(["render"], bb.normalise(dict(d, choruses=1)), home)
+                self.assertTrue(r["ok"], r)
+                self.assertLess(bb.peak_of(r["wav"]), 0.99, sid)
+
+    def test_speed_up_loop_plays_as_long_as_it_says(self):
+        with tempfile.TemporaryDirectory() as home:
+            s = bb.normalise(dict(bb.DEMOS[0]))
+            s.update(loop=[0, 1], trainer=80)
+            r = run(["render"], s, home)
+            self.assertTrue(r["train"] and not r["loop"])
+            with wave.open(r["wav"]) as w:
+                self.assertAlmostEqual(w.getnframes() / w.getframerate(), r["duration"] + 0.4, delta=0.05)
+            self.assertEqual(r["bars"][1][2], "80% speed")
+            self.assertEqual(len(r["chords"]), 12)
+            self.assertTrue(all(0 <= n[0] < n[1] for n in r["solo"]))
+
+    def test_tracks_line_up(self):
+        with tempfile.TemporaryDirectory() as home:
+            r = run(["export-stems", os.path.join(home, "Song - tracks"), "new"], bb.normalise(dict(bb.DEMOS[12], choruses=1)), home)
+            self.assertTrue(r["ok"], r)
+            sizes = set()
+            for f in r["files"]:
+                with wave.open(os.path.join(r["path"], f)) as w:
+                    sizes.add(w.getnframes())
+                self.assertGreater(bb.peak_of(os.path.join(r["path"], f)), 0.01, f)
+            self.assertEqual(len(sizes), 1)
+            self.assertIn("Bass.wav", r["files"])
 
 
 class Packaging(unittest.TestCase):

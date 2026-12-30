@@ -17,6 +17,7 @@ ColumnLayout {
     property bool bad: false
     property bool busy: false
     property bool picking: false             // choosing a sound device
+    property bool pickingEq: false           // choosing an equalizer preset
     onShownChanged: if (shown) { game = null; field.text = ""; load(); Eq.look(); Gear.look(); }
     readonly property var mine: game && Core.games[game.id] ? Core.games[game.id] : ({})
     readonly property var matches: { var f = find.trim().toLowerCase(); return installed.filter(g => f === "" || g.name.toLowerCase().indexOf(f) >= 0); }
@@ -30,7 +31,7 @@ ColumnLayout {
     function pick(id) {
         var g = installed.filter(x => x.id === id)[0];
         if (!g) return;
-        game = g; ask = ""; said = ""; picking = false; copies = [];
+        game = g; ask = ""; said = ""; picking = false; pickingEq = false; copies = [];
         loadCopies();
     }
     function loadCopies() {
@@ -104,8 +105,15 @@ ColumnLayout {
         }
         SettingRow {
             title: "Equalizer"
-            action: sec.mine.eq === undefined ? "As it is" : Eq.nameOf(sec.mine.eq)
-            onActivated: sec.next("eq", [null, "off"].concat(Eq.choices.map(p => p.id)))
+            action: sec.pickingEq ? "Close" : sec.mine.eq === undefined ? "As it is" : Eq.nameOf(sec.mine.eq)
+            onActivated: sec.pickingEq = !sec.pickingEq
+        }
+        PickList {
+            visible: sec.pickingEq
+            Layout.fillWidth: true
+            model: [{ id: "", name: "As it is" }, { id: "off", name: "Off" }].concat(Eq.choices)
+            current: sec.mine.eq || ""
+            onPicked: id => { sec.pickingEq = false; sec.put("eq", id === "" ? null : id); }
         }
         SettingRow {
             title: "Mouse speed"

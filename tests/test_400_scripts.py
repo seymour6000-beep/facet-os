@@ -229,36 +229,6 @@ class NiriSession(Case):
         self.assertEqual(txt.count("{"), txt.count("}"))
 
 
-class Snap(Case):
-    def fake_niri(self, x):
-        win = {"id": 7, "is_focused": True, "is_floating": True,
-               "layout": {"tile_pos_in_workspace_view": [x, 300], "window_size": [1200, 800]}}
-        ev = {"WindowLayoutsChanged": {"changes": [[7, win["layout"]]]}}
-        return self.mk("niri", """case "$*" in
-  *event-stream*) sleep 0.3; echo '%s'; sleep 1.5; rm -f "%s/sock" ;;
-  *windows*) echo '%s' ;;
-  *focused-output*) echo '{"logical": {"width": 3440, "height": 1440}}' ;;
-esac""" % (json.dumps(ev), self.t, json.dumps([win])))
-
-    def watch(self, x):
-        niri = self.fake_niri(x)
-        open(self.t + "/sock", "w").close()
-        r = self.sh(sys.executable, os.path.join(BIN, "vertex-snap"), "watch", VERTEX_NIRI=niri, NIRI_SOCKET=self.t + "/sock")
-        self.assertEqual(r.returncode, 0, r.stderr)
-        return self.logged()
-
-    def test_dragging_to_the_edge_snaps(self):
-        # the watcher stopped with an error the first time Niri had nothing to say
-        self.assertIn("set-window-width --id 7 50%", self.watch(-60))
-        # Super+Down puts it back inside the screen, not past the edge again
-        self.assertEqual(json.load(open(self.run_dir + "/facet/snap.json"))["7"], [0.0, 300.0, 1200.0, 800.0])
-
-    def test_right_edge_and_middle(self):
-        self.assertIn("--x -580", self.watch(2300))
-        os.remove(self.log)
-        self.assertNotIn("set-window-width", self.watch(500))
-
-
 class Bridge(unittest.TestCase):
     def bridge(self):
         nw = load(os.path.join(LIB, "niri-windows.py"), "nw400")
@@ -571,16 +541,6 @@ class Files(Case):
         os.symlink(self.src + "/dir", self.t + "/link")
         r = self.fs.transfer("copy", self.t + "/link/sub", [self.src + "/dir"])
         self.assertEqual(r["failed"], ["dir"])
-
-    def test_window_opens_with_the_corner_style_you_have_now(self):
-        self.mk("qs", 'echo "corners=$VERTEX_CORNER_STYLE motion=$FACET_REDUCE_MOTION" >> "%s"' % self.log)
-        open(self.st + "/corner-style", "w").write("leaf\n")
-        s = self.script("usr/bin/facet-files")
-        txt = open(s).read().replace("[ -f /usr/share/vertex/quickshell/facet-files/shell.qml ]", "true")
-        open(s, "w").write(txt)
-        self.sh("bash", s, self.home, VERTEX_CORNER_STYLE="cut")
-        self.assertIn("corners=leaf motion=0", self.logged())
-
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

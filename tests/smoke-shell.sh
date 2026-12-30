@@ -19,8 +19,8 @@ cat > /tmp/session.sh <<'EOF'
 qs -p /usr/share/vertex/quickshell/facet/shell.qml > /tmp/qs.log 2>&1 &
 pid=$!
 sleep 12
-# (3.0: lock, notify, osd, clipboard, snip, emoji, password and the on-screen keyboard only exist on Niri; tests/smoke-niri.sh covers them)
-for t in $(grep -rhoE 'target: "[a-z]+"' /usr/share/vertex/quickshell/facet | cut -d\" -f2 | sort -u | grep -vxE 'lock|notify|osd|clipboard|snip|emoji|password|keyboard|drive'); do
+# (3.0: lock, notify, osd, clipboard, snip, emoji, password, snap and the on-screen keyboard only exist on Niri; tests/smoke-niri.sh covers them)
+for t in $(grep -rhoE 'target: "[a-z]+"' /usr/share/vertex/quickshell/facet | cut -d\" -f2 | sort -u | grep -vxE 'lock|notify|osd|clipboard|snip|emoji|password|keyboard|drive|snap'); do
     echo "== open $t" >> /tmp/ipc.log
     qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call "$t" open >> /tmp/ipc.log 2>&1
     sleep 3
@@ -231,7 +231,7 @@ echo "== files look (1.3.4)"; cat /tmp/fileslook.log 2>/dev/null | grep -vE "^\s
 for w in FILES-LOOK-OK ICONS-OK DOLPHIN-OK DOLPHIN-ALIVE; do grep -q "$w" /tmp/fileslook.log || { echo "SMOKE FAIL: Files look: $w missing"; fail=1; }; done
 echo "== bandbox (2.1.0)"; grep -vE "^\s*$" /tmp/bandbox.log 2>/dev/null | tail -15
 grep -q BANDBOX-ALIVE /tmp/bandbox.log || { echo "SMOKE FAIL: BandBox didn't stay open"; fail=1; }
-grep -qE "FACET-BANDBOX loaded=true sound=true playing=true bar=[1-9][0-9]* bars=[1-9][0-9]* styles=17 demos=18 error=0 " /tmp/bandbox.log \
+grep -qE "FACET-BANDBOX loaded=true sound=true playing=true bar=[1-9][0-9]* bars=[1-9][0-9]* styles=32 demos=33 error=0 " /tmp/bandbox.log \
     || { echo "SMOKE FAIL: BandBox didn't play the example song"; fail=1; }
 grep -E "(ERROR|WARN)" /tmp/bandbox.log | grep -E "facet-bandbox/|ReferenceError|TypeError|is not a type|Cannot assign" && { echo "SMOKE FAIL: QML problems in BandBox"; fail=1; }
 command -v fluidsynth >/dev/null && ls /usr/share/soundfonts/FluidR3_GM.sf2 >/dev/null || { echo "SMOKE FAIL: BandBox's sound engine or soundfont is missing"; fail=1; }

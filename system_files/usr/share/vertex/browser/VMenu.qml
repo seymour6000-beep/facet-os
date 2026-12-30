@@ -85,7 +85,6 @@ FocusScope {
         id: prism
         anchors.fill: parent
         strong: true
-        cut: 14
         revealOrigin: Item.TopLeft
     }
     Flickable {

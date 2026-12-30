@@ -340,7 +340,7 @@ FloatingWindow {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: 5
-                    radius: Theme.cornerR(12, 4)
+                    radius: Theme.cornerR(12)
                     clip: true
                     color: Theme.field
                     scale: tileMouse.pressed ? 0.97 : (tileMouse.containsMouse ? 1.02 : 1)

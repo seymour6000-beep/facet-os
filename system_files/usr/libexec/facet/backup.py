@@ -4,12 +4,12 @@
   backup.py places              where a backup can go: Documents, and USB sticks that are open
   backup.py save [FOLDER]       {ok, path, name}
   backup.py list                the backups found on this PC and on USB sticks
-  backup.py restore FILE        {ok, skipped: [...], now: {corners, motion, autohide}, undo}
+  backup.py restore FILE        {ok, skipped: [...], now: {motion, autohide}, undo}
   backup.py snapshot            6.0: a point to go back to, if anything changed {saved, changed: [...]}
   backup.py undo-list           6.0: those points, newest first
   backup.py undo ID             6.0: go back to one (like restore)
 
-What's in it: colours, corners, taskbar style, pinned apps, background (your own picture
+What's in it: colours, taskbar, pinned apps, background (your own picture
 too), where your desktop icons sit, keyboard, mouse, power, night light, notifications,
 default apps, apps that open at sign-in, your weather town and the gaming switches.
 Never in it: passwords, accounts, the GitHub or mail sign-in, Wi-Fi, browser data, your
@@ -37,7 +37,7 @@ EXT = ".vertexbackup"
 FOLDER = "Alloy backups"
 VERTEX_FOLDER = "Vertex backups"       # backups made before the PC moved to Alloy still work
 # things Vertex had that Alloy doesn't, and what they become ("" = left out quietly)
-FROM_VERTEX = {("theme", "halo"): "alloy", ("taskbar", "glow"): "halo"}
+FROM_VERTEX = {("theme", "halo"): "alloy"}
 OLD_WALLS = ("cabin", "xmastree", "village", "winterhaul", "baubles", "candycane")
 MAX_JSON = 1_000_000
 MAX_PICTURE = 80_000_000
@@ -48,7 +48,7 @@ SWITCHES = ("mouse", "search", "motion", "warm", "clips", "cliplen", "overlay", 
             "screenoff", "sleep", "drive", "nightmode", "nightwarm")
 # everything a damaged or made-up file can throw: one bad backup must not hide the good ones
 DAMAGED = (OSError, ValueError, OverflowError, RuntimeError, NotImplementedError, EOFError, zlib.error, zipfile.BadZipFile)
-LOOK = ("theme", "accent", "corners", "taskbar", "icons")
+LOOK = ("theme", "accent", "icons")
 WORD = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
 
 
@@ -121,6 +121,7 @@ def collect():
         if code == 0 and WORD.match(v):
             s["look"][k] = v
     s["bar"] = dict(l.split("=", 1) for l in run(["facet-look", "bar", "status"])[1].splitlines() if re.match(r"^[a-z]+=[a-z]+$", l))     # 4.3
+    s["snap"] = dict(l.split("=", 1) for l in run(["facet-look", "snap", "status"])[1].splitlines() if re.match(r"^[a-z]+=[a-z0-9]+$", l))     # Alloy 2.4
     code, v = run(["facet-taskbar", "autohide", "status"])
     s["autohide"] = v if v in ("on", "off") else "off"
     code, v = run(["facet-wallpaper", "current"])
@@ -201,12 +202,12 @@ UNDO_KEEP = 20
 UNDO_BYTES = 300_000_000
 SOON = 600          # changes this close together are one step back
 UNDO_ID = re.compile(r"^\d{12}$")
-LABELS = {"look": "Theme & colours", "bar": "Taskbar", "autohide": "Taskbar", "background": "Background", "pins": "Pinned apps",
+LABELS = {"look": "Theme & colours", "bar": "Taskbar", "snap": "Window snapping", "autohide": "Taskbar", "background": "Background", "pins": "Pinned apps",
           "spots": "Desktop icons", "strip": "Desktop icons", "keyboard": "Keyboard", "mouse": "Mouse", "access": "Accessibility", "clock24": "Clock",
           "muted": "Notifications", "apps": "Default apps", "startup": "Startup apps", "weather": "Weather", "equalizer": "Equalizer", "corsair": "Corsair", "tablet": "Touch and tablet"}
 SWITCH_LABELS = {"mouse": "Mouse", "search": "File search", "motion": "Motion", "warm": "Startup apps", "screenoff": "Power & sleep",
                  "sleep": "Power & sleep", "drive": "Power & sleep", "nightmode": "Night light", "nightwarm": "Night light"}
-LOOK_LABELS = {"accent": "Accent colour", "corners": "Corner style", "taskbar": "Taskbar", "icons": "Icons"}
+LOOK_LABELS = {"accent": "Accent colour", "icons": "Icons"}
 
 
 def changed(a, b):
@@ -377,10 +378,13 @@ def restore(path, keep=True):
         v = look.get(k)
         v = FROM_VERTEX.get((k, v), v) if isinstance(v, str) else v
         if isinstance(v, str) and WORD.match(v) and v != "status":
-            do({"accent": "Accent colour", "corners": "Corner style", "taskbar": "Taskbar style", "icons": "Icons"}.get(k, "Theme & colours"), "facet-look", k, v)
+            do({"accent": "Accent colour", "icons": "Icons"}.get(k, "Theme & colours"), "facet-look", k, v)
     for k, v in list(dig(s, "bar", dict).items())[:20]:
         if isinstance(k, str) and isinstance(v, str) and re.match(r"^[a-z]+$", k) and WORD.match(v):
             do("Taskbar choices", "facet-look", "bar", k, v)
+    for k, v in list(dig(s, "snap", dict).items())[:10]:
+        if isinstance(k, str) and isinstance(v, str) and re.match(r"^[a-z]+$", k) and WORD.match(v):
+            do("Window snapping", "facet-look", "snap", k, v)
     if s.get("autohide") in ("on", "off"):
         do("Auto-hide taskbar", "facet-taskbar", "autohide", s["autohide"])
     if text(s.get("pins"), 12000):
@@ -498,11 +502,10 @@ def restore(path, keep=True):
     if isinstance(w.get("enabled"), bool):
         do("Weather", "facet-weather", "set", "enabled", "on" if w["enabled"] else "off")
 
-    code, corners = run(["facet-look", "corners", "status"])
     code, hide = run(["facet-taskbar", "autohide", "status"])
     motion = (ask("facet-settings", "get") or {}).get("motion", "full")
     return {"ok": True, "skipped": skipped, "undo": os.path.basename(undo)[:-len(EXT)],
-            "now": {"corners": corners, "motion": motion, "autohide": hide == "on"}}
+            "now": {"motion": motion, "autohide": hide == "on"}}
 
 
 def main(argv):

@@ -2,6 +2,56 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 2.5.0 — December 29, 2026
+**A new logo, and the last of Vertex's looks gone**
+- Fold, the new logo: a petrol blade folded over a steel one, with a short copper one inside. It's on the start-up and sign-in screens, the taskbar, the apps and the browser.
+- One taskbar: the old styles (Crystal, Floating, Islands, Clear, Solid, Tinted, Dock) are gone from Settings.
+- One window shape: no more cut corners or corner styles. Every window, panel and the Alloy Browser has the same soft corners.
+- Files: holding Ctrl+V a moment too long pastes once, not twice.
+
+## 2.4.0 — December 29, 2026
+**A new taskbar, windows that snap, and a new way in**
+- Bridge, the new taskbar: dark glass under a metal rail, with the clock, the date and the weather on a block of metal. The block stands up on an open desktop and comes level when a window needs the room.
+- Settings > Taskbar: put the clock left, middle or right, and your apps left, middle or right.
+- The song that's playing is on the taskbar (click to pause, wheel for the next one), with a volume slider beside it. The bottom right corner shows the desktop.
+- Snapping: drag a window to a side for half the screen, into a corner for a quarter, or to the top to fill it. A sheet of glass shows where it will land.
+- Layouts: drag a window to the top for a row of them, press Super+Z, or rest on a maximise button. There are thirds and a wide middle one for wide screens.
+- After a window snaps, your other windows show in the empty space, to pick one. Resize one snapped window and the one beside it makes room.
+- Super+arrows do corners too, and Super+Down puts a window away once it has its own size back.
+- All of it can be switched off, and you can leave space between windows, in Settings > Window snapping.
+- The start-up, sign-in and lock screens are one scene now, made of the same glass and metal. After your password it runs down the screen and becomes your taskbar.
+
+## 2.3.0 — December 29, 2026
+**Glass and metal, and a new Start**
+- Start rises out of the taskbar as a wide, low sheet: your apps in their groups, your last games as big pictures, your recent files and power. The top half of the screen stays as it was. Typing still finds everything.
+- Start, Quick controls, the middle of the taskbar, Settings, pop-ups and Alloy's own apps are glass now: mostly solid, with a soft hint of your background. Keys, window tabs and edges are still metal.
+- Prefer it solid? Settings > Look > Theme & colours > See-through glass.
+- Blades and Blades Night have aqua and copper in them.
+- Alloy Updates no longer offers to go back to Vertex.
+
+## 2.2.0 — December 29, 2026
+**BandBox, upgraded**
+- 15 new styles, 32 in all: Gypsy Jazz, Samba, Cha-Cha, Rock 'n' Roll, Punk Rock, Metal, Synthwave, House, Lo-Fi Hip-Hop, Boogie-Woogie, Soul Ballad 6/8, Motown, Country Train Beat, Bluegrass and Irish Jig. Each has an example song under Songs.
+- See what's playing: the chord, the next one and the beat, on a piano or a guitar neck. The soloist's notes light up as they're played.
+- Write one: BandBox writes a whole new song in the style you've picked.
+- Parts: right-click a bar to start an A part (calmer) or a B part (fuller). The drummer plays a fill into each one.
+- Practice: loop some bars slowly and they speed up by themselves, or change key every chorus. Tap sets the tempo.
+- Undo and Redo. Right-click bars to copy, paste, add or delete them.
+- The soloist can play in two voices, and New tune gives you another melody over the same chords.
+- Export an MP3, each player's own track, or a chord chart to print.
+- Better balanced sound: every instrument is about as loud as the others, and nothing distorts. Exported songs are at a normal volume (they were quiet).
+
+## 2.1.0 — December 29, 2026
+**A much better equalizer, on its own page (Settings > Equalizer)**
+- Your headphones: type your model and Alloy evens out its sound, from AutoEq's measurements of about 6,000 headphones and headsets. Your preset comes on top.
+- Bars move with the sound behind the sliders, and the line shows everything the equalizer does.
+- Tone: simple sliders for bass, voices and treble.
+- Hold to compare: hear the same music without the equalizer, about as loud, until you let go.
+- Space: balance between left and right, and width from mono to extra wide.
+- Headphone mode: each ear hears a little of the other side, as with speakers.
+- Six new presets: Rock, Country, Podcasts, Quiet listening, Small speakers and Softer highs.
+- Each speaker or headset remembers all of this on its own. In Each game and Rules you pick a preset from a list.
+
 ## 2.0.0 — December 29, 2026
 **A fresh look, all over**
 - New backgrounds, Blades and Blades Night: sheets of satin metal on Alloy's slant, one of them in petrol. If your background is set to match your theme, you get it by itself. The old ones are still there to pick.

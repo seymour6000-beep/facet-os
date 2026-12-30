@@ -100,7 +100,7 @@ ColumnLayout {
             readonly property bool open: sec.expanded === modelData.ssid
             Layout.fillWidth: true
             implicitHeight: rowCol.implicitHeight + 16
-            radius: Theme.cornerR(12, 4)
+            radius: Theme.cornerR(12)
             color: modelData.active ? Theme.acc(0.16) : (rowMouse.containsMouse || open ? Theme.hover : "transparent")
 
             MouseArea {

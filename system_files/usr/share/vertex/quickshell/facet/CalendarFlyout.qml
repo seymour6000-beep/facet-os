@@ -17,6 +17,7 @@ PanelWindow {
         right: true
     }
     color: "transparent"
+    BackgroundEffect.blurRegion: Theme.glass && visible ? card.glassArea : null
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "facet-calendar"
@@ -75,7 +76,7 @@ PanelWindow {
         readonly property bool both: lifted && notes.visible          // Alloy: the calendar with your notifications beside it
         width: both ? 780 : 360
         height: body.implicitHeight + 40
-        x: lifted ? 0 : Math.max(Theme.gap, Math.min(win.width - width - (lifted ? 34 : Theme.gap), (Ui.calendarRight > 0 ? Ui.calendarRight : win.width) - width + 8))
+        x: lifted ? (Ui.calendarMid < 0 || Ui.calendarMid - width / 2 < 60 ? 0 : Math.min(win.width - width, Ui.calendarMid - width / 2)) : Math.max(Theme.gap, Math.min(win.width - width - (lifted ? 34 : Theme.gap), (Ui.calendarRight > 0 ? Ui.calendarRight : win.width) - width + 8))
         y: win.height - Theme.barHeight - Theme.gap - height - gap
 
         MouseArea {
@@ -187,7 +188,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             width: 32
                             height: 32
-                            radius: Theme.cornerR(10, 3)
+                            radius: Theme.cornerR(10)
                             visible: modelData.isToday
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
@@ -288,7 +289,7 @@ PanelWindow {
                 width: list.width
                 height: col.implicitHeight + 20
                 color: rowMouse.containsMouse ? Theme.hover : Theme.over(0.035)
-                radius: Theme.cornerR(8, 0)
+                radius: Theme.cornerR(8)
                 Rectangle {
                     width: 2
                     height: parent.height

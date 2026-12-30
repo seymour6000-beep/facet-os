@@ -47,13 +47,5 @@ class T(unittest.TestCase):
         for f in ("Glass.qml", "Prism.qml"):
             self.assertIn("strokeColor: Theme.lit2(Theme.halo ? 0.2 : 0.6)", open(os.path.join(QS, f)).read())
 
-    def test_new_corner_styles(self):
-        t = read("system_files/usr/share/vertex/quickshell/facet/Theme.qml")
-        self.assertIn('if (s === "notch") return [c, 0, 0, 0];', t)
-        self.assertIn('if (s === "mirror") return [0, c, 0, c];', t)
-        self.assertIn('s === "leaf" || s === "bubble"', t)
-        self.assertIn("bubble) echo 'window-rule { geometry-corner-radius 20;", read("system_files/usr/libexec/facet/niri-config"))
-
-
 if __name__ == "__main__":
     unittest.main(verbosity=1)

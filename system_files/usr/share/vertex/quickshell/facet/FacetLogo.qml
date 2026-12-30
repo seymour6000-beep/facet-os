@@ -1,9 +1,9 @@
 import QtQuick
 
-// The Alloy mark, flat: two blades leaning together into an A, over a peak (1.3). The metal
-// one is mark.png (tools/renders/logo.py). In `ink`, the peak in `tip`.
-// `progress` 0..1 brings it in. (The file keeps its old name so nothing that uses it
-// has to change.)
+// The Alloy mark, flat: "Fold" (2.5). One blade folded over another into an A, with a short third
+// blade inside. The metal one (steel, petrol, copper) is mark.png (tools/renders/logo.py). In
+// `ink`, the short blade in `tip`. `progress` 0..1 brings it in. (The file keeps its old name so
+// nothing that uses it has to change.)
 Canvas {
     id: logo
     property real progress: 1
@@ -20,8 +20,8 @@ Canvas {
     onPaint: {
         var ctx = getContext("2d");
         ctx.reset();
-        var s = Math.min(width / 26.35, height / 18), ox = (width - 26.35 * s) / 2, oy = (height - 18 * s) / 2;
-        [[[0, 18], [10, 0], [16, 0], [6, 18]], [[17.3, 1.75], [26.35, 18], [19.75, 18], [14, 7.7]], [[9.4, 18], [12.9, 11.7], [16.4, 18]]].forEach(function (p, n) {
+        var s = Math.min(width / 26.2, height / 19), ox = (width - 26.2 * s) / 2, oy = (height - 19 * s) / 2;
+        [[[0, 19], [9.8, 0.74], [12.7, 6.15], [5.8, 19]], [[10.2, 0], [16, 0], [26.2, 19], [20.4, 19]], [[8.3, 19], [12.75, 10.64], [15.25, 15.29], [13.25, 19]]].forEach(function (p, n) {
             var t = Math.max(0, Math.min(1, logo.progress * 3 - n));
             if (t <= 0) return;
             ctx.globalAlpha = t;

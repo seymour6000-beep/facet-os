@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 
 // Facet Mail (1.5.0): your Gmail in Facet's glass look. Folders on the left,
@@ -33,7 +34,9 @@ FloatingWindow {
     title: composing ? "New message — Alloy Mail" : (current ? current.subject + " — Alloy Mail" : "Alloy Mail")
     implicitWidth: 1500
     implicitHeight: 900
-    color: Theme.room
+    color: "transparent"
+    BackgroundEffect.blurRegion: Theme.glass ? windowGlass : null      // 2.3
+    Region { id: windowGlass; item: win.contentItem }
 
     onVisibleChanged: if (!visible && !sending) Qt.quit()      // (closed while sending: it finishes that first)
     Timer {
@@ -193,8 +196,8 @@ FloatingWindow {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0; color: Theme.themeName === "dark" ? "#1c2328" : Theme.win }
-            GradientStop { position: 1; color: Theme.room }
+            GradientStop { position: 0; color: Theme.thin(Theme.themeName === "dark" ? "#1c2328" : Theme.win, 0.86) }
+            GradientStop { position: 1; color: Theme.glassRoom }
         }
     }
 
@@ -287,7 +290,7 @@ FloatingWindow {
                         visible: win.hasAccount
                         implicitWidth: 100
                         implicitHeight: 42
-                        radius: Theme.cornerR(21, 6)
+                        radius: Theme.cornerR(21)
                         color: cancelMouse.containsMouse ? Theme.hover : "transparent"
                         border.width: 1
                         border.color: Theme.edge
@@ -330,8 +333,8 @@ FloatingWindow {
             height: parent.height
             slant: 46
             flatLeft: true
-            color: Theme.deepTop
-            color2: Theme.deepBottom
+            color: Theme.glassDeep
+            color2: Theme.glassDeep2
         }
         Column {
             id: rail
@@ -484,8 +487,8 @@ FloatingWindow {
                     readonly property bool open: win.current !== null && win.current.uid === modelData.uid
                     width: list.width
                     height: 78
-                    radius: Theme.cornerR(12, 4)
-                    color: open ? Theme.picked : Theme.halo ? (rowMouse.containsMouse ? Qt.tint(Theme.card, Theme.hover) : Theme.card) : (rowMouse.containsMouse ? Theme.hover : Theme.over(0.03))
+                    radius: Theme.cornerR(12)
+                    color: open ? Theme.picked : (rowMouse.containsMouse ? Qt.tint(Theme.card, Theme.hover) : Theme.card)
                     border.width: 1
                     border.color: open ? Theme.acc(0.6) : Theme.edge
                     Rectangle {
@@ -680,7 +683,7 @@ FloatingWindow {
                             required property int index
                             width: attRow.implicitWidth + 24
                             height: 38
-                            radius: Theme.cornerR(19, 5)
+                            radius: Theme.cornerR(19)
                             color: attMouse.containsMouse ? Theme.hover : Theme.over(0.06)
                             border.width: 1
                             border.color: Theme.edge

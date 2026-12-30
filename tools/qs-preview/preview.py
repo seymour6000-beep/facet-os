@@ -64,6 +64,7 @@ def preprocess(src_dir, dst_dir):
         for layer, z in (("Overlay", 20), ("Background", 1)):       # what lies over what
             t = re.sub(r"^(\s*)WlrLayershell\.layer: WlrLayer\.%s$" % layer, r"\1z: %d" % z, t, flags=re.M)
         t = re.sub(r"^\s*WlrLayershell\.\w+:.*$", "", t, flags=re.M)
+        t = re.sub(r"^\s*BackgroundEffect\.\w+:.*$", "", t, flags=re.M)
         t = re.sub(r"^\s*(exclusionMode|exclusiveZone):.*$", "", t, flags=re.M)
         t = re.sub(r"^\s*mask: Region \{.*\}\s*$", "", t, flags=re.M)
         t = re.sub(r"^( +)mask: Region \{\n.*?^\1\}\n", "", t, flags=re.M | re.S)
@@ -281,6 +282,9 @@ def fixtures(tmp):
     import eq as _eq
     _c = _eq.clean({"presets": [{"id": "own-1", "name": "Truck cab", "bands": [5, 6, 4, 2, 0, 0, 1, 2, 1, 0]}], "devices": {"headset": {"on": True, "use": "music"}}})
     canned["/usr/libexec/facet/eq.py status"] = canned["/usr/libexec/facet/eq.py edit"] = _eq.status(_c, "headset")
+    canned["/usr/libexec/facet/eq.py meter"] = [0.62, 0.78, 0.7, 0.55, 0.6, 0.66, 0.52, 0.45, 0.34, 0.2]
+    canned["/usr/libexec/facet/eq.py phones find"] = {"ok": True, "found": [{"id": "a", "name": "Corsair HS80 MAX WIRELESS", "by": "Rtings"}, {"id": "b", "name": "Corsair HS80 RGB WIRELESS", "by": "Rtings"}]}
+    canned["/usr/libexec/facet/eq.py phones use"] = dict(_eq.status(_eq.clean({"devices": {"headset": {"on": True, "use": "music", "feed": True, "width": 130, "phones": {"name": "Corsair HS80 RGB WIRELESS", "by": "Rtings", "bands": [8, 1.6, -2.9, -5.5, 1.1, -2.2, 2.8, 4.8, 1.7, 6]}}}}), "headset"))
     # 6.3: VP_TABLET=1: a tablet
     _t = {"touch": True, "keyboard": False, "pen": True, "fold": True, "folded": False, "tablet": True, "keys": True, "swipe": True, "sensor": True, "turned": "normal", "screen": "eDP-1"}
     if os.environ.get("VP_TABLET"):

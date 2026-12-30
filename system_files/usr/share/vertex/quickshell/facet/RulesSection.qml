@@ -12,6 +12,7 @@ ColumnLayout {
     property string when: "game"
     property string game: "any"
     property bool pickGame: false
+    property bool pickEq: false
     property var todo: ({})
     property string said: ""
     onShownChanged: if (shown) { reset(); load(); Eq.look(); Gear.look(); }
@@ -21,7 +22,7 @@ ColumnLayout {
     Connections { target: Core; function onOnChanged() { if (sec.shown && Core.on) sec.load(); } }
 
     function load() { Core.ask({ do: "games" }, r => { if (r.ok) sec.installed = r.installed.sort((x, v) => x.name.localeCompare(v.name)); }); }
-    function reset() { adding = false; when = "game"; game = "any"; pickGame = false; todo = ({}); said = ""; clock.text = ""; note.text = ""; }
+    function reset() { adding = false; when = "game"; game = "any"; pickGame = false; pickEq = false; todo = ({}); said = ""; clock.text = ""; note.text = ""; }
     function gameName(id) { if (id === "any") return "any game"; var g = installed.filter(x => x.id === id)[0]; return g ? g.name : "a game that isn't installed"; }
     function put(key, value) { var t = Object.assign({}, todo); if (value === null) delete t[key]; else t[key] = value; todo = t; }
     function next(key, list) { put(key, list[(list.indexOf(todo[key] === undefined ? null : todo[key]) + 1) % list.length]); }
@@ -67,8 +68,8 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             implicitHeight: words.implicitHeight + 24
-            radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
-            color: Theme.halo ? Theme.card : Theme.field
+            radius: 10
+            color: Theme.card
             border.width: 1
             border.color: Theme.edge
             RowLayout {
@@ -108,7 +109,8 @@ ColumnLayout {
         SectionHeading { text: "Do" }
         SettingRow { title: "Do not disturb"; action: sec.todo.dnd === undefined ? "Leave it" : sec.todo.dnd ? "On" : "Off"; onActivated: sec.next("dnd", [null, true, false]) }
         SettingRow { title: "Volume"; action: sec.todo.volume === undefined ? "Leave it" : sec.todo.volume + "%"; onActivated: sec.next("volume", [null, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]) }
-        SettingRow { title: "Equalizer"; action: sec.todo.eq === undefined ? "Leave it" : Eq.nameOf(sec.todo.eq); onActivated: sec.next("eq", [null, "off"].concat(Eq.choices.map(p => p.id))) }
+        SettingRow { title: "Equalizer"; action: sec.pickEq ? "Close" : sec.todo.eq === undefined ? "Leave it" : Eq.nameOf(sec.todo.eq); onActivated: sec.pickEq = !sec.pickEq }
+        PickList { visible: sec.pickEq; Layout.fillWidth: true; model: [{ id: "", name: "Leave it" }, { id: "off", name: "Off" }].concat(Eq.choices); current: sec.todo.eq || ""; onPicked: id => { sec.pickEq = false; sec.put("eq", id === "" ? null : id); } }
         SettingRow { visible: Gear.on; title: "Mouse and keyboard lights"; action: sec.todo.lights === undefined ? "Leave them" : Gear.pickName(sec.todo.lights); onActivated: sec.next("lights", [null, "mine"].concat(Gear.picks.map(p => p.id))) }
         SettingRow { title: "Night light"; action: sec.todo.night === undefined ? "Leave it" : sec.nights[sec.todo.night]; onActivated: sec.next("night", [null, "on", "sunset", "off"]) }
         SettingRow { title: "Theme"; action: sec.todo.theme === undefined ? "Leave it" : Theme.themes[sec.todo.theme].label; onActivated: sec.next("theme", [null].concat(Theme.themeOrder)) }

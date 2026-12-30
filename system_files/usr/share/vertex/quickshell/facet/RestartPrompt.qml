@@ -52,11 +52,9 @@ PanelWindow {
         radius: 22
         clip: true
         Rectangle {
-            // 4.0: from the cut corner down, not poking out past it
-            readonly property var cuts: Theme.cutsFor(Theme.cornerStyle, card.cutSize)
-            y: cuts[0]
+            y: 12
             width: 4
-            height: parent.height - cuts[0] - cuts[3]
+            height: parent.height - 24
             gradient: Gradient {
                 GradientStop { position: 0; color: Theme.accent }
                 GradientStop { position: 1; color: Theme.accent2 }
@@ -65,10 +63,9 @@ PanelWindow {
         // the minute running out, along the bottom edge
         Rectangle {
             anchors.bottom: parent.bottom
-            readonly property var cuts: Theme.cutsFor(Theme.cornerStyle, card.cutSize)
-            x: Math.max(4, cuts[3])
+            x: 12
             height: 3
-            width: (parent.width - x - cuts[2]) * ask.secondsLeft / 60
+            width: (parent.width - 24) * ask.secondsLeft / 60
             color: Theme.accent
             Behavior on width { NumberAnimation { duration: 1000 } }
         }

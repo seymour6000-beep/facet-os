@@ -1,0 +1,101 @@
+diff --git a/src/input/move_grab.rs b/src/input/move_grab.rs
+index 8834b10..e378e36 100644
+--- a/src/input/move_grab.rs
++++ b/src/input/move_grab.rs
+@@ -1,4 +1,5 @@
+-use std::time::Duration;
++use std::os::unix::net::UnixDatagram;
++use std::time::{Duration, Instant};
+ 
+ use smithay::backend::input::ButtonState;
+ use smithay::desktop::Window;
+@@ -34,6 +35,19 @@ pub struct MoveGrab {
+     new_location: Point<f64, Logical>,
+     event_timestamp: Option<Duration>,
+     relative_delta: Option<Point<f64, Logical>>,
++
++    drag_note: DragNote,
++}
++
++// Alloy OS 2.4: tells Alloy's snapping (vertex-snap) where the pointer is while a window is
++// being dragged, and when it is let go. One small datagram to a socket in the user's own
++// runtime folder, at most every 8 ms, never waiting: with nobody listening nothing happens.
++#[derive(Default)]
++struct DragNote {
++    socket: Option<UnixDatagram>,
++    path: Option<std::path::PathBuf>,
++    window_id: Option<u64>,
++    last: Option<Instant>,
+ }
+ 
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+@@ -67,6 +81,7 @@ impl MoveGrab {
+             new_location: location,
+             event_timestamp: None,
+             relative_delta: None,
++            drag_note: DragNote::default(),
+         })
+     }
+ 
+@@ -78,6 +93,42 @@ impl MoveGrab {
+         (self.gesture == GestureState::ViewOffset).then_some(&self.start_output)
+     }
+ 
++    fn note_drag(&mut self, data: &State, what: &str) {
++        let note = &mut self.drag_note;
++        let now = Instant::now();
++        if what == "move" {
++            if let Some(last) = note.last {
++                if now.duration_since(last) < Duration::from_millis(8) {
++                    return;
++                }
++            }
++        }
++        if note.last.is_none() {
++            // The first word of this drag: find the window and open the socket.
++            note.window_id = data
++                .niri
++                .layout
++                .windows()
++                .find_map(|(_, m)| (m.window == self.window).then(|| m.id().get()));
++            note.path = std::env::var_os("XDG_RUNTIME_DIR")
++                .map(|dir| std::path::Path::new(&dir).join("facet/drag.sock"));
++            note.socket = UnixDatagram::unbound()
++                .ok()
++                .filter(|s| s.set_nonblocking(true).is_ok());
++        }
++        note.last = Some(now);
++
++        let (Some(id), Some(path), Some(socket)) = (note.window_id, &note.path, &note.socket)
++        else {
++            return;
++        };
++        let Some((output, pos)) = data.niri.output_under(self.last_location) else {
++            return;
++        };
++        let line = format!("{what}\t{id}\t{:.1}\t{:.1}\t{}", pos.x, pos.y, output.name());
++        let _ = socket.send_to(line.as_bytes(), path);
++    }
++
+     fn on_ungrab(&mut self, data: &mut State) {
+         let layout = &mut data.niri.layout;
+         match self.gesture {
+@@ -105,6 +156,10 @@ impl MoveGrab {
+             }
+         }
+ 
++        if self.gesture == GestureState::Move {
++            self.note_drag(data, "drop");
++        }
++
+         if self.start_data.is_pointer() {
+             data.niri
+                 .cursor_manager
+@@ -237,6 +292,7 @@ impl MoveGrab {
+                 if ongoing {
+                     // FIXME: only redraw the previous and the new output.
+                     data.niri.queue_redraw_all();
++                    self.note_drag(data, "move");
+                     return true;
+                 }
+             }

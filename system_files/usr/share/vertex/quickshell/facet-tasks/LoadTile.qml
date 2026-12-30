@@ -21,7 +21,7 @@ Rectangle {
     property real t0: 0                     // where this tile is along the line of light
     property real t1: 1
 
-    radius: Theme.cornerR(14, 2)
+    radius: Theme.cornerR(14)
     color: dark ? "transparent" : Theme.card
     border.width: 1
     border.color: dark ? "transparent" : Theme.edge

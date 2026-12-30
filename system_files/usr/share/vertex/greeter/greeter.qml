@@ -201,7 +201,6 @@ ShellRoot {
                 }
                 Curtain {
                     anchors.fill: parent
-                    from: win.modelData === Quickshell.screens[0] ? view.sheetW : -46 * s
                     name: shell.leaving ? shell.current.name : ""
                     greeting: shell.leaving
                     cover: shell.leaving || !shell.up ? 1 : 0

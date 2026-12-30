@@ -34,7 +34,7 @@ Item {
         visible: tile.gridMode
         anchors.fill: parent
         anchors.margins: tile.gridMode ? 4 : 1
-        radius: Theme.cornerR(tile.gridMode ? 12 : 8, 2)
+        radius: Theme.cornerR(tile.gridMode ? 12 : 8)
         color: tile.lit ? Theme.acc(0.35) : tile.sel ? Theme.acc(0.22) : (m.containsMouse ? Theme.hover : "transparent")
         border.width: tile.sel || tile.lit ? 1 : 0
         border.color: Theme.lit(0.5)
@@ -153,7 +153,7 @@ Item {
         visible: false
         width: Math.min(240, pillText.implicitWidth + 28)
         height: 30
-        radius: Theme.cornerR(8, 2)
+        radius: Theme.cornerR(8)
         color: Theme.light ? "#ffffff" : Theme.bandTab
         border.width: 1
         border.color: Theme.accent

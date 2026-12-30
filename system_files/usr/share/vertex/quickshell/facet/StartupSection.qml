@@ -25,8 +25,8 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             implicitHeight: 60
-            radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
-            color: Theme.halo ? Theme.card : Theme.field
+            radius: 10
+            color: Theme.card
             border.width: 1
             border.color: Theme.edge
             RowLayout {

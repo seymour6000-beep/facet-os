@@ -137,42 +137,19 @@ check "3.7.0: your own lock picture still kept" '! grep -q "AlloyNight" "$LOG"'
 
 echo "window frames (2.0.2)"
 mkdir -p "$T/prismroot/usr/lib64/qt6/plugins/org.kde.kdecoration3"; : > "$T/prismroot/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so"
-rm -f "$ST/round-corners"; : > "$LOG"; FACET_ROOT="$T/prismroot" facet-look frames
-check "cut corners: Alloy Prism frame" 'grep -q "kwinrc --group org.kde.kdecoration2 --key library org.vertex.prism" "$LOG" && grep -q "reconfigure" "$LOG"'
-: > "$LOG"; FACET_ROOT="$T/prismroot" facet-look corners round
-check "rounded: back to Breeze" 'grep -q "kdecoration2 --key library org.kde.breeze" "$LOG" && grep -q "kdecoration2 --key theme Breeze" "$LOG" && [ "$(facet-look corners status)" = round ]'
-: > "$LOG"; FACET_ROOT="$T/prismroot" facet-look corners cut
-check "cut again: Alloy Prism frame" 'grep -q "kdecoration2 --key library org.vertex.prism" "$LOG"'
+: > "$LOG"; FACET_ROOT="$T/prismroot" facet-look frames
+check "Alloy Prism frame" 'grep -q "kwinrc --group org.kde.kdecoration2 --key library org.vertex.prism" "$LOG" && grep -q "reconfigure" "$LOG"'
 : > "$LOG"; FACET_ROOT="$T/noprism" facet-look frames
 check "plugin missing: stays on Breeze" '! grep -q "org.vertex.prism" "$LOG"'
-rm -f "$ST/round-corners"
 
-echo "corner styles (3.8.0)"
-for st in gem sharp; do
-  : > "$LOG"; FACET_ROOT="$T/prismroot" facet-look corners $st
-  check "$st: remembered, Alloy Prism frame, no round marker" '[ "$(facet-look corners status)" = '$st' ] && [ ! -f "$ST/round-corners" ] && grep -q "kdecoration2 --key library org.vertex.prism" "$LOG"'
-done
-for st in soft leaf; do
-  : > "$LOG"; FACET_ROOT="$T/prismroot" facet-look corners $st
-  check "$st: remembered, rounded marker for apps, Breeze frame" '[ "$(facet-look corners status)" = '$st' ] && [ -f "$ST/round-corners" ] && grep -q "kdecoration2 --key library org.kde.breeze" "$LOG"'
-done
-for st in notch mirror; do
-  FACET_ROOT="$T/prismroot" facet-look corners $st
-  check "3.9.0 $st: remembered, cut family" '[ "$(facet-look corners status)" = '$st' ] && [ ! -f "$ST/round-corners" ]'
-done
-FACET_ROOT="$T/prismroot" facet-look corners bubble
-check "3.9.0 bubble: remembered, rounded family" '[ "$(facet-look corners status)" = bubble ] && [ -f "$ST/round-corners" ]'
-FACET_ROOT="$T/prismroot" facet-look corners leaf
-facet-look corners bubbly >/dev/null 2>&1; rc=$?
-check "unknown style refused, choice kept" '[ $rc = 2 ] && [ "$(facet-look corners status)" = leaf ]'
+echo "one taskbar, one shape (Alloy 2.5)"
+echo gem > "$ST/corner-style"; touch "$ST/round-corners"; echo dock > "$ST/taskbar-style"; touch "$ST/look-alloy"; facet-look upgrade
+check "what the old styles left behind goes" '[ ! -e "$ST/corner-style" ] && [ ! -e "$ST/round-corners" ] && [ ! -e "$ST/taskbar-style" ]'
+facet-look corners gem >/dev/null 2>&1; r1=$?; facet-look taskbar dock >/dev/null 2>&1; r2=$?
+check "the old styles are refused" '[ $r1 = 2 ] && [ $r2 = 2 ]'
 for ac in sky neon silver; do facet-look accent $ac; done
 check "3.9.0 new accents accepted" '[ "$(facet-look accent status)" = silver ]'
 facet-look accent vertex
-rm -f "$ST/corner-style"; touch "$ST/round-corners"
-check "from before 3.8.0: rounded marker alone reads as Rounded" '[ "$(facet-look corners status)" = round ]'
-rm -f "$ST/round-corners"
-check "nothing saved: Halo (5.0)" '[ "$(facet-look corners status)" = halo ]'
-facet-look corners cut; rm -f "$ST/corner-style" "$ST/round-corners"
 
 echo "taskbar windows and screen corners (1.7.1)"
 rm -f "$ST/edges-v1"; : > "$LOG"; /usr/libexec/facet/firstlogin >/dev/null 2>&1

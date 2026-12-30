@@ -23,6 +23,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore        // as big as the screen: the line's colours match up
     // the taskbar under it still takes clicks
     mask: Region { item: catcher }
+    BackgroundEffect.blurRegion: Theme.glass && visible ? card.glassArea : null
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "facet-settings"
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -43,10 +44,12 @@ PanelWindow {
     readonly property var pages: [
         { id: "display",      label: "Display",          facet: "display",         group: "screen",   blurb: "Screen, resolution and night light" },
         { id: "sound",        label: "Sound",            facet: "sound",           group: "screen",   blurb: "Speakers, microphone and each app's volume" },
+        { id: "equalizer",    label: "Equalizer",        facet: "music",           group: "screen",   blurb: "Bass, voices, treble, and your headphones evened out" },
         { id: "power",        label: "Power & sleep",    facet: "power",           group: "screen",   blurb: "Screen off, sleep and waking from the network" },
-        { id: "look",         label: "Theme & colours",  facet: "palette",         group: "look",     blurb: "Theme, accent colour, corner style and motion" },
+        { id: "look",         label: "Theme & colours",  facet: "palette",         group: "look",     blurb: "Theme, accent colour, glass and motion" },
         { id: "appearance",   label: "Background",       facet: "background",      group: "look",     blurb: "Background pictures, and your own photo" },
-        { id: "taskbar",      label: "Taskbar",          facet: "taskbar",         group: "look",     blurb: "Style, size, and what's on it" },
+        { id: "taskbar",      label: "Taskbar",          facet: "taskbar",         group: "look",     blurb: "Size, what's on it, and where" },
+        { id: "snapping",     label: "Window snapping",  facet: "desktops",        group: "look",     blurb: "Windows side by side, in corners and layouts" },
         { id: "weather",      label: "Weather",          facet: "weather-partly",  group: "look",     blurb: "Your town, °C or °F, on or off" },
         { id: "bluetooth",    label: "Bluetooth",        facet: "bluetooth",       group: "devices",  blurb: "Headphones, controllers and other devices" },
         { id: "controllers",  label: "Controllers",      facet: "controller",      group: "devices",  blurb: "Controllers and wheels, and whether they work" },
@@ -77,13 +80,15 @@ PanelWindow {
     // 4.0: words the search at the top of the list finds each page by
     readonly property var words: ({
         display: "resolution refresh rate hertz hz scale size bigger monitor screen night light warm warmth orange sunset",
-        sound: "equalizer eq bass treble preset volume speakers headset headphones microphone mic mute audio output input app",
+        equalizer: "eq bass treble voices preset sound headphones headset autoeq balance left right mono stereo width crossfeed loudness tone",
+        sound: "volume speakers headset headphones microphone mic mute audio output input app",
         power: "sleep screen off idle wake network lan suspend night drive screensaver",
         bluetooth: "headphones controller pair device battery connect",
         internet: "wifi wi-fi ethernet cable network password ip connect",
-        look: "look & feel theme light mode dark mode black accent colour color corner style motion animation",
+        look: "look & feel theme light mode dark mode black accent colour color glass motion animation",
         appearance: "appearance background wallpaper picture photo animated",
-        taskbar: "taskbar bar style floating islands dock glow size icons centre center search clock date weather town desktops auto-hide hide",
+        taskbar: "taskbar bar size icons centre center search clock date weather town desktops auto-hide hide left right middle song music volume corner show desktop",
+        snapping: "snap windows side by side half halves quarter corner layout layouts split tile tiling arrange drag edge resize gap",
         weather: "town city temperature celsius fahrenheit forecast storm warning snow alert",
         gaming: "clips record fps overlay controller dlss windows anti-cheat boost steam",
         controllers: "controller gamepad joystick wheel xbox playstation test buttons rumble logitech pedals",
@@ -180,21 +185,6 @@ PanelWindow {
         cfg = s;
         Ui.run(["facet-settings", "set", key, value]);
         if (key === "motion") Theme.reduceMotion = value === "reduced";
-    }
-
-    // 2.0.0: Theme & colours > Corner style. Changes the shell now and, through
-    // facet-look, keeps it for the next sign-in.
-    function setCorners(style) {
-        if (Theme.cornerStyle === style || !Theme.validCorner(style)) return;
-        Theme.cornerStyle = style;   // 3.8.0: one of Theme.cornerStyles
-        Ui.run(["facet-look", "corners", style]);
-    }
-
-    // 3.10.0: Taskbar > style. Changes now; facet-look keeps it.
-    function setTaskbar(style) {
-        if (Theme.taskbarStyle === style || !Theme.validTaskbar(style)) return;
-        Theme.taskbarStyle = style;
-        Ui.run(["facet-look", "taskbar", style]);
     }
 
     // 4.3: more taskbar choices
@@ -391,7 +381,7 @@ PanelWindow {
             width: win.listWidth + 96
             height: card.body.height - 58
             readonly property real lean: 84
-            SlantBox { width: parent.width; height: parent.height; slant: side.lean; flatLeft: true; color: Theme.deepTop; color2: Theme.deepBottom }
+            SlantBox { width: parent.width; height: parent.height; slant: side.lean; flatLeft: true; color: Theme.glassDeep; color2: Theme.glassDeep2 }
             // your desktop, as it will look
             Item {
                 id: mini
@@ -404,11 +394,16 @@ PanelWindow {
                 Image { anchors.fill: parent; source: visible ? Theme.wallpaperThumb(Theme.metalWall) : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                 Rectangle { x: parent.width * 0.2; y: parent.height * 0.26; width: parent.width * 0.52; height: parent.height * 0.42; color: Theme.paper }
                 SlantBox { x: parent.width * 0.2; y: parent.height * 0.26 - 11; width: 62; height: 11; flatLeft: true; color: Theme.plateTop }
-                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 18; gradient: Gradient { GradientStop { position: 0; color: Theme.metalTop } GradientStop { position: 1; color: Theme.metalBottom } } }
-                SlantBox { anchors.bottom: parent.bottom; width: 62; height: 18; flatLeft: true; color: Theme.plateTop; color2: Theme.plateBottom }
-                SlantBox { anchors.bottom: parent.bottom; x: 58; width: 48; height: 18; color: Theme.plateLight2 }
-                SlantBox { anchors.bottom: parent.bottom; x: 100; width: 48; height: 18; color: Theme.accent }
-                SlantBox { anchors.bottom: parent.bottom; anchors.right: parent.right; width: 72; height: 18; flatRight: true; color: Theme.plateTop; color2: Theme.plateBottom }
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 18; color: Theme.plateTop }
+                Rectangle { y: parent.height - 18; width: parent.width; height: 2; color: Theme.rail }
+                SlantBox { anchors.bottom: parent.bottom; width: 40; height: 16; flatLeft: true; round: 0; metal: false; color: Theme.accentOnDark }
+                SlantBox { anchors.bottom: parent.bottom; anchors.bottomMargin: 2; x: 44; width: 46; height: 12; color: Theme.plateLight; metal: false }
+                BlockMini {
+                    readonly property string at: Theme.barOption("clock")
+                    anchors.bottom: parent.bottom
+                    x: at === "left" ? 34 : at === "right" ? parent.width - width : (parent.width - width) / 2
+                    width: 66; height: 26
+                }
             }
             Text {
                 id: head
@@ -514,8 +509,8 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: thBody.implicitHeight + 32
-                        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
-                        color: Theme.halo ? Theme.card : Theme.field
+                        radius: 10
+                        color: Theme.card
                         border.width: 1
                         border.color: Theme.edge
                         ColumnLayout {
@@ -558,7 +553,7 @@ PanelWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 120
                                             height: 66
-                                            radius: Theme.cornerR(8, 2)
+                                            radius: Theme.cornerR(8)
                                             border.width: th.on ? 2 : 1
                                             border.color: th.on ? Theme.accentLight : thHover.hovered ? Theme.lit(0.6) : Theme.edge
                                             gradient: Gradient {
@@ -568,7 +563,7 @@ PanelWindow {
                                             Rectangle { x: 12; y: 12; width: 46; height: 6; radius: 3; color: th.t.text }
                                             Rectangle { x: 12; y: 24; width: 70; height: 4; radius: 2; color: th.t.dim }
                                             Rectangle { x: 12; y: 33; width: 58; height: 4; radius: 2; color: th.t.faint }
-                                            Rectangle { x: 12; y: 45; width: 30; height: 11; radius: Theme.cornerR(4, 1); color: Theme.accent }
+                                            Rectangle { x: 12; y: 45; width: 30; height: 11; radius: Theme.cornerR(4); color: Theme.accent }
                                             Icon {
                                                 anchors.right: parent.right
                                                 anchors.bottom: parent.bottom
@@ -614,8 +609,8 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: accentCol.implicitHeight + 32
-                        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
-                        color: Theme.halo ? Theme.card : Theme.field
+                        radius: 10
+                        color: Theme.card
                         border.width: 1
                         border.color: Theme.edge
                         ColumnLayout {
@@ -696,126 +691,19 @@ PanelWindow {
                             }
                         }
                     }
-                    // 3.8.0: six corner styles, each with a small preview
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: cornerBody.implicitHeight + 32
-                        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
-                        color: Theme.halo ? Theme.card : Theme.field
-                        border.width: 1
-                        border.color: Theme.edge
-                        ColumnLayout {
-                            id: cornerBody
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.margins: 16
-                            anchors.leftMargin: 18
-                            spacing: 12
-                            Text {
-                                Layout.fillWidth: true
-                                text: "Corner style"
-                                color: Theme.text
-                                font.family: Theme.font
-                                font.pixelSize: 17
-                                font.weight: Font.DemiBold
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                text: "How panels, menus, buttons and tiles are shaped. Changes right away."
-                                color: Theme.dim
-                                font.family: Theme.font
-                                font.pixelSize: 15
-                                wrapMode: Text.WordWrap
-                            }
-                            Flow {
-                                Layout.fillWidth: true
-                                spacing: 14
-                                Repeater {
-                                    model: Theme.cornerStyles
-                                    delegate: Item {
-                                        id: cs
-                                        required property var modelData
-                                        readonly property string sid: modelData.id
-                                        readonly property bool on: Theme.cornerStyle === sid
-                                        readonly property bool rounded: Theme.isRounded(sid)
-                                        width: 132
-                                        height: 112
-                                        Item {
-                                            id: sw
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 112
-                                            height: 64
-                                            readonly property color fillC: cs.on ? Theme.lit(0.22) : Theme.over(0.05)
-                                            readonly property color edgeC: cs.on ? Theme.text : (csHover.hovered ? Theme.lit(0.6) : Theme.edge)
-                                            Shape {
-                                                anchors.fill: parent
-                                                visible: !cs.rounded
-                                                antialiasing: true
-                                                preferredRendererType: Shape.CurveRenderer
-                                                ShapePath {
-                                                    strokeWidth: cs.on ? 2 : 1.5
-                                                    strokeColor: sw.edgeC
-                                                    fillColor: sw.fillC
-                                                    PathPolyline { path: Theme.cutOutline(cs.sid, Theme.cutFor(cs.sid, false) * 0.75, sw.width, sw.height) }
-                                                }
-                                            }
-                                            Rectangle {
-                                                anchors.fill: parent
-                                                visible: cs.rounded
-                                                color: sw.fillC
-                                                border.width: cs.on ? 2 : 1.5
-                                                border.color: sw.edgeC
-                                                topLeftRadius: Theme.radiusFor(cs.sid, 18, "tl")
-                                                topRightRadius: Theme.radiusFor(cs.sid, 18, "tr")
-                                                bottomRightRadius: Theme.radiusFor(cs.sid, 18, "br")
-                                                bottomLeftRadius: Theme.radiusFor(cs.sid, 18, "bl")
-                                            }
-                                            Icon {
-                                                anchors.centerIn: parent
-                                                visible: cs.on
-                                                facet: "check"
-                                                size: 20
-                                            }
-                                        }
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            anchors.top: sw.bottom
-                                            anchors.topMargin: 8
-                                            text: cs.modelData.label
-                                            color: cs.on ? Theme.text : Theme.dim
-                                            font.family: Theme.font
-                                            font.pixelSize: 15
-                                            font.weight: cs.on ? Font.DemiBold : Font.Normal
-                                        }
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            anchors.top: sw.bottom
-                                            anchors.topMargin: 26
-                                            width: parent.width
-                                            horizontalAlignment: Text.AlignHCenter
-                                            text: cs.modelData.blurb
-                                            color: Theme.dim
-                                            opacity: 0.8
-                                            font.family: Theme.font
-                                            font.pixelSize: 11
-                                            wrapMode: Text.WordWrap
-                                            maximumLineCount: 2
-                                            elide: Text.ElideRight
-                                        }
-                                        HoverHandler { id: csHover; cursorShape: Qt.PointingHandCursor }
-                                        TapHandler { onTapped: win.setCorners(cs.sid) }
-                                    }
-                                }
-                            }
-                        }
-                    }
                     SettingRow {
                         title: "Reduce motion"
                         detail: "Fewer animations in menus and windows."
                         switchable: true
                         checked: win.cfg.motion === "reduced"
                         onToggled: on => win.set("motion", on ? "reduced" : "full")
+                    }
+                    SettingRow {      // 2.3
+                        title: "See-through glass"
+                        detail: "Start, Quick controls, the taskbar and windows let a little of your background through. Off: solid."
+                        switchable: true
+                        checked: Theme.glass
+                        onToggled: on => win.set("glass", on ? "on" : "off")
                     }
                 }
 
@@ -825,179 +713,57 @@ PanelWindow {
                     visible: Ui.settingsPage === "taskbar"
                     spacing: 10
                     // 3.10.0: taskbar style
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: tbBody.implicitHeight + 32
-                        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
-                        color: Theme.halo ? Theme.card : Theme.field
-                        border.width: 1
-                        border.color: Theme.edge
-                        ColumnLayout {
-                            id: tbBody
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.margins: 16
-                            anchors.leftMargin: 18
-                            spacing: 12
-                            Text {
-                                Layout.fillWidth: true
-                                text: "Taskbar"
-                                color: Theme.text
-                                font.family: Theme.font
-                                font.pixelSize: 17
-                                font.weight: Font.DemiBold
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                text: "How the taskbar along the bottom looks. It follows your corner style and accent colour. Changes right away."
-                                color: Theme.dim
-                                font.family: Theme.font
-                                font.pixelSize: 15
-                                wrapMode: Text.WordWrap
-                            }
-                            Flow {
-                                Layout.fillWidth: true
-                                spacing: 14
-                                Repeater {
-                                    model: Theme.taskbarStyles
-                                    delegate: Item {
-                                        id: tb
-                                        required property var modelData
-                                        readonly property string sid: modelData.id
-                                        readonly property bool on: Theme.taskbarStyle === sid
-                                        width: 132
-                                        height: 112
-                                        Rectangle {
-                                            id: tbScreen
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 112
-                                            height: 64
-                                            radius: 6
-                                            clip: true
-                                            color: Theme.over(0.04)
-                                            border.width: tb.on ? 2 : 1.5
-                                            border.color: tb.on ? Theme.text : (tbHover.hovered ? Theme.lit(0.6) : Theme.edge)
-                                            // edge to edge (Alloy, Clear, Solid)
-                                            Rectangle {
-                                                visible: ["vertex", "clear", "solid", "tinted", "glow"].indexOf(tb.sid) >= 0
-                                                anchors.left: parent.left
-                                                anchors.right: parent.right
-                                                anchors.bottom: parent.bottom
-                                                anchors.margins: 2
-                                                height: 13
-                                                color: tb.sid === "clear" ? Theme.over(0.06)
-                                                     : tb.sid === "tinted" ? Qt.tint(Theme.panelStrong, Theme.acc(0.35)) : tb.sid === "solid" || tb.sid === "glow" ? Theme.solid : Theme.panelStrong
-                                                Rectangle {
-                                                    anchors.fill: parent
-                                                    visible: tb.sid === "glow"
-                                                    gradient: Gradient {
-                                                        GradientStop { position: 0; color: Theme.acc(0.6) }
-                                                        GradientStop { position: 1; color: Theme.acc(0) }
-                                                    }
-                                                }
-                                                Rectangle {
-                                                    anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    height: tb.sid === "solid" || tb.sid === "glow" ? 2 : 1
-                                                    gradient: Gradient {
-                                                        orientation: Gradient.Horizontal
-                                                        GradientStop { position: 0; color: Theme.lit(tb.sid === "solid" ? 1 : 0.7) }
-                                                        GradientStop { position: 0.5; color: tb.sid === "solid" ? Theme.lit(0.9) : Theme.over(0.12) }
-                                                        GradientStop { position: 1; color: Theme.lit2(tb.sid === "solid" ? 1 : 0.7) }
-                                                    }
-                                                }
-                                            }
-                                            // floating
-                                            Rectangle {
-                                                visible: tb.sid === "floating"
-                                                anchors.left: parent.left
-                                                anchors.right: parent.right
-                                                anchors.bottom: parent.bottom
-                                                anchors.leftMargin: 8
-                                                anchors.rightMargin: 8
-                                                anchors.bottomMargin: 6
-                                                height: 11
-                                                radius: Theme.roundCorners ? 5 : 2
-                                                color: Theme.panelStrong
-                                                border.width: 1
-                                                border.color: Theme.lit(0.55)
-                                            }
-                                            // islands
-                                            Row {
-                                                visible: tb.sid === "islands" || tb.sid === "dock"
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                anchors.bottom: parent.bottom
-                                                anchors.bottomMargin: 6
-                                                spacing: 6
-                                                Repeater {
-                                                    model: tb.sid === "dock" ? [14, 46, 18] : [20, 34, 30]
-                                                    delegate: Rectangle {
-                                                        required property int modelData
-                                                        width: modelData
-                                                        height: 11
-                                                        radius: Theme.roundCorners ? 5 : 2
-                                                        color: Theme.panelStrong
-                                                        border.width: 1
-                                                        border.color: Theme.lit(0.55)
-                                                    }
-                                                }
-                                            }
-                                            Icon {
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                y: 14
-                                                visible: tb.on
-                                                facet: "check"
-                                                size: 20
-                                            }
-                                        }
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            anchors.top: tbScreen.bottom
-                                            anchors.topMargin: 8
-                                            text: tb.modelData.label
-                                            color: tb.on ? Theme.text : Theme.dim
-                                            font.family: Theme.font
-                                            font.pixelSize: 15
-                                            font.weight: tb.on ? Font.DemiBold : Font.Normal
-                                        }
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            anchors.top: tbScreen.bottom
-                                            anchors.topMargin: 26
-                                            width: parent.width
-                                            horizontalAlignment: Text.AlignHCenter
-                                            text: tb.modelData.blurb
-                                            color: Theme.dim
-                                            opacity: 0.8
-                                            font.family: Theme.font
-                                            font.pixelSize: 11
-                                            wrapMode: Text.WordWrap
-                                            maximumLineCount: 2
-                                            elide: Text.ElideRight
-                                        }
-                                        HoverHandler { id: tbHover; cursorShape: Qt.PointingHandCursor }
-                                        TapHandler { onTapped: win.setTaskbar(tb.sid) }
-                                    }
-                                }
-                            }
-                        }
-                    }
                     // 4.3: more taskbar choices (facet-look bar KEY VALUE)
                     SettingRow {
                         title: "Taskbar size"
                         detail: "How tall it is, and how big its icons are."
-                        action: ({ small: "Small", normal: "Normal", large: "Large" })[Theme.barOption("size")]
-                        onActivated: win.nextBar("size", ["small", "normal", "large"])
+                        choices: [["small", "Small"], ["normal", "Normal"], ["large", "Large"]]
+                        current: Theme.barOption("size")
+                        onPicked: v => win.setBar("size", v)
+                    }
+                    // 2.4: Bridge
+                    SettingRow {
+                        title: "Clock and weather"
+                        detail: "Where their block of metal stands."
+                        choices: [["left", "Left"], ["center", "Middle"], ["right", "Right"]]
+                        current: Theme.barOption("clock")
+                        onPicked: v => win.setBar("clock", v)
                     }
                     SettingRow {
                         title: "Apps on the taskbar"
-                        detail: Theme.taskbarStyle === "dock" ? "The Dock style always has them in the middle." : "From the left, or in the middle of the screen."
-                        action: Theme.taskbarStyle === "dock" ? "" : Theme.barOption("apps") === "center" ? "Middle" : "Left"
-                        onActivated: win.nextBar("apps", ["left", "center"])
+                        detail: Theme.barOption("clock") === "center" ? "Middle puts them right beside the clock." : "Where they line up."
+                        choices: [["left", "Left"], ["center", "Middle"], ["right", "Right"]]
+                        current: Theme.barOption("apps")
+                        onPicked: v => win.setBar("apps", v)
                     }
                     SettingRow {
-                        visible: Theme.taskbarStyle === "halo"
+                        title: "Clock stands up on an open desktop"
+                        detail: "It comes level with the taskbar when a window needs the room. Off: always level."
+                        switchable: true
+                        checked: Theme.barOption("stand") === "on"
+                        onToggled: on => win.setBar("stand", on ? "on" : "off")
+                    }
+                    SettingRow {
+                        title: "Song that's playing"
+                        detail: "Click it to pause. Turn the mouse wheel on it for the next one."
+                        switchable: true
+                        checked: Theme.barOption("song") === "on"
+                        onToggled: on => win.setBar("song", on ? "on" : "off")
+                    }
+                    SettingRow {
+                        title: "Volume"
+                        choices: [["slider", "Slider"], ["number", "Number"]]
+                        current: Theme.barOption("volume")
+                        onPicked: v => win.setBar("volume", v)
+                    }
+                    SettingRow {
+                        title: "Show the desktop from the corner"
+                        detail: "Click the very end of the taskbar, at the bottom right, and again to bring your windows back."
+                        switchable: true
+                        checked: Theme.barOption("corner") === "on"
+                        onToggled: on => win.setBar("corner", on ? "on" : "off")
+                    }
+                    SettingRow {
                         title: "Names of open apps"
                         detail: "Each open app shows its name, while there's room. Off: just icons."
                         switchable: true
@@ -1006,8 +772,8 @@ PanelWindow {
                     }
                     SettingRow {
                         title: "Search on the taskbar"
-                        detail: Theme.taskbarStyle === "halo" ? "Start searches as you type, so this is extra." : "The Alloy button opens search too, so you can hide this one."
-                        action: ({ box: "Search box", icon: "Just the icon", off: "Hidden" })[Theme.taskbarStyle === "halo" && Theme.barOptions.search === undefined ? "off" : Theme.barOption("search")]
+                        detail: "Start searches as you type, so this is extra."
+                        action: ({ box: "Search box", icon: "Just the icon", off: "Hidden" })[Theme.barOptions.search === undefined ? "off" : Theme.barOption("search")]
                         onActivated: win.nextBar("search", ["box", "icon", "off"])
                     }
                     SettingRow {
@@ -1045,6 +811,7 @@ PanelWindow {
                     }
                 }
 
+                SnapSection { Layout.fillWidth: true; visible: Ui.settingsPage === "snapping" }      // 2.4
                 DisplaySection { Layout.fillWidth: true; visible: Ui.settingsPage === "display" }
                 // 3.6.0: night light (Alloy on Niri; KDE has its own)
                 ColumnLayout {
@@ -1071,6 +838,9 @@ PanelWindow {
 
                 // Sound (4.0: SoundSection.qml: output, input and per-app volume)
                 SoundSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "sound" }
+
+                // Equalizer (6.1; its own page in 2.1)
+                EqualizerSection { Layout.fillWidth: true; visible: shown; shown: win.visible && Ui.settingsPage === "equalizer" }
 
                 // Power & sleep (3.4.0)
                 ColumnLayout {
@@ -1158,7 +928,6 @@ PanelWindow {
                     shown: win.visible && Ui.settingsPage === "backup"
                     // most of the shell follows the files by itself; these are only read at sign-in
                     onRestored: now => {
-                        if (now.corners && Theme.validCorner(now.corners)) Theme.cornerStyle = now.corners;
                         Theme.reduceMotion = now.motion === "reduced";
                         Ui.taskbarAutoHide = now.autohide === true;
                         getProc.running = true;
@@ -1184,7 +953,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: bgCol.implicitHeight + 32
-                        radius: Theme.cornerR(12, 0)
+                        radius: Theme.cornerR(12)
                         color: Theme.field
                         border.width: 1
                         border.color: Theme.edge
@@ -1227,7 +996,7 @@ PanelWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 172
                                             height: 72
-                                            radius: Theme.cornerR(10, 0)
+                                            radius: Theme.cornerR(10)
                                             color: Theme.ink
                                             clip: true
                                             border.width: wp.on ? 2 : 1
@@ -1512,7 +1281,7 @@ PanelWindow {
                     spacing: 10
                     RowLayout {
                         spacing: 16
-                        Image { source: "mark.png"; Layout.preferredWidth: 104; Layout.preferredHeight: 72; sourceSize.width: 208; smooth: true; mipmap: true }
+                        Image { source: "mark.png"; Layout.preferredWidth: 104; Layout.preferredHeight: 78; sourceSize.width: 208; smooth: true; mipmap: true }
                         ColumnLayout {
                             spacing: 2
                             Text { text: "Alloy OS " + Ui.version; color: Theme.text; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold }

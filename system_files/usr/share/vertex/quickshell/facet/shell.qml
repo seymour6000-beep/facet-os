@@ -82,6 +82,11 @@ ShellRoot {
             Snip {}                 // 4.0: the screenshot tool (Print Screen, Super+Shift+S)
         }
     }
+    // 2.4: what you see while windows snap. By its file name: the desktop starts without it too.
+    LazyLoader {
+        active: Quickshell.env("VERTEX_COMPOSITOR") === "niri"
+        source: Qt.resolvedUrl("SnapLayer.qml")
+    }
     // Night Drive. By its file name, and only while it's shown: it costs nothing otherwise.
     LazyLoader {
         active: Ui.driveOpen

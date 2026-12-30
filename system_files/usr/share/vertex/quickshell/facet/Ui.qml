@@ -77,12 +77,6 @@ Singleton {
     }
     property bool welcomeOpen: Quickshell.env("FACET_WELCOME") === "1"
     property string version: ""
-    property bool cameFromVertex: false       // facet-look leaves this note when a Vertex PC becomes Alloy
-    property FileView vertexNote: FileView {
-        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/look-vertex"
-        printErrors: false
-        onLoaded: ui.cameFromVertex = true
-    }
     // Taskbar right-click menu (1.4.0)
     property bool menuOpen: false
     property var menuItems: []
@@ -96,6 +90,8 @@ Singleton {
     property bool calendarOpen: false
     property real weatherRight: 0       // right edge of the taskbar item, to line the flyout up
     property real calendarRight: 0
+    property bool snapping: false           // 2.4: a window is about to land somewhere (SnapLayer.qml)
+    property real calendarMid: -1        // 2.4: the middle of the clock's block (-1: not on one)
     property var flyoutScreen: null
     // 3.3.0: notification history (Alloy on Niri). Newest first, at most 50;
     // shown above the calendar when you click the clock. A dot on the clock
@@ -123,10 +119,10 @@ Singleton {
     // 5.5: Settings rises out of the line too. One panel at a time: opening Start, the deck,
     // a menu… puts it away (it keeps its page). The emoji picker and the clipboard don't:
     // they type into it.
-    readonly property bool settingsLift: settingsOpen && Theme.lifts
+    readonly property bool settingsLift: settingsOpen
     // (a count, so one opening while another is still up is noticed too)
     readonly property int takesOver: [launcherOpen, deckOpen, powerOpen, weatherOpen, calendarOpen, menuOpen && menuY < 0, reportQuick].filter(x => x).length
-    onTakesOverChanged: if (takesOver > 0 && Theme.lifts) settingsOpen = false
+    onTakesOverChanged: if (takesOver > 0) settingsOpen = false
     property bool clipboardOpen: false      // (these two open themselves: ClipboardPanel.qml, EmojiPanel.qml)
     property bool emojiOpen: false
 
@@ -229,19 +225,8 @@ Singleton {
     function run(cmd) {
         Quickshell.execDetached(cmd);
     }
-    // 2.0.0: corner style (Settings > Look & feel). Remembered by facet-look.
-    function setCorners(style) {
-        // 3.8.0: a style name; true/false still mean Rounded/Cut
-        if (style === true) style = "round";
-        if (style === false) style = "cut";
-        if (!Theme.validCorner(style)) return;
-        Theme.cornerStyle = style;
-        Quickshell.execDetached(["facet-look", "corners", style]);
-    }
-
     IpcHandler {
         target: "look"
-        function corners(style: string): void { ui.setCorners(style); }
         function open(): void { ui.closeAll(); }
         function close(): void { }
     }

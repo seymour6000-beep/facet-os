@@ -15,10 +15,23 @@ Item {
     property real radius: Theme.radius
     property int standoff: Theme.gap            // the gap above the taskbar when it isn't lifted
     property bool liftable: true                // false: always a separate panel (a menu at the pointer)
-    readonly property bool lifted: Theme.lifts && liftable
+    readonly property bool lifted: liftable
     readonly property int gap: lifted ? 0 : standoff
     default property alias content: holder.data
     property alias inside: holder
+    // 2.3: the glass, for the window's BackgroundEffect.blurRegion (once it has risen)
+    readonly property alias glassArea: area
+    GlassShape {
+        id: area
+        on: card.lifted && card.visible && card.rise === 1
+        left: card.x - (lift.onLeft ? 0 : lift.lean)
+        top: card.y
+        w: card.width + lift.lean
+        h: card.height
+        slant: lift.lean
+        flatRight: !lift.onLeft
+        flatLeft: lift.onLeft
+    }
 
     // the shape: `foot` is where the line starts to climb, `topCut` the cut top corners
     readonly property real foot: 0
@@ -95,8 +108,9 @@ Item {
             feet: true
             loose: !lift.onLeft || card.x > 4
             brushing: 0                  // (you read on it)
-            color: Theme.sheetTop
-            color2: Theme.light ? Qt.darker(Theme.sheetTop, 1.05) : Theme.sheetBottom
+            edge: Theme.glass ? Theme.glint : "transparent"
+            color: Theme.thin(Theme.sheetTop, 0.90)
+            color2: Theme.thin(Theme.light ? Qt.darker(Theme.sheetTop, 1.05) : Theme.sheetBottom, 0.90)
         }
     }
 

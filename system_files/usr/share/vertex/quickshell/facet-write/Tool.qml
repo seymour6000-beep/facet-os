@@ -59,7 +59,7 @@ SlantBox {
         z: 1000
         width: tipText.implicitWidth + 18
         height: 26
-        radius: Theme.cornerR(8, 2)
+        radius: Theme.cornerR(8)
         color: Theme.panelStrong
         border.width: 1
         border.color: Theme.edge

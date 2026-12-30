@@ -19,8 +19,8 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: gl.l.on
         implicitHeight: box.implicitHeight + 32
-        radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
-        color: Theme.halo ? Theme.card : Theme.field
+        radius: 10
+        color: Theme.card
         border.width: 1
         border.color: Theme.edge
         ColumnLayout {
@@ -52,7 +52,7 @@ ColumnLayout {
                         readonly property bool on: gl.l.color === modelData
                         width: 36
                         height: 36
-                        radius: Theme.cornerR(10, 2)
+                        radius: Theme.cornerR(10)
                         color: modelData
                         border.width: on ? 3 : 1
                         border.color: on ? Theme.text : Theme.edge

@@ -29,11 +29,11 @@ PanelWindow {
         { art: "logo", title: "Welcome to Alloy",
           body: "Here's a one-minute look around. The arrow keys turn the pages, and you can open this again in Settings, About." },
         { art: "bar", title: "The taskbar",
-          body: "Your open apps are along the bottom, each with its name. Point at one to see its windows. The Alloy mark and the clock are at the left. Internet, sound and the power button are at the right." },
+          body: "Your open apps are along the bottom, each with its name. Point at one to see its windows. The Alloy mark at the left opens Start. The clock and the weather stand in the middle; click them for more. The song that's playing, sound and the power button are at the right. Settings, Taskbar can move the clock and your apps to either side." },
         { art: "start", title: "Start",
           body: "Press the Windows key or click the Alloy mark. Your apps are sorted by what they're for, with your recent files and games beside them. Start typing to find anything; Enter opens the first one." },
         { art: "deck", title: "Quick controls",
-          body: "Click the icons at the bottom right. The levers set the sound, the microphone and the screen. Choose Internet to pick your Wi-Fi network and type its password." },
+          body: "Click the sound and internet icons at the bottom right. The levers set the sound, the microphone and the screen. Choose Internet to pick your Wi-Fi network and type its password." },
         { art: "games", title: "Your games",
           body: "Open Steam and sign in: most Windows games just run. Super+Shift+G opens the games screen, made for a controller, with your clips and screenshots. Alt+F10 saves the last moments of a game once Save clips is on in Settings, Gaming." },
         { art: "screen", title: "Your screens",
@@ -41,7 +41,7 @@ PanelWindow {
         { art: "strip", title: "Your desktop",
           body: "What's on your desktop is in a strip along the top. Right-click for more. Super+D shows the desktop and brings your windows back, and the + on the taskbar opens another desktop." },
         { art: "windows", title: "Windows and pictures",
-          body: "A window's name and buttons are on the tab at its top left. Super+Left and Right fill half the screen. Print Screen or Super+Shift+S takes a picture of any part of it." },
+          body: "A window's name and buttons are on the tab at its top left. Drag a window to a side, a corner or the top of the screen to snap it there, or press Super+Z for the layouts. Print Screen or Super+Shift+S takes a picture of any part of it." },
         { art: "keys", title: "Quick keys",
           body: "Super+. opens the emoji picker. Super+V shows what you copied before. Super+E opens Files, where you can drag things between windows and undo with Ctrl+Z." },
         { art: "safe", title: "Safe from the start",
@@ -83,17 +83,7 @@ PanelWindow {
         anchors.centerIn: parent
         readonly property bool side: width > 820          // the picture beside the words
 
-        Shape {
-            anchors.fill: parent
-            antialiasing: true
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeWidth: 0
-                strokeColor: "transparent"
-                fillColor: Theme.paper
-                PathPolyline { path: [Qt.point(0, 0), Qt.point(card.width, 0), Qt.point(card.width, card.height - 44), Qt.point(card.width - 24, card.height), Qt.point(0, card.height), Qt.point(0, 0)] }
-            }
-        }
+        Rectangle { anchors.fill: parent; radius: 12; topLeftRadius: 0; bottomLeftRadius: 0; color: Theme.paper }
         // the dark plate the picture is on
         SlantBox {
             id: plate
@@ -113,7 +103,7 @@ PanelWindow {
             x: (plate.width - plate.slant / 2 - width) / 2
             anchors.verticalCenter: plate.verticalCenter
             width: 266
-            height: 184
+            height: 199
         }
 
         // a small desktop, with the part being talked about in colour
@@ -207,13 +197,15 @@ PanelWindow {
             Item {
                 visible: mini.art !== "games"
                 y: parent.height - 24; width: parent.width; height: 24
-                Rectangle { anchors.fill: parent; color: "#dfe4e7" }
-                SlantBox { width: 74; height: 24; flatLeft: true; color: mini.art === "start" ? mini.on : "#36424a"; FacetLogo { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 12; ink: "#ffffff" } }
+                Rectangle { anchors.fill: parent; color: "#232d33" }
+                Rectangle { width: parent.width; height: 2; color: "#c3ced4" }
+                SlantBox { y: 2; width: 58; height: 22; flatLeft: true; round: 0; metal: false; color: mini.art === "start" ? mini.on : Theme.accentOnDark; FacetLogo { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 12; ink: "#ffffff" } }
                 Row {
-                    x: 66; spacing: -5
-                    Repeater { model: 3; delegate: SlantBox { required property int index; width: 72; height: 24; color: mini.art === "bar" ? (index === 0 ? mini.on : Theme.pal.light) : index === 0 ? "#b8c1c7" : "#ced5d9" } }
+                    x: 60; y: 4; spacing: -4
+                    Repeater { model: 3; delegate: SlantBox { required property int index; width: 52; height: 18; metal: false; color: mini.art === "bar" ? (index === 0 ? mini.on : Theme.pal.light) : index === 0 ? "#e6ebed" : "#46535b" } }
                 }
-                SlantBox { x: parent.width - width; width: 76; height: 24; flatRight: true; color: mini.art === "deck" ? mini.on : "#36424a" }
+                BlockMini { x: (parent.width - width) / 2 + 40; y: -8; width: 92; height: 32; crown: "#f1f4f5"; foot: "#bac3c9" }
+                SlantBox { x: parent.width - width - 6; y: 5; width: 60; height: 15; metal: false; color: mini.art === "deck" ? mini.on : "#46535b" }
             }
         }
 

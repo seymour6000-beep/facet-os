@@ -24,6 +24,7 @@ PanelWindow {
         right: true
     }
     color: "transparent"
+    BackgroundEffect.blurRegion: !Theme.glass || !visible ? null : levers.visible ? levers.glassArea : card.glassArea
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "facet-deck"
@@ -47,7 +48,7 @@ PanelWindow {
     property string mediaPlayer: ""
 
     // Alloy: the slanted sheet (Levers.qml); small screens and other taskbar styles keep the panel
-    readonly property bool sheet: Theme.lifts && width >= 1100 && height >= 800 && !Theme.tablet
+    readonly property bool sheet: width >= 1100 && height >= 800 && !Theme.tablet
     readonly property int hour: clock.date.getHours()
     function flipBt() { btState = btState === "on" ? "off" : "on"; flip("bt", btState === "on"); }
     function flipNight() { nightState = nightState === "on" ? "off" : "on"; flip("night", nightState === "on"); }
@@ -255,7 +256,7 @@ PanelWindow {
                     Rectangle {
                         implicitWidth: 42
                         implicitHeight: 42
-                        radius: Theme.cornerR(21, 6)
+                        radius: Theme.cornerR(21)
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
                             GradientStop { position: 0; color: Theme.accent }
@@ -424,17 +425,17 @@ PanelWindow {
                                 onClicked: Ui.openSettings("sound")
                             }
                         }
-                        // 6.1: the equalizer's preset; each click is the next one
+                        // 6.1: the equalizer's preset; 2.1: opens its page
                         Rectangle {
                             visible: Eq.ready
                             implicitWidth: eqText.implicitWidth + 18
                             implicitHeight: 24
-                            radius: Theme.cornerR(8, 2)
+                            radius: Theme.cornerR(8)
                             color: Eq.on ? Theme.acc(0.22) : eqMouse.containsMouse ? Theme.hover : Theme.field
                             border.width: 1
                             border.color: Eq.on ? Theme.lit(0.45) : Theme.edge
                             Text { id: eqText; anchors.centerIn: parent; text: Eq.on ? Eq.label : "Equalizer"; textFormat: Text.PlainText; color: Eq.on || eqMouse.containsMouse ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: 12 }
-                            MouseArea { id: eqMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Eq.step() }
+                            MouseArea { id: eqMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Ui.openSettings("equalizer") }
                         }
                         Text {
                             text: Math.round(Audio.volume * 100) + "%"
@@ -500,7 +501,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     visible: deck.mediaTitle !== ""
                     implicitHeight: 64
-                    radius: Theme.cornerR(14, 4)
+                    radius: Theme.cornerR(14)
                     color: Theme.field
                     border.width: 1
                     border.color: Theme.edge
@@ -513,7 +514,7 @@ PanelWindow {
                         Rectangle {
                             implicitWidth: 44
                             implicitHeight: 44
-                            radius: Theme.cornerR(10, 3)
+                            radius: Theme.cornerR(10)
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
                                 GradientStop { position: 0; color: Theme.accent2 }

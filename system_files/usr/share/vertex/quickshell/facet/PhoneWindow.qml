@@ -29,6 +29,7 @@ PanelWindow {
     implicitWidth: Math.min(1560, sw - 80)
     implicitHeight: Math.min(860, sh - 160)
     color: "transparent"
+    BackgroundEffect.blurRegion: Theme.glass && visible ? frame.glassArea : null
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "facet-phone"
@@ -202,7 +203,7 @@ PanelWindow {
                         required property var modelData
                         implicitWidth: swText.implicitWidth + 32
                         implicitHeight: 40
-                        radius: Theme.cornerR(10, 4)
+                        radius: Theme.cornerR(10)
                         color: swMouse.pressed ? Theme.pressed : (swMouse.containsMouse ? Theme.hover : Theme.over(0.06))
                         border.width: 1
                         border.color: Theme.edge

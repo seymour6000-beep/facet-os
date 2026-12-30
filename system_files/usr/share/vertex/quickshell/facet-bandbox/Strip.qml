@@ -16,7 +16,7 @@ Rectangle {
     signal pickInstrument(Item from)
 
     implicitHeight: 84
-    radius: Theme.cornerR(12, 4)
+    radius: Theme.cornerR(12)
     color: Theme.field
     border.width: 1
     border.color: Theme.edge
@@ -52,7 +52,7 @@ Rectangle {
             Rectangle {
                 implicitWidth: 28
                 implicitHeight: 28
-                radius: Theme.cornerR(8, 2)
+                radius: Theme.cornerR(8)
                 color: s.solo ? Theme.warn : (soloMouse.containsMouse ? Theme.over(0.14) : Theme.field)
                 border.width: 1
                 border.color: s.solo ? Theme.warn : Theme.edge

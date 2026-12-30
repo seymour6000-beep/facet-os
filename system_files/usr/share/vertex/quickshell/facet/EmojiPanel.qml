@@ -58,6 +58,7 @@ PanelWindow {
         right: true
     }
     color: "transparent"
+    BackgroundEffect.blurRegion: Theme.glass && visible ? card.glassArea : null
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "vertex-emoji"
@@ -128,7 +129,7 @@ PanelWindow {
             y: 20
             width: parent.width - 40
             height: 40
-            radius: Theme.cornerR(10, 3)
+            radius: Theme.cornerR(10)
             color: Theme.field
             border.width: 1
             border.color: Theme.acc(0.6)
@@ -182,7 +183,7 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent
                         anchors.margins: 2
-                        radius: Theme.cornerR(9, 3)
+                        radius: Theme.cornerR(9)
                         color: tab.on ? Theme.acc(0.2) : (tabMouse.containsMouse ? Theme.hover : "transparent")
                     }
                     Rectangle {
@@ -228,7 +229,7 @@ PanelWindow {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: 2
-                    radius: Theme.cornerR(9, 3)
+                    radius: Theme.cornerR(9)
                     color: cell.index === win.current ? Theme.lit(0.18) : "transparent"
                     border.width: cell.index === win.current ? 1 : 0
                     border.color: Theme.lit(0.45)

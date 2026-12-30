@@ -18,7 +18,7 @@ GROUPS = re.findall(r'\{ key: "(\w+)", +title: "([^"]+)", +facet: "([^"]+)" \}',
 
 
 class Pages(unittest.TestCase):
-    ALL = ("display sound power bluetooth internet look appearance taskbar weather gaming controllers keyboard mouse phone apps "
+    ALL = ("display sound equalizer power bluetooth internet look appearance taskbar snapping weather gaming controllers keyboard mouse phone apps "
            "startup eachgame rules core notify printers storage files security time access account backup updates about corsair tablet").split()
 
     def test_nothing_was_lost(self):
@@ -63,7 +63,7 @@ class Lift(unittest.TestCase):
 
     def test_one_panel_at_a_time(self):
         u = read("Ui.qml")
-        self.assertIn("onTakesOverChanged: if (takesOver > 0 && Theme.lifts) settingsOpen = false", u)
+        self.assertIn("onTakesOverChanged: if (takesOver > 0) settingsOpen = false", u)
         line = re.search(r"property int takesOver: (.*)", u).group(1)
         for w in ("launcherOpen", "deckOpen", "powerOpen", "weatherOpen", "calendarOpen", "menuOpen"):
             self.assertIn(w, line)

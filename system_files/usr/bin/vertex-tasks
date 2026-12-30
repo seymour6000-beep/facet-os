@@ -6,8 +6,5 @@ if pgrep -u "$(id -u)" -f "quickshell/facet-tasks/shell.qml" >/dev/null && [ -n 
     [ -n "$id" ] && facet-windows activate "$id" 0 0 >/dev/null 2>&1 && exit 0
 fi
 state="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
-style="$(head -c 16 "$state/corner-style" 2>/dev/null | tr -cd a-z)"
-[ -n "$style" ] || { [ -f "$state/round-corners" ] && style=round || style=halo; }
-export VERTEX_CORNER_STYLE="$style"
 [ -f "$state/reduce-motion" ] && export FACET_REDUCE_MOTION=1 || export FACET_REDUCE_MOTION=0
 QS_APP_ID=vertex-tasks exec qs -p /usr/share/vertex/quickshell/facet-tasks/shell.qml

@@ -603,13 +603,11 @@ class Release203(unittest.TestCase):
 
     def test_one_piece_taskbar(self):
         tb = read(*self.Q, "Taskbar.qml")
-        self.assertIn("id: rail", tb)
+        self.assertIn("BarBridge {", tb)
         panel = tb.split("id: panel", 1)[1].split("HoverHandler", 1)[0]
         self.assertNotIn("leftMargin", panel)       # edge to edge
         self.assertIn("height: bar.barH", panel)   # no gap under it
         self.assertIn("y: bar.shown ? bar.headroom", panel)      # 5.0: the room for Halo's peak is above it
-        # the old islands no longer draw their own backgrounds
-        self.assertEqual(tb.count("visible: !Theme.roundCorners\n                cut: bar.islandCut"), 0)
         self.assertIn("exclusiveZone: Ui.taskbarAutoHide ? 0 : barH", tb)
 
     def test_update_icon(self):

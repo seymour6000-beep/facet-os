@@ -81,7 +81,13 @@ ColumnLayout {
         }
     }
 
-    EqualizerSection { Layout.fillWidth: true; shown: sec.shown }          // 6.1
+    // 6.1; 2.1: on a page of its own
+    SettingRow {
+        title: "Equalizer"
+        detail: Eq.on ? "On: " + Eq.label + (Eq.st.phones ? ", for " + Eq.st.phones.name : "") : "Bass, voices, treble and your headphones"
+        action: "Open"
+        onActivated: Ui.settingsPage = "equalizer"
+    }
 
     // ── Input ──
     SectionHeading { text: "Input" }
@@ -141,7 +147,7 @@ ColumnLayout {
                         readonly property bool on: cardBox.modelData.mode === modelData.id
                         width: modeText.implicitWidth + 26
                         height: 34
-                        radius: Theme.cornerR(10, 2)
+                        radius: Theme.cornerR(10)
                         color: on ? Theme.acc(0.24) : modeMouse.containsMouse ? Theme.hover : Theme.field
                         border.width: 1
                         border.color: on ? Theme.lit(0.5) : Theme.edge

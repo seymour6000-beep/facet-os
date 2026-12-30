@@ -35,9 +35,6 @@ VERTEX_COMPOSITOR=niri timeout 20 /usr/bin/facet-look upgrade 2>/dev/null       
 
 rm -f "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/facet/locked"     # you just signed in: not locked
 export VERTEX_COMPOSITOR=niri
-[ -f "$STATE/round-corners" ] && export VERTEX_ROUND_CORNERS=1
-# 3.8.0: the six corner styles
-cs_="$(cat "$STATE/corner-style" 2>/dev/null | head -1)"; [ -n "$cs_" ] && export VERTEX_CORNER_STYLE="$cs_"
 export XDG_CURRENT_DESKTOP=niri:Alloy
 export XDG_SESSION_DESKTOP=vertex
 niri --session -c "$OUT"

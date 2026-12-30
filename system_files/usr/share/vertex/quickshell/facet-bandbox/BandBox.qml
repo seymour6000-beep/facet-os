@@ -2,9 +2,10 @@ import QtQuick
 import QtQuick.Layouts
 import QtMultimedia
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 
-// BandBox (2.1.0): type chords into the grid, pick a style, and a six-piece band
+// BandBox (2.2.0): type chords into the grid, pick a style, and a six-piece band
 // plays along. The band's parts are written and turned into sound by
 // /usr/libexec/facet/bandbox.py (FluidSynth + the FluidR3 soundfont); this
 // window plays the result and follows along bar by bar.
@@ -46,6 +47,25 @@ FloatingWindow {
     property int barCount: 0
     property real master: 0.9
 
+    // 2.2: what's sounding, for the piano and the guitar neck
+    property string liveView: "keys"
+    property var chordList: []            // [[seconds, name, [pitch classes], root, bass], ...]
+    property var soloList: []             // [[from, to, pitch], ...]
+    property int chordIdx: -1
+    property var soloNow: []
+    property int beat: -1
+    // practising: a loop that starts slower and speeds up (per cent; 0 = off)
+    property int trainer: 0
+    property bool mapIsTrain: false
+    property var taps: []
+    // undo and copied bars
+    property var undoList: []
+    property var redoList: []
+    property string lastJson: ""
+    property string lastTag: ""
+    property real lastAt: 0
+    property var clip: []
+
     readonly property bool playing: player.playbackState === MediaPlayer.PlayingState
     readonly property var styleInfo: {
         win.rev;
@@ -62,8 +82,10 @@ FloatingWindow {
 
     title: (modified ? "• " : "") + (rev >= 0 && song ? song.title : "BandBox") + " — BandBox"
     implicitWidth: 1480
-    implicitHeight: 940
-    color: Theme.room
+    implicitHeight: 1080
+    color: Theme.glassRoom
+    BackgroundEffect.blurRegion: Theme.glass ? windowGlass : null      // 2.3
+    Region { id: windowGlass; item: win.contentItem }
 
     onVisibleChanged: if (!visible) leave()
     Timer {
@@ -83,6 +105,7 @@ FloatingWindow {
                 var had = l && l.ok && l.song;
                 win.setSong(had ? l.song : r.demos[0], had ? l.path : "");
                 win.modified = !!(had && l.modified);
+                if (had && l.view) win.liveView = l.view;
                 if (win.startPath !== "") win.openFile(win.startPath);
             });
         });
@@ -145,7 +168,7 @@ FloatingWindow {
         if (next) next();
     }
     // the song as it is, with where it came from, for next time
-    function remembered() { return JSON.stringify(Object.assign({}, song, { session: { path: path, modified: modified } })); }
+    function remembered() { return JSON.stringify(Object.assign({}, song, { session: { path: path, modified: modified, view: liveView } })); }
     function copy(o) { return JSON.parse(JSON.stringify(o)); }
     function setSong(s, p) {
         stop();
@@ -155,29 +178,212 @@ FloatingWindow {
         loopA = loopB = -1;
         bad = ({});
         barCount = song.bars.length;
+        undoList = [];
+        redoList = [];
+        lastJson = JSON.stringify(song);
+        lastTag = "";
         rev++;
         modified = false;
     }
-    // sound: whether the change alters what the band plays
-    function changed(sound) {
+    // sound: whether the change alters what the band plays. tag: quick changes of the same thing undo as one
+    function changed(sound, tag) {
+        var now = JSON.stringify(song), at = Date.now();
+        if (now !== lastJson) {
+            if (!tag || tag !== lastTag || at - lastAt > 1500) undoList = undoList.concat([lastJson]).slice(-100);
+            redoList = [];
+            lastJson = now;
+            lastTag = tag || "";
+            lastAt = at;
+        }
         rev++;
         modified = true;
         rememberLater.restart();
         if (sound && wantPlay) rerenderLater.restart();
     }
-    function setField(k, v) { song[k] = v; changed(true); }
-    function setPart(p, k, v) { song.parts[p][k] = v; changed(true); }
+    function goBack(json) {
+        song = JSON.parse(json);
+        lastJson = json;
+        lastTag = "";
+        bad = ({});
+        barCount = song.bars.length;
+        fitLoop();
+        rev++;
+        modified = true;
+        rememberLater.restart();
+        if (wantPlay) rerenderLater.restart();
+    }
+    function undo() {
+        if (!song || undoList.length === 0) return;
+        var to = undoList[undoList.length - 1];
+        undoList = undoList.slice(0, -1);
+        redoList = redoList.concat([lastJson]);
+        goBack(to);
+        status = "Undone";
+    }
+    function redo() {
+        if (!song || redoList.length === 0) return;
+        var to = redoList[redoList.length - 1];
+        redoList = redoList.slice(0, -1);
+        undoList = undoList.concat([lastJson]);
+        goBack(to);
+        status = "Redone";
+    }
+    function fitLoop() {
+        var n = song.bars.length;
+        if (loopB >= n) loopB = n - 1;
+        if (loopA >= n) loopA = n - 1;
+    }
+    function setField(k, v) { song[k] = v; changed(true, k); }
+    function setPart(p, k, v) { song.parts[p][k] = v; changed(true, p + k); }
     function setBar(i, t) {
         if (song.bars[i] === t) return;
         song.bars[i] = t;
         if (bad[i] !== undefined) { var b = Object.assign({}, bad); delete b[i]; bad = b; }
+        changed(true, "bar" + i);
+    }
+
+    // ---- parts, and moving bars around ----
+    function letterAt(i) {
+        var cur = "A";
+        for (var k in song.marks) if (Number(k) <= i) cur = song.marks[k];      // the keys are numbers, so they come in order
+        return cur;
+    }
+    function hasParts() { win.rev; return !!song && Object.keys(song.marks).length > 0; }
+    function startPart(i, letter) {
+        var m = Object.assign({}, song.marks);
+        delete m[i];
+        song.marks = m;
+        if (letterAt(i) !== letter || i === 0) m[i] = letter;
+        // a mark that no longer changes anything goes
+        var cur = "";
+        for (var k in m) { if (m[k] === cur) delete m[k]; else cur = m[k]; }
+        if (Object.keys(m).length === 1 && m[0] === "A") m = {};
+        song.marks = m;
         changed(true);
+        status = "The " + letter + " part starts at bar " + (i + 1) + (letter === "B" ? ": fuller and busier" : ": calmer");
+    }
+    function noParts() { song.marks = {}; changed(true); status = "One part all the way through"; }
+    function insertBar(i) {
+        if (song.bars.length >= 256) return;
+        song.bars.splice(i, 0, "");
+        var m = {};
+        for (var k in song.marks) m[Number(k) >= i && Number(k) > 0 ? Number(k) + 1 : k] = song.marks[k];
+        song.marks = m;
+        afterBars("Added an empty bar");
+    }
+    function deleteBars(a, b) {
+        var n = b - a + 1;
+        if (n >= song.bars.length) { status = "A song needs at least one bar."; return; }
+        var after = b + 1 < song.bars.length ? letterAt(b + 1) : "", parts = hasParts();
+        song.bars.splice(a, n);
+        var m = {};
+        for (var k in song.marks) { if (Number(k) < a) m[k] = song.marks[k]; else if (Number(k) > b) m[Number(k) - n] = song.marks[k]; }
+        song.marks = m;
+        if (parts && after !== "" && letterAt(a) !== after) m[a] = after;
+        afterBars(n === 1 ? "Deleted bar " + (a + 1) : "Deleted bars " + (a + 1) + "–" + (b + 1));
+    }
+    function afterBars(what) {
+        bad = ({});
+        barCount = song.bars.length;
+        fitLoop();
+        changed(true);
+        status = what + " · Ctrl+Z brings it back";
+    }
+    function copyBars(a, b) {
+        clip = song.bars.slice(a, b + 1);
+        status = a === b ? "Copied bar " + (a + 1) : "Copied bars " + (a + 1) + "–" + (b + 1);
+    }
+    function pasteBars(i) {
+        for (var k = 0; k < clip.length && i + k < 256; k++) song.bars[i + k] = clip[k];
+        afterBars("Pasted " + clip.length + (clip.length === 1 ? " bar" : " bars"));
+    }
+    // right-click on a bar: works on the whole loop when the bar is inside it
+    function barMenu(i, cell, mx, my) {
+        var a = i, b = i;
+        if (loopOn && loopA >= 0 && inLoop(i)) { a = Math.min(loopA, loopB); b = Math.max(loopA, loopB); }
+        var what = a === b ? "bar " + (i + 1) : "bars " + (a + 1) + "–" + (b + 1);
+        var items = [{ label: "Play from here", value: "play" },
+                     { header: true, label: "Parts" },
+                     { label: "A part starts here", value: "A", note: "calmer", on: hasParts() && song.marks[i] === "A" },
+                     { label: "B part starts here", value: "B", note: "fuller", on: song.marks[i] === "B" }];
+        if (hasParts()) items.push({ label: "No parts", value: "none" });
+        items.push({ header: true, label: "Bars" }, { label: "Copy " + what, value: "copy" });
+        if (clip.length > 0) items.push({ label: clip.length === 1 ? "Paste the bar here" : "Paste " + clip.length + " bars from here", value: "paste" });
+        items.push({ label: "Add a bar before this", value: "insert" }, { label: "Delete " + what, value: "delete" });
+        menu = "";
+        openMenu("bar", cell, items, function (v) {
+            if (v === "play") playFrom(i);
+            else if (v === "A" || v === "B") startPart(i, v);
+            else if (v === "none") noParts();
+            else if (v === "copy") copyBars(a, b);
+            else if (v === "paste") pasteBars(i);
+            else if (v === "insert") insertBar(i);
+            else if (v === "delete") deleteBars(a, b);
+        }, 260);
+        var p = cell.mapToItem(root, mx, my);
+        menuX = Math.max(10, Math.min(p.x, root.width - menuW - 10));
+        menuY = p.y;
+    }
+
+    // ---- practising ----
+    function practiceItems() {
+        var out = [{ header: true, label: "Speed up a loop" }, { label: "Off", value: "t0", on: trainer === 0 }];
+        [50, 60, 70, 80].forEach(function (p) { out.push({ label: "Start at " + p + "%", value: "t" + p, note: Math.round(song.tempo * p / 100) + " bpm", on: trainer === p }); });
+        out.push({ header: true, label: "Key" },
+                 { label: "Same key all the way", value: "same", on: song.keys === "same" },
+                 { label: "Last chorus a half step up", value: "last", on: song.keys === "last" },
+                 { label: "Up a half step every chorus", value: "step", on: song.keys === "step" },
+                 { label: "Up a fourth every chorus", value: "fourths", note: "every key in 12", on: song.keys === "fourths" });
+        return out;
+    }
+    function pickPractice(v) {
+        if (/^t\d+$/.test(v)) {
+            trainer = Number(v.substring(1));
+            if (trainer > 0) {
+                loopOn = true;
+                status = "The loop starts at " + trainer + "% and gets 5% faster each time round.";
+            } else status = "The loop stays at full speed";
+            if (wantPlay) render(false);
+            return;
+        }
+        setField("keys", v);
+        if (v === "fourths" && song.choruses < 12) status = "Set Choruses to 12 to go through every key.";
+    }
+    function tap() {
+        var now = Date.now(), t = taps.length && now - taps[taps.length - 1] < 2200 ? taps.concat([now]).slice(-8) : [now];
+        taps = t;
+        if (t.length < 3) { status = "Keep tapping the beat…"; return; }
+        var bpm = Math.max(30, Math.min(320, Math.round(60000 * (t.length - 1) / (t[t.length - 1] - t[0]))));
+        setField("tempo", bpm);
+        status = "Tapped: " + bpm + " bpm";
+    }
+    function compose() {
+        if (!song) return;
+        var go = function () {
+            win.call(["compose"], JSON.stringify(win.song), function (r) {
+                if (!r || !r.ok) { win.status = "Couldn't write a song just now."; return; }
+                win.loopOn = false;
+                win.loopA = win.loopB = -1;
+                win.path = "";
+                win.song = r.song;
+                win.bad = ({});
+                win.barCount = r.song.bars.length;
+                win.curBar = -1;
+                win.barMap = [];
+                win.changed(false);
+                win.status = "A new song in " + r.song.key + ". Not quite it? Press Write one again, or Ctrl+Z to go back.";
+                if (win.wantPlay) win.render(false);
+                else win.play();
+            });
+        };
+        if (path !== "") guard(go); else go();
     }
     function setBarCount(n) {
         n = Math.max(1, Math.min(256, n));
         while (song.bars.length < n) song.bars.push("");
         while (song.bars.length > n) song.bars.pop();
-        if (loopB >= n) { loopB = n - 1; if (loopA >= n) loopA = n - 1; }
+        for (var k in song.marks) if (Number(k) >= n) delete song.marks[k];
+        fitLoop();
         barCount = n;
         changed(true);
     }
@@ -218,6 +424,8 @@ FloatingWindow {
         s.bars = ["C", "", "", "", "F", "", "C", "", "G7", "F", "C", "G7"];
         s.key = "C";
         s.transpose = 0;
+        s.marks = {};
+        s.keys = "same";
         setSong(s, "");
         status = "New song: type chords into the bars.";
     }
@@ -275,12 +483,24 @@ FloatingWindow {
                  function (f) { win.saveTo(f, then); });
     }
     function exportAs(kind) {
-        var ext = kind === "midi" ? ".mid" : ".wav";
-        pickFile(["--getsavefilename", home + "/Music/" + safeName() + ext,
-                  kind === "midi" ? "*.mid|MIDI file (*.mid)" : "*.wav|WAV audio (*.wav)"], function (f) {
-            var args = [kind === "midi" ? "export-midi" : "export-wav", f];
+        if (kind === "stems") {
+            pickFile(["--getexistingdirectory", home + "/Music"], function (dir) {
+                win.status = "Recording each player on their own…";
+                win.call(["export-stems", dir.replace(/\/$/, "") + "/" + win.safeName() + " - tracks", "new"], JSON.stringify(win.song), function (r) {
+                    win.status = r && r.ok ? "Saved " + r.files.length + " tracks in " + r.path.substring(r.path.lastIndexOf("/") + 1) : (r && r.message ? r.message : "Couldn't save the tracks.");
+                });
+            });
+            return;
+        }
+        var how = { midi: [".mid", "*.mid|MIDI file (*.mid)", "Saving the MIDI file…"],
+                    wav: [".wav", "*.wav|WAV audio (*.wav)", "Recording the band to a WAV file…"],
+                    mp3: [".mp3", "*.mp3|MP3 audio (*.mp3)", "Recording the band to an MP3…"],
+                    pdf: [".pdf", "*.pdf|PDF (*.pdf)", "Writing out the chord chart…"] }[kind];
+        var ext = how[0];
+        pickFile(["--getsavefilename", home + (kind === "pdf" ? "/Documents/" : "/Music/") + safeName() + ext, how[1]], function (f) {
+            var args = ["export-" + kind, f];
             if (f.slice(-ext.length).toLowerCase() !== ext) args = [args[0], f + ext, "new"];
-            win.status = kind === "midi" ? "Saving the MIDI file…" : "Recording the band to a WAV file…";
+            win.status = how[2];
             win.call(args, JSON.stringify(win.song), function (r) {
                 win.status = r && r.ok ? "Saved " + r.path.substring(r.path.lastIndexOf("/") + 1) : (r && r.message ? r.message : "Couldn't save that file.");
             });
@@ -318,6 +538,9 @@ FloatingWindow {
         rendering = false;
         player.stop();
         curBar = -1;
+        chordIdx = -1;
+        soloNow = [];
+        beat = -1;
         startBar = -1;
         if (status.indexOf("getting ready") >= 0) status = "";
     }
@@ -331,12 +554,13 @@ FloatingWindow {
         if (loopOn) {
             var a = loopA >= 0 ? loopA : 0, b = loopB >= 0 ? loopB : song.bars.length - 1;
             s.loop = [Math.min(a, b), Math.max(a, b)];
+            if (trainer > 0) s.trainer = trainer;
         }
         var my = ++serial;
         // where we are now, to carry on from the same spot in the new sound
         var oldBar = curBar, oldFrac = 0, oldIdx = playIdx;
         if (resume && oldBar >= 0 && oldBar < barMap.length) {
-            var bs = barSeconds();
+            var bs = oldBar + 1 < barMap.length ? barMap[oldBar + 1][0] - barMap[oldBar][0] : barSeconds();
             oldFrac = Math.max(0, Math.min(0.999, (player.position / 1000 - barMap[oldBar][0]) / bs));
         }
         rendering = true;
@@ -352,7 +576,7 @@ FloatingWindow {
             else if (win.status.indexOf("getting ready") >= 0 || win.status.indexOf("isn't a chord") >= 0) win.status = "";
             if (!win.wantPlay) return;
             var pos = 0;
-            if (resume && oldBar >= 0) {
+            if (resume && oldBar >= 0 && r.train === win.mapIsTrain) {
                 if (r.loop) {
                     for (var k = 0; k < r.bars.length; k++) if (r.bars[k][1] === oldIdx) { pos = r.bars[k][0]; break; }
                 } else if (!win.mapIsLoop && oldBar < r.bars.length) {
@@ -360,7 +584,10 @@ FloatingWindow {
                 } else {
                     for (var j = 0; j < r.bars.length; j++) if (r.bars[j][1] === oldIdx) { pos = r.bars[j][0]; break; }
                 }
-                var bs2 = r.bars.length > 1 ? r.bars[1][0] - r.bars[0][0] : 2;
+                var at = 0;
+                while (at + 1 < r.bars.length && r.bars[at + 1][0] <= pos) at++;
+                if (at + 1 >= r.bars.length) at = Math.max(0, at - 1);
+                var bs2 = r.bars.length > 1 ? r.bars[at + 1][0] - r.bars[at][0] : 2;
                 pos += oldFrac * bs2;
             } else if (win.startBar >= 0 && !r.loop) {
                 for (var m = 0; m < r.bars.length; m++) if (r.bars[m][1] === win.startBar) { pos = r.bars[m][0]; break; }
@@ -368,6 +595,9 @@ FloatingWindow {
             }
             win.barMap = r.bars;
             win.mapIsLoop = r.loop;
+            win.mapIsTrain = r.train;
+            win.chordList = r.chords;
+            win.soloList = r.solo;
             win.pendingPos = pos * 1000;
             player.loops = r.loop ? MediaPlayer.Infinite : 1;
             var url = "file://" + r.wav;
@@ -397,9 +627,16 @@ FloatingWindow {
                 if (win.pendingPos > 0) setPosition(win.pendingPos);
                 win.pendingPos = -1;
             }
-            if (mediaStatus === MediaPlayer.EndOfMedia && !win.mapIsLoop) {
+            if (mediaStatus === MediaPlayer.EndOfMedia && win.mapIsTrain && win.wantPlay) {
+                win.trainer = 0;                      // got there: carry on round the loop at full speed
+                win.render(false);
+                win.status = "Full speed! The loop carries on from here.";
+            } else if (mediaStatus === MediaPlayer.EndOfMedia && !win.mapIsLoop) {
                 win.wantPlay = false;
                 win.curBar = -1;
+                win.chordIdx = -1;
+                win.soloNow = [];
+                win.beat = -1;
             }
         }
         onErrorOccurred: (err, msg) => { win.status = "Couldn't play the sound: " + msg; win.wantPlay = false; }
@@ -418,7 +655,26 @@ FloatingWindow {
                 win.curBar = i;
                 if (win.playIdx >= 0) grid.showBar(win.playIdx);
             }
+            win.follow(t);
         }
+    }
+
+    // the chord, the beat and the soloist's notes at a moment in the song
+    function follow(t) {
+        var c = chordList, k = chordIdx >= 0 && chordIdx < c.length && c[chordIdx][0] <= t ? chordIdx : 0;
+        while (k + 1 < c.length && c[k + 1][0] <= t) k++;
+        if (c.length === 0 || c[k][0] > t) k = -1;
+        if (k !== chordIdx) chordIdx = k;
+        var m = barMap, b = -1;
+        if (curBar >= 0 && curBar < m.length && styleInfo) {
+            var len = curBar + 1 < m.length ? m[curBar + 1][0] - m[curBar][0] : (curBar > 0 ? m[curBar][0] - m[curBar - 1][0] : styleInfo.meter * 60 / song.tempo);
+            b = Math.max(0, Math.min(styleInfo.meter - 1, Math.floor((t - m[curBar][0]) / len * styleInfo.meter)));
+        }
+        if (b !== beat) beat = b;
+        var now = [], lo = 0, hi = soloList.length;
+        while (lo < hi) { var mid = (lo + hi) >> 1; if (soloList[mid][0] <= t) lo = mid + 1; else hi = mid; }
+        for (var i = Math.max(0, lo - 8); i < lo; i++) if (soloList[i][1] > t) now.push(soloList[i][2]);
+        if (now.join() !== soloNow.join()) soloNow = now;
     }
 
     // Smoke test (CI): the first example song plays; report how far the band got.
@@ -494,6 +750,8 @@ FloatingWindow {
     Shortcut { sequence: "Ctrl+O"; onActivated: win.browseOpen() }
     Shortcut { sequence: "Ctrl+S"; onActivated: win.save() }
     Shortcut { sequence: "Ctrl+Shift+S"; onActivated: win.saveAs() }
+    Shortcut { sequence: "Ctrl+Z"; onActivated: win.undo() }
+    Shortcut { sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]; onActivated: win.redo() }
     Shortcut { sequence: "Ctrl+Space"; onActivated: win.toggle() }
     Shortcut { sequence: "F5"; onActivated: win.toggle() }
     Shortcut { sequence: "Ctrl+L"; onActivated: { win.loopOn = !win.loopOn; if (win.wantPlay) win.render(true); } }
@@ -563,6 +821,7 @@ FloatingWindow {
                         Keys.onReturnPressed: keys.forceActiveFocus()
                     }
                     FButton { id: songsBtn; text: "Songs ▾"; onClicked: win.openMenu("songs", songsBtn, win.demoItems(), function (v) { win.guard(function () { win.setSong(win.info.demos[v], ""); win.status = "Loaded " + win.info.demos[v].title + ". Press Play."; }); }, 300) }
+                    FButton { text: "Write one"; onClicked: win.compose() }
                     FButton { text: "New"; onClicked: win.newSong() }
                     FButton { text: "Open"; onClicked: win.browseOpen() }
                     FButton { text: "Save"; onClicked: win.save() }
@@ -570,9 +829,15 @@ FloatingWindow {
                         id: exportBtn
                         text: "Export ▾"
                         onClicked: win.openMenu("export", exportBtn, [{ label: "MIDI file (.mid)", value: "midi", note: "for other music apps" },
-                                                                      { label: "WAV audio (.wav)", value: "wav", note: "to listen anywhere" }],
-                                                function (v) { win.exportAs(v); }, 280)
+                                                                      { label: "WAV audio (.wav)", value: "wav", note: "best quality" }]
+                                                .concat(win.info.mp3 ? [{ label: "MP3 audio (.mp3)", value: "mp3", note: "to share" }] : [])
+                                                .concat([{ label: "Each player's track", value: "stems", note: "to mix yourself" },
+                                                         { label: "Chord chart (.pdf)", value: "pdf", note: "to print" }]),
+                                                function (v) { win.exportAs(v); }, 300)
                     }
+                    Rectangle { width: 1; height: 26; color: Theme.edge }
+                    FButton { text: "Undo"; enabled2: win.undoList.length > 0; onClicked: win.undo() }
+                    FButton { text: "Redo"; enabled2: win.redoList.length > 0; onClicked: win.redo() }
                 }
             }
 
@@ -626,7 +891,7 @@ FloatingWindow {
                         Rectangle {
                             implicitWidth: 190
                             implicitHeight: 40
-                            radius: Theme.cornerR(12, 4)
+                            radius: Theme.cornerR(12)
                             color: Theme.field
                             border.width: 1
                             border.color: Theme.edge
@@ -655,6 +920,12 @@ FloatingWindow {
                             checked: win.loopOn
                             tip: "Click bar numbers to pick which bars to loop"
                             onToggled: c => { win.loopOn = c; if (!c) { win.loopA = win.loopB = -1; } if (win.wantPlay) win.render(true); }
+                        }
+                        FButton {
+                            id: practiceBtn
+                            text: (win.trainer > 0 ? "Practice: from " + win.trainer + "%" : "Practice") + " ▾"
+                            primary: win.trainer > 0 || (win.rev >= 0 && win.song !== null && win.song.keys !== "same")
+                            onClicked: win.openMenu("practice", practiceBtn, win.practiceItems(), win.pickPractice, 300)
                         }
                         Toggle { text: "Count-in"; checked: { win.rev; return win.song ? win.song.countIn : false; } onToggled: c => win.setField("countIn", c) }
                         Toggle { text: "Click"; tip: "A woodblock on every beat"; checked: { win.rev; return win.song ? win.song.click : false; } onToggled: c => win.setField("click", c) }
@@ -708,6 +979,7 @@ FloatingWindow {
                             font.pixelSize: 15
                             Layout.preferredWidth: 70
                         }
+                        FButton { text: "Tap"; onClicked: win.tap() }
 
                         // choruses
                         Text { text: "Choruses"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
@@ -770,7 +1042,7 @@ FloatingWindow {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: "Type chords like C, Am7, F#m7b5, Bb13 or G/B. Two chords in a bar get two beats each, / holds a chord, an empty bar repeats the last one."
+                                text: "Type chords like C, Am7, Bb13 or G/B, one or more to a bar. Right-click a bar for parts, copy, add and delete."
                                 color: Theme.faint
                                 font.family: Theme.font
                                 font.pixelSize: 12
@@ -819,12 +1091,16 @@ FloatingWindow {
                                     id: cellRepeater
                                     model: win.barCount
                                     BarCell {
+                                        id: barCell
                                         width: grid.cellW
                                         height: grid.cellH
                                         bar: index
                                         chords: { win.rev; return win.song && index < win.song.bars.length ? win.song.bars[index] : ""; }
                                         current: win.playing && win.playIdx === index
                                         looped: { win.rev; return win.inLoop(index); }
+                                        part: { win.rev; return win.hasParts() ? win.letterAt(index) : ""; }
+                                        partStart: { win.rev; return win.hasParts() && (index === 0 || win.song.marks[index] !== undefined); }
+                                        onMenuWanted: (mx, my) => win.barMenu(index, barCell, mx, my)
                                         problem: win.bad[index] !== undefined ? win.bad[index] : ""
                                         onEdited: t => win.setBar(index, t)
                                         onNumberClicked: shift => win.clickBarNumber(index, shift)
@@ -886,7 +1162,7 @@ FloatingWindow {
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: soloCol.implicitHeight + 20
-                                radius: Theme.cornerR(12, 4)
+                                radius: Theme.cornerR(12)
                                 color: Theme.field
                                 border.width: 1
                                 border.color: Theme.edge
@@ -927,10 +1203,55 @@ FloatingWindow {
                                         }
                                         Text { text: "Fiery"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12 }
                                     }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        Pick {
+                                            id: harmonyPick
+                                            Layout.fillWidth: true
+                                            implicitHeight: 28
+                                            caption: "Harmony"
+                                            label: {
+                                                win.rev;
+                                                var h = win.song ? win.song.soloist.harmony : "none";
+                                                return h === "thirds" ? "Second voice" : (h === "octave" ? "Octaves" : "Off");
+                                            }
+                                            onClicked: win.openMenu("harmony", harmonyPick, [
+                                                { label: "Off", value: "none", on: win.song.soloist.harmony === "none" },
+                                                { label: "Second voice", value: "thirds", note: "under the melody", on: win.song.soloist.harmony === "thirds" },
+                                                { label: "Octaves", value: "octave", note: "under the melody", on: win.song.soloist.harmony === "octave" }],
+                                                function (v) { win.song.soloist.harmony = v; win.changed(true); }, 280)
+                                        }
+                                        FButton {
+                                            text: "New tune"
+                                            onClicked: { win.song.tune = Math.floor(Math.random() * 1000000) + 1; win.changed(true); win.status = "Another melody over the same chords"; }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
+                }
+            }
+
+            // ── what's sounding ──
+            Glass {
+                Layout.fillWidth: true
+                implicitHeight: 150
+                visible: win.height >= 800
+                radius: 16
+                LivePanel {
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    view: win.liveView
+                    chord: win.chordIdx >= 0 && win.chordIdx < win.chordList.length ? win.chordList[win.chordIdx][1] : ""
+                    next: win.chordIdx >= 0 && win.chordIdx + 1 < win.chordList.length ? win.chordList[win.chordIdx + 1][1] : ""
+                    tones: win.chordIdx >= 0 && win.chordIdx < win.chordList.length ? win.chordList[win.chordIdx][2] : []
+                    root: win.chordIdx >= 0 && win.chordIdx < win.chordList.length && win.chordList[win.chordIdx][2].length > 0 ? win.chordList[win.chordIdx][3] : -1
+                    solo: win.soloNow
+                    beat: win.beat
+                    beats: win.styleInfo ? win.styleInfo.meter : 4
+                    onViewPicked: v => { win.liveView = v; rememberLater.restart(); }
                 }
             }
 
@@ -949,7 +1270,7 @@ FloatingWindow {
                     elide: Text.ElideRight
                 }
                 Text {
-                    text: "Space or F5: play / stop · Ctrl+L: loop · Ctrl+S: save"
+                    text: "Space: play / stop · Ctrl+L: loop · Ctrl+Z: undo"
                     color: Theme.faint
                     font.family: Theme.font
                     font.pixelSize: 12
@@ -1037,7 +1358,7 @@ FloatingWindow {
                 delegate: Rectangle {
                     width: menuList.width
                     height: modelData.header ? 28 : 34
-                    radius: Theme.cornerR(8, 2)
+                    radius: Theme.cornerR(8)
                     color: modelData.header ? "transparent" : (mm.containsMouse ? Theme.hover : (modelData.on ? Theme.acc(0.18) : "transparent"))
                     Text {
                         anchors.left: parent.left

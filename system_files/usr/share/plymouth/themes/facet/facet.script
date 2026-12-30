@@ -1,7 +1,9 @@
-// Alloy's boot screen. The metal blades of the mark slide together over the copper peak, a
-// light runs across them every few seconds, and a row of plates turns to copper as the PC
-// starts. The mark is a 3D render, frame by frame (tools/renders/logo.py: 0-15 come together,
-// 16-35 the light); the rest is tools/make_alloy_boot.py. Drawn for a 1440-line screen.
+// Alloy's boot screen. 2.4: the taskbar, big. A band of dark glass runs across the night blades,
+// a block of metal stands on it, the mark's blades slide together on the block over the copper
+// peak, and lights spread out from it both ways as the PC starts. After you sign in, Curtain.qml
+// shows the same scene and the band drops down to be your taskbar. The mark is a 3D render, frame
+// by frame (tools/renders/logo.py: 0-15 come together, 16-35 the light); the rest is
+// tools/make_alloy_boot.py. Drawn for a 1440-line screen.
 
 W = Window.GetWidth();
 H = Window.GetHeight();
@@ -9,10 +11,21 @@ X = Window.GetX();
 Y = Window.GetY();
 CX = X + W / 2;
 S = H / 1440;
-if (S < 0.5) S = 0.5;
+if (W / 1700 < S) S = W / 1700;       // an upright screen
+if (S < 0.4) S = 0.4;
 
-Window.SetBackgroundTopColor(0.149, 0.188, 0.212);
-Window.SetBackgroundBottomColor(0.067, 0.086, 0.098);
+Window.SetBackgroundTopColor(0.055, 0.080, 0.095);
+Window.SetBackgroundBottomColor(0.030, 0.045, 0.055);
+TOP = Y + H / 2 - 720 * S;            // the scene is in the middle of an upright screen
+
+// the picture is as tall as the screen, or taller, and its sides may go past the edges
+back.image = Image("back.png");
+bs = H / back.image.GetHeight();
+if (W / back.image.GetWidth() > bs) bs = W / back.image.GetWidth();
+back.image = back.image.Scale(Math.Int(back.image.GetWidth() * bs) + 1, Math.Int(back.image.GetHeight() * bs) + 1);
+back.sprite = Sprite(back.image);
+back.sprite.SetPosition(CX - back.image.GetWidth() / 2, Y + H / 2 - back.image.GetHeight() / 2, 0);
+back.sprite.SetOpacity(0);
 
 fun pic(name) {
     img = Image(name);
@@ -41,31 +54,49 @@ for (i = 0; i < FRAMES; i++) {
 shown = TOGETHER;
 word.image = pic("word.png");
 mx = CX - mark[TOGETHER].GetWidth() / 2;
-my = Y + H * 0.36 - mark[TOGETHER].GetHeight() / 2;
+my = TOP + 518 * S - mark[TOGETHER].GetHeight() / 2;
 logo = Sprite(mark[TOGETHER]);
 logo.SetPosition(mx, my, 10);
 logo.SetOpacity(0);
 word.sprite = Sprite(word.image);
-word.sprite.SetPosition(CX - word.image.GetWidth() / 2, my + mark[TOGETHER].GetHeight() - 4 * S, 10);
+word.sprite.SetPosition(CX - word.image.GetWidth() / 2, TOP + 676 * S, 10);
 
-// the plates
-COUNT = 22;
-off.image = pic("plate.png");
-on.image = pic("plate-on.png");
-STEP = Math.Int(32 * S);
-ROWX = CX - (COUNT * STEP) / 2 - 4 * S;
-ROWY = Y + Math.Int(1000 * S);
+// the band and the block
+band.image = Image("band.png").Scale(W, Math.Int(126 * S));
+band.sprite = Sprite(band.image);
+band.sprite.SetPosition(X, TOP + 754 * S, 3);
+band.sprite.SetOpacity(0);
+block.image = pic("block.png");
+block.sprite = Sprite(block.image);
+block.sprite.SetPosition(CX - block.image.GetWidth() / 2, TOP + 290 * S, 4);
+block.sprite.SetOpacity(0);
+
+// the lights, from the block out to both sides (east and west)
+off.image = pic("light.png");
+on.image = pic("light-on.png");
+at.image = pic("light-at.png");
+STEP = 40 * S;
+COUNT = Math.Int((W / 2 - 640 * S) / STEP);
+if (COUNT > 27) COUNT = 27;
+if (COUNT < 1) COUNT = 1;
 for (i = 0; i < COUNT; i++) {
-    plate[i] = Sprite(off.image);
-    plate[i].SetPosition(ROWX + i * STEP, ROWY, 5);
-    plate[i].SetOpacity(0);
+    east[i] = Sprite(off.image);
+    east[i].SetPosition(CX + 606 * S + i * STEP, TOP + 813 * S, 5);
+    east[i].SetOpacity(0);
+    west[i] = Sprite(off.image);
+    west[i].SetPosition(CX - 646 * S - i * STEP, TOP + 813 * S, 5);
+    west[i].SetOpacity(0);
+}
+fun light(i, image) {
+    east[i].SetImage(image);
+    west[i].SetImage(image);
 }
 filled = 0;
 now = 0;                 // how far along, 0..1, and where it's going
 goal = 0.04;
 if (note.image) {
     note.sprite = Sprite(note.image);
-    note.sprite.SetPosition(CX - note.image.GetWidth() / 2, ROWY + 52 * S, 10);
+    note.sprite.SetPosition(CX - note.image.GetWidth() / 2, TOP + 920 * S, 10);
 }
 
 full = 0;                // 1 when the sign-in screen is next (boot-full says so)
@@ -74,10 +105,19 @@ fun refresh_callback() {
     t++;
     s = t / 50;                                   // seconds
     if (s < 3) {
-        logo.SetOpacity(ease(s / 0.5));
+        o = ease(s / 0.45);
+        back.sprite.SetOpacity(o);
+        band.sprite.SetOpacity(o);
+        block.sprite.SetOpacity(o);
+        block.sprite.SetY(TOP + 290 * S + (1 - ease(s / 0.7)) * 60 * S);        // it rises into place
+        logo.SetOpacity(ease((s - 0.1) / 0.5));
         word.sprite.SetOpacity(ease((s - 0.9) / 0.8));
         if (note.image) note.sprite.SetOpacity(ease((s - 0.4) / 0.6));
-        for (i = 0; i < COUNT; i++) plate[i].SetOpacity(ease((s - 0.5 - i * 0.02) / 0.4));
+        for (i = 0; i < COUNT; i++) {
+            o = ease((s - 0.4 - i * 0.02) / 0.4);
+            east[i].SetOpacity(o);
+            west[i].SetOpacity(o);
+        }
     }
     if (starting == 1) {
         f = Math.Int(s * 18);                          // together in about a second
@@ -91,14 +131,18 @@ fun refresh_callback() {
         if (f != shown) { logo.SetImage(mark[f]); shown = f; }
     }
     if (starting == 0) goal = 1 - ease(s / 2.6);       // going off: they empty again
-    if (full == 1) {                                   // the last plates run in, one after the other
+    if (full == 1) {                                   // the last lights run in, one after the other
         now = now + 0.07;
         if (now > 1) now = 1;
     } else now = now + (goal - now) * 0.06;
     want = Math.Int(COUNT * now + 0.5);
     if (starting == 0 && t == 1) want = COUNT;
-    while (filled < want) { plate[filled].SetImage(on.image); filled++; }
-    while (filled > want) { filled--; plate[filled].SetImage(off.image); }
+    if (want != filled) {
+        if (filled > 0) light(filled - 1, on.image);
+        while (filled < want) { light(filled, on.image); filled++; }
+        while (filled > want) { filled--; light(filled, off.image); }
+        if (filled > 0 && filled < COUNT) light(filled - 1, at.image);        // copper at the front
+    }
 }
 Plymouth.SetRefreshFunction(refresh_callback);
 if (starting == 0) now = 1;
@@ -131,15 +175,15 @@ Plymouth.SetUpdateStatusFunction(status_callback);
 prompt.sprite = Sprite();
 bullets.sprite = Sprite();
 fun display_password_callback(text, count) {
-    prompt.image = Image.Text(text, 0.75, 0.80, 0.82, 1, "Barlow 15");
+    prompt.image = Image.Text(text, 0.75, 0.80, 0.82, 1, "Barlow 20");
     prompt.sprite.SetImage(prompt.image);
-    prompt.sprite.SetPosition(CX - prompt.image.GetWidth() / 2, ROWY - 92 * S, 20);
+    prompt.sprite.SetPosition(CX - prompt.image.GetWidth() / 2, TOP + 916 * S, 20);
     dots = "";
     for (i = 0; i < count; i++) dots += "• ";
     if (count == 0) dots = " ";
-    bullets.image = Image.Text(dots, 0.96, 0.96, 0.97, 1, "Barlow 18");
+    bullets.image = Image.Text(dots, 0.96, 0.96, 0.97, 1, "Barlow 22");
     bullets.sprite.SetImage(bullets.image);
-    bullets.sprite.SetPosition(CX - bullets.image.GetWidth() / 2, ROWY - 44 * S, 20);
+    bullets.sprite.SetPosition(CX - bullets.image.GetWidth() / 2, TOP + 978 * S, 20);
     prompt.sprite.SetOpacity(1);
     bullets.sprite.SetOpacity(1);
 }
@@ -152,7 +196,7 @@ Plymouth.SetDisplayNormalFunction(display_normal_callback);
 
 msg.sprite = Sprite();
 fun message_callback(text) {
-    msg.image = Image.Text(text, 0.70, 0.75, 0.77, 1, "Barlow 11");
+    msg.image = Image.Text(text, 0.70, 0.75, 0.77, 1, "Barlow 14");
     msg.sprite.SetImage(msg.image);
     msg.sprite.SetPosition(CX - msg.image.GetWidth() / 2, Y + H - 60 * S, 20);
     msg.sprite.SetOpacity(1);

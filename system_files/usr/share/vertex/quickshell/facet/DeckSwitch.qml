@@ -1,7 +1,6 @@
 import QtQuick
-import QtQuick.Shapes
 
-// Alloy 2 control deck switch (2.0.0): a wide tile with a cut corner, icon,
+// Alloy 2 control deck switch (2.0.0): a wide tile with an icon,
 // label and a status line. Clicking the tile flips it (`clicked`); the "›" on
 // the right opens its details (`more`) when `hasMore` is set.
 Item {
@@ -19,28 +18,13 @@ Item {
     implicitWidth: 190
     implicitHeight: 64
 
-    readonly property int cutSize: Theme.roundCorners ? 0 : Theme.cutSmall
     readonly property color fillColor: tm.pressed ? Theme.pressed
         : sw.active ? (tm.containsMouse ? Theme.acc(0.42) : Theme.acc(0.30))
         : (tm.containsMouse ? Theme.over(0.11) : Theme.field)
 
-    Shape {
-        anchors.fill: parent
-        antialiasing: true
-        visible: sw.cutSize > 0
-        ShapePath {
-            strokeWidth: 1
-            strokeColor: sw.active ? Theme.lit(0.55) : Theme.edge
-            fillColor: sw.fillColor
-            PathPolyline {
-                path: Theme.cutOutline(Theme.cornerStyle, sw.cutSize, sw.width, sw.height)
-            }
-        }
-    }
     Rectangle {
         anchors.fill: parent
-        visible: sw.cutSize === 0
-        radius: Theme.cornerR(16, 2)
+        radius: Theme.cornerR(16)
         color: sw.fillColor
         border.width: 1
         border.color: sw.active ? Theme.lit(0.55) : Theme.edge
@@ -51,8 +35,8 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.leftMargin: Theme.roundCorners ? Theme.cornerR(16, 2) + 2 : 12
-        anchors.rightMargin: Theme.roundCorners ? Theme.cornerR(16, 2) + 2 : 12
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
         height: 2
         opacity: sw.active ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.motionNormal } }
@@ -82,7 +66,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 34
             height: 34
-            radius: Theme.cornerR(10, 4)
+            radius: Theme.cornerR(10)
             color: sw.active ? Theme.accent : Theme.over(0.06)
             Behavior on color { ColorAnimation { duration: Theme.motionNormal } }
             Rectangle {
@@ -148,7 +132,7 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
-        radius: Theme.cornerR(8, 3)
+        radius: Theme.cornerR(8)
         color: mm.containsMouse ? Theme.over(0.12) : "transparent"
         Text {
             anchors.centerIn: parent

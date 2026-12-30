@@ -124,9 +124,7 @@ step "accent colour (3.1.0)"; echo ember > "$HOME/.local/state/facet/accent"; sl
 $Q ipc call settings page look >> $L 2>&1; shot settings-accent-ember 3; $Q ipc call settings close >> $L 2>&1
 $Q ipc call launcher open >> $L 2>&1; shot start-menu-ember 2; $Q ipc call launcher close >> $L 2>&1
 echo vertex > "$HOME/.local/state/facet/accent"; sleep 2
-step "taskbar styles (3.10.0)"
-for t in floating islands clear solid vertex; do echo $t > "$HOME/.local/state/facet/taskbar-style"; sleep 1; shot taskbar-$t 1; done
-echo halo > "$HOME/.local/state/facet/taskbar-style"; sleep 1
+step "taskbar page"
 $Q ipc call settings page taskbar >> $L 2>&1; shot settings-taskbar 3; $Q ipc call settings close >> $L 2>&1
 step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 2; $Q ipc call notify close >> $L 2>&1
 # 1.0.1: they go by themselves
@@ -249,7 +247,21 @@ step "snap (3.3.0)"
 timeout 10 niri msg action focus-window --id "$(python3 -c 'import json; w=json.load(open("/tmp/nout/windows.json")); print(w[0]["id"])' 2>/dev/null)" >> $L 2>&1
 vertex-snap left >> $L 2>&1; sleep 2
 timeout 10 niri msg --json windows > /tmp/nout/windows-snap.json 2>&1
+echo "SNAP-ALONE $($Q ipc call snap beside 2>/dev/null | tail -n 1)" >> $L
 shot snap-left 1
+# 2.4: what goes beside it, the layouts, and a window dragged to the edge as Niri tells it (its own drags need a real mouse)
+konsole > /dev/null 2>&1 & sleep 5
+sn="$(python3 -c 'import json; w=json.load(open("/tmp/nout/windows.json")); print(w[0]["id"])' 2>/dev/null)"
+timeout 10 niri msg action focus-window --id "$sn" >> $L 2>&1; vertex-snap restore >> $L 2>&1; sleep 1; vertex-snap left >> $L 2>&1; sleep 2; echo "SNAP-BESIDE $($Q ipc call snap beside 2>/dev/null | tail -n 1)" >> $L; shot snap-beside 1; wtype -k Escape; sleep 1
+vertex-snap menu >> $L 2>&1; shot snap-layouts 2; wtype -k Escape; sleep 1
+say() { python3 -c 'import os, socket, sys; s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM); s.sendto("\t".join(sys.argv[1:]).encode(), os.environ["XDG_RUNTIME_DIR"] + "/facet/drag.sock")' "$@" >> $L 2>&1; }
+out="$(timeout 10 niri msg --json focused-output | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])')"
+say move "$sn" 1720 300 "$out"; say move "$sn" 1720 30 "$out"; say move "$sn" 1722 60 "$out"; shot snap-dragging 1
+say drop "$sn" 3438 700 "$out"; sleep 2
+timeout 10 niri msg --json windows | python3 -c 'import json, sys; w = [w for w in json.load(sys.stdin) if w["id"] == int(sys.argv[1])][0]["layout"]; ok = w["window_size"] == [1720, 1378] and [round(v) for v in w["tile_pos_in_workspace_view"]] == [1720, 0]; print("SNAP-DRAG-OK" if ok else "SNAP-DRAG-WRONG %s" % w)' "$sn" >> $L 2>&1
+wtype -k Escape; pkill konsole; sleep 1
+for c in left right; do facet-look bar clock $c; sleep 1; shot taskbar-clock-$c 1; done; facet-look bar clock center
+$Q ipc call settings page snapping >> $L 2>&1; shot settings-snapping 3; $Q ipc call settings close >> $L 2>&1; timeout 10 niri msg action focus-window --id "$sn" >> $L 2>&1
 vertex-snap restore >> $L 2>&1; sleep 2
 timeout 10 niri msg --json windows > /tmp/nout/windows-restore.json 2>&1
 pkill dolphin; sleep 1
@@ -277,13 +289,13 @@ printf '[Desktop Entry]\nType=Application\nName=Steam\nIcon=steam\nExec=steam %%
 facet-system startup steam.desktop on >> $L 2>&1
 grep -q "^Exec=steam -silent" "$HOME/.config/autostart/steam.desktop" && echo "STARTUP-OK" >> $L
 # Settings > Backup, with every real tool: save, change, restore
-facet-look accent ember >> $L 2>&1; facet-look corners gem >> $L 2>&1
+facet-look accent ember >> $L 2>&1; facet-look bar clock left >> $L 2>&1
 /usr/libexec/facet/backup.py save > /tmp/nout/backup-save.json 2>> $L
-facet-look accent petrol >> $L 2>&1; facet-look corners cut >> $L 2>&1; rm -f "$HOME/.config/autostart/steam.desktop"
+facet-look accent petrol >> $L 2>&1; facet-look bar clock right >> $L 2>&1; rm -f "$HOME/.config/autostart/steam.desktop"
 /usr/libexec/facet/backup.py restore "$(python3 -c 'import json; print(json.load(open("/tmp/nout/backup-save.json"))["path"])')" > /tmp/nout/backup-restore.json 2>> $L
 cat /tmp/nout/backup-save.json /tmp/nout/backup-restore.json >> $L
-[ "$(facet-look accent status)" = ember ] && [ "$(facet-look corners status)" = gem ] && [ -f "$HOME/.config/autostart/steam.desktop" ] && echo "BACKUP-OK" >> $L
-facet-look accent petrol >> $L 2>&1; facet-look corners halo >> $L 2>&1; sleep 1
+[ "$(facet-look accent status)" = ember ] && facet-look bar status | grep -qx clock=left && [ -f "$HOME/.config/autostart/steam.desktop" ] && echo "BACKUP-OK" >> $L
+facet-look accent petrol >> $L 2>&1; facet-look bar clock center >> $L 2>&1; sleep 1
 for pg in mouse startup backup; do $Q ipc call settings page $pg >> $L 2>&1; shot settings-$pg 3; done
 $Q ipc call settings close >> $L 2>&1
 step "emoji picker (4.2)"
@@ -308,14 +320,16 @@ wtype -M ctrl v -m ctrl; for _ in $(seq 1 16); do sleep 0.5; [ -z "$(ls -A "$B")
 [ -z "$(ls -A "$B")" ] && [ "$(ls "$A" | wc -l)" = 4 ] && echo "FILES-CUT-OK" >> $L
 ls -R "$HOME/Documents/from" "$HOME/Documents/to" >> $L; cat "$XDG_RUNTIME_DIR/facet/files-clip.json" >> $L
 # an emoji, typed into a real text field: rename one.txt
-printf 'what I copied' | wl-copy > /dev/null 2>&1; sleep 0.5
+pasted() { timeout 10 wl-paste --no-newline 2>/dev/null; }          # (a slow test machine can take a while to hand it over)
+printf 'what I copied' | wl-copy > /dev/null 2>&1; for _ in $(seq 1 10); do sleep 0.5; [ "$(pasted)" = "what I copied" ] && break; done
 for try in 1 2 3; do          # (6.4: a slow test machine needs a moment before the rename box takes the keys)
     wtype -k Escape; sleep 0.5; wtype -k Home; sleep 0.5; wtype -k F2; sleep $((try + 1))
     /usr/libexec/facet/emoji.py type "🚚" >> $L 2>&1; echo "emoji rc=$?" >> $L; sleep 1; wtype -k Return; sleep 2
     ls "$A" | grep -q "🚚" && break; echo "emoji: once more" >> $L
 done
 ls "$A" >> $L; ls "$A" | grep -q "🚚" && echo "EMOJI-OK" >> $L
-[ "$(timeout 5 wl-paste --no-newline)" = "what I copied" ] && echo "CLIPBOARD-KEPT" >> $L
+for _ in 1 2 3; do kept="$(pasted)"; [ "$kept" = "what I copied" ] && break; sleep 1; done
+[ "$kept" = "what I copied" ] && echo "CLIPBOARD-KEPT" >> $L || echo "CLIPBOARD-LOST: '$kept'" >> $L
 # 4.5: Ctrl+Z puts the old name back, then Delete and Ctrl+Z bring a file back from the Trash
 wtype -M ctrl z -m ctrl; for _ in $(seq 1 12); do sleep 0.5; ls "$A" | grep -q "🚚" || break; done
 ls "$A" | grep -q "🚚" || { [ "$(ls "$A" | wc -l)" = 4 ] && echo "UNDO-RENAME-OK" >> $L; }
@@ -447,7 +461,7 @@ if [ "$(id -u)" = 0 ] && useradd -M smokeuser >> $L 2>&1; then
     userdel smokeuser >> $L 2>&1
 fi
 $Q ipc call settings page account >> $L 2>&1; shot settings-account 3; $Q ipc call settings close >> $L 2>&1
-step "Settings > Sound (4.0)"; $Q ipc call settings page sound >> $L 2>&1; shot settings-sound 3; $Q ipc call settings close >> $L 2>&1
+step "Settings > Sound (4.0)"; $Q ipc call settings page sound >> $L 2>&1; shot settings-sound 3; $Q ipc call settings page equalizer >> $L 2>&1; shot settings-equalizer 3; $Q ipc call settings close >> $L 2>&1
 step "screenshot tool (4.0)"
 VERTEX_COMPOSITOR=niri facet-snip open >> $L 2>&1; echo "snip rc=$?" >> $L; shot snip-bar 2; $Q ipc call snip close >> $L 2>&1; sleep 1
 
@@ -483,6 +497,20 @@ rm -f "$R/shell-ready" "$R/early"
 FACET_CURTAIN_LOG=/tmp/nout/curtain.log /usr/libexec/facet/curtain & cpid=$!
 shot curtain 4
 kill -0 $cpid 2>/dev/null && echo CURTAIN-UP >> $L || echo CURTAIN-MISSING >> $L
+# 2.1: with sound, so the equalizer's page can be seen at work
+mkdir -p /run/systemd/{seats,sessions,users,machines}          # (WirePlumber stops without them)
+{ pipewire & sleep 1; wireplumber & pipewire-pulse & sleep 3; } > /tmp/nout/sound.log 2>&1
+{ pactl load-module module-null-sink sink_name=test_headset sink_properties=device.description=Headset; sleep 1; pactl set-default-sink test_headset; } >> $L 2>&1; sleep 1
+EQPY=/usr/libexec/facet/eq.py
+pgrep -f "eq.py run" > /dev/null || $EQPY run > /tmp/nout/eqrun.log 2>&1 &
+$EQPY use music >> $L 2>&1
+env PYTHONDONTWRITEBYTECODE=1 python3 -c 'import random, struct, wave
+w = wave.open("/tmp/noise.wav", "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000)
+random.seed(1); a = b = 0; o = []
+for i in range(48000 * 8):
+    x = random.uniform(-1, 1); a = 0.995 * a + 0.1 * x; b = 0.85 * b + 0.4 * x
+    v = max(-30000, min(30000, int(9000 * a + 2500 * b + 1200 * x))); o.append(struct.pack("<hh", v, v))
+w.writeframes(b"".join(o))' >> $L 2>&1
 env -u QT_QUICK_BACKEND $Q > /tmp/nout/qs-gpu.log 2>&1 &
 qpid=$!
 sleep 14
@@ -501,19 +529,21 @@ $Q ipc call deck open >> $L 2>&1; shot gpu-control-deck 2; $Q ipc call deck clos
 $Q ipc call weather open >> $L 2>&1; shot gpu-weather 2; $Q ipc call weather close >> $L 2>&1
 $Q ipc call launcher open >> $L 2>&1; shot gpu-start-menu 2; $Q ipc call launcher close >> $L 2>&1
 $Q ipc call settings page look >> $L 2>&1; shot gpu-settings 3; $Q ipc call settings close >> $L 2>&1
+$Q ipc call settings page equalizer >> $L 2>&1; sleep 2; pw-play /tmp/noise.wav >> $L 2>&1 & sleep 5; shot gpu-equalizer 1; $Q ipc call settings close >> $L 2>&1
+echo "headphones: $(timeout 40 $EQPY phones find corsair hs80 | cut -c1-200)" >> $L
 $Q ipc call updates open >> $L 2>&1; shot gpu-updates 3; $Q ipc call updates close >> $L 2>&1
-step "themes and taskbar styles (4.3)"
+step "themes (4.3)"
 for th in light cream black pine; do facet-look theme $th >> $L 2>&1; sleep 2
     $Q ipc call deck open >> $L 2>&1; shot theme-$th 2; $Q ipc call deck close >> $L 2>&1; done
 for th in copper steel; do facet-look theme $th >> $L 2>&1; facet-files "$HOME" > /tmp/nout/files-$th.log 2>&1 & sleep 7; shot theme-$th 1; pkill -f quickshell/facet-files; sleep 1
     $Q ipc call launcher open >> $L 2>&1; shot theme-$th-start 2; $Q ipc call launcher tools >> $L 2>&1; shot theme-$th-tools 2; $Q ipc call launcher close >> $L 2>&1; done
 facet-wallpaper nighthaul; shot wall-nighthaul 3; facet-wallpaper on; shot wall-animated 5; facet-wallpaper alloy
-facet-look theme light; facet-look taskbar dock; $Q ipc call launcher open >> $L 2>&1; shot theme-light-start 2; $Q ipc call launcher close >> $L 2>&1
+facet-look theme light; $Q ipc call launcher open >> $L 2>&1; shot theme-light-start 2; $Q ipc call launcher close >> $L 2>&1
 $Q ipc call settings page look >> $L 2>&1; shot theme-light-settings 3; $Q ipc call settings close >> $L 2>&1
 facet-files "$HOME" > /tmp/nout/files-light.log 2>&1 & sleep 5; shot theme-light-files 1; pkill -f quickshell/facet-files; sleep 1
-facet-look theme dark; facet-look taskbar glow; facet-look bar size large; facet-look bar apps center; sleep 2; shot taskbar-glow-large 1
-facet-look taskbar tinted; facet-look bar size small; facet-look bar search icon; sleep 2; shot taskbar-tinted-small 1
-facet-look taskbar halo; rm -f "$HOME/.local/state/facet/taskbar-options"; facet-look theme alloy; [ "$(facet-look theme status)" = alloy ] && echo "THEMES-OK" >> $L; sleep 1
+facet-look theme dark; facet-look bar size large; facet-look bar apps center; sleep 2; shot taskbar-large 1
+facet-look bar size small; facet-look bar search icon; sleep 2; shot taskbar-small 1
+rm -f "$HOME/.local/state/facet/taskbar-options"; facet-look theme alloy; [ "$(facet-look theme status)" = alloy ] && echo "THEMES-OK" >> $L; sleep 1
 mv /tmp/steam-kept "$ST"
 facet-look theme light; sleep 1; $Q ipc call bigscreen open >> $L 2>&1; shot big-screen-light 5; $Q ipc call bigscreen close >> $L 2>&1; facet-look theme alloy; sleep 1
 $Q ipc call bigscreen open >> $L 2>&1; shot gpu-big-screen 5; $Q ipc call bigscreen close >> $L 2>&1; sleep 1
@@ -687,6 +717,8 @@ done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
 grep -q "^NOTIFY-LEAVES-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: pop-ups stay up: $(grep "^NOTIFY-LEAVES" /tmp/nout/steps.log)"; fail=1; }
+grep -q "^SNAP-ALONE closed" /tmp/nout/steps.log && grep -qE "^SNAP-BESIDE [1-9]" /tmp/nout/steps.log || { echo "SMOKE FAIL: what goes beside a snapped window: $(grep -E "^SNAP-(ALONE|BESIDE)" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }
+grep -q "^SNAP-DRAG-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: dragging to the edge: $(grep "^SNAP" /tmp/nout/steps.log)"; fail=1; }
 for ok in "START-SEARCH-OK" "START-KEYS-OK 1" "START-KEYS-OK 2"; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: Start's search box: $(grep -E '^START-(SEARCH|KEYS)' /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in OSK-OPENS-OK OSK-TYPES-OK OSK-CLOSES-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.3: $(grep "^${ok%OK}" /tmp/nout/steps.log || echo "$ok is missing")"; fail=1; }; done
 for ok in THEMES-OK STORM-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 4.3: $ok is missing"; fail=1; }; done

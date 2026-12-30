@@ -132,7 +132,6 @@ ShellRoot {
             }
             Curtain {
                 anchors.fill: parent
-                from: view.main ? view.sheetW : -46 * s
                 name: root.person
                 greeting: root.open
                 cover: root.open || !root.up ? 1 : 0
@@ -164,7 +163,6 @@ ShellRoot {
                     Behavior on opacity { NumberAnimation { duration: 250 } }
                     NumberAnimation on lift {
                         running: root.lifting && !Theme.reduceMotion
-                        from: 0; to: 1
                         duration: 680
                         easing.type: Easing.InOutCubic
                     }

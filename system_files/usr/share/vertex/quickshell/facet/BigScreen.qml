@@ -236,8 +236,6 @@ PanelWindow {
     readonly property int side: Math.round(28 * s)
     component Card: VCard {
         strong: true
-        facets: true
-        cut: Theme.cutFor(Theme.cornerStyle, false) > 0 ? Math.round(Theme.cut * 1.2 * win.s) : 0
         radius: Math.round(26 * win.s)
     }
     component Caption: Text {        // the start menu's small capitals
@@ -465,7 +463,7 @@ PanelWindow {
                 readonly property bool on: win.current === index
                 width: side.width
                 height: 176 * win.s
-                radius: Theme.cornerR(10, 3)
+                radius: Theme.cornerR(10)
                 clip: true
                 color: on ? Theme.accent : lineMouse.containsMouse ? Theme.hover : Theme.field
                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }
@@ -556,7 +554,7 @@ PanelWindow {
                     height: (cell.tall ? 414 : 344) * win.s
                     scale: cell.on ? 1 : cellMouse.containsMouse ? 0.96 : 0.93
                     Behavior on scale { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
-                    radius: Theme.cornerR(12, 4) * win.s
+                    radius: Theme.cornerR(12) * win.s
                     clip: true
                     gradient: Gradient {
                         GradientStop { position: 0.0; color: cell.tall ? Qt.hsla(win.hue(cell.modelData), 0.45, 0.20, 1) : Qt.tint(Theme.ink, Theme.acc(0.3)) }
@@ -642,7 +640,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.max(height, keyName.implicitWidth + 20 * win.s)
                         height: 36 * win.s
-                        radius: win.pad ? height / 2 : Theme.cornerR(9, 4) * win.s
+                        radius: win.pad ? height / 2 : Theme.cornerR(9) * win.s
                         color: Theme.field
                         border.width: 1
                         border.color: Theme.edge

@@ -11,7 +11,7 @@ Rectangle {
     height: 36
     implicitWidth: width
     implicitHeight: height
-    radius: Theme.cornerR(10, 2)
+    radius: Theme.cornerR(10)
     color: on ? Theme.acc(0.24) : m.containsMouse ? Theme.hover : Theme.field
     border.width: 1
     border.color: on ? Theme.lit(0.5) : Theme.edge

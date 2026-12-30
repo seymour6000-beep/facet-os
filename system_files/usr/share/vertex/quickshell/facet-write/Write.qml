@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 
 // Alloy Write (1.6.0): a simple word processor in Alloy's glass look, like
@@ -54,7 +55,9 @@ FloatingWindow {
     title: (modified ? "• " : "") + fileName + " — Alloy Write"
     implicitWidth: 1400
     implicitHeight: 920
-    color: Theme.room
+    color: Theme.glassRoom
+    BackgroundEffect.blurRegion: Theme.glass ? windowGlass : null      // 2.3
+    Region { id: windowGlass; item: win.contentItem }
 
     onVisibleChanged: if (!visible) leave()
     Timer {
@@ -686,7 +689,7 @@ FloatingWindow {
                                 required property string modelData
                                 Layout.fillWidth: true
                                 implicitHeight: 40
-                                radius: Theme.cornerR(10, 3)
+                                radius: Theme.cornerR(10)
                                 color: rm.containsMouse ? Theme.hover : "transparent"
                                 RowLayout {
                                     anchors.fill: parent
@@ -730,7 +733,7 @@ FloatingWindow {
                                 required property string modelData
                                 width: ListView.view.width
                                 height: 36
-                                radius: Theme.cornerR(9, 3)
+                                radius: Theme.cornerR(9)
                                 color: win.curFamily === modelData ? Theme.acc(0.22) : (fm.containsMouse ? Theme.hover : "transparent")
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
@@ -803,7 +806,7 @@ FloatingWindow {
                                     required property string modelData
                                     width: 34
                                     height: 34
-                                    radius: Theme.cornerR(9, 3)
+                                    radius: Theme.cornerR(9)
                                     color: modelData
                                     border.width: sw.containsMouse ? 2 : 1
                                     border.color: sw.containsMouse ? Theme.accent : Theme.over(0.3)
@@ -862,7 +865,7 @@ FloatingWindow {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 implicitHeight: 38
-                                radius: Theme.cornerR(10, 3)
+                                radius: Theme.cornerR(10)
                                 color: win.printer === modelData.name ? Theme.acc(0.22) : (pm.containsMouse ? Theme.hover : "transparent")
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter

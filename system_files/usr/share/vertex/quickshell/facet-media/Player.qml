@@ -262,7 +262,7 @@ FloatingWindow {
                         required property string modelData
                         width: recentCol.width
                         height: 38
-                        radius: Theme.cornerR(12, 4)
+                        radius: Theme.cornerR(12)
                         color: recentMouse.containsMouse ? Theme.hover : "transparent"
                         Row {
                             x: 10
@@ -348,7 +348,7 @@ FloatingWindow {
                         Rectangle {
                             anchors.fill: parent
                             anchors.margins: 4
-                            radius: Theme.cornerR(12, 4)
+                            radius: Theme.cornerR(12)
                             color: rowMouse.containsMouse ? Theme.hover : Theme.field
                             border.width: 1
                             border.color: Theme.edge
@@ -451,7 +451,7 @@ FloatingWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 200
                 height: 200
-                radius: Theme.cornerR(36, 10)
+                radius: Theme.cornerR(36)
                 gradient: Gradient {
                     GradientStop { position: 0; color: Theme.accent }
                     GradientStop { position: 1; color: Theme.accent2 }
@@ -500,7 +500,7 @@ FloatingWindow {
                 Rectangle {
                     width: vlcText.implicitWidth + 32
                     height: 40
-                    radius: Theme.cornerR(20, 5)
+                    radius: Theme.cornerR(20)
                     color: vlcMouse.containsMouse ? Theme.accent : Theme.acc(0.75)
                     Text {
                         id: vlcText

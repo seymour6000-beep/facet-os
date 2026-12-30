@@ -20,8 +20,8 @@ Rectangle {
     property string facetIcon: ""
     Layout.fillWidth: true
     implicitHeight: 64
-    radius: Theme.halo ? 10 : Theme.cornerR(16, 4)
-    color: Theme.halo ? Theme.card : Theme.field
+    radius: 10
+    color: Theme.card
     border.width: 1
     border.color: Theme.edge
     RowLayout {

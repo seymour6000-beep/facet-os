@@ -11,7 +11,7 @@ Rectangle {
     signal picked()
     Layout.fillWidth: true
     implicitHeight: 48
-    radius: Theme.cornerR(12, 3)
+    radius: Theme.cornerR(12)
     color: current ? Theme.acc(0.16) : (dm.containsMouse ? Theme.hover : "transparent")
     border.width: current ? 1 : 0
     border.color: Theme.lit(0.45)

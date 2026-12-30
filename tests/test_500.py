@@ -52,7 +52,7 @@ class Upgrade(unittest.TestCase):
 
     def now(self):
         w = os.path.join(self.st, "wallpaper")
-        return [self.run_(k, "status") for k in ("theme", "corners", "taskbar", "icons")] + [read(w).strip() if os.path.exists(w) else ""]
+        return [self.run_(k, "status") for k in ("theme", "icons")] + [read(w).strip() if os.path.exists(w) else ""]
 
     @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_changes_to_halo_and_back(self):
@@ -69,9 +69,8 @@ class Upgrade(unittest.TestCase):
     def test_only_once(self):
         self.run_("upgrade")
         self.run_("theme", "slate")
-        self.run_("corners", "soft")
         self.run_("upgrade")
-        self.assertEqual(self.now()[:2], ["slate", "soft"])
+        self.assertEqual(self.now()[0], "slate")
 
     @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_nothing_picked_before_means_the_old_defaults(self):
@@ -94,7 +93,7 @@ class Upgrade(unittest.TestCase):
         open(pic, "w").close()
         self.have(wallpaper="own", own_picture=pic)
         self.run_("upgrade")
-        self.assertEqual(self.now()[4], "own")
+        self.assertEqual(self.now()[2], "own")
 
     @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_switching_keeps_your_photo_too(self):
@@ -102,7 +101,7 @@ class Upgrade(unittest.TestCase):
         open(pic, "w").close()
         self.have(wallpaper="own", own_picture=pic)
         self.run_("whole", "halo")
-        self.assertEqual(self.now()[4], "own")
+        self.assertEqual(self.now()[2], "own")
 
     @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_two_at_once(self):
@@ -123,7 +122,7 @@ class Upgrade(unittest.TestCase):
     def test_who_runs_it(self):
         self.assertIn('Component.onCompleted: Quickshell.execDetached(["facet-look", "upgrade"])', read(QS, "shell.qml"))      # arrives while signed in
         n = read(USR, "bin/vertex-niri-session")
-        self.assertLess(n.index("facet-look upgrade"), n.index("export VERTEX_CORNER_STYLE"))
+        self.assertLess(n.index("facet-look upgrade"), n.index("export XDG_CURRENT_DESKTOP"))
         self.assertLess(n.index('> "$STATE/wallpaper"'), n.index("facet-look upgrade"))
         self.assertIn("facet-look upgrade 9>&- || true", read(USR, "bin/facet-session"))
 

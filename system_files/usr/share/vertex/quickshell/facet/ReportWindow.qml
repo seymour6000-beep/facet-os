@@ -110,7 +110,7 @@ PanelWindow {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 46
-                radius: Theme.cornerR(12, 4)
+                radius: Theme.cornerR(12)
                 color: Theme.field
                 border.width: 1
                 border.color: title.activeFocus ? Theme.accent : Theme.edge
@@ -133,7 +133,7 @@ PanelWindow {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: Theme.cornerR(14, 4)
+                radius: Theme.cornerR(14)
                 color: Theme.field
                 border.width: 1
                 border.color: Theme.edge

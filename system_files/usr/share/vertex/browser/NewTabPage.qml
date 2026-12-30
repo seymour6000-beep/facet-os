@@ -83,7 +83,7 @@ Item {
         Item {
             width: parent.width
             height: 56
-            Prism { anchors.fill: parent; strong: true; cut: 16; facets: true }
+            Prism { anchors.fill: parent; strong: true }
             Rectangle {
                 visible: box.activeFocus
                 anchors.bottom: parent.bottom
@@ -166,7 +166,7 @@ Item {
         anchors.topMargin: 30
         width: Math.min(720, parent.width - 80)
         height: 96
-        Prism { anchors.fill: parent; strong: true; cut: 18 }
+        Prism { anchors.fill: parent; strong: true }
         Image { x: 24; anchors.verticalCenter: parent.verticalCenter; source: Qt.resolvedUrl("logo.svg"); width: 36; height: 36; sourceSize: Qt.size(72, 72) }
         Column {
             x: 78

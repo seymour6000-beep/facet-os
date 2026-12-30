@@ -16,8 +16,8 @@ Rectangle {
 
     implicitWidth: 200
     implicitHeight: 36
-    radius: Theme.cornerR(10, 3)        // 4.0: follows Corner style
-    readonly property bool plate: Theme.halo         // Alloy: a line to write on
+    radius: Theme.cornerR(10)        // 4.0: follows Corner style
+    readonly property bool plate: true         // Alloy: a line to write on
     color: plate ? Theme.over(0.04) : Theme.field
     border.width: plate ? 0 : 1
     Rectangle { visible: f.plate; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: input.activeFocus ? Theme.accent : Theme.faint }

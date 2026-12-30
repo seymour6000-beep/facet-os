@@ -216,8 +216,8 @@ class Backup(Base):
 
     def setup_mine(self):
         self.tool("facet-look", "accent", "ember")
-        self.tool("facet-look", "corners", "gem")
-        self.tool("facet-look", "taskbar", "islands")
+        self.tool("facet-look", "bar", "clock", "left")
+        self.tool("facet-look", "snap", "gap", "16")
         self.tool("facet-taskbar", "autohide", "on")
         self.tool("facet-settings", "set", "pins", "steam,browser")
         self.tool("facet-settings", "set", "screenoff", "30")
@@ -289,9 +289,10 @@ class Backup(Base):
         res, _ = self.back("restore", r["path"])
         self.assertTrue(res["ok"], res)
         self.assertEqual(res["skipped"], [])
-        self.assertEqual(res["now"], {"corners": "gem", "motion": "reduced", "autohide": True})
+        self.assertEqual(res["now"], {"motion": "reduced", "autohide": True})
         self.assertEqual(self.tool("facet-look", "accent", "status"), "ember")
-        self.assertEqual(self.tool("facet-look", "taskbar", "status"), "islands")
+        self.assertIn("clock=left", self.tool("facet-look", "bar", "status"))
+        self.assertIn("gap=16", self.tool("facet-look", "snap", "status"))
         self.assertEqual(self.tool("facet-wallpaper", "current"), "own")
         self.assertEqual(open(read(self.st, "own-picture").strip(), "rb").read(), self.PNG)
         self.assertEqual(read(self.st, "pins").strip(), "steam,browser")
@@ -307,7 +308,6 @@ class Backup(Base):
         undo = [b for b in self.back("list")[0] if b["name"] == res["undo"]][0]
         self.assertTrue(self.back("restore", undo["path"])[0]["ok"])
         self.assertEqual(self.tool("facet-look", "accent", "status"), "petrol")
-        self.assertEqual(self.tool("facet-look", "corners", "status"), "halo")
 
     def craft(self, settings, extra=(), fmt=1):
         p = os.path.join(self.tmp, "Documents", "x.vertexbackup")
