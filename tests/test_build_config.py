@@ -48,7 +48,12 @@ class Build(unittest.TestCase):
         bw = yaml.safe_load(read(".github", "workflows", "build.yml"))
         names = {m["name"]: m["base"] for m in bw["jobs"]["build"]["strategy"]["matrix"]["include"]}
         self.assertEqual(names["alloy-os-live"], "ghcr.io/ublue-os/bazzite:stable")
-        self.assertIn("nvidia-open", names["alloy-os"])
+        # 2.9: the installed system stands on Alloy's own base, with the open Nvidia driver
+        self.assertEqual(names["alloy-os"], "own")
+        base = read("base", "Containerfile")
+        self.assertIn("akmods-nvidia-open", base)
+        self.assertEqual([l for l in base.splitlines() if l.startswith("FROM") and "bazzite" in l], [])
+        self.assertIn("VARIANT_ID=alloy-nvidia-open", read("base", "build-base.sh"))
         iso_run = read(".github", "workflows", "build-iso.yml")
         self.assertIn('BASE_IMAGE="${{ steps.meta.outputs.live }}"', iso_run)
         self.assertIn('INSTALL_IMAGE_PAYLOAD="${{ steps.meta.outputs.image }}"', iso_run)

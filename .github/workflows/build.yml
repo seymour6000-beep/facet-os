@@ -13,8 +13,7 @@ permissions:
   packages: write
 
 # Two images are built:
-#   alloy-os       the system that gets installed (Nvidia by default; change the
-#                  repository variable FACET_BASE_IMAGE for another GPU flavour)
+#   alloy-os       the system that gets installed, on Alloy's own base (base/), with Nvidia
 #   alloy-os-live  only for the installer USB's try-it session: built on standard
 #                  Bazzite, whose open graphics driver works on any card from a USB
 #                  stick (the same approach Bazzite uses for its own installer)
@@ -32,7 +31,7 @@ jobs:
       matrix:
         include:
           - name: alloy-os
-            base: ${{ vars.FACET_BASE_IMAGE || 'ghcr.io/ublue-os/bazzite-nvidia-open:stable' }}
+            base: own      # 2.9: Alloy's own base, made from plain Fedora (base/)
           - name: alloy-os-live
             base: ghcr.io/ublue-os/bazzite:stable
     env:
@@ -93,9 +92,16 @@ jobs:
             https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts \
             || echo "ad blocker list download failed; using the built-in list"
 
+      # 2.9: plain Fedora plus what Alloy needs. Nothing from the Bazzite image.
+      - name: Build Alloy's own base
+        if: matrix.base == 'own'
+        run: |
+          sudo podman build --pull=newer -t localhost/alloy-base:build -f base/Containerfile base
+          echo "BASE_IMAGE=localhost/alloy-base:build" >> "$GITHUB_ENV"
+
       - name: Build image
         run: |
-          sudo podman build --pull=newer \
+          sudo podman build --pull=${{ matrix.base == 'own' && 'missing' || 'newer' }} \
             --build-arg BASE_IMAGE="${BASE_IMAGE}" \
             --build-arg IMAGE_REF="${{ steps.meta.outputs.image }}:stable" \
             --build-arg SOURCE_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
