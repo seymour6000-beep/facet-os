@@ -181,7 +181,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: field.text === ""
-                text: Home.linked ? "Find anything, or ask: kitchen to 40" : "Find anything, or ask: volume 30"
+                text: "Find anything, or ask: volume 30"
                 color: Theme.plateDim
                 font.family: Theme.font
                 font.pixelSize: 26

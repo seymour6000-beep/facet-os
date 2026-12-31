@@ -45,7 +45,7 @@ fn scenes(v: &Value) -> Vec<Value> {
 }
 /// An app by its desktop file's name, or a Steam game as "steam:270880". The shell opens it.
 fn app(s: &str) -> bool { s.strip_prefix("steam:").map(is_id).unwrap_or(!s.is_empty() && s.len() <= 200 && s.starts_with(|c: char| c.is_alphanumeric()) && s.chars().all(|c| c.is_alphanumeric() || " ._-+()".contains(c))) }
-/// {"id", "name", "picture", "icon", "do": {action: value}, "open": [app], "big": bool, "home": Harbour's scene}
+/// {"id", "name", "picture", "icon", "do": {action: value}, "open": [app], "big": bool}
 pub fn scene(s: &Value) -> Option<Value> {
     let id = s["id"].as_str().filter(|x| is_word(x))?;
     let name: String = s["name"].as_str()?.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(16).collect();
@@ -53,11 +53,7 @@ pub fn scene(s: &Value) -> Option<Value> {
     let word = |k: &str, other: &str| s[k].as_str().filter(|x| is_word(x)).unwrap_or(other).to_string();
     let todo: Map<String, Value> = s["do"].as_object().map(actions::from_map).unwrap_or_default().into_iter().filter(|a| !matches!(a.0.as_str(), "message" | "dpi" | "mouse")).collect();
     let open: Vec<&str> = s["open"].as_array().into_iter().flatten().filter_map(|a| a.as_str()).filter(|a| app(a)).take(5).collect();
-    let mut out = json!({"id": id, "name": name, "picture": word("picture", "alloy"), "icon": word("icon", "apps"), "do": todo, "open": open, "big": s["big"] == json!(true)});
-    // 3.3: one of Harbour's scenes, by name (the shell asks Harbour for it)
-    let home: String = s["home"].as_str().unwrap_or("").chars().filter(|c| !c.is_control()).take(40).collect();
-    if !home.trim().is_empty() { out["home"] = json!(home.trim()); }
-    Some(out)
+    Some(json!({"id": id, "name": name, "picture": word("picture", "alloy"), "icon": word("icon", "apps"), "do": todo, "open": open, "big": s["big"] == json!(true)}))
 }
 
 /// {"id", "on", "when": {"type", "value"}, "do": {action: value}}

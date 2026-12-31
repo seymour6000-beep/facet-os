@@ -409,7 +409,7 @@ command -v ippfind >/dev/null && command -v lpadmin >/dev/null || echo "facet: i
 test -f /usr/share/vertex/quickshell/facet-tasks/VCard.qml && test -x /usr/bin/vertex-tasks /usr/bin/vertex-store && python3 -m py_compile /usr/libexec/facet/tasks.py
 # 5.1: the Open and Save windows, the password window and the mouse pointer
 test -f /usr/share/vertex/quickshell/facet-files/PickerShell.qml && test -x /usr/libexec/facet/pick.py && test -x /usr/libexec/facet/polkit-fallback
-python3 -m py_compile /usr/libexec/facet/pick.py /usr/libexec/facet/phone-live.py /usr/libexec/facet/truck.py /usr/libexec/facet/home.py /usr/libexec/facet/doctor.py /usr/libexec/facet/company.py /usr/libexec/facet/dash.py && test -x /usr/libexec/facet/phone-live.py && test -x /usr/libexec/facet/truck.py && python3 -c 'import dbus, dbus.mainloop.glib; from gi.repository import GLib'
+python3 -m py_compile /usr/libexec/facet/pick.py /usr/libexec/facet/phone-live.py /usr/libexec/facet/truck.py /usr/libexec/facet/doctor.py /usr/libexec/facet/company.py /usr/libexec/facet/dash.py && test -x /usr/libexec/facet/phone-live.py && test -x /usr/libexec/facet/truck.py && python3 -c 'import dbus, dbus.mainloop.glib; from gi.repository import GLib'
 test -s /usr/share/icons/Vertex/cursors/left_ptr
 test -f /usr/share/xdg-desktop-portal/portals/kde.portal || echo "facet: KDE's portal file moved; the Open window has no fallback"
 test -f /usr/share/vertex/quickshell/facet-bandbox/FSwitch.qml

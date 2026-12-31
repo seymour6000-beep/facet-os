@@ -233,7 +233,6 @@ APPS = {
     "update": "software-update-available system-software-update update-manager",
     "power": "system-shutdown",
     "road": "vertex-drive",
-    "home": "facet-home",
     "truck": "facet-logbook",
     "restart": "facet-timemachine",
     "puzzle": "applications-accessories applications-utilities applications-other",

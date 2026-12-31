@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Home
-GenericName=Your lights, doors and heat
-Comment=Every room in the house, through Harbour
-Exec=qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call home open
-Icon=facet-home
-Categories=Utility;
-Keywords=lights;lamp;house;harbour;smart home;heat;thermostat;door;lock;room;

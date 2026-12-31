@@ -36,7 +36,6 @@ Singleton {
         var week = Truck.book ? Truck.book.week[Truck.game ? Truck.game.game : "ats"] : null;
         var ph = Phone.list.filter(p => p.reachable && p.battery >= 0)[0];
         return {
-            home: { linked: Home.ok, rooms: Home.rooms, others: Home.others, scenes: Home.scenes, cars: Home.cars },
             gears: Scenes.list, gear: Scenes.on, volume: Audio.volume, muted: Audio.muted, pc: ask.pc,
             weather: w ? { icon: w.current.icon, temp: w.current.temp, word: w.current.word, high: w.high, low: w.low, warning: Weather.storm ? Weather.storm.title : "" } : null,
             truck: week && week.trips > 0 ? { far: week.far, pay: week.pay, trips: week.trips, miles: !Truck.game || Truck.game.game === "ats", money: !Truck.game || Truck.game.game === "ats" ? "$" : "€" } : null,
@@ -66,10 +65,7 @@ Singleton {
         return true;
     }
     function act(a) {
-        if (a.do === "lights") Home.light(a.ids, a.set);
-        else if (a.do === "other") Home.other(Home.others.filter(o => o.id === a.id)[0], a.set);
-        else if (a.do === "home-scene") Home.scene(a.name, false);
-        else if (a.do === "gear") { if (a.id === "off") Scenes.neutral(); else Scenes.go(a.id); }
+        if (a.do === "gear") { if (a.id === "off") Scenes.neutral(); else Scenes.go(a.id); }
         else if (a.do === "volume") Audio.setVolume(a.v);
         else if (a.do === "mute") { if (Audio.muted !== a.on) Audio.toggleMute(); }
         else if (a.do === "dnd") Quickshell.execDetached(["facet-dnd", a.on ? "on" : "off"]);
@@ -84,9 +80,6 @@ Singleton {
     }
     Timer { id: later; property var f: null; interval: 60; function go(x) { f = x; restart(); } onTriggered: { var x = f; f = null; if (x) x(); } }      // once Start has closed
     function undoOf(a) {
-        if (a.do === "lights" && a.was) return () => a.was.forEach(l => Home.light([l.id], l.on ? { on: true, bri: l.bri } : { on: false }));
-        // (a door isn't opened again by an undo)
-        if (a.do === "other" && a.was && a.set.locked === undefined) return () => Home.other(Home.others.filter(o => o.id === a.id)[0], a.was);
         if (a.do === "volume" && a.was !== undefined) return () => Audio.setVolume(a.was);
         if (a.do === "mute") return () => { if (Audio.muted === a.on) Audio.toggleMute(); };
         if (a.do === "dnd") return () => Quickshell.execDetached(["facet-dnd", a.on ? "off" : "on"]);

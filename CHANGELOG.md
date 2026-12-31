@@ -3,20 +3,8 @@
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
 ## 3.3.0 — December 31, 2026
-**Home**
-- Your lights, plugs, locks and heat from Harbour, on a sheet that rises from the taskbar. Super+H, or Home in Start. Click a room to turn it on or off, slide its line to dim it, right-click it for its lights one by one.
-- Linking takes a code you type into Harbour once, so Alloy never needs your password.
-- A plate on the Live desktop says which rooms are lit and if the doors are locked.
-- A gear of the shifter can set one of Harbour's scenes. In neutral your lights go back to how they were.
-
-**Your Maverick**
-- Fuel, range, locks, doors, tires, oil and mileage, in Home and on its own plate on the Live desktop. Click it to see the whole truck.
-- Alloy says so once when it's low on gas, a tire is low, or it's been parked unlocked for ten minutes.
-- Ask it in Start: "is my truck locked", "how much gas do I have", "how are my tires".
-- It only looks. It needs Harbour 11.1 and Ford's own connection in Home Assistant. Your Ford sign-in stays there, and where the truck is never leaves it.
-
 **Ask Alloy, in Start**
-- Type what you want: "kitchen to 40 and lock the door", "volume 30", "shift to trucking". Enter does it, and Undo takes it back.
+- Type what you want: "volume 30", "shift to trucking", "turn on night light and do not disturb". Enter does it, and Undo takes it back.
 - Or ask: "how much did I make this week", "is my PC too hot", "12% of 80", "100 km in miles".
 - It all happens on this PC. It costs nothing and sends nothing anywhere.
 

@@ -31,12 +31,11 @@ Singleton {
             if (!r.ok) { scenes.error = r.error || "That didn't work."; return; }
             scenes.shifted = id;
             if (!again) starter.go(s);
-            if (!again) { if (s.home) Home.scene(s.home, true); else Home.back(); }
         });
     }
     function neutral() {
         error = "";
-        Core.ask({ do: "scene-off" }, r => { if (r.ok) { scenes.shifted = "off"; Home.back(); } else scenes.error = r.error || "That didn't work."; });
+        Core.ask({ do: "scene-off" }, r => { if (r.ok) scenes.shifted = "off"; else scenes.error = r.error || "That didn't work."; });
     }
     // up and down the gears, with neutral at the bottom
     function shift(by) {
@@ -93,7 +92,6 @@ Singleton {
         if (d.volume !== undefined) t.push(["sound", "Volume at " + d.volume + "%"]);
         if (d.sound !== undefined) t.push(["sound", "Sound from the one you picked"]);
         if (d.lights !== undefined) t.push(["keyboard", "Mouse and keyboard lights: " + Gear.pickName(d.lights).toLowerCase()]);
-        if (s.home && Home.linked) t.push(["home", s.home + " at home"]);
         if (d.night !== undefined) t.push(["night", "Night light " + ({ off: "off", sunset: "after sunset", on: "on" })[d.night]]);
         if (d.theme !== undefined) t.push(["palette", (Theme.themes[d.theme] ? Theme.themes[d.theme].label : d.theme) + " theme"]);
         return t;

@@ -376,21 +376,7 @@ def fixtures(tmp):
         "trips": [{"id": 9 - n, "game": "ats", "when": int(now) - 3600 - n * 70000, "from": a, "to": b, "fromCompany": "", "toCompany": "", "cargo": c, "weight": w, "pay": p, "xp": 900, "damage": dm, "far": far, "minutes": mi, "fuel": fu, "miles": True, "money": "$"} for n, (a, b, c, w, p, far, mi, fu, dm) in enumerate(_t)],
         "week": {"ats": {"far": 1940, "trips": 7, "pay": 121600, "best": [6.6, 9]}} if _t else {}}
     canned["/usr/libexec/facet/tasks.py heat"] = json.dumps({"cpu": {"load": 23, "temp": 61}, "mem": {"total": 32e9, "used": 12.2e9}, "gpu": {"name": "x", "load": 41, "temp": 54, "used": 1, "total": 2, "watts": 90}})
-    # 3.3: Home (VP_HOME: off = not linked, away = Harbour doesn't answer; VP_CAR: none, low), the PC doctor (VP_DOCTOR: ok), your company (VP_COMPANY: off, on, none)
-    def _li(i, n, on, bri, online=True):
-        return {"id": "light." + i, "name": n, "on": on, "online": online, "bri": bri, "color": ""}
-    canned["/usr/libexec/facet/home.py live"] = json.dumps({"off": {"t": "home", "ok": False, "linked": False, "error": ""}, "away": {"t": "home", "ok": False, "linked": True, "error": "Harbour can't be reached right now."}}.get(os.environ.get("VP_HOME", ""), {
-        "t": "home", "ok": True, "user": "Greg", "scenes": ["Evening", "Movie", "Bright", "All off", "Cozy"],
-        "rooms": [{"name": "Living room", "lights": [_li("a", "Sofa", True, 70), _li("b", "Lamp", True, 70), _li("c", "TV strip", True, 70)]}, {"name": "Kitchen", "lights": [_li("d", "Kitchen", False, 80)]}, {"name": "Office", "lights": [_li("e", "Office", True, 100)]},
-                  {"name": "Porch", "lights": [_li("f", "Porch", False, 100)]}, {"name": "Bedroom", "lights": [_li("g", "Bed left", True, 35), _li("h", "Bed right", False, 35)]}, {"name": "Garage", "lights": [_li("i", "Garage", False, 100, False)]}],
-        "others": [{"id": "lock.f", "name": "Front door", "online": True, "kind": "lock", "locked": True}, {"id": "climate.h", "name": "Heat", "online": True, "kind": "heat", "temp": 20.5, "target": 21, "min": 7, "max": 30, "step": 0.5, "mode": "heat", "unit": "°C"},
-                   {"id": "switch.t", "name": "Christmas tree", "online": True, "kind": "plug", "on": True}, {"id": "binary_sensor.b", "name": "Back door", "online": True, "kind": "sensor", "active": False, "label": "Door", "cls": "door"}],
-        "cars": [] if os.environ.get("VP_CAR") == "none" else [{"id": "car1", "name": "Maverick", "fuel": 11 if os.environ.get("VP_CAR") == "low" else 68, "charge": None, "range": 62 if os.environ.get("VP_CAR") == "low" else 410, "rangeUnit": "km", "odometer": 8214, "odometerUnit": "km", "locked": os.environ.get("VP_CAR") != "low", "doorsOpen": False, "windowsOpen": False, "running": False,
-                  "tires": [{"at": a, "name": n, "pressure": "%d kPa" % p, "low": p < 210} for a, n, p in (("frontLeft", "Front left", 241), ("frontRight", "Front right", 240), ("rearLeft", "Rear left", 198 if os.environ.get("VP_CAR") else 238), ("rearRight", "Rear right", 239))],
-                  "oil": 87, "battery": 82, "outside": -3, "outsideUnit": "°C", "at": int(now * 1000)}]})) + "\n"
-    def _ch(i, n, s, says, fix="", page=""):
-        return {"id": i, "name": n, "state": s, "says": says, "fix": fix, "page": page}
-    _bad = os.environ.get("VP_DOCTOR") != "ok"
+    # 3.3: the PC doctor (VP_DOCTOR: ok), your company (VP_COMPANY: off, on, none)
     canned["/usr/libexec/facet/doctor.py check"] = {"when": int(now), "checks": [_ch("sound", "Sound", "fix", "The sound is muted", "Unmute") if _bad else _ch("sound", "Sound", "ok", "On, at 40%"), _ch("internet", "Internet", "ok", "Connected"), _ch("graphics", "Graphics card", "ok", "Working, at 54°"),
         _ch("storage", "Storage", "look", "Only 9 GB left", "See what's big", "storage") if _bad else _ch("storage", "Storage", "ok", "312 GB free of 931 GB"), _ch("drives", "Drive health", "ok", "All 3 healthy"), _ch("memory", "Memory", "ok", "21 of 32 GB free"), _ch("updates", "Updates", "ok", "On Alloy 3.3.0"), _ch("core", "Alloy Core", "ok", "Running")]}
     canned["/usr/libexec/facet/company.py book"] = {"installed": os.environ.get("VP_COMPANY") != "none", "on": os.environ.get("VP_COMPANY", "on") not in ("off", "none"), "stopped": False, "company": None if os.environ.get("VP_COMPANY") else {
