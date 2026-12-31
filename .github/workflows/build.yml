@@ -149,10 +149,16 @@ jobs:
           # 3.2: who uses the memory and the processor meanwhile (3.1's test ran out of breath, and nothing said why)
           ( while sleep 20; do echo "-- $(date -u +%T) $(awk '/^(MemAvailable|Shmem|Slab):/ {printf "%s %d MB  ", $1, $2/1024}' /proc/meminfo) load $(cut -d' ' -f1 /proc/loadavg)"; ps -eo pid,rss,time,args --sort=-rss --no-headers | head -4 | cut -c1-150; top -b -n 2 -d 1 -o %CPU -w 150 | awk '/^top/ {n++} n==2 && /^ *[0-9]/ {print "  cpu " $9 " " $12; if (++k==4) exit}'; done ) > /tmp/load.txt 2>&1 &
           load=$!
+          # every crash in there, by program: noted here instead of a slow report for each
+          printf '#!/bin/bash\necho "$(date -u +%%T) $1" >> /var/crashes.txt\nexec cat > /dev/null\n' > /tmp/note-crash; chmod 755 /tmp/note-crash; sudo touch /var/crashes.txt
+          sudo sysctl -q -w kernel.core_pattern='|/tmp/note-crash %e'
           rc=0
           sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash \
             "${{ steps.meta.outputs.image }}:stable" /t/smoke-niri.sh || rc=$?
-          kill $load; echo "== who used the memory and the processor"; cat /tmp/load.txt; exit $rc
+          kill $load; echo "== who used the memory and the processor"; cat /tmp/load.txt
+          echo "== crashes by program"; awk '{print $2}' /var/crashes.txt | sort | uniq -c | sort -rn
+          [ "$(wc -l < /var/crashes.txt)" -lt 40 ] || { echo "SMOKE FAIL: something crashes over and over"; rc=1; }
+          exit $rc
 
       # Real screenshots from the smoke test (the desktop on a virtual 3440x1440 screen).
       - name: Keep the smoke-test screenshots

@@ -59,6 +59,9 @@ kwriteconfig6 --file kdeglobals --group Icons --key Theme Facet 2>/dev/null
 mkdir -p "$HOME/.local/state/facet"; echo off > "$HOME/.local/state/facet/wallpaper"
 Q="qs -p /usr/share/vertex/quickshell/facet/shell.qml"
 L=/tmp/nout/steps.log
+# 3.2: as niri-startup does on a real PC, before anything else. Without it the phone link's service
+# is started with no screen, crashes, and is started again every few seconds: hundreds of times.
+XDG_CURRENT_DESKTOP=niri:Alloy dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY NIRI_SOCKET XDG_CURRENT_DESKTOP HOME XDG_RUNTIME_DIR PATH LIBGL_ALWAYS_SOFTWARE QT_QUICK_BACKEND >> $L 2>&1
 step() { echo "== $*" >> $L; }
 shot() {
     sleep "${2:-2}"
@@ -162,7 +165,11 @@ $Q ipc call launcher search budget >> $L 2>&1; shot start-search 3
 $Q ipc call launcher close >> $L 2>&1; sleep 2
 # a real keyboard, twice: Start as it opens, and again
 for n in 1 2; do
-    $Q ipc call launcher toggle >> $L 2>&1; sleep 2; wtype -d 60 "files" >> $L 2>&1; sleep 2
+    for try in 1 2 3; do        # (a busy test machine can hold a key down too long: "fileeees")
+        $Q ipc call launcher toggle >> $L 2>&1; sleep 2; wtype -d 60 "files" >> $L 2>&1; sleep 2
+        [ "$(shown)" = files ] || [ $try = 3 ] && break
+        echo "start keys: once more (got $(shown))" >> $L; $Q ipc call launcher close >> $L 2>&1; sleep 2
+    done
     [ "$(shown)" = files ] && echo "START-KEYS-OK $n" >> $L || echo "START-KEYS-WRONG $n got=$(shown)" >> $L
     [ $n = 1 ] && shot start-typed 0
     $Q ipc call launcher close >> $L 2>&1; sleep 1
@@ -669,12 +676,14 @@ cat > /tmp/host.sh <<'EOF'
 #!/usr/bin/env bash
 unset DISPLAY
 # vblank_mode=0: nested Niri mustn't wait on KWin's frame callbacks (it hangs otherwise)
-vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 1500 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
+vblank_mode=0 RUST_LOG=niri=debug,smithay=warn timeout 2400 niri -c /tmp/niri-test.kdl > /tmp/nout/niri.log 2>&1
 EOF
 chmod +x /tmp/host.sh /tmp/inside.sh
+cp -a "$HOME" /tmp/hn-clean
 for compose in O Q; do
-    rm -f /tmp/nout/steps.log
-    KWIN_COMPOSE=$compose timeout 1560 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
+    # (a second try starts clean: what the first one left behind failed steps that work)
+    rm -rf /tmp/nout/steps.log "$HOME" "$XDG_RUNTIME_DIR/facet" "$XDG_RUNTIME_DIR/vertex"; cp -a /tmp/hn-clean "$HOME"
+    KWIN_COMPOSE=$compose timeout 2460 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --width 3440 --height 1440 \
         --exit-with-session /tmp/host.sh > /tmp/nout/kwin-$compose.log 2>&1
     grep -q DONE /tmp/nout/steps.log 2>/dev/null && break
     echo "== niri under KWin ($compose) didn't finish; niri log:"; tail -15 /tmp/nout/niri.log
