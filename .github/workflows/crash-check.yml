@@ -1,0 +1,27 @@
+name: Crash check
+# The desktop test on an image that's already out, to see what crashes in it. Publishes nothing.
+on:
+  push:
+    branches: [alloy-crash-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jlumbroso/free-disk-space@main
+        with: { tool-cache: true, android: true, dotnet: true, haskell: true, large-packages: false, docker-images: true, swap-storage: false }
+      - name: Test
+        run: |
+          cat /proc/sys/kernel/core_pattern; systemctl list-units --all | grep -iE "apport|coredump" || true; dpkg -l apport systemd-coredump | tail -2 || true
+          mkdir -p shots; t0=$(date +%s)
+          sudo podman pull -q ghcr.io/seymour6000-beep/alloy-os:stable
+          ( while sleep 60; do echo "-- $(date -u +%T) load $(cut -d' ' -f1 /proc/loadavg) crashes $(sudo coredumpctl list --no-pager 2>/dev/null | wc -l)"; done ) & w=$!
+          timeout 2700 sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash ghcr.io/seymour6000-beep/alloy-os:stable /t/smoke-niri.sh > smoke.txt 2>&1 || true
+          kill $w
+          grep -E "SMOKE FAIL" smoke.txt || echo "no smoke fail"
+          echo "== crashes by program"; sudo coredumpctl list --no-pager --no-legend | awk '{print $7, $8, $9, $10}' | sort | uniq -c | sort -rn | head -20
+          sudo coredumpctl list --no-pager | sed -n '1,8p'; sudo coredumpctl list --no-pager | tail -3
+          for exe in $(sudo coredumpctl list --no-pager --json=short | python3 -c 'import json,sys; print(*dict.fromkeys(str(x.get("exe")) for x in json.load(sys.stdin)))'); do echo "== $exe"; sudo coredumpctl info --no-pager -1 "$exe" | cut -c1-220 | head -60; done
+          grep -A12 "== Alloy Core\|^alloy-core:" smoke.txt | cut -c1-300 | head -40

@@ -34,7 +34,7 @@ class Scenes(test_600.Engine):
     def test_five_to_start_with(self):
         self.start()
         s = self.ask("status")
-        self.assertEqual([x["id"] for x in s["scenes"]], ["racing", "gaming", "music", "movie", "quiet", "building"])
+        self.assertEqual([x["id"] for x in s["scenes"]], ["racing", "gaming", "music", "movie", "quiet"])
         self.assertIsNone(s["scene"])
 
     def test_on_and_back_to_neutral(self):
@@ -50,9 +50,9 @@ class Scenes(test_600.Engine):
     def test_from_one_to_another_and_back_to_how_it_was_first(self):
         self.start()
         self.ask("scene", scene="racing")
-        self.until(lambda: "wall redrock" in self.did() and "dnd on" in self.did() and "eq engines" in self.did())
-        self.ask("scene", scene="music")            # no Do not disturb: that goes back
-        self.until(lambda: "wall alloycopper" in self.did() and "eq music" in self.did() and "dnd off" in self.did())
+        self.until(lambda: "wall redrock" in self.did() and "gear lights #ff0000" in self.did() and "eq engines" in self.did())
+        self.ask("scene", scene="music")            # no lights, no Do not disturb: those go back
+        self.until(lambda: "wall alloycopper" in self.did() and "eq music" in self.did() and "gear lights mine" in self.did() and "dnd off" in self.did())
         self.ask("scene-off")
         self.until(lambda: self.did()[-1:] and "wall own" in self.did() and "eq off" in self.did() and not self.left())
         self.assertNotIn("eq engines", self.did()[self.did().index("eq music"):], "neutral isn't the scene before")
@@ -92,11 +92,10 @@ class Scenes(test_600.Engine):
         self.until(lambda: "volume 10%" in self.did() and "wall own" in self.did() and "dnd off" in self.did())
         self.ask("scene-remove", scene="quiet")
         self.until(lambda: "volume 85%" in self.did())
-        self.assertEqual(len(self.ask("status")["scenes"]), 5)
+        self.assertEqual(len(self.ask("status")["scenes"]), 4)
 
     def test_six_fit_and_nothing_odd_gets_in(self):
         self.start()
-        self.ask("scene-remove", scene="building")
         self.assertTrue(self.ask("scene-save", scene={"id": "s1", "name": "Homework", "do": {}})["ok"])
         self.assertFalse(self.ask("scene-save", scene={"id": "s2", "name": "One more", "do": {}})["ok"])
         for q in ({"id": "s1"}, {"id": "../x", "name": "x"}, "x", None):

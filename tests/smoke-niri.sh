@@ -263,15 +263,13 @@ shot snap-left 1
 # 2.4: what goes beside it, the layouts, and a window dragged to the edge as Niri tells it (its own drags need a real mouse)
 konsole > /dev/null 2>&1 & sleep 5
 sn="$(python3 -c 'import json; w=json.load(open("/tmp/nout/windows.json")); print(w[0]["id"])' 2>/dev/null)"
-timeout 10 niri msg action focus-window --id "$sn" >> $L 2>&1; vertex-snap restore >> $L 2>&1; sleep 1; vertex-snap left >> $L 2>&1
-# (3.2: until it's there: on a busy test machine two seconds were too few)
-for _ in $(seq 1 12); do sleep 1; sb="$($Q ipc call snap beside 2>/dev/null | tail -n 1)"; case "$sb" in [1-9]*) break;; esac; done; echo "SNAP-BESIDE $sb" >> $L; shot snap-beside 1; wtype -k Escape; sleep 1
+timeout 10 niri msg action focus-window --id "$sn" >> $L 2>&1; vertex-snap restore >> $L 2>&1; sleep 1; vertex-snap left >> $L 2>&1; sleep 2; echo "SNAP-BESIDE $($Q ipc call snap beside 2>/dev/null | tail -n 1)" >> $L; shot snap-beside 1; wtype -k Escape; sleep 1
 vertex-snap menu >> $L 2>&1; shot snap-layouts 2; wtype -k Escape; sleep 1
 say() { python3 -c 'import os, socket, sys; s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM); s.sendto("\t".join(sys.argv[1:]).encode(), os.environ["XDG_RUNTIME_DIR"] + "/facet/drag.sock")' "$@" >> $L 2>&1; }
 out="$(timeout 10 niri msg --json focused-output | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])')"
 say move "$sn" 1720 300 "$out"; say move "$sn" 1720 30 "$out"; say move "$sn" 1722 60 "$out"; shot snap-dragging 1
-say drop "$sn" 3438 700 "$out"
-for _ in $(seq 1 12); do sleep 1; sd="$(timeout 10 niri msg --json windows | python3 -c 'import json, sys; w = [w for w in json.load(sys.stdin) if w["id"] == int(sys.argv[1])][0]["layout"]; ok = w["window_size"] == [1720, 1378] and [round(v) for v in w["tile_pos_in_workspace_view"]] == [1720, 0]; print("SNAP-DRAG-OK" if ok else "SNAP-DRAG-WRONG %s" % w)' "$sn" 2>&1)"; [ "$sd" = SNAP-DRAG-OK ] && break; done; echo "$sd" >> $L
+say drop "$sn" 3438 700 "$out"; sleep 2
+timeout 10 niri msg --json windows | python3 -c 'import json, sys; w = [w for w in json.load(sys.stdin) if w["id"] == int(sys.argv[1])][0]["layout"]; ok = w["window_size"] == [1720, 1378] and [round(v) for v in w["tile_pos_in_workspace_view"]] == [1720, 0]; print("SNAP-DRAG-OK" if ok else "SNAP-DRAG-WRONG %s" % w)' "$sn" >> $L 2>&1
 wtype -k Escape; pkill konsole; sleep 1
 for c in left right; do facet-look bar clock $c; sleep 1; shot taskbar-clock-$c 1; done; facet-look bar clock center
 $Q ipc call settings page snapping >> $L 2>&1; shot settings-snapping 3; $Q ipc call settings close >> $L 2>&1; timeout 10 niri msg action focus-window --id "$sn" >> $L 2>&1
@@ -316,16 +314,10 @@ $Q ipc call emoji open >> $L 2>&1; shot emoji 3; $Q ipc call emoji search truck 
 step "copy and paste between two Files windows, with real keys (4.2)"
 A="$HOME/Documents/from"; B="$HOME/Documents/to"; mkdir -p "$A" "$B"; echo one > "$A/one.txt"; echo two > "$A/two.txt"
 facet-files "$A" > /tmp/nout/files-a.log 2>&1 &
-sleep 6
-# (3.2: until Files says both were copied, as with cutting below)
-for _ in 1 2 3 4 5; do
-    wtype -M ctrl a -m ctrl; sleep 0.7; wtype -M ctrl c -m ctrl; sleep 1.5
-    n=$(python3 -c 'import json, sys; c = json.load(open(sys.argv[1])); print(0 if c["cut"] else len(c["paths"]))' "$XDG_RUNTIME_DIR/facet/files-clip.json" 2>/dev/null)
-    [ "$n" = 2 ] && break; echo "copy: once more (it had ${n:-nothing})" >> $L; sleep 3
-done
+sleep 6; wtype -M ctrl a -m ctrl; sleep 0.5; wtype -M ctrl c -m ctrl; sleep 1
 facet-files "$B" > /tmp/nout/files-b.log 2>&1 &
 sleep 6; shot files-to-paste 0
-wtype -M ctrl v -m ctrl; for _ in $(seq 1 16); do sleep 0.5; [ -s "$B/one.txt" ] && [ -s "$B/two.txt" ] && break; done; sleep 1
+wtype -M ctrl v -m ctrl; sleep 2
 [ "$(cat "$B/one.txt" "$B/two.txt" 2>/dev/null | tr '\n' ' ')" = "one two " ] && [ -f "$A/one.txt" ] && echo "FILES-COPY-OK" >> $L
 # cut in the second window, paste in the first (its copies get a new name there)
 # (6.4: until Files says it was cut: on a slow test machine a key press can come too early)
@@ -470,33 +462,6 @@ for _ in $(seq 1 40); do sleep 1; /usr/libexec/facet/backup.py undo-list > /tmp/
 cat /tmp/nout/undo.json >> $L
 /usr/libexec/facet/backup.py undo "$(python3 -c 'import json; print(json.load(open("/tmp/nout/undo.json"))[0]["id"])')" >> $L 2>&1
 [ "$(facet-look accent status)" = petrol ] && echo "CORE-UNDO-OK" >> $L
-step "the truck logbook, with a stand-in game (3.1)"
-$Q ipc call logbook open >> $L 2>&1; sleep 2; $Q ipc call logbook close >> $L 2>&1
-tg="$HOME/.local/share/Steam/steamapps/common/American Truck Simulator"; ta="$HOME/.local/share/Steam/steamapps/appmanifest_270880.acf"; mkdir -p "$tg/bin/linux_x64" "$HOME/.local/share/Steam/steamapps"
-printf '"AppState"\n{\n\t"appid"\t"270880"\n\t"name"\t"American Truck Simulator"\n\t"installdir"\t"American Truck Simulator"\n}\n' > "$ta"
-/usr/libexec/facet/truck.py on >> $L 2>&1; $Q ipc call logbook open >> $L 2>&1; shot logbook-empty 3; $Q ipc call logbook close >> $L 2>&1
-# "the game" starts, delivers five loads with the add-on that was put in its folder, and quits
-bash -c 'sleep 14; :' SteamLaunch AppId=270880 & sleep 8
-python3 /t/fake_truck.py "$tg/bin/linux_x64/plugins/alloy-logbook.so" >> $L 2>&1; wait $!
-shot logbook 9
-wtype -k Down >> $L 2>&1; sleep 0.4; wtype -k Down >> $L 2>&1; shot logbook-trip 1
-/usr/libexec/facet/truck.py book | python3 -c 'import json, sys; b = json.load(sys.stdin); print("LOGBOOK-OK" if b["on"] and b["count"] == 5 and b["trips"][0]["to"] == "Santa Fe" and b["week"]["ats"]["pay"] == 112290 else "LOGBOOK-WRONG %s" % b)' >> $L 2>&1
-niri msg layers 2>/dev/null | grep -q facet-logbook && echo "LOGBOOK-OPENED-OK" >> $L || echo "LOGBOOK-DIDNT-OPEN" >> $L
-wtype -k Escape >> $L 2>&1; sleep 1.5; niri msg layers 2>/dev/null | grep -q facet-logbook && echo "LOGBOOK-STUCK" >> $L
-/usr/libexec/facet/truck.py off >> $L 2>&1; [ -e "$tg/bin/linux_x64/plugins/alloy-logbook.so" ] && echo "LOGBOOK-LEFT-BEHIND" >> $L
-rm -rf "$tg" "$ta"
-step "the Time machine (3.2)"
-sg="$HOME/.local/share/Steam/steamapps/common/Software Inc"; sa="$HOME/.local/share/Steam/steamapps/appmanifest_362620.acf"; mkdir -p "$sg/Saves" "$sg/Mods/Phones"
-printf '"AppState"\n{\n\t"appid"\t"362620"\n\t"name"\t"Software Inc."\n\t"installdir"\t"Software Inc"\n}\n' > "$sa"
-for v in 1 2 3; do echo "company $v" > "$sg/Saves/Company.sav"; echo "phones $v" > "$sg/Mods/Phones/meta.tyd"; sleep 1.1; core '{"do": "saves-copy", "game": "362620"}' >> $L; done
-echo "bankrupt, sadly" > "$sg/Saves/Company.sav"; echo "broken by an update" > "$sg/Mods/Phones/meta.tyd"
-$Q ipc call timemachine open >> $L 2>&1; shot time-machine 4
-# the lane may not be the first: go down until it's the one that's open, then two back, and go back to it
-for _ in 1 2 3 4; do wtype -k Down >> $L 2>&1; sleep 0.3; done; wtype -k Left >> $L 2>&1; sleep 0.4; shot time-machine-open 1
-wtype -k Return >> $L 2>&1; for _ in $(seq 1 20); do sleep 0.5; [ "$(cat "$sg/Saves/Company.sav")" = "company 2" ] && break; done; sleep 1; shot time-machine-back 1
-[ "$(cat "$sg/Saves/Company.sav") $(cat "$sg/Mods/Phones/meta.tyd")" = "company 2 phones 2" ] && echo "TIME-BACK-OK" >> $L || echo "TIME-BACK-WRONG $(cat "$sg/Saves/Company.sav") $(cat "$sg/Mods/Phones/meta.tyd")" >> $L
-core '{"do": "saves", "game": "362620"}' | grep -q "Before going back" && echo "TIME-FORWARD-OK" >> $L || echo "TIME-FORWARD-WRONG" >> $L
-$Q ipc call timemachine close >> $L 2>&1; rm -rf "$sg" "$sa"
 step "scenes: the shifter (3.0)"
 was=$(facet-wallpaper current)
 $Q ipc call scenes open >> $L 2>&1; shot scenes 4
@@ -788,8 +753,7 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
     grep -q "^${t%%:*}" /tmp/nout/steps.log || { echo "SMOKE FAIL: ${t#*:}"; fail=1; }
 done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
-grep -qE "^LOGBOOK-(WRONG|DIDNT|STUCK|LEFT)" /tmp/nout/steps.log && { echo "SMOKE FAIL: the logbook: $(grep "^LOGBOOK-" /tmp/nout/steps.log | cut -c1-300 | tr '\n' ' ')"; fail=1; }
-for ok in TIME-BACK-OK TIME-FORWARD-OK LOGBOOK-OK LOGBOOK-OPENED-OK SCENE-ON-OK SCENE-NEUTRAL-OK HEAT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 3.0: $ok is missing: $(grep -E "^(SCENE|TIME)-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
+for ok in SCENE-ON-OK SCENE-NEUTRAL-OK HEAT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 3.0: $ok is missing: $(grep "^SCENE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in PHONE-TEXT-OK PHONE-SHUT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: the phone window: $ok is missing: $(grep -A6 "^PHONE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
 grep -q "^NOTE-KEYBOARD None$" /tmp/nout/steps.log && grep -q "^NOTE-REPLIED-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: answering a message from its card: $(grep "^NOTE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }
