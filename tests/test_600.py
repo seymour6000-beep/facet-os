@@ -310,14 +310,14 @@ class Engine(unittest.TestCase):
         self.assertEqual(open(g + "/save 1.dat").read(), "lost it all")
         self.assertEqual([x for x in os.listdir(os.path.join(self.t, d)) if "vertex" in x], [], "nothing left lying around")
 
-    def test_five_copies_and_the_oldest_can_still_come_back(self):
+    def test_the_newest_copies_and_the_oldest_can_still_come_back(self):      # (3.2: test_alloy_320.py has the rest)
         d = self.saves()
         self.start()
-        for i in range(7):
+        for i in range(8):
             self.write(d + "Saved Games/s", "v%d" % i + "x" * i)
             self.assertTrue(self.ask("saves-copy", game="1551360")["new"])
         c = self.ask("saves", game="1551360")["copies"]
-        self.assertEqual(len(c), 5)
+        self.assertEqual(len(c), 6)
         self.write(d + "Saved Games/s", "now, much longer than before")
         self.assertTrue(self.ask("saves-back", game="1551360", copy=c[-1]["copy"])["ok"])
         self.assertEqual(open(os.path.join(self.t, d, "Saved Games/s")).read(), "v2xx")

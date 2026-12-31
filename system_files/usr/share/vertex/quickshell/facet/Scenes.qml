@@ -53,10 +53,13 @@ Singleton {
         function go(s) { scene = s; restart(); }
         onTriggered: {
             if (!scene || scenes.on !== scene.id) return;
-            scene.open.forEach(a => scenes.start(a));
+            // more than one game: you say which (the shifter asks), so none starts by itself
+            var many = scenes.gamesOf(scene).length > 1;
+            scene.open.forEach(a => { if (!many || a.indexOf("steam:") !== 0) scenes.start(a); });
             if (scene.big) Ui.openBig();
         }
     }
+    function gamesOf(s) { return s ? s.open.filter(a => a.indexOf("steam:") === 0 && (!looked || games[a.slice(6)])) : []; }
     function start(a) {
         if (a.indexOf("steam:") === 0) { if (looked && !games[a.slice(6)]) return; Ui.run(["facet-open", "steam", "steam://rungameid/" + a.slice(6)]); return; }
         var item = Apps.list.filter(x => x.id === a)[0];
@@ -79,7 +82,9 @@ Singleton {
         if (!s) return [];
         var d = s.do || {};
         var t = [];
-        s.open.forEach(a => { if (a.indexOf("steam:") !== 0 || !looked || games[a.slice(6)]) t.push(["play", "Opens " + appName(a)]); });
+        var many = gamesOf(s);
+        if (many.length > 1) t.push(["play", many.map(appName).join(" or ")]);
+        s.open.forEach(a => { if (many.length > 1 && a.indexOf("steam:") === 0) return; if (a.indexOf("steam:") !== 0 || !looked || games[a.slice(6)]) t.push(["play", "Opens " + appName(a)]); });
         if (s.big) t.push(["fullscreen", "Your games on the big screen"]);
         if (d.wallpaper !== undefined) t.push(["background", d.wallpaper === "own" ? "Your own background" : d.wallpaper === "on" ? "The moving background" : wallName(d.wallpaper) + " background"]);
         if (d.dnd !== undefined) t.push([d.dnd ? "bell-off" : "bell", d.dnd ? "Notifications stay quiet" : "Notifications come through"]);

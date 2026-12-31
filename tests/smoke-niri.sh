@@ -477,6 +477,18 @@ niri msg layers 2>/dev/null | grep -q facet-logbook && echo "LOGBOOK-OPENED-OK" 
 wtype -k Escape >> $L 2>&1; sleep 1.5; niri msg layers 2>/dev/null | grep -q facet-logbook && echo "LOGBOOK-STUCK" >> $L
 /usr/libexec/facet/truck.py off >> $L 2>&1; [ -e "$tg/bin/linux_x64/plugins/alloy-logbook.so" ] && echo "LOGBOOK-LEFT-BEHIND" >> $L
 rm -rf "$tg" "$ta"
+step "the Time machine (3.2)"
+sg="$HOME/.local/share/Steam/steamapps/common/Software Inc"; sa="$HOME/.local/share/Steam/steamapps/appmanifest_362620.acf"; mkdir -p "$sg/Saves" "$sg/Mods/Phones"
+printf '"AppState"\n{\n\t"appid"\t"362620"\n\t"name"\t"Software Inc."\n\t"installdir"\t"Software Inc"\n}\n' > "$sa"
+for v in 1 2 3; do echo "company $v" > "$sg/Saves/Company.sav"; echo "phones $v" > "$sg/Mods/Phones/meta.tyd"; sleep 1.1; core '{"do": "saves-copy", "game": "362620"}' >> $L; done
+echo "bankrupt, sadly" > "$sg/Saves/Company.sav"; echo "broken by an update" > "$sg/Mods/Phones/meta.tyd"
+$Q ipc call timemachine open >> $L 2>&1; shot time-machine 4
+# the lane may not be the first: go down until it's the one that's open, then two back, and go back to it
+for _ in 1 2 3 4; do wtype -k Down >> $L 2>&1; sleep 0.3; done; wtype -k Left >> $L 2>&1; sleep 0.4; shot time-machine-open 1
+wtype -k Return >> $L 2>&1; for _ in $(seq 1 20); do sleep 0.5; [ "$(cat "$sg/Saves/Company.sav")" = "company 2" ] && break; done; sleep 1; shot time-machine-back 1
+[ "$(cat "$sg/Saves/Company.sav") $(cat "$sg/Mods/Phones/meta.tyd")" = "company 2 phones 2" ] && echo "TIME-BACK-OK" >> $L || echo "TIME-BACK-WRONG $(cat "$sg/Saves/Company.sav") $(cat "$sg/Mods/Phones/meta.tyd")" >> $L
+core '{"do": "saves", "game": "362620"}' | grep -q "Before going back" && echo "TIME-FORWARD-OK" >> $L || echo "TIME-FORWARD-WRONG" >> $L
+$Q ipc call timemachine close >> $L 2>&1; rm -rf "$sg" "$sa"
 step "scenes: the shifter (3.0)"
 was=$(facet-wallpaper current)
 $Q ipc call scenes open >> $L 2>&1; shot scenes 4
@@ -769,7 +781,7 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
 done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 grep -qE "^LOGBOOK-(WRONG|DIDNT|STUCK|LEFT)" /tmp/nout/steps.log && { echo "SMOKE FAIL: the logbook: $(grep "^LOGBOOK-" /tmp/nout/steps.log | cut -c1-300 | tr '\n' ' ')"; fail=1; }
-for ok in LOGBOOK-OK LOGBOOK-OPENED-OK SCENE-ON-OK SCENE-NEUTRAL-OK HEAT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 3.0: $ok is missing: $(grep "^SCENE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
+for ok in TIME-BACK-OK TIME-FORWARD-OK LOGBOOK-OK LOGBOOK-OPENED-OK SCENE-ON-OK SCENE-NEUTRAL-OK HEAT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 3.0: $ok is missing: $(grep -E "^(SCENE|TIME)-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in PHONE-TEXT-OK PHONE-SHUT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: the phone window: $ok is missing: $(grep -A6 "^PHONE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
 grep -q "^NOTE-KEYBOARD None$" /tmp/nout/steps.log && grep -q "^NOTE-REPLIED-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: answering a message from its card: $(grep "^NOTE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }

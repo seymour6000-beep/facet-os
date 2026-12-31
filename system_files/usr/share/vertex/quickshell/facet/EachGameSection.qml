@@ -58,12 +58,13 @@ ColumnLayout {
         visible: Core.on && sec.game === null
         spacing: 10
         SettingRow {
-            title: "Back up game saves"
-            detail: "Copies a Steam game's saves to this PC each time you close it, and keeps the last 5. Handy for games Steam Cloud doesn't cover."
+            title: "Copy game saves"
+            detail: "Copies a Steam game's saves to this PC every half hour while you play and when you close it. The newest are all kept, then one a day, then one a week."
             switchable: true
             checked: Core.on && Core.st.saves === true
             onToggled: on => Core.ask({ do: "set", key: "saves", value: on })
         }
+        SettingRow { title: "Go back to an earlier save"; detail: "The Time machine shows every copy of every game."; action: "Open it"; onActivated: Rewind.open = true }
         SectionHeading { text: "Pick a game" }
         FField { id: field; visible: sec.installed.length > 8; Layout.fillWidth: true; placeholder: "Find a game"; icon: "search"; clearOnEsc: true; onTextChanged: sec.find = text }
         PickList {

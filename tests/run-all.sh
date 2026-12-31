@@ -82,3 +82,4 @@ echo "== the phone, live (2.10)"; python3 -W ignore tests/test_phone_live.py 2>&
 echo "== Alloy 2.10 (the phone window)"; python3 -W ignore tests/test_alloy_2100.py 2>&1 | tail -1
 echo "== Alloy 3.0 (scenes and the live desktop)"; python3 -W ignore tests/test_alloy_300.py 2>&1 | tail -1
 echo "== Alloy 3.1 (the truck logbook)"; python3 -W ignore tests/test_alloy_310.py 2>&1 | tail -1
+echo "== Alloy 3.2 (the Time machine)"; python3 -W ignore tests/test_alloy_320.py 2>&1 | tail -1

@@ -21,6 +21,7 @@ Singleton {
     signal weather(var now)
     signal alerts(var now)
     signal undoChanged()
+    signal copiesChanged()                 // 3.2: a game's saves were just copied
 
     property int lastId: 0
     property var waiting: ({})          // id: what to do with the answer
@@ -41,6 +42,7 @@ Singleton {
         else if (m.event === "weather") weather(m.now);
         else if (m.event === "alerts") alerts(m.now);
         else if (m.event === "undo") undoChanged();
+        else if (m.event === "copies") copiesChanged();
         else if (m.id && waiting[m.id]) { var f = waiting[m.id]; delete waiting[m.id]; f(m); }
     }
     function gone() {

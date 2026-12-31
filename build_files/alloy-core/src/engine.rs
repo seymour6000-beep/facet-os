@@ -57,7 +57,7 @@ pub struct Engine {
     cfg: Value, log: VecDeque<Value>, names: BTreeMap<String, String>,
     game: Option<String>, other: bool, missing: u32, drives: Vec<String>, weather: Value, alerts: Value,
     check: Value, before: Value, version: String, scene: Option<String>, check_at: Option<Instant>, second_look: bool,
-    snap_at: Option<Instant>, minute: i64, dirty: bool, update_asked: Option<Instant>, serial: u64, stopping: bool,
+    since: Option<Instant>, copy_at: Option<Instant>, snap_at: Option<Instant>, minute: i64, dirty: bool, update_asked: Option<Instant>, serial: u64, stopping: bool,
 }
 
 fn s(v: &[&str]) -> Vec<String> { v.iter().map(|x| x.to_string()).collect() }
@@ -127,7 +127,7 @@ impl Engine {
             cfg: rules::load(), log: read_json(&core_state().join("log.json")).as_array().cloned().unwrap_or_default().into(),
             names: BTreeMap::new(), game: None, other: false, missing: 0, drives: mounted(), weather: Value::Null, alerts: Value::Null,
             before: checks["items"].clone(), check: checks, version: alloy_version(), scene: actions::scene_on(), check_at: Some(start + Duration::from_secs(f(60))), second_look: false,
-            snap_at: None, minute: local_minute(), dirty: true, update_asked: None, serial: 0, stopping: false,
+            since: None, copy_at: None, snap_at: None, minute: local_minute(), dirty: true, update_asked: None, serial: 0, stopping: false,
         }
     }
 
@@ -352,6 +352,7 @@ impl Engine {
         self.minute = local_minute();
     }
     fn tick(&mut self) {
+        self.while_playing();
         let t = Instant::now();
         self.look_for_games();
         let q = self.quiet();
@@ -399,6 +400,8 @@ impl Engine {
             if !self.names.contains_key(&new) { self.names = games::installed(); }
             let n = self.name(&new);
             self.game = Some(new.clone());
+            self.since = Some(Instant::now());
+            self.copy_at = Some(Instant::now() + self.often());
             self.say(format!("You started {n}"));
             // a rule first, then what you set for this game itself
             let mut list = rules::actions_for(&self.cfg, "game", &new);
@@ -412,15 +415,29 @@ impl Engine {
         let n = self.name(id);
         self.say(format!("You closed {n}"));
         self.work(|| Msg::Applied { failed: vec![], back: actions::put_back() });
-        if self.cfg["saves"] == json!(true) { self.copy_saves(id, 15); }
+        let played = self.since.take().map(|t| t.elapsed().as_secs() / 60);
+        self.copy_at = None;
+        if self.cfg["saves"] == json!(true) { self.copy_saves(id, 15, "After playing", played); }
         self.tell(&json!({"event": "game", "id": id, "name": n, "on": false}));
     }
-    fn copy_saves(&self, id: &str, wait: u64) {
+    /// 3.2: a copy every half hour while you play
+    fn often(&self) -> Duration { if env_or("ALLOY_CORE_QUICK", "") == "1" { Duration::from_secs(2) } else { Duration::from_secs(1800) } }
+    fn while_playing(&mut self) {
+        let (Some(g), Some(at)) = (self.game.clone(), self.copy_at) else { return };
+        if Instant::now() < at { return; }
+        self.copy_at = Some(Instant::now() + self.often());
+        if self.cfg["saves"] == json!(true) { self.copy_saves(&g, 0, "While playing", self.since.map(|t| t.elapsed().as_secs() / 60)); }
+    }
+    fn copy_saves(&self, id: &str, wait: u64, why: &'static str, played: Option<u64>) {
         let (id, name, tx) = (id.to_string(), self.name(id), self.tx.clone());
         let wait = if env_or("ALLOY_CORE_QUICK", "") == "1" { 0 } else { wait };
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_secs(wait));         // it may still be writing
-            let result = saves::backup(&id, &name, "After playing");
+            let live = why == "While playing";
+            // the game may be in the middle of saving: wait for a quiet moment, or leave it for next time
+            if live && !(0..20).any(|i| { if i > 0 { std::thread::sleep(Duration::from_secs(6)); } saves::settled(&id) }) { return; }
+            let result = saves::backup(&id, &name, why, played);
+            if live && result.is_err() { return; }
             let _ = tx.send(Msg::Saved { name, result });
         });
     }
@@ -461,7 +478,7 @@ impl Engine {
                 if !failed.is_empty() { self.say(format!("Couldn't change: {}", failed.join(", "))); }
             }
             Msg::Saved { name, result } => match result {
-                Ok(true) => self.say(format!("Saved a copy of your {name} saves")),
+                Ok(true) => { self.say(format!("Saved a copy of your {name} saves")); self.tell(&json!({"event": "copies"})); }
                 Ok(false) => {}
                 Err(e) => self.say(format!("Couldn't copy your {name} saves: {e}")),
             },
@@ -618,15 +635,31 @@ impl Engine {
             "games" => { self.names = games::installed(); ok(json!({"installed": self.names.iter().map(|(i, n)| json!({"id": i, "name": n, "copies": saves::list(i).len()})).collect::<Vec<_>>()})) }
             "sounds" => { later(Box::new(|| json!({"sounds": actions::sounds()}))); return; }
             "saves" => match game { Some(g) => ok(json!({"game": g, "copies": saves::list(&g)})), None => no("There's no such game.") },
+            // 3.2: the Time machine: the copies of every game that has some, and of the ones asked about
+            "points" => {
+                let mut ids = saves::kept();
+                for g in v["games"].as_array().into_iter().flatten().filter_map(|g| g.as_str()).filter(|g| is_id(g)).take(40) { if !ids.iter().any(|i| i == g) { ids.push(g.to_string()); } }
+                self.names = games::installed();
+                let games: Vec<(String, String)> = ids.into_iter().map(|i| { let n = self.name(&i); (i, n) }).collect();
+                let playing = self.game.clone();
+                let on = self.cfg["saves"] == json!(true);
+                let here: Vec<String> = self.names.keys().cloned().collect();
+                later(Box::new(move || json!({"on": on, "playing": playing, "games": games.iter().map(|(i, n)| json!({"id": i, "name": n, "here": here.contains(i), "found": !saves::places(i).is_empty(), "copies": saves::list(i)})).collect::<Vec<_>>()})));
+                return;
+            }
+            "saves-keep" => match (game, v["copy"].as_str(), v["value"].as_bool()) {
+                (Some(g), Some(c), Some(b)) if saves::forever(&g, c, b) => ok(json!({})),
+                _ => no("There's no such copy."),
+            },
             "saves-copy" | "saves-back" if game.is_some() && game == self.game => no("Close the game first."),
             "saves-copy" => match game {
-                Some(g) => { let n = self.name(&g); later(Box::new(move || match saves::backup(&g, &n, "You asked for it") { Ok(new) => json!({"game": g, "new": new, "found": !saves::places(&g).is_empty()}), Err(e) => json!({"ok": false, "error": e}) })); return; }
+                Some(g) => { let n = self.name(&g); later(Box::new(move || match saves::backup(&g, &n, "You asked for it", None) { Ok(new) => json!({"game": g, "new": new, "found": !saves::places(&g).is_empty()}), Err(e) => json!({"ok": false, "error": e}) })); return; }
                 None => no("There's no such game."),
             },
             "saves-back" => match (game, v["copy"].as_str().map(|c| c.to_string())) {
                 (Some(g), Some(c)) => {
-                    let (n, tx) = (self.name(&g), self.tx.clone());
-                    later(Box::new(move || match saves::restore(&g, &c) { Ok(()) => { let _ = tx.send(Msg::Log(format!("Your {n} saves went back to an earlier copy"))); json!({"game": g}) } Err(e) => json!({"ok": false, "error": e}) }));
+                    let (n, tx, mods) = (self.name(&g), self.tx.clone(), v["only"].as_str() != Some("save"));
+                    later(Box::new(move || match saves::restore(&g, &c, mods) { Ok(left) => { let _ = tx.send(Msg::Log(format!("Your {n} saves went back to an earlier copy"))); json!({"game": g, "left": left}) } Err(e) => json!({"ok": false, "error": e}) }));
                     return;
                 }
                 _ => no("There's no such copy."),

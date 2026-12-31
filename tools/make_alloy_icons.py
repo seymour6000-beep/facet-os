@@ -234,6 +234,7 @@ APPS = {
     "power": "system-shutdown",
     "road": "vertex-drive",
     "truck": "facet-logbook",
+    "restart": "facet-timemachine",
     "puzzle": "applications-accessories applications-utilities applications-other",
     "code": "applications-development application-javascript application-json application-x-yaml application-xml text-css text-javascript text-x-c++src text-x-chdr text-x-csrc text-x-python text-x-qml text-xml",
     "book": "applications-education applications-science",

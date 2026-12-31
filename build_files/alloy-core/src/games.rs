@@ -59,6 +59,18 @@ pub fn installed() -> BTreeMap<String, String> {
     m
 }
 
+/// 3.2: the folder a game is installed in.
+pub fn folder(id: &str) -> Option<PathBuf> {
+    if !is_id(id) { return None; }
+    libraries().into_iter().find_map(|l| {
+        let t = std::fs::read_to_string(l.join("steamapps").join(format!("appmanifest_{id}.acf"))).ok()?;
+        let name = t.lines().map(quoted).find(|q| q.len() == 2 && q[0].eq_ignore_ascii_case("installdir"))?.remove(1);
+        if name.is_empty() || name.contains('/') || name == "." || name == ".." { return None; }
+        let all = l.join("steamapps/common").canonicalize().ok()?;
+        all.join(name).canonicalize().ok().filter(|p| p.is_dir() && p.starts_with(&all) && *p != all)
+    })
+}
+
 /// My own programs' command lines.
 fn commands() -> Vec<Vec<String>> {
     use std::os::unix::fs::MetadataExt;

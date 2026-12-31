@@ -34,7 +34,7 @@ class Scenes(test_600.Engine):
     def test_five_to_start_with(self):
         self.start()
         s = self.ask("status")
-        self.assertEqual([x["id"] for x in s["scenes"]], ["racing", "gaming", "music", "movie", "quiet"])
+        self.assertEqual([x["id"] for x in s["scenes"]], ["racing", "gaming", "music", "movie", "quiet", "building"])
         self.assertIsNone(s["scene"])
 
     def test_on_and_back_to_neutral(self):
@@ -92,10 +92,11 @@ class Scenes(test_600.Engine):
         self.until(lambda: "volume 10%" in self.did() and "wall own" in self.did() and "dnd off" in self.did())
         self.ask("scene-remove", scene="quiet")
         self.until(lambda: "volume 85%" in self.did())
-        self.assertEqual(len(self.ask("status")["scenes"]), 4)
+        self.assertEqual(len(self.ask("status")["scenes"]), 5)
 
     def test_six_fit_and_nothing_odd_gets_in(self):
         self.start()
+        self.ask("scene-remove", scene="building")
         self.assertTrue(self.ask("scene-save", scene={"id": "s1", "name": "Homework", "do": {}})["ok"])
         self.assertFalse(self.ask("scene-save", scene={"id": "s2", "name": "One more", "do": {}})["ok"])
         for q in ({"id": "s1"}, {"id": "../x", "name": "x"}, "x", None):

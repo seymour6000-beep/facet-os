@@ -17,6 +17,7 @@ pub fn clean(v: &Value) -> Value {
         "saves": v["saves"].as_bool().unwrap_or(true),
         "games": games,
         "scenes": scenes(v),
+        "geared": true,
         "rules": v["rules"].as_array().into_iter().flatten().filter_map(rule).take(50).collect::<Vec<_>>(),
     })
 }
@@ -35,8 +36,11 @@ fn scenes(v: &Value) -> Vec<Value> {
     // so it can still be left when the update came while it was on.)
     let was = json!({"id": "racing", "name": "Racing", "picture": "redrock", "icon": "wheel", "do": {"dnd": true, "eq": "engines", "lights": "#ff0000", "wallpaper": "redrock"}, "open": [], "big": false});
     let now = json!({"id": "racing", "name": "Trucking", "picture": "redrock", "icon": "truck", "do": {"dnd": true, "eq": "engines", "wallpaper": "redrock"}, "open": ["steam:270880"], "big": false});
+    let building = json!({"id": "building", "name": "Building", "picture": "dunes", "icon": "home", "do": {"dnd": true, "eq": "quiet", "wallpaper": "dunes"}, "open": ["steam:1190970", "steam:362620"]});
     let mut out: Vec<Value> = vec![];
     for s in given.iter().filter_map(scene).map(|s| if s == was { now.clone() } else { s }) { if out.len() < GEARS && !out.iter().any(|o| o["id"] == s["id"]) { out.push(s); } }
+    // 3.2: a sixth gear, once, where there's room for it. Removed means removed.
+    if v["geared"] != json!(true) && out.len() < GEARS && !out.iter().any(|o| o["id"] == "building") { out.extend(scene(&building)); }
     out
 }
 /// An app by its desktop file's name, or a Steam game as "steam:270880". The shell opens it.
@@ -103,14 +107,15 @@ mod tests {
     }
     #[test]
     fn scenes_are_checked() {
-        assert_eq!(clean(&json!({}))["scenes"].as_array().unwrap().len(), 5);
-        assert_eq!(clean(&json!({"scenes": []}))["scenes"], json!([]));
+        assert_eq!(clean(&json!({}))["scenes"].as_array().unwrap().len(), 6);
+        assert_eq!(clean(&json!({"scenes": [], "geared": true}))["scenes"], json!([]));
+        assert_eq!(clean(&json!({"scenes": []}))["scenes"][0]["name"], "Building");
         // 3.0's Racing becomes Trucking, but only if it was never touched
         let mut old = json!({"id": "racing", "name": "Racing", "picture": "redrock", "icon": "wheel", "do": {"dnd": true, "eq": "engines", "lights": "#ff0000", "wallpaper": "redrock"}, "open": [], "big": false});
         assert_eq!(clean(&json!({"scenes": [old]}))["scenes"][0], clean(&json!({}))["scenes"][0]);
         old["open"] = json!(["steam:1551360"]);
         assert_eq!(clean(&json!({"scenes": [old]}))["scenes"][0], old);
-        let c = clean(&json!({"scenes": [
+        let c = clean(&json!({"geared": true, "scenes": [
             {"id": "a", "name": "  My   very long name for a scene", "picture": "../x", "do": {"volume": 40, "message": "hi", "run": "x"}, "open": ["steam:270880", "steam:x", "org.kde.kate", "-rf", "a/b", 7], "big": 1},
             {"id": "a", "name": "again"}, {"id": "B!", "name": "bad"}, {"id": "c", "name": " "}]}))["scenes"].clone();
         assert_eq!(c, json!([{"id": "a", "name": "My very long nam", "picture": "alloy", "icon": "apps", "do": {"volume": 40}, "open": ["steam:270880", "org.kde.kate"], "big": false}]));

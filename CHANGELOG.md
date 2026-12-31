@@ -2,6 +2,21 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 3.2.0 — December 31, 2026
+**The Time machine**
+- Every game gets a lane, with a plate for each time its saves were copied. Pick one and go back to it: the save, and the mods that were there with it, or just the save.
+- What you have now is always copied first, so you can come forward again. Keep a copy you like for ever.
+- Copies are made every half hour while you play, and when you close the game. The newest are all kept, then one a day, then one a week. Until now it was only the last five.
+- It's in Start, and in Settings, Games & apps, Each game.
+
+**Your games**
+- Software Inc.'s saves are copied now. The game keeps them in its own folder, where Alloy never looked.
+- House Flipper 2: a big mod collection could make Alloy skip its saves. Not any more.
+- Mods are kept for American Truck Simulator, Euro Truck Simulator 2, House Flipper 2 and Software Inc. Ones from the Steam Workshop aren't: Steam looks after those itself.
+
+**A sixth gear: Building**
+- For House Flipper 2 and Software Inc. A scene with more than one game asks which one to open.
+
 ## 3.1.0 — December 30, 2026
 **A logbook for your truck**
 - For American Truck Simulator and Euro Truck Simulator 2. Every delivery is written down: where from and to, the pay, the miles, how long it took, damage and fuel.

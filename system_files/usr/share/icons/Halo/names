@@ -27,6 +27,7 @@ apps/evince
 apps/evolution
 apps/facet-bandbox
 apps/facet-logbook
+apps/facet-timemachine
 apps/file-manager
 apps/file-roller
 apps/filelight

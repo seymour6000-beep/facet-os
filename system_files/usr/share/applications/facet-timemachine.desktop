@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Time machine
+GenericName=Go back to an earlier save
+Comment=Every copy of your games' saves and mods, and a way back to them
+Exec=qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call timemachine open
+Icon=facet-timemachine
+Categories=Game;
+Keywords=save;saves;backup;restore;undo;mods;history;rewind;

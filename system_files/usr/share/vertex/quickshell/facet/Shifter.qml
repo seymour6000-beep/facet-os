@@ -44,13 +44,16 @@ PanelWindow {
     property real knobC: middle
     property real knobY: midY
     property int pick: -1                                // the gear you're looking at; -1 is neutral
+    property bool choosing: false                        // this scene has more than one game: which one?
     property bool landed: false                          // you just shifted: it's being set up
     readonly property var scene: pick >= 0 && pick < gears.length ? gears[pick] : null
     readonly property bool blank: pick >= gears.length && pick < shown && pick >= 0
     readonly property int at: gears.map(s => s.id).indexOf(Scenes.on)
 
+    onPickChanged: if (choosing && (!scene || scene.id !== Scenes.on)) choosing = false
     onVisibleChanged: {
         landed = false;
+        choosing = false;
         leave.stop();
         travel.stop();
         if (!visible) return;
@@ -84,6 +87,8 @@ PanelWindow {
         drive(i);
         if (i < 0) { if (Scenes.on !== "") Scenes.neutral(); landed = Scenes.on !== ""; }
         else { landed = Scenes.on !== gears[i].id; Scenes.go(gears[i].id); }
+        choosing = i >= 0 && Scenes.gamesOf(gears[i]).length > 1;
+        if (choosing) { landed = false; return; }
         if (landed) leave.restart(); else if (i >= 0 || Scenes.on === "") Scenes.open = false;
     }
     function addOne() { Scenes.open = false; Scenes.editing = "new"; Ui.openSettings("scenes"); }
@@ -258,7 +263,7 @@ PanelWindow {
                 y: 346
                 font.weight: Font.Medium
                 color: win.landed ? Theme.pal.light : "#dfe7ea"
-                text: Scenes.error !== "" ? Scenes.error : !Scenes.ready ? "Scenes need Alloy Core, which isn't running." : win.landed ? (win.scene ? "Setting it up" : "Putting everything back")
+                text: Scenes.error !== "" ? Scenes.error : !Scenes.ready ? "Scenes need Alloy Core, which isn't running." : win.choosing ? "Which one?" : win.landed ? (win.scene ? "Setting it up" : "Putting everything back")
                     : win.scene ? (win.pick === win.at ? "On now" : "Everything goes back when you leave it") : win.blank ? "Set up the PC the way you want it, and keep it as a gear." : "Your usual settings."
             }
             Column {
@@ -284,7 +289,18 @@ PanelWindow {
                 y: 788
                 x: face.west(y + 30) + 60
                 spacing: -4
-                visible: !win.landed && Scenes.ready
+                visible: win.choosing
+                Repeater {
+                    model: win.choosing ? Scenes.gamesOf(win.scene) : []
+                    SlantKey { required property string modelData; main: true; icon: "play"; text: Scenes.appName(modelData); onClicked: { Scenes.start(modelData); Scenes.open = false; } }
+                }
+                SlantKey { dark: true; text: "Neither"; onClicked: Scenes.open = false }
+            }
+            Row {
+                y: 788
+                x: face.west(y + 30) + 60
+                spacing: -4
+                visible: !win.landed && !win.choosing && Scenes.ready
                 SlantKey {
                     main: true
                     visible: win.scene !== null || win.blank || win.at >= 0

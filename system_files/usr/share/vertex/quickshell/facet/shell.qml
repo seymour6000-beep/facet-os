@@ -97,6 +97,11 @@ ShellRoot {
         active: Truck.open
         source: Qt.resolvedUrl("Logbook.qml")
     }
+    // 3.2: the Time machine
+    LazyLoader {
+        active: Rewind.open
+        source: Qt.resolvedUrl("RewindWindow.qml")
+    }
     // Night Drive. By its file name, and only while it's shown: it costs nothing otherwise.
     LazyLoader {
         active: Ui.driveOpen

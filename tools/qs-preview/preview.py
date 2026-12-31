@@ -323,7 +323,8 @@ def fixtures(tmp):
     canned["facet-core status"] = "on"
     _sc = [("racing", "Trucking", "redrock", "truck", {"wallpaper": "redrock", "dnd": True, "eq": "engines"}, ["steam:270880"], False), ("gaming", "Gaming", "nighthaul", "controller", {"wallpaper": "nighthaul", "dnd": True}, [], True),
            ("music", "Music", "alloycopper", "music", {"wallpaper": "alloycopper", "eq": "music"}, ["facet-bandbox"], False), ("movie", "Movie", "aurora", "video", {"wallpaper": "aurora", "dnd": True, "eq": "movies", "lights": "off", "night": "off"}, [], False),
-           ("quiet", "Quiet", "dunes", "night", {"wallpaper": "dunes", "dnd": True, "volume": 30, "eq": "quiet"}, [], False)][:int(os.environ.get("VP_SCENES", "5"))]
+           ("building", "Building", "dunes", "home", {"wallpaper": "dunes", "dnd": True, "eq": "quiet"}, ["steam:1190970", "steam:362620"], False),
+           ("quiet", "Quiet", "dunes", "night", {"wallpaper": "dunes", "dnd": True, "volume": 30, "eq": "quiet"}, [], False)][:int(os.environ.get("VP_SCENES", "6"))]
     canned["alloy-core scene"] = {"ok": True}
     canned["alloy-core watch"] = {"event": "state", "scene": os.environ.get("VP_SCENE") or None, "scenes": [{"id": i, "name": n, "picture": pic, "icon": ic, "do": d, "open": o, "big": b} for i, n, pic, ic, d, o, b in _sc], "version": "6.0.0", "quiet": True, "saves": True, "gaming": False, "game": None,
         "parts": [{"id": i, "name": n, "detail": d, "state": "ok", "restarts": i not in ("drives", "updates", "games")} for i, n, d in parts],
@@ -333,7 +334,7 @@ def fixtures(tmp):
                   {"id": "r2", "on": True, "when": {"type": "time", "value": "21:30"}, "do": {"night": "on"}}],
         "games": {"270880": {"volume": 60, "sound": "alsa_output.headset"}},
         "check": {"version": "6.0.0", "when": now, "items": {"sound": True, "internet": True, "taskbar": True, "graphics": True}, "broken": [], "updated": True}}
-    canned["alloy-core games"] = {"ok": True, "installed": [{"id": "270880", "name": "American Truck Simulator", "copies": 3}, {"id": "1551360", "name": "Forza Horizon 5", "copies": 0}, {"id": "892970", "name": "Valheim", "copies": 0}]}
+    canned["alloy-core games"] = {"ok": True, "installed": [{"id": "270880", "name": "American Truck Simulator", "copies": 3}, {"id": "1551360", "name": "Forza Horizon 5", "copies": 0}, {"id": "1190970", "name": "House Flipper 2", "copies": 7}, {"id": "362620", "name": "Software Inc.", "copies": 3}, {"id": "892970", "name": "Valheim", "copies": 0}]}
     canned["alloy-core sounds"] = {"ok": True, "sounds": [{"id": "alsa_output.headset", "name": "Corsair headset"}, {"id": "alsa_output.analog", "name": "Speakers"}]}
     canned["alloy-core saves"] = {"ok": True, "copies": [{"copy": "%012d" % (now - k * 90000), "made": now - k * 90000, "files": 48, "bytes": 6400000 - k * 90000, "why": "After playing"} for k in range(3)]}
     canned["/usr/libexec/facet/backup.py undo-list"] = [{"id": "000000000003", "made": now - 3600, "what": ["Accent colour"], "update": ""}, {"id": "000000000002", "made": now - 40000, "what": [], "update": "6.0.0"},
@@ -363,6 +364,14 @@ def fixtures(tmp):
         {"id": "abcd1234", "name": os.environ["VP_PHONE"], "type": "phone", "reachable": os.environ.get("VP_AWAY", "") == "", "battery": 72, "charging": False, "notifications": []},
         {"id": "ios1", "name": "Greg's iPhone", "type": "phone", "reachable": True, "battery": 40, "charging": False, "notifications": []}]}
     _t = [('Amarillo', 'Santa Fe', 'Frozen Food', 41000, 18240, 286, 291, 6.6, 0.0), ('Denver', 'Amarillo', 'Tractors', 32800, 24900, 434, 431, 6.1, 0.0), ('Salt Lake City', 'Denver', 'Steel Coils', 47000, 29300, 521, 512, 5.7, 0.0), ('Boise', 'Salt Lake City', 'Potatoes', 40600, 17750, 340, 330, 6.1, 2.1), ('Reno', 'Boise', 'Lumber', 44300, 22100, 423, 402, 6.4, 0.0), ('Sacramento', 'Reno', 'Furniture', 21400, 9100, 132, 140, 6.3, 0.0)] if os.environ.get("VP_TRUCK", "trips") == "trips" else []
+    def _cp(l, mods):
+        return [{"copy": "%012d" % (int(now) - h * 3600), "made": int(now) - h * 3600, "files": 12, "bytes": 9e6, "why": w, "played": pl, "forever": fv, "mods": mods} for h, w, pl, fv in l]
+    _A, _W = "After playing", "While playing"
+    canned["alloy-core points"] = {"ok": True, "on": os.environ.get("VP_SAVES", "on") == "on", "playing": os.environ.get("VP_PLAYING"), "games": [
+        {"id": "1190970", "name": "House Flipper 2", "here": True, "found": True, "copies": _cp([(1, _A, 135, False), (2, _W, 60, False), (26, _A, 95, False), (50, _A, 40, True), (99, _A, 180, False), (170, _A, 20, False), (330, _A, 75, False)], 3)},
+        {"id": "362620", "name": "Software Inc.", "here": True, "found": True, "copies": _cp([(76, _A, 300, False), (120, "Before going back", None, False), (220, _A, 90, False)], 6)},
+        {"id": "270880", "name": "American Truck Simulator", "here": True, "found": True, "copies": _cp([(30, _A, 200, False), (54, _A, 80, False), (100, _A, 60, False), (190, _A, 45, False), (240, _A, 30, False)], 0)},
+        {"id": "1551360", "name": "Forza Horizon 5", "here": True, "found": False, "copies": []}]}
     canned["/usr/libexec/facet/truck.py book"] = {"games": [] if os.environ.get("VP_TRUCK") == "none" else [{"appid": "270880", "game": "ats", "name": "American Truck Simulator"}], "on": os.environ.get("VP_TRUCK", "trips") in ("trips", "empty"), "count": len(_t),
         "trips": [{"id": 9 - n, "game": "ats", "when": int(now) - 3600 - n * 70000, "from": a, "to": b, "fromCompany": "", "toCompany": "", "cargo": c, "weight": w, "pay": p, "xp": 900, "damage": dm, "far": far, "minutes": mi, "fuel": fu, "miles": True, "money": "$"} for n, (a, b, c, w, p, far, mi, fu, dm) in enumerate(_t)],
         "week": {"ats": {"far": 1940, "trips": 7, "pay": 121600, "best": [6.6, 9]}} if _t else {}}
