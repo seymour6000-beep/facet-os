@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Alloy dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0e1518"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+@font-face{font-family:B;src:url(/medium.ttf);font-weight:500}@font-face{font-family:B;src:url(/bold.ttf);font-weight:700}
+*{box-sizing:border-box;margin:0}html,body{height:100%;background:#0e1518;color:#fff;font:500 40px B,Barlow,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#s{position:absolute;left:50%;top:50%;width:1800px;height:1200px;transform-origin:0 0}
+.p{position:absolute;clip-path:polygon(var(--k) 0,100% 0,calc(100% - var(--k)) 100%,0 100%)}
+.p>*{position:absolute;white-space:nowrap}.dark{background:linear-gradient(#27333a,#151d21)}.metal{background:linear-gradient(#f3f6f7,#b9c2c7);color:#12191d}.copper{background:linear-gradient(#d98a5f,#a4552e)}
+b{font-weight:700;line-height:1}small{font-size:44px;color:#dfe7ea}.metal small{color:#4b5a62}.copper small{color:#ffe9dc}
+#rpm i{position:absolute;bottom:0;width:62px;height:96px;clip-path:polygon(53px 0,100% 0,9px 100%,0 100%);background:#ffffff21}#rpm i.on{background:#8fd3e0}#rpm i.hot.on{background:#e08e5f}
+.bar{height:30px;background:#0002;clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%)}.bar i{display:block;height:100%;background:#0b6878;transition:width .6s}
+#off{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;flex-direction:column;gap:18px}#off b{font-size:84px}
+.off #s{opacity:.12}.off #off{display:flex}#limit{background:#fff;color:#12191d}.over #limit{background:#e8743b;color:#fff}.over #limit small{color:#fff}
+</style></head><body class="off">
+<div id="s">
+<div class="p dark" style="--k:286px;left:40px;top:40px;width:1720px;height:520px">
+<b id="speed" style="left:330px;top:22px;font-size:340px;width:440px;text-align:right">0</b><small id="unit" style="left:792px;top:262px;font-size:54px">mph</small>
+<div id="limit" class="p" style="--k:137px;left:960px;top:60px;width:340px;height:250px;"><small style="left:132px;top:18px;font-size:34px;color:inherit;opacity:.7">Limit</small><b id="lim" style="left:0;width:300px;text-align:center;top:82px;font-size:140px">0</b></div>
+<b id="gear" style="left:1350px;top:72px;font-size:200px;color:#8fd3e0;width:270px;text-align:center">N</b><small style="left:1392px;top:290px">Gear</small>
+<div id="rpm" style="left:62px;top:384px;width:1440px;height:96px"></div></div>
+<div class="p metal" style="--k:313px;left:40px;top:590px;width:1080px;height:570px">
+<b id="to" style="left:330px;top:58px;font-size:96px;width:690px;overflow:hidden;text-overflow:ellipsis;line-height:1.15"></b><b id="far" style="left:240px;top:206px;font-size:80px"></b><small id="left" style="left:184px;top:312px"></small>
+<div class="bar" style="left:94px;top:428px;width:700px"><i id="done" style="width:0"></i></div><small id="cargo" style="left:70px;top:486px;font-size:34px;width:720px;overflow:hidden;text-overflow:ellipsis"></small></div>
+<div class="p copper" style="--k:313px;left:840px;top:590px;width:920px;height:570px">
+<small style="left:330px;top:44px">Fuel for</small><b id="fuel" style="left:286px;top:98px;font-size:104px"></b><small id="rl" style="left:190px;top:290px">Sleep in</small><b id="rest" style="left:146px;top:344px;font-size:104px"></b></div>
+</div>
+<div id="off"><b id="ot">Waiting for the truck</b><small id="os">Start driving on your PC and it shows up here.</small></div>
+<script>
+var $=function(i){return document.getElementById(i)},n=0,most=0,where='';
+for(;n<42;n++){var e=document.createElement('i');e.style.left=n*34+'px';if(n>35)e.className='hot';$('rpm').appendChild(e)}
+function fit(){var k=Math.min(innerWidth/1800,innerHeight/1200);$('s').style.transform='scale('+k+') translate(-900px,-600px)'}onresize=fit;fit();
+function t(m){return m>=60?Math.floor(m/60)+' h '+('0'+m%60).slice(-2):m+' min'}
+function c(v){return String(v).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
+function show(d){
+ document.body.className=(d.on?'':'off')+(d.over?' over':'');if(!d.on)return;var u=d.miles?' miles':' km';
+ $('speed').textContent=d.speed==null?'':d.speed;$('unit').textContent=d.miles?'mph':'km/h';$('limit').style.visibility=d.limit?'':'hidden';$('lim').textContent=d.limit||'';$('gear').textContent=d.gear||'';
+ var on=Math.round((d.rpm||0)/d.rpmMost*42),b=$('rpm').children;for(var i=0;i<42;i++)b[i].className=(i>35?'hot ':'')+(i<on?'on':'');
+ var w=d.job?d.from+d.to+d.cargo:'';if(w!==where){where=w;most=0}if(d.toGo>most)most=d.toGo;
+ $('to').textContent=d.job?d.to:d.toGo?'On your way':'No job';$('to').style.fontSize=Math.min(96,1250/Math.max(1,$('to').textContent.length))+'px';$('far').textContent=d.toGo?c(d.toGo)+u:'';
+ $('left').textContent=d.left?t(d.left)+' to go'+(d.spare==null?'':d.spare>=0?', on time':', '+t(-d.spare)+' late'):'';$('left').style.color=d.spare<0?'#b3432b':'';
+ $('done').parentNode.style.visibility=d.toGo?'':'hidden';$('done').style.width=(most?100*(1-d.toGo/most):0)+'%';
+ $('cargo').textContent=d.job?d.cargo+(d.pay?', '+d.money+c(d.pay):'')+(d.wear.cargo?', '+d.wear.cargo+'% damaged':''):'';
+ $('fuel').textContent=d.range==null?'':c(d.range)+(d.miles?' mi':' km');$('rl').style.visibility=d.rest?'':'hidden';$('rest').textContent=d.rest?t(d.rest):''}
+function go(){var s=new EventSource('/live'),k;function late(){clearTimeout(k);k=setTimeout(function(){s.close();gone();setTimeout(go,3000)},16000)}
+ s.onopen=late;s.onmessage=function(e){late();$('ot').textContent='Waiting for the truck';$('os').textContent='Start driving on your PC and it shows up here.';show(JSON.parse(e.data))};s.onerror=function(){s.close();clearTimeout(k);gone();setTimeout(go,3000)}}
+function gone(){document.body.className='off';$('ot').textContent='Your PC isn\u2019t answering';$('os').textContent='Is it on, and is the dashboard switched on in the Logbook?'}
+go();document.onclick=function(){var r=document.documentElement;if(!document.fullscreenElement&&r.requestFullscreen)r.requestFullscreen().catch(function(){})}
+</script></body></html>

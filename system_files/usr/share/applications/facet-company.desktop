@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=My company
+GenericName=Your Software Inc. company
+Comment=Money, people and products in Software Inc.
+Exec=qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call company open
+Icon=facet-company
+Categories=Game;
+Keywords=software inc;business;money;employees;products;tycoon;

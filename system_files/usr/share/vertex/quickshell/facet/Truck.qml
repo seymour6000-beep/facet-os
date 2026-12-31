@@ -53,6 +53,20 @@ Singleton {
         onExited: code => { truck.busy = false; truck.error = code === 0 ? "" : (String(turnerSays.text).trim() || "That didn't work."); truck.look(); }
     }
 
+    // ── 3.3: the dashboard on a tablet: a page on your home network while this is on ──
+    property bool dash: false
+    property string dashAt: ""              // its address
+    function setDash(yes) { dash = yes; dashFile.setText(yes ? "on\n" : "off\n"); if (yes) where.running = true; }
+    FileView {
+        id: dashFile
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet/truck-dash"
+        printErrors: false
+        onLoaded: { truck.dash = text().trim() === "on"; if (truck.dash) where.running = true; }
+    }
+    Process { id: dashProc; running: truck.dash; command: ["/usr/libexec/facet/dash.py", "serve"]; onExited: if (truck.dash) dashAgain.restart() }
+    Timer { id: dashAgain; interval: 15000; onTriggered: dashProc.running = Qt.binding(() => truck.dash) }
+    Process { id: where; command: ["/usr/libexec/facet/dash.py", "where"]; stdout: StdioCollector { onStreamFinished: { try { truck.dashAt = JSON.parse(this.text).address.replace("http://", ""); } catch (e) {} } } }
+
     // ── words ──
     function money(t) { return t.money + String(Math.round(t.pay)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
     function many(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
@@ -78,11 +92,12 @@ Singleton {
         return l[n % l.length];
     }
 
-    onOpenChanged: if (open) { Ui.closeAll(); Ui.settingsOpen = false; Scenes.open = false; error = ""; look(); }
+    onOpenChanged: if (open) { Ui.closeAll(); Ui.settingsOpen = false; Scenes.open = false; error = ""; look(); if (dash) where.running = true; }
     IpcHandler {
         target: "logbook"
         function toggle(): void { truck.open = !truck.open; }
         function open(): void { truck.open = true; }
         function close(): void { truck.open = false; }
+        function dash(on: string): void { truck.setDash(on === "on"); }
     }
 }

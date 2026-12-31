@@ -102,6 +102,10 @@ ShellRoot {
         active: Rewind.open
         source: Qt.resolvedUrl("RewindWindow.qml")
     }
+    // 3.3: Home, the PC doctor and your Software Inc. company
+    LazyLoader { active: Home.open; source: Qt.resolvedUrl("HomeDeck.qml") }
+    LazyLoader { active: Doctor.open; source: Qt.resolvedUrl("DoctorWindow.qml") }
+    LazyLoader { active: Company.open; source: Qt.resolvedUrl("CompanyWindow.qml") }
     // Night Drive. By its file name, and only while it's shown: it costs nothing otherwise.
     LazyLoader {
         active: Ui.driveOpen

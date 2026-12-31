@@ -116,8 +116,8 @@ PanelWindow {
         settle();
     }
     Component.onCompleted: refresh()
-    function settle() { selected = sheet && query === "" ? view.first() : 0; }      // the first one in the sheet's own order
-    function typed(text) { query = text; settle(); Ui.launcherTyped = text; }
+    function settle() { selected = Ask.acts ? -1 : sheet && query === "" ? view.first() : 0; }      // the first one in the sheet's own order
+    function typed(text) { query = text; Ask.type(text); settle(); Ui.launcherTyped = text; }
     function keys(event, text) {
         var ok = true;
         if (sheet && event.key === Qt.Key_Escape && view.appMenu.visible) view.appMenu.app = null;
@@ -184,7 +184,9 @@ PanelWindow {
         return "files";
     }
 
+    function askGo() { if (Ask.go() && !Ask.closes) { selected = -1; box.forceActiveFocus(); } }
     function launchIndex(i) {
+        if (i === -1) { if (Ask.done.length > 0) Ui.launcherOpen = false; else askGo(); return; }      // 3.3: what you asked for
         if (sheet && query === "" && i === view.toolsIndex) { view.showTools(!view.tools); return; }
         if (home) {
             if (i >= 0 && i < pins.length) {
@@ -209,8 +211,8 @@ PanelWindow {
     }
     function move(delta) {
         if (shown.length === 0) return;
-        selected = Math.max(0, Math.min(shown.length - 1, selected + delta));
-        grid.positionViewAtIndex(selected, GridView.Contain);
+        selected = Math.max(Ask.acts ? -1 : 0, Math.min(shown.length - 1, selected < 0 ? (delta > 0 ? 0 : -1) : selected + delta));
+        if (selected >= 0) grid.positionViewAtIndex(selected, GridView.Contain);
     }
     function setShowAll(on) {
         showAll = on;
@@ -372,6 +374,7 @@ PanelWindow {
                     Layout.fillHeight: true
                     Layout.preferredHeight: body.gridH
                     spacing: 10
+                    AskPlate { Layout.fillWidth: true; Layout.preferredHeight: height; solid: true; on: win.selected === -1; onGo: win.askGo() }
                     Rectangle {
                         Layout.fillWidth: true
                         visible: win.query.trim() !== ""
@@ -587,7 +590,7 @@ PanelWindow {
 
                         Text {
                             anchors.centerIn: parent
-                            visible: !win.home && win.results.length === 0
+                            visible: !win.home && win.results.length === 0 && !Ask.any
                             text: win.found.length > 0 ? "No apps match." : "No apps match. Press Enter to search the web."
                             color: Theme.dim
                             font.family: Theme.font

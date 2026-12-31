@@ -504,6 +504,31 @@ wtype -k Return >> $L 2>&1; for _ in $(seq 1 20); do sleep 0.5; [ "$(cat "$sg/Sa
 [ "$(cat "$sg/Saves/Company.sav") $(cat "$sg/Mods/Phones/meta.tyd")" = "company 2 phones 2" ] && echo "TIME-BACK-OK" >> $L || echo "TIME-BACK-WRONG $(cat "$sg/Saves/Company.sav") $(cat "$sg/Mods/Phones/meta.tyd")" >> $L
 core '{"do": "saves", "game": "362620"}' | grep -q "Before going back" && echo "TIME-FORWARD-OK" >> $L || echo "TIME-FORWARD-WRONG" >> $L
 $Q ipc call timemachine close >> $L 2>&1; rm -rf "$sg" "$sa"
+step "Home, Ask Alloy, the PC doctor, your company and the dashboard (3.3)"
+python3 /t/fake_harbour.py 8155 /tmp/nout/harbour.log > /tmp/nout/harbour-err.log 2>&1 & hpid=$!; sleep 1
+$Q ipc call home open >> $L 2>&1; shot home-link 3; $Q ipc call home link 127.0.0.1:8155 >> $L 2>&1; sleep 0.8; shot home-code 0
+for _ in $(seq 1 30); do sleep 0.5; $Q ipc call home summary 2>/dev/null | tail -n 1 | grep -q "2 rooms are lit, everything is locked" && break; done
+[ "$($Q ipc call home summary 2>/dev/null | tail -n 1)" = "2 rooms are lit, everything is locked" ] && echo "HOME-OK" >> $L || echo "HOME-WRONG $($Q ipc call home summary 2>&1 | tail -n 1)" >> $L
+shot home 2; $Q ipc call home close >> $L 2>&1; sleep 1; shot live-home 2
+$Q ipc call launcher open >> $L 2>&1; sleep 2; wtype -d 60 "kitchen to 40 and lock the door" >> $L 2>&1; sleep 1.5; echo "asked: $($Q ipc call ask said 2>/dev/null | tail -n 1)" >> $L; shot ask 0
+wtype -k Return >> $L 2>&1; sleep 2; shot ask-done 0
+grep -q 'light.kitchen/set {"on": true, "bri": 40}' /tmp/nout/harbour.log && $Q ipc call ask said 2>/dev/null | tail -n 1 | grep -q "^done: Kitchen to 40%" && echo "ASK-OK" >> $L || echo "ASK-WRONG $($Q ipc call ask said 2>&1 | tail -n 1) $(tail -n 3 /tmp/nout/harbour.log)" >> $L
+$Q ipc call launcher close >> $L 2>&1; sleep 1
+$Q ipc call launcher open >> $L 2>&1; sleep 1.5; wtype -d 60 "12% of 80" >> $L 2>&1; sleep 1.2; [ "$($Q ipc call ask said 2>/dev/null | tail -n 1)" = 9.6 ] && echo "ASK-SUM-OK" >> $L || echo "ASK-SUM-WRONG $($Q ipc call ask said 2>&1 | tail -n 1)" >> $L; shot ask-answer 0; $Q ipc call launcher close >> $L 2>&1
+$Q ipc call doctor open >> $L 2>&1; for _ in $(seq 1 30); do sleep 1; d="$($Q ipc call doctor said 2>/dev/null | tail -n 1)"; case "$d" in busy|"") ;; *) break;; esac; done; shot doctor 1; $Q ipc call doctor close >> $L 2>&1
+case "$d" in *storage=ok*memory=*) echo "DOCTOR-OK $d" >> $L ;; *) echo "DOCTOR-WRONG $d" >> $L ;; esac
+sg="$HOME/.local/share/Steam/steamapps/common/Software Inc"; sa="$HOME/.local/share/Steam/steamapps/appmanifest_362620.acf"; sl="$HOME/.config/unity3d/Coredumping/Software Inc_"; mkdir -p "$sg" "$sl"
+printf '"AppState"\n{\n\t"appid"\t"362620"\n\t"name"\t"Software Inc."\n\t"installdir"\t"Software Inc"\n}\n' > "$sa"
+/usr/libexec/facet/company.py on >> $L 2>&1; $Q ipc call company open >> $L 2>&1; shot company-new 3; $Q ipc call company close >> $L 2>&1
+for m in 1 2 3 4 5 6; do echo "ALLOY-COMPANY {\"v\":1,\"name\":\"Tidewater Software\",\"money\":$((900000 * m)),\"year\":1994,\"month\":$m,\"people\":42,\"teams\":6,\"making\":[\"Beacon Mail 2\"],\"products\":[{\"name\":\"Harbour Office 3\",\"users\":212400,\"price\":8900,\"out\":7},{\"name\":\"Tide Paint\",\"users\":96100,\"price\":4950,\"out\":5}]}"; done > "$sl/Player.log"
+$Q ipc call company open >> $L 2>&1; shot company 4; $Q ipc call company close >> $L 2>&1
+/usr/libexec/facet/company.py book | python3 -c 'import json, sys; b = json.load(sys.stdin); print("COMPANY-OK" if b["on"] and b["company"]["up"] == 900000 and len(b["company"]["months"]) == 6 else "COMPANY-WRONG %s" % b)' >> $L 2>&1
+/usr/libexec/facet/company.py off >> $L 2>&1; [ -e "$sg/DLLMods/AlloyCompany" ] && echo "COMPANY-LEFT" >> $L; rm -rf "$sg" "$sa" "$sl"
+python3 /t/fake_truck.py /usr/lib64/alloy-truck/alloy-logbook.so cruise > /dev/null 2>&1 & tpid=$!
+$Q ipc call logbook dash on >> $L 2>&1; for _ in $(seq 1 20); do sleep 0.5; dl="$(curl -s -m 2 http://127.0.0.1:8787/live | head -n 1)"; [ -n "$dl" ] && break; done
+case "$dl" in *'"speed":62'*'"to":"Santa Fe"'*) echo "DASH-OK" >> $L ;; *) echo "DASH-WRONG $dl" >> $L ;; esac
+$Q ipc call logbook dash off >> $L 2>&1; kill $tpid; sleep 1; curl -s -m 2 http://127.0.0.1:8787/ > /dev/null && echo "DASH-STILL-THERE" >> $L
+/usr/libexec/facet/home.py unlink; kill $hpid
 step "scenes: the shifter (3.0)"
 was=$(facet-wallpaper current)
 $Q ipc call scenes open >> $L 2>&1; shot scenes 4
@@ -798,7 +823,8 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
 done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 grep -qE "^LOGBOOK-(WRONG|DIDNT|STUCK|LEFT)" /tmp/nout/steps.log && { echo "SMOKE FAIL: the logbook: $(grep "^LOGBOOK-" /tmp/nout/steps.log | cut -c1-300 | tr '\n' ' ')"; fail=1; }
-for ok in TIME-BACK-OK TIME-FORWARD-OK LOGBOOK-OK LOGBOOK-OPENED-OK SCENE-ON-OK SCENE-NEUTRAL-OK HEAT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 3.0: $ok is missing: $(grep -E "^(SCENE|TIME)-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
+for bad in COMPANY-LEFT DASH-STILL-THERE; do grep -q "^$bad" /tmp/nout/steps.log && { echo "SMOKE FAIL: 3.3: $bad"; exit 1; }; done
+for ok in HOME-OK ASK-OK ASK-SUM-OK DOCTOR-OK COMPANY-OK DASH-OK TIME-BACK-OK TIME-FORWARD-OK LOGBOOK-OK LOGBOOK-OPENED-OK SCENE-ON-OK SCENE-NEUTRAL-OK HEAT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 3.0: $ok is missing: $(grep -E "^(SCENE|TIME)-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in PHONE-TEXT-OK PHONE-SHUT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: the phone window: $ok is missing: $(grep -A6 "^PHONE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
 grep -q "^NOTE-KEYBOARD None$" /tmp/nout/steps.log && grep -q "^NOTE-REPLIED-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: answering a message from its card: $(grep "^NOTE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }

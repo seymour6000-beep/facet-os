@@ -44,7 +44,7 @@ assert C.sizeof(Params) == 64
 
 class Game:
     def __init__(self, addon, game="ats", version=(1, 1), old=False):
-        self.events, self.channels, self.log = {}, {}, []
+        self.events, self.channels, self.log, self.where = {}, {}, [], {}
         self.lib = C.CDLL(addon)
 
         def reg_e(e, cb, _):
@@ -53,8 +53,9 @@ class Game:
             self.events[e] = EVENT(cb)
             return 0
 
-        def reg_c(n, i, t, f, cb, _):
+        def reg_c(n, i, t, f, cb, ctx):
             self.channels[n.decode()] = (CHANNEL(cb), t)
+            self.where[n.decode()] = ctx
             return 0
         self.p = Params(b"American Truck Simulator", game.encode(), 0x10005, 0, LOG(lambda t, m: self.log.append(m.decode())), REG_E(reg_e), UNREG_E(lambda e: 0), REG_C(reg_c), UNREG_C(lambda n, i, t: 0))
         self.started = self.lib.scs_telemetry_init(version[0] << 16 | version[1], C.byref(self.p))
@@ -82,8 +83,11 @@ class Game:
     def measure(self, name, v):
         cb, t = self.channels[name]
         x = Value(t, 0)
-        x.u.f = v
-        cb(name.encode(), 0xFFFFFFFF, C.byref(x), None)
+        if t in (2, 3):
+            x.u.s32 = v
+        else:
+            x.u.f = v
+        cb(name.encode(), 0xFFFFFFFF, C.byref(x), self.where[name])
 
     def drive(self, km, litres, odo=1000.0, fuel=600.0, steps=1000):
         for i in range(steps + 1):
@@ -92,6 +96,15 @@ class Game:
 
     def delivered(self, **a):
         self.tell(6, "job.delivered", **a)
+
+    def cruise(self):
+        """3.3: on the road, as the dashboard shows it. Same figures as in the pictures."""
+        self.tell(5, "truck", rpm_limit=2200.0)
+        self.job(source_city="Amarillo", destination_city="Santa Fe", cargo="Frozen Food", cargo_mass=18600.0, income=18240, delivery_time=10000)
+        for n, v in {"truck.speed": 27.7, "truck.navigation.speed.limit": 29.06, "truck.engine.rpm": 1350.0, "truck.displayed.gear": 11, "truck.navigation.distance": 173800.0, "truck.navigation.time": 6720.0, "truck.fuel.range": 547.0, "rest.stop": 190, "game.time": 9700, "truck.wear.engine": 0.04}.items():
+            self.measure(n, v)
+        self.events[4](4, None, None)
+        self.events[2](2, None, None)
 
     def quit(self):
         self.lib.scs_telemetry_shutdown()
@@ -117,6 +130,12 @@ def play(addon, game="ats"):
 
 
 if __name__ == "__main__":
+    if sys.argv[2:] == ["cruise"]:      # 3.3: drive until stopped, for the dashboard
+        import time
+        g = Game(sys.argv[1])
+        while True:
+            g.cruise()
+            time.sleep(0.3)
     r = play(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "ats")
     print("\n".join(r.log))
     sys.exit(0 if r.started == 0 else 1)

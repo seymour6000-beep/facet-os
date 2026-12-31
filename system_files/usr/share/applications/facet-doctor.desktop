@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PC doctor
+GenericName=Checks this PC and fixes what it can
+Comment=Sound, storage, drives, internet and more, with a fix for what is wrong
+Exec=qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call doctor open
+Icon=facet-doctor
+Categories=Utility;System;
+Keywords=fix;repair;problem;broken;check;health;slow;no sound;doctor;

@@ -82,12 +82,12 @@ Item {
         return { rows: out, h: h, w: colW, left: missed };
     }
     readonly property var apps: plan.rows.filter(r => r.app !== undefined)
-    readonly property var found: searching ? start.results.slice(0, Math.max(3, Math.floor((deckH - listTop - 66) / 58))) : []
+    readonly property var found: searching ? start.results.slice(0, Math.max(Ask.any ? 1 : 3, Math.floor((deckH - listTop - 66 - (askPlate.height > 0 ? askPlate.height + 14 : 0)) / 58))) : []
 
     // arrow keys: up and down the columns, left and right to the row beside it
     function first() { return searching || apps.length === 0 ? 0 : apps[tools && apps.length > 1 ? 1 : 0].index; }
     function step(dx, dy) {
-        if (searching) { start.selected = Math.max(0, Math.min(found.length - 1, start.selected + dy + dx)); return; }
+        if (searching) { start.selected = Math.max(Ask.acts ? -1 : 0, Math.min(found.length - 1, start.selected + dy + dx)); return; }
         var at = -1;
         for (var i = 0; i < apps.length; i++) if (apps[i].index === start.selected) at = i;
         if (at < 0) { start.selected = first(); return; }
@@ -181,7 +181,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: field.text === ""
-                text: "Type to find anything"
+                text: Home.linked ? "Find anything, or ask: kitchen to 40" : "Find anything, or ask: volume 30"
                 color: Theme.plateDim
                 font.family: Theme.font
                 font.pixelSize: 26
@@ -319,11 +319,14 @@ Item {
             }
         }
 
+        // ---- 3.3: what you asked for
+        AskPlate { id: askPlate; x: sheet.pad - 20; y: sheet.listTop - 14; width: Math.min(1180, sheet.edgeAt(y + height) - x - 60); on: sheet.start.selected === -1; onGo: sheet.start.askGo() }
+
         // ---- what matches
         Column {
             visible: sheet.searching
             x: sheet.pad
-            y: sheet.listTop - 14
+            y: sheet.listTop - 14 + (askPlate.height > 0 ? askPlate.height + 14 : 0)
             width: Math.min(760, sheet.edgeAt(sheet.deckH) - sheet.pad - 30)
             Repeater {
                 model: sheet.found
@@ -341,7 +344,7 @@ Item {
                 }
             }
             Text {
-                visible: sheet.start.results.length === 0
+                visible: sheet.start.results.length === 0 && !Ask.any
                 height: 58
                 verticalAlignment: Text.AlignVCenter
                 text: sheet.start.found.length > 0 ? "No apps match." : "No apps match. Press Enter to search the web."

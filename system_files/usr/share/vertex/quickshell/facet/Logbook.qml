@@ -22,8 +22,9 @@ PanelWindow {
     readonly property var trip: trips[pick] || null
     readonly property var week: trip && Truck.book.week[trip.game] ? Truck.book.week[trip.game] : { far: 0, trips: 0, pay: 0 }
     property bool sure: false
+    property bool tablet: false              // 3.3: the metal plate shows the dashboard's address
     Component.onCompleted: keys.forceActiveFocus()
-    onVisibleChanged: if (visible) { pick = 0; sure = false; keys.forceActiveFocus(); }
+    onVisibleChanged: if (visible) { pick = 0; sure = false; tablet = false; keys.forceActiveFocus(); }
     onTripsChanged: if (pick >= trips.length) pick = 0
     function go(by) { if (trips.length === 0) return; pick = Math.max(0, Math.min(trips.length - 1, pick + by)); list.positionViewAtIndex(pick, ListView.Contain); }
 
@@ -98,9 +99,20 @@ PanelWindow {
             id: sum
             x: 1292; width: 1582; height: 420
             kind: "metal"
-            Words { x: sum.west(60) + 60; y: 34; text: "This week"; font.pixelSize: 44; font.weight: Font.Bold; color: Theme.text }
+            Words { x: sum.west(60) + 60; y: 34; text: win.tablet ? "Dashboard on a tablet" : "This week"; font.pixelSize: 44; font.weight: Font.Bold; color: Theme.text }
+            SlantKey { visible: Truck.on; anchors.right: parent.right; anchors.rightMargin: 60; y: 30; height: 62; icon: win.tablet ? "back" : "display"; text: win.tablet ? "This week" : "Dashboard"; onClicked: win.tablet = !win.tablet }
+            Words { visible: win.tablet; x: sum.west(170) + 60; y: 122; text: !Truck.dash ? "Speed, fuel and your next stop" : Truck.dashAt || "This PC isn't on a network"; font.pixelSize: Truck.dash ? 84 : 52; font.weight: Font.Bold; color: Truck.dash ? Theme.accentLight : Theme.text }
+            Small { visible: win.tablet; x: sum.west(250) + 60; y: 226; width: 1180; color: Theme.dim; text: !Truck.dash ? "Open a page on your Surface or phone while you drive. It only shows, it can't change anything." : Phone.home ? "Type that into the browser on your Surface. Tap the page to fill the screen." : "This network isn't marked as home yet, so other devices can't reach it." }
+            Row {
+                visible: win.tablet
+                x: sum.west(340) + 60; y: 308
+                spacing: 4
+                SlantKey { height: 68; main: !Truck.dash; icon: Truck.dash ? "close" : "check"; text: Truck.dash ? "Turn it off" : "Turn it on"; onClicked: Truck.setDash(!Truck.dash) }
+                SlantKey { visible: Truck.dash && !Phone.home; height: 68; main: true; icon: "home"; text: "This is my home network"; onClicked: { Phone.act(["home", "on"]); homeSoon.restart(); } }
+                Timer { id: homeSoon; interval: 2500; onTriggered: Phone.refresh() }
+            }
             Repeater {
-                model: [[Truck.many(win.week.far), win.trip && !win.trip.miles ? "km" : "miles"], [String(win.week.trips), win.week.trips === 1 ? "delivery" : "deliveries"], [(win.trip ? win.trip.money : "$") + Truck.many(win.week.pay), "earned"]]
+                model: win.tablet ? [] : [[Truck.many(win.week.far), win.trip && !win.trip.miles ? "km" : "miles"], [String(win.week.trips), win.week.trips === 1 ? "delivery" : "deliveries"], [(win.trip ? win.trip.money : "$") + Truck.many(win.week.pay), "earned"]]
                 Item {
                     id: figure
                     required property var modelData

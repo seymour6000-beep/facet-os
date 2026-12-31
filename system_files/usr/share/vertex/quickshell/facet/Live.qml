@@ -15,9 +15,10 @@ Singleton {
         { id: "music", name: "Music", detail: "What's playing on the PC. Only there when something plays", facet: "music" },
         { id: "pc", name: "This PC", detail: "How warm and how busy the graphics card and processor are", facet: "chip" },
         { id: "phone", name: "Phone", detail: "Its battery and newest notification. Only there when your phone is near", facet: "phone" },
+        { id: "home", name: "Home", detail: "Which rooms are lit, and if the doors are locked. Only there once Harbour is linked", facet: "home" },
         { id: "scene", name: "Scene", detail: "The gear you're in. Click it for the shifter", facet: "shifter" }
     ]
-    readonly property var usual: ["scene", "weather", "game", "music", "pc", "phone"]
+    readonly property var usual: ["scene", "weather", "game", "music", "pc", "home", "phone"]
     property bool on: true
     property string side: "right"
     property var plates: usual

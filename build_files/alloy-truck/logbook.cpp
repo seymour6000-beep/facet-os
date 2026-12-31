@@ -1,9 +1,10 @@
 // Alloy's logbook for American Truck Simulator and Euro Truck Simulator 2 (3.1).
 //
 // A small add-on the game loads from its own plugins folder, through SCS Software's official
-// telemetry kit (scs/, with its license). It does one thing: when you deliver a job, it adds
-// one line of JSON to a file. It never changes the game, never reads anything else and never
-// touches the network. Settings are none: Alloy puts the file there and takes it away again
+// telemetry kit (scs/, with its license). It does two things: when you deliver a job, it adds
+// one line of JSON to a file, and while you drive it keeps your speed, fuel and next stop in
+// a little file in memory (3.3, for the dashboard on a tablet: dash.py). It never changes the
+// game, never reads anything else and never touches the network. Settings are none: Alloy puts the file there and takes it away again
 // (system_files/usr/libexec/facet/truck.py).
 //
 // The file: ~/.local/share/alloy/truck/trips.jsonl. The Windows version (for the game under
@@ -18,7 +19,9 @@
 #include <windows.h>
 #define SHARED_FN extern "C" __declspec(dllexport)
 #else
+#include <fcntl.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #define SHARED_FN extern "C" __attribute__((visibility("default")))
 #endif
 
@@ -104,12 +107,81 @@ void delivered(const scs_named_value_t *a) {
     driven = burned = 0;
 }
 
+// ── 3.3: how it's going right now ──
+enum Live { SPEED, LIMIT, RPM, GEAR, TO_GO, TIME_LEFT, RANGE, REST, CLOCK, ENGINE, TRUCK, WHEELS, CARGO, LIVE_COUNT };
+struct Now { double v; bool known; };
+Now now_[LIVE_COUNT];
+double rpm_most = 0, due = 0;               // the truck's highest rpm; when the job is due, in game minutes
+bool paused = true, has_job = false, live_works = true;
+long long last_told = 0;
+
+long long ticks() {                         // milliseconds
+#ifdef _WIN32
+    return (long long)GetTickCount64();
+#else
+    timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+#endif
+}
+// In memory, not on the disk. The game under Proton sees the same place as Z:.
+#ifdef _WIN32
+const char *const LIVE_FILE = "Z:\\dev\\shm\\alloy-truck.json", *const LIVE_NEW = "Z:\\dev\\shm\\alloy-truck.new";
+#else
+const char *const LIVE_FILE = "/dev/shm/alloy-truck.json", *const LIVE_NEW = "/dev/shm/alloy-truck.new";
+#endif
+bool put_live(const char *text, size_t n) {
+#ifdef _WIN32
+    FILE *o = fopen(LIVE_NEW, "wb");
+    if (!o) return false;
+    bool ok = fwrite(text, 1, n, o) == n;
+    ok = fclose(o) == 0 && ok;
+    return ok && MoveFileExA(LIVE_NEW, LIVE_FILE, MOVEFILE_REPLACE_EXISTING);
+#else
+    unlink(LIVE_NEW);
+    int f = open(LIVE_NEW, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (f < 0) return false;
+    bool ok = write(f, text, n) == (ssize_t)n;
+    ok = close(f) == 0 && ok;
+    return ok && rename(LIVE_NEW, LIVE_FILE) == 0;
+#endif
+}
+void tell_live(bool gone) {
+    if (!live_works) return;
+    long long t = ticks();
+    if (!gone && t - last_told < 200) return;           // five times a second is plenty
+    last_told = t;
+    static const char *const names[LIVE_COUNT] = {"speed", "limit", "rpm", "gear", "toGo", "timeLeft", "range", "rest", "clock", "wearEngine", "wearTruck", "wearWheels", "wearCargo"};
+    // thousandths for the small ones, whole numbers for the rest (no commas in other languages)
+    static const int times[LIVE_COUNT] = {1000, 1000, 1, 1, 1, 1, 1, 1, 1, 1000, 1000, 1000, 1000};
+    char f[220], to[220], c[220], g[60], out[2000];
+    quote(f, sizeof f, job.from); quote(to, sizeof to, job.to); quote(c, sizeof c, job.cargo); quote(g, sizeof g, game);
+    int l = snprintf(out, sizeof out, "{\"v\":1,\"game\":%s,\"driving\":%s,\"job\":%s,\"from\":%s,\"to\":%s,\"cargo\":%s,\"kg\":%lld,\"pay\":%lld,\"due\":%lld,\"rpmMost\":%lld",
+        g, gone || paused ? "false" : "true", has_job ? "true" : "false", f, to, c, (long long)job.mass, (long long)job.income, (long long)due, (long long)rpm_most);
+    for (int i = 0; i < LIVE_COUNT && l > 0 && l < (int)sizeof out - 60; i++)
+        if (now_[i].known) l += snprintf(out + l, sizeof out - (size_t)l, ",\"%s\":%lld", names[i], (long long)(now_[i].v * times[i]));
+    if (l <= 0 || l >= (int)sizeof out - 4) return;
+    out[l++] = '}';
+    if (!put_live(out, (size_t)l)) live_works = false;   // no such place: don't keep trying
+}
+SCSAPI_VOID on_number(const scs_string_t, const scs_u32_t, const scs_value_t *const v, const scs_context_t which) {
+    Now *n = static_cast<Now *>(which);
+    n->known = v != nullptr;
+    if (v) n->v = number(*v);
+}
+SCSAPI_VOID on_frame(const scs_event_t event, const void *const, const scs_context_t) {
+    if (event == SCS_TELEMETRY_EVENT_paused) { paused = true; last_told = 0; }
+    else if (event == SCS_TELEMETRY_EVENT_started) { paused = false; last_told = 0; }
+    tell_live(false);
+}
+
 SCSAPI_VOID on_event(const scs_event_t event, const void *const info, const scs_context_t) {
     if (!info) return;
     if (event == SCS_TELEMETRY_EVENT_configuration) {
         const scs_telemetry_configuration_t *c = static_cast<const scs_telemetry_configuration_t *>(info);
+        if (c->id && !strcmp(c->id, "truck"))
+            for (const scs_named_value_t *a = c->attributes; a && a->name; a++) if (!strcmp(a->name, "rpm.limit")) rpm_most = number(a->value);
         if (!c->id || strcmp(c->id, "job")) return;
         Job j = {};
+        due = 0;
         for (const scs_named_value_t *a = c->attributes; a && a->name; a++) {
             const char *s = a->value.type == SCS_VALUE_TYPE_string ? a->value.value_string.value : nullptr;
             if (!strcmp(a->name, "source.city")) keep(j.from, sizeof j.from, s);
@@ -118,10 +190,12 @@ SCSAPI_VOID on_event(const scs_event_t event, const void *const info, const scs_
             else if (!strcmp(a->name, "destination.company")) keep(j.to_company, sizeof j.to_company, s);
             else if (!strcmp(a->name, "cargo")) keep(j.cargo, sizeof j.cargo, s);
             else if (!strcmp(a->name, "cargo.mass")) j.mass = (float)number(a->value);
+            else if (!strcmp(a->name, "delivery.time")) due = number(a->value);
             else if (!strcmp(a->name, "income")) j.income = (unsigned long long)number(a->value);
         }
         // no job any more: keep the last one, the delivery may be told after this
-        if (!j.to[0] && !j.cargo[0]) return;
+        has_job = j.to[0] || j.cargo[0];
+        if (!has_job) return;
         // the same job again (the trailer was loaded, or the save was opened): go on counting
         if (strcmp(j.from, job.from) || strcmp(j.to, job.to) || strcmp(j.cargo, job.cargo) || strcmp(j.to_company, job.to_company)) driven = burned = 0;
         job = j;
@@ -163,7 +237,19 @@ SHARED_FN SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_te
     // (without these there's just no fuel figure)
     p->register_for_channel("truck.odometer", SCS_U32_NIL, SCS_VALUE_TYPE_float, SCS_TELEMETRY_CHANNEL_FLAG_none, on_odometer, nullptr);
     p->register_for_channel("truck.fuel.amount", SCS_U32_NIL, SCS_VALUE_TYPE_float, SCS_TELEMETRY_CHANNEL_FLAG_none, on_fuel, nullptr);
+    // 3.3: the dashboard. Nothing here has to work for the logbook to.
+    for (Now &n : now_) n = Now();
+    rpm_most = due = 0; paused = live_works = true; has_job = false; last_told = 0;
+    struct Wanted { const char *name; scs_value_type_t type; Live where; };
+    static const Wanted wanted[] = {{"truck.speed", SCS_VALUE_TYPE_float, SPEED}, {"truck.navigation.speed.limit", SCS_VALUE_TYPE_float, LIMIT}, {"truck.engine.rpm", SCS_VALUE_TYPE_float, RPM},
+        {"truck.displayed.gear", SCS_VALUE_TYPE_s32, GEAR}, {"truck.navigation.distance", SCS_VALUE_TYPE_float, TO_GO}, {"truck.navigation.time", SCS_VALUE_TYPE_float, TIME_LEFT}, {"truck.fuel.range", SCS_VALUE_TYPE_float, RANGE},
+        {"rest.stop", SCS_VALUE_TYPE_s32, REST}, {"game.time", SCS_VALUE_TYPE_u32, CLOCK}, {"truck.wear.engine", SCS_VALUE_TYPE_float, ENGINE}, {"truck.wear.chassis", SCS_VALUE_TYPE_float, TRUCK}, {"truck.wear.wheels", SCS_VALUE_TYPE_float, WHEELS},
+        {"job.cargo.damage", SCS_VALUE_TYPE_float, CARGO}};
+    for (const Wanted &w : wanted) p->register_for_channel(w.name, SCS_U32_NIL, w.type, SCS_TELEMETRY_CHANNEL_FLAG_none, on_number, &now_[w.where]);
+    p->register_for_event(SCS_TELEMETRY_EVENT_frame_end, on_frame, nullptr);
+    p->register_for_event(SCS_TELEMETRY_EVENT_paused, on_frame, nullptr);
+    p->register_for_event(SCS_TELEMETRY_EVENT_started, on_frame, nullptr);
     if (say) say(SCS_LOG_TYPE_message, "alloy logbook: ready");
     return SCS_RESULT_ok;
 }
-SHARED_FN SCSAPI_VOID scs_telemetry_shutdown(void) { say = nullptr; }
+SHARED_FN SCSAPI_VOID scs_telemetry_shutdown(void) { tell_live(true); say = nullptr; }

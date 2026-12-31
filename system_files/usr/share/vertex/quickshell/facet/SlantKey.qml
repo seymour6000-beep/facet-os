@@ -10,6 +10,7 @@ Item {
     signal clicked()
     width: row.width + 60
     height: 58
+    readonly property real rowWidth: row.width
     opacity: enabled ? 1 : 0.45
     SlantBox {
         anchors.fill: parent
