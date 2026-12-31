@@ -8,7 +8,8 @@ const ask = box.module.exports.ask;
 const L = (id, name, on, bri) => ({ id, name, on, bri, online: true });
 const world = (more = {}) => ({
     home: { linked: true, scenes: ["Evening", "Movie", "Bright", "All off", "Cozy"], rooms: [{ name: "Living room", on: true, lights: [L("light.sofa", "Sofa", true, 60), L("light.lamp", "Reading lamp", false, 100)] }, { name: "Kitchen", on: false, lights: [L("light.k", "Kitchen", false, 80)] }, { name: "Bedroom", on: true, lights: [L("light.b1", "Bed left", true, 35), L("light.b2", "Bed right", true, 35)] }],
-        others: [{ id: "lock.f", name: "Front door", kind: "lock", locked: false, online: true }, { id: "climate.h", name: "Hallway", kind: "heat", target: 21, min: 7, max: 30, online: true }, { id: "switch.t", name: "Christmas tree", kind: "plug", on: true, online: true }] },
+        others: [{ id: "lock.f", name: "Front door", kind: "lock", locked: false, online: true }, { id: "climate.h", name: "Hallway", kind: "heat", target: 21, min: 7, max: 30, online: true }, { id: "switch.t", name: "Christmas tree", kind: "plug", on: true, online: true }],
+        cars: [{ id: "car1", name: "Maverick", fuel: 68, charge: null, range: 410, rangeUnit: "km", odometer: 8214, odometerUnit: "km", locked: true, tires: [{ at: "frontLeft", name: "Front left", pressure: "241 kPa", low: false }, { at: "rearLeft", name: "Rear left", pressure: "198 kPa", low: true }] }] },
     gears: [{ id: "racing", name: "Trucking" }, { id: "movie", name: "Movie" }], gear: "", volume: 0.4, muted: false, pc: { gpu: { temp: 61 }, cpu: { temp: 54 } }, weather: { icon: "snow", temp: -3, word: "Light snow", high: -1, low: -8, warning: "" },
     truck: { far: 2004, miles: true, money: "$", pay: 112290, trips: 5 }, company: { name: "Tidewater", money: 4310000, up: 386000 }, version: "3.3.0", phone: { name: "Pixel", battery: 71, charging: false }, time: "9:41 AM", date: "Thursday, December 31", player: true,
     apps: [{ id: "facet-logbook", name: "Logbook" }, { id: "steam", name: "Steam" }, { id: "org.kde.kate", name: "Kate" }], games: [{ id: "270880", name: "American Truck Simulator" }, { id: "362620", name: "Software Inc." }], ...more });
@@ -57,6 +58,11 @@ does("how's my company doing", ["$4,310,000"]);
 does("what's the weather", ["-3°, light snow"]);
 does("what time is it?", ["9:41 AM"]);
 does("phone battery", ["71%"]);
+for (const s of ["is my truck locked?", "is the maverick locked", "did I lock the truck"]) does(s, ["The Maverick is locked", ""]);
+for (const s of ["how much gas is in the truck", "how much gas do I have left", "do I need gas", "truck range", "how far can I drive", "maverick fuel"]) does(s, ["68%, about 410 km", ""]);
+for (const s of ["how are my tires", "tire pressure", "truck tires", "are my tires ok"]) does(s, ["Rear left is low", ""]);
+does("lock the truck", ["Alloy can only look at the Maverick", ""]);
+does("how many km are on the truck", ["8,214 km", ""]);
 does("check my pc", ["Check the PC", '{"do":"window","what":"doctor"}']);
 does("12% of 80", ["9.6", ""]);
 does("20% off 1,250", ["1,000"]);
@@ -67,7 +73,7 @@ does("what's 100 / 8", ["12.5"]);
 does("100 km in miles", ["62.14 miles"]);
 does("20 c to f", ["68°F"]);
 does("pause the music", ["Pause the music"]);
-for (const s of ["steam", "ka", "kate", "budget 2026", "budget notes.txt", "notes on", "how to turn on a light", "software inc", "logbook", "living", "movie", "lock", "open sesame", "play the piano", "2026-12-31", "12/31", "7", "1.5", "files and folders", "garage on", "set", "report 40%", "windows", "3.3.0", "kitchen", "restart steam", "turn", "a, b", "photos from 2024", "()", "1/0", "-", "make a list to 5"]) leaves(s);
+for (const s of ["steam", "ka", "kate", "budget 2026", "budget notes.txt", "notes on", "how to turn on a light", "software inc", "logbook", "living", "movie", "lock", "open sesame", "play the piano", "2026-12-31", "12/31", "7", "1.5", "files and folders", "garage on", "set", "report 40%", "windows", "3.3.0", "kitchen", "restart steam", "turn", "a, b", "photos from 2024", "truck", "maverick", "american truck", "ford", "gas", "()", "1/0", "-", "make a list to 5"]) leaves(s);
 // without Harbour, the house isn't understood
 const alone = world({ home: { linked: false, rooms: [], others: [], scenes: [] } });
 for (const s of ["kitchen on", "lock the door", "lights to 40", "did i lock the door"]) if (ask(s, alone)) { bad++; console.log("NO HOUSE", s); }

@@ -122,6 +122,44 @@ class Harbour(Base):
         p.stdin.close()
         self.assertEqual(p.wait(10), 0)
 
+    def test_the_car(self):
+        self.link()
+        p, until = self.live()
+        c = until(lambda d: d.get("ok"))["cars"][0]
+        self.assertEqual((c["name"], c["fuel"], c["range"], c["locked"], len(c["tires"]), c["tires"][0]["name"]), ("Maverick", 68, 410, True, 4, "Front left"))
+        # what isn't right isn't passed on
+        json.dump({"fuel": "68", "range": -4, "locked": "yes", "tires": {"frontLeft": {"pressure": "9" * 99, "low": 1}, "vin": {"pressure": "x"}}, "vin": "3FTTTESTTESTTEST1"}, open(self.log + ".car", "w"))
+        c = until(lambda d: d.get("cars") and d["cars"][0]["fuel"] is None, {"do": "load"})["cars"][0]
+        self.assertEqual((c["range"], c["locked"], [(t["name"], len(t["pressure"]), t["low"]) for t in c["tires"]]), (None, None, [("Front left", 16, False)]))
+        self.assertNotIn("vin", c)
+        # an older Harbour has no car: everything else still works
+        json.dump(None, open(self.log + ".car", "w"))
+        d = until(lambda d: d.get("cars") == [], {"do": "load"})
+        self.assertEqual((d["ok"], len(d["rooms"])), (True, 4))
+        self.assertEqual([x for x in open(self.log).read().splitlines() if "vehicles" in x], [])      # it only looks
+
+    def test_the_car_says_it_once(self):
+        b = os.path.join(self.home, "bin")
+        os.makedirs(b)
+        with open(os.path.join(b, "notify-send"), "w") as f:
+            f.write('#!/bin/sh\necho "$6|$7" >> "$HOME/notes"\n')
+        os.chmod(os.path.join(b, "notify-send"), 0o755)
+        code = """
+import importlib.util, json
+s = importlib.util.spec_from_file_location("home", %r); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+def car(**k): return m.car_of({"id": "car1", "name": "Maverick", "fuel": 68, "range": 410, "rangeUnit": "km", "locked": True, "running": False, "at": 1e12, **k})
+T = 1e9
+n = m.Notices()
+n.look(car(), T)
+n.look(car(fuel=14, range=85), T); n.look(car(fuel=16), T); n = m.Notices(); n.look(car(fuel=13), T)
+n.look(car(fuel=90), T); n.look(car(tires={"rearLeft": {"pressure": "198 kPa", "low": True}}), T)
+n.look(car(locked=False), T); n.look(car(locked=False), T + 300); n.look(car(locked=False), T + 700); n.look(car(locked=False), T + 900)
+n.look(car(), T + 1000); n.look(car(locked=False, running=True), T + 1100); n.look(car(locked=False), T + 90000)
+n.look(car(fuel=9), T)
+""" % os.path.join(LIB, "home.py")
+        subprocess.run([sys.executable, "-B", "-c", code], check=True, env={**self.env, "PATH": b + ":" + os.environ["PATH"]}, timeout=60)
+        self.assertEqual(open(os.path.join(self.home, "notes")).read().splitlines(), ["The Maverick needs gas|14% left, about 85 km", "A tire is low on the Maverick|Rear left, 198 kPa", "The Maverick is unlocked|Lock it with FordPass or your key", "The Maverick needs gas|9% left, about 410 km"])
+
     def test_signed_out_and_away(self):
         self.link()
         f = os.path.join(self.home, ".config/alloy/harbour.json")

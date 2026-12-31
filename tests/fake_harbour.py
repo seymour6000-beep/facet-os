@@ -17,6 +17,8 @@ other = {"lock.front": {"id": "lock.front", "kind": "lock", "online": True, "loc
 DATA = {"hub-lights": json.dumps([{"id": i, "name": n, "room": r} for i, n, r in LIGHTS] + [{"id": "light.X;rm", "name": "bad"}, 7]), "hub-removed": json.dumps(["light.gone"]),
         "hub-others": json.dumps([{"id": "lock.front", "name": "Front door"}, {"id": "climate.heat", "name": "Heat"}, {"id": "switch.tree", "name": "Christmas tree"}, {"id": "camera.x", "name": "no"}]),
         "hub-scenes": json.dumps({"Cozy": {"light.sofa": {"on": True, "bri": 30, "color": "#ff9900"}, "light.lamp": {"on": False}}})}
+CAR = {"id": "car1", "name": "Maverick", "fuel": 68, "charge": None, "range": 410, "rangeUnit": "km", "odometer": 8214, "odometerUnit": "km", "locked": True, "doorsOpen": False, "windowsOpen": False, "running": False, "oil": 87, "battery": 82, "outside": -3, "outsideUnit": "°C",
+       "tires": {k: {"name": "x", "pressure": "240 kPa", "low": False} for k in ("frontLeft", "frontRight", "rearLeft", "rearRight")}}
 begun = {}
 
 
@@ -42,7 +44,15 @@ class Page(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/api/boot":
             signed = "lumora_sid=" + PASS in (self.headers.get("Cookie") or "")
-            self.out(200, {"server": True, "version": "11.0.3", "user": {"name": "Greg"} if signed else None, "data": DATA if signed else None})
+            self.out(200, {"server": True, "version": "11.1.0", "user": {"name": "Greg"} if signed else None, "data": DATA if signed else None})
+        elif self.path == "/api/vehicles":
+            if self.mine():
+                try:
+                    with open(sys.argv[2] + ".car") as f:        # a test's own car, or none
+                        c = json.load(f)
+                except OSError:
+                    c = {}
+                self.out(404, {"error": "not_found"}) if c is None else self.out(200, {"vehicles": [{**CAR, "at": time.time() * 1000, **c}]})
         elif self.path == "/api/events" and self.mine():
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")

@@ -509,7 +509,7 @@ python3 /t/fake_harbour.py 8155 /tmp/nout/harbour.log > /tmp/nout/harbour-err.lo
 $Q ipc call home open >> $L 2>&1; shot home-link 3; $Q ipc call home link 127.0.0.1:8155 >> $L 2>&1; sleep 0.8; shot home-code 0
 for _ in $(seq 1 30); do sleep 0.5; $Q ipc call home summary 2>/dev/null | tail -n 1 | grep -q "2 rooms are lit, everything is locked" && break; done
 [ "$($Q ipc call home summary 2>/dev/null | tail -n 1)" = "2 rooms are lit, everything is locked" ] && echo "HOME-OK" >> $L || echo "HOME-WRONG $($Q ipc call home summary 2>&1 | tail -n 1)" >> $L
-shot home 2; $Q ipc call home close >> $L 2>&1; sleep 1; shot live-home 2
+shot home 2; [ "$($Q ipc call home car 2>/dev/null | tail -n 1)" = "Maverick: Locked, 410 km" ] && echo "CAR-OK" >> $L || echo "CAR-WRONG $($Q ipc call home car 2>&1 | tail -n 1)" >> $L; $Q ipc call home lookcar >> $L 2>&1; shot home-car 2; $Q ipc call home close >> $L 2>&1; sleep 1; shot live-home 2
 $Q ipc call launcher open >> $L 2>&1; sleep 2; wtype -d 60 "kitchen to 40 and lock the door" >> $L 2>&1; sleep 1.5; echo "asked: $($Q ipc call ask said 2>/dev/null | tail -n 1)" >> $L; shot ask 0
 wtype -k Return >> $L 2>&1; sleep 2; shot ask-done 0
 grep -q 'light.kitchen/set {"on": true, "bri": 40}' /tmp/nout/harbour.log && $Q ipc call ask said 2>/dev/null | tail -n 1 | grep -q "^done: Kitchen to 40%" && echo "ASK-OK" >> $L || echo "ASK-WRONG $($Q ipc call ask said 2>&1 | tail -n 1) $(tail -n 3 /tmp/nout/harbour.log)" >> $L
@@ -824,7 +824,7 @@ done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 grep -qE "^LOGBOOK-(WRONG|DIDNT|STUCK|LEFT)" /tmp/nout/steps.log && { echo "SMOKE FAIL: the logbook: $(grep "^LOGBOOK-" /tmp/nout/steps.log | cut -c1-300 | tr '\n' ' ')"; fail=1; }
 for bad in COMPANY-LEFT DASH-STILL-THERE; do grep -q "^$bad" /tmp/nout/steps.log && { echo "SMOKE FAIL: 3.3: $bad"; exit 1; }; done
-for ok in HOME-OK ASK-OK ASK-SUM-OK DOCTOR-OK COMPANY-OK DASH-OK TIME-BACK-OK TIME-FORWARD-OK LOGBOOK-OK LOGBOOK-OPENED-OK SCENE-ON-OK SCENE-NEUTRAL-OK HEAT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 3.0: $ok is missing: $(grep -E "^(SCENE|TIME)-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
+for ok in HOME-OK CAR-OK ASK-OK ASK-SUM-OK DOCTOR-OK COMPANY-OK DASH-OK TIME-BACK-OK TIME-FORWARD-OK LOGBOOK-OK LOGBOOK-OPENED-OK SCENE-ON-OK SCENE-NEUTRAL-OK HEAT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 3.0: $ok is missing: $(grep -E "^(SCENE|TIME)-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in PHONE-TEXT-OK PHONE-SHUT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: the phone window: $ok is missing: $(grep -A6 "^PHONE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
 grep -q "^NOTE-KEYBOARD None$" /tmp/nout/steps.log && grep -q "^NOTE-REPLIED-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: answering a message from its card: $(grep "^NOTE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }

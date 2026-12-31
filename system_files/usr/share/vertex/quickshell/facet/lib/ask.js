@@ -169,9 +169,30 @@ function convert(t) {
     return [neat(n) + " " + x[1], neat(Math.round(n * x[3] / v[3] * 100) / 100) + " " + v[1]];
 }
 
+// ── the car (Alloy only looks at it) ──
+function aboutCar(t, w) {
+    var c = w.home && w.home.linked && w.home.cars && w.home.cars[0];
+    if (!c) return null;
+    var it = "(?:(?:the|my) )?(?:truck|car|pickup|vehicle|ford|" + clean(c.name).replace(/[^a-z0-9 ]/g, "") + ")";
+    function is(re) { return new RegExp("^(?:" + re.replace(/IT/g, it) + ")$").test(t); }
+    var full = c.fuel !== null ? c.fuel : c.charge, far = c.range !== null ? many(c.range) + " " + c.rangeUnit : "";
+    if (is("(?:is|are) IT (?:locked|unlocked)") || is("did i lock IT")) return c.locked === null ? null : step("lock", "The " + c.name + " is " + (c.locked ? "locked" : "unlocked"), c.locked ? "" : "Lock it with FordPass or your key", null);
+    if (is("(?:lock|unlock|start|open) IT")) return step("lock", "Alloy can only look at the " + c.name, "FordPass or your key does that", null);
+    if (is("how much (?:gas|fuel|charge)(?: is| do i have| does IT have)?(?: left)?(?: in IT)?(?: left)?") || is("(?:do i|does IT) need (?:gas|fuel)") || is("how full is IT") || is("how far can (?:IT|i) (?:go|drive)(?: in IT)?") || is("IT(?:'s)? (?:gas|fuel|range|battery)") || is("(?:gas|fuel) level"))
+        return full === null ? null : step("wheel", Math.round(full) + "%" + (far ? ", about " + far : ""), full <= 15 ? "Fill it up soon" : (c.fuel !== null ? "In the " + c.name + "'s tank" : "In the " + c.name + "'s battery"), null);
+    if (is("(?:how are |are |check |what's |what are )?(?:IT(?:'s)? |the |my )?tires?(?: pressures?)?(?: ok| okay| low| fine)?(?: on IT)?") && /tire/.test(t)) {
+        if (!c.tires.length) return null;
+        var low = c.tires.filter(function (x) { return x.low; });
+        return step("wheel", low.length ? low.map(function (x) { return x.name; }).join(" and ") + (low.length === 1 ? " is low" : " are low") : "Your tires are fine", (low.length ? low : c.tires).map(function (x) { return x.pressure; }).filter(function (x) { return x; }).join(", "), null);
+    }
+    if (is("how (?:many (?:km|kilometers|kilometres|miles)|much) (?:is |are |does )?(?:on )?IT(?: have)?(?: on it)?") || is("IT(?:'s)? odometer")) return c.odometer === null ? null : step("wheel", many(c.odometer) + " " + c.odometerUnit, "On the " + c.name, null);
+    return null;
+}
+
 // ── a question ──
 function answer(t, w) {
     var x = sum(t), c, h;
+    if (x === null && (c = aboutCar(t, w))) return c;
     if (x !== null) return step("search", neat(x), t.replace(/^(what is|what's|calculate|how much is) /, ""), null);
     if ((c = convert(t))) return step("search", c[1], c[0], null);
     if (/^(what time is it|what's the time|the time|time)$/.test(t)) return step("clock", w.time, w.date, null);

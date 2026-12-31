@@ -21,6 +21,7 @@ import os
 import queue
 import re
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -59,6 +60,10 @@ def read(path):
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError):
         return {}
+
+
+def told_file():
+    return os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "facet/car-told.json")
 
 
 def write(path, d):
@@ -233,6 +238,7 @@ def unlink():
             pass
     forget(pass_file())
     forget(before_file())
+    forget(told_file())
     return 0
 
 
@@ -249,9 +255,68 @@ def saved(data, key, kind):
     return v if isinstance(v, kind) else kind()
 
 
+# ── the car (Harbour 11.1 reads it from Home Assistant; an older Harbour just doesn't have one) ──
+WHEELS = (("frontLeft", "Front left"), ("frontRight", "Front right"), ("rearLeft", "Rear left"), ("rearRight", "Rear right"))
+
+
+def car_of(x):
+    def number(k, lo, hi):
+        v = x.get(k)
+        return v if isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v <= hi else None
+
+    def yes(k):
+        return x[k] if isinstance(x.get(k), bool) else None
+    t = x.get("tires") if isinstance(x.get("tires"), dict) else {}
+    tires = [{"at": k, "name": n, "pressure": word(t[k].get("pressure"), 16), "low": t[k].get("low") is True} for k, n in WHEELS if isinstance(t.get(k), dict)]
+    return {"id": word(x.get("id"), 12), "name": word(x.get("name"), 30) or "Your car", "fuel": number("fuel", 0, 110), "charge": number("charge", 0, 100), "range": number("range", 0, 5000), "rangeUnit": word(x.get("rangeUnit"), 6),
+            "odometer": number("odometer", 0, 5e6), "odometerUnit": word(x.get("odometerUnit"), 6), "locked": yes("locked"), "doorsOpen": yes("doorsOpen"), "windowsOpen": yes("windowsOpen"), "running": yes("running"), "tires": tires,
+            "oil": number("oil", 0, 100), "battery": number("battery", 0, 100), "outside": number("outside", -90, 90), "outsideUnit": word(x.get("outsideUnit"), 4), "at": number("at", 0, 1e14) or 0}
+
+
+class Notices:
+    """Says once when the car needs something, and again only after it was fine in between."""
+    def __init__(self):
+        self.told = [x for x in saved({"x": json.dumps(read(told_file()).get("told"))}, "x", list) if isinstance(x, str)]
+        self.open_since = {}
+
+    def look(self, car, now=None):
+        now = time.time() if now is None else now
+        name, level, out, keep = car["name"], car["fuel"] if car["fuel"] is not None else car["charge"], {}, set()
+        if level is not None and level <= 15:
+            out["fuel"] = ("The %s needs %s" % (name, "gas" if car["fuel"] is not None else "a charge"), "%d%% left" % level + (", about %d %s" % (car["range"], car["rangeUnit"]) if car["range"] is not None else ""))
+        elif level is not None and level < 25:
+            keep.add("fuel")                    # (it goes up and down a little: not told again for that)
+        for t in car["tires"]:
+            if t["low"]:
+                out["tire-" + t["at"]] = ("A tire is low on the " + name, t["name"] + (", " + t["pressure"] if t["pressure"] else ""))
+        if car["oil"] is not None and car["oil"] <= 10:
+            out["oil"] = ("The %s needs an oil change soon" % name, "%d%% oil life left" % car["oil"])
+        # unlocked, parked, and it has been for a while (and we heard from it lately)
+        if car["locked"] is False and car["running"] is not True and now - car["at"] / 1000 < 3600:
+            if now - self.open_since.setdefault(car["id"], now) >= 600:
+                out["open"] = ("The %s is unlocked" % name, "Lock it with FordPass or your key")
+        elif car["locked"] is True:
+            self.open_since.pop(car["id"], None)
+        else:
+            keep.add("open")
+        mine = car["id"] + ":"
+        before = [x for x in self.told if x.startswith(mine)]
+        after = [mine + k for k in out] + [x for x in before if x[len(mine):] in keep]
+        new = [v for k, v in out.items() if mine + k not in before]
+        if sorted(after) != sorted(before):
+            self.told = [x for x in self.told if not x.startswith(mine)] + after
+            write(told_file(), {"told": self.told})
+        for title, text in new:
+            try:
+                subprocess.run(["notify-send", "-a", name, "-i", "facet-home", "--", title, text], timeout=10, check=False)
+            except (OSError, subprocess.SubprocessError):
+                pass
+
+
 class Home:
     def __init__(self, h):
         self.h = h
+        self.cars, self.cars_at, self.notices = [], -1e9, Notices()
         self.lights, self.others, self.scenes = [], [], {}
         self.states, self.other_states = {}, {}
         self.user = ""
@@ -288,6 +353,23 @@ class Home:
         with self.lock:
             self.states = s if isinstance(s, dict) else {}
             self.other_states = o if isinstance(o, dict) else {}
+        if time.monotonic() - self.cars_at > 120:
+            self.cars_at = time.monotonic()
+            self.look_cars()
+
+    def look_cars(self):
+        try:
+            v = self.h.ask("GET", "/api/vehicles")[0].get("vehicles")
+        except Problem as e:
+            if e.code == 401:
+                raise
+            if e.code in (403, 404):            # an older Harbour, or a guest's account
+                self.cars_at += 900
+                self.cars = []
+            return
+        self.cars = [car_of(x) for x in v if isinstance(x, dict)][:4] if isinstance(v, list) else []
+        for c in self.cars:
+            self.notices.look(c)
 
     def view(self):
         with self.lock:
@@ -314,7 +396,7 @@ class Home:
                         o[k] = s[k] if isinstance(s.get(k), (int, float)) else None
                     o["mode"], o["unit"] = word(s.get("mode")), word(s.get("unit"), 4)
                 others.append(o)
-            return {"t": "home", "ok": True, "user": self.user, "rooms": [{"name": n, "lights": l} for n, l in rooms.items()], "others": others, "scenes": list(self.scenes)}
+            return {"t": "home", "ok": True, "user": self.user, "rooms": [{"name": n, "lights": l} for n, l in rooms.items()], "others": others, "cars": self.cars, "scenes": list(self.scenes)}
 
     def tell(self):
         v = self.view()
@@ -446,7 +528,7 @@ def live():
                 keep.append(q)
             for q in keep:
                 if q.get("do") == "load":
-                    loaded = -1e9
+                    loaded = home.cars_at = -1e9
                     continue
                 try:
                     home.do(q)

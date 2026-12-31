@@ -36,7 +36,7 @@ Singleton {
         var week = Truck.book ? Truck.book.week[Truck.game ? Truck.game.game : "ats"] : null;
         var ph = Phone.list.filter(p => p.reachable && p.battery >= 0)[0];
         return {
-            home: { linked: Home.ok, rooms: Home.rooms, others: Home.others, scenes: Home.scenes },
+            home: { linked: Home.ok, rooms: Home.rooms, others: Home.others, scenes: Home.scenes, cars: Home.cars },
             gears: Scenes.list, gear: Scenes.on, volume: Audio.volume, muted: Audio.muted, pc: ask.pc,
             weather: w ? { icon: w.current.icon, temp: w.current.temp, word: w.current.word, high: w.high, low: w.low, warning: Weather.storm ? Weather.storm.title : "" } : null,
             truck: week && week.trips > 0 ? { far: week.far, pay: week.pay, trips: week.trips, miles: !Truck.game || Truck.game.game === "ats", money: !Truck.game || Truck.game.game === "ats" ? "$" : "€" } : null,

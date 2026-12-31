@@ -15,11 +15,34 @@ Singleton {
     property bool ok: false                 // Harbour answers
     property string error: ""
     property string user: ""
-    property var told: ({ rooms: [], others: [], scenes: [] })
+    property var told: ({ rooms: [], others: [], scenes: [], cars: [] })
     property var mine: ({})                 // id: { set, until }: what you just did, until Harbour says so too
     readonly property var rooms: told.rooms.map(r => { var l = r.lights.map(x => home.with_(x)); var up = l.filter(x => x.on); return { name: r.name, lights: l, on: up.length > 0, lit: up.length, there: l.some(x => x.online), level: up.length ? Math.round(up.reduce((t, x) => t + x.bri, 0) / up.length) : 0 }; })
     readonly property var others: told.others.map(x => home.with_(x))
     readonly property var scenes: told.scenes
+    readonly property var cars: told.cars || []     // your car, if Harbour can read it. Alloy only looks: it can't lock or start it
+    property string at: ""                  // open on this: a car's id
+    onCarsChanged: if (cars.length > 0) Live.offer("car")
+    function car(id) { for (var i = 0; i < cars.length; i++) if (cars[i].id === id) return cars[i]; return null; }
+    function look(id) { open = false; at = id; open = true; }
+    function levelOf(c) { return c.fuel !== null ? c.fuel : c.charge; }
+    function many(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+    function rangeOf(c) { return c.range === null ? "" : many(c.range) + " " + c.rangeUnit; }
+    function lowTires(c) { return c.tires.filter(t => t.low); }
+    // what needs you, the worst first ("" when it's all fine)
+    function carNeeds(c) {
+        var low = lowTires(c), l = levelOf(c);
+        if (low.length > 0) return low.length === 1 ? low[0].name + " tire is low" : low.length + " tires are low";
+        if (l !== null && l <= 15) return c.fuel !== null ? "Low on gas" : "Low on charge";
+        if (c.running !== true && c.locked === false) return "Unlocked";
+        if (c.running !== true && c.doorsOpen === true) return "A door is open";
+        if (c.oil !== null && c.oil <= 10) return "Oil change soon";
+        return "";
+    }
+    function saysCar(c) {
+        var n = carNeeds(c), r = rangeOf(c);
+        return (n !== "" ? n : c.running === true ? "Running" : c.locked === true ? "Locked" : "Parked") + (r !== "" ? ", " + r : "");
+    }
     readonly property var lights: { var l = []; rooms.forEach(r => r.lights.forEach(x => l.push(x))); return l; }
     function with_(x) { var m = mine[x.id]; return m ? Object.assign({}, x, m.set) : x; }
 
@@ -115,9 +138,9 @@ Singleton {
         onExited: { home.linking = false; home.code = ""; }
     }
     Timer { id: soon; interval: 200; onTriggered: proc.running = true }
-    function unlink() { linked = false; ok = false; proc.running = false; told = { rooms: [], others: [], scenes: [] }; Quickshell.execDetached(["/usr/libexec/facet/home.py", "unlink"]); }
+    function unlink() { linked = false; ok = false; proc.running = false; told = { rooms: [], others: [], scenes: [], cars: [] }; Quickshell.execDetached(["/usr/libexec/facet/home.py", "unlink"]); }
 
-    onOpenChanged: if (open) { Ui.closeAll(); Ui.settingsOpen = false; Scenes.open = false; error = ""; tell({ do: "load" }); }
+    onOpenChanged: if (!open) at = ""; else { Ui.closeAll(); Ui.settingsOpen = false; Scenes.open = false; error = ""; tell({ do: "load" }); }
     IpcHandler {
         target: "home"
         function toggle(): void { home.open = !home.open; }
@@ -126,5 +149,7 @@ Singleton {
         function summary(): string { return home.summary; }
         function link(address: string): void { home.link(address); }
         function code(): string { return home.code; }
+        function car(): string { return home.cars.length > 0 ? home.cars[0].name + ": " + home.saysCar(home.cars[0]) : ""; }
+        function lookcar(): void { if (home.cars.length > 0) home.look(home.cars[0].id); }
     }
 }
