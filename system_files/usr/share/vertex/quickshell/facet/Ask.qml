@@ -95,6 +95,8 @@ Singleton {
     function undo(i) { var d = done[i]; if (!d || !d.undo) return; d.undo(); done = done.filter((x, k) => k !== i); }
     IpcHandler {
         target: "ask"
+        function open(): void { Ui.launcherOpen = true; }
+        function close(): void { Ui.launcherOpen = false; }
         function said(): string { return ask.done.length > 0 ? "done: " + ask.done.map(d => d.title).join(" + ") : ask.steps.map(s => s.title).join(" + "); }
     }
 }

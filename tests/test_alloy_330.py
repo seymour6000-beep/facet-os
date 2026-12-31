@@ -329,6 +329,20 @@ class Dash(Base):
 
 
 class Desktop(unittest.TestCase):
+    def test_every_window_opens_and_closes_by_name(self):
+        """smoke-shell.sh, an hour into the real build, opens and closes every one of them."""
+        import glob
+        import re
+        left = re.search(r"grep -vxE '([a-z|]+)'", text("tests/smoke-shell.sh")).group(1).split("|")
+        seen = 0
+        for f in glob.glob(os.path.join(ROOT, "system_files/usr/share/vertex/quickshell/facet/**/*.qml"), recursive=True):
+            for name, body in re.findall(r'IpcHandler \{\s*(?://[^\n]*\n\s*)?target: "([a-z]+)"(.*?)\n {4}\}', open(f, encoding="utf-8").read(), re.S):
+                if name not in left:
+                    seen += 1
+                    for what in ("open", "close"):
+                        self.assertRegex(body, r"function %s\(\)" % what, name + " can't " + what)
+        self.assertGreater(seen, 20)
+
     @unittest.skipUnless(shutil.which("node"), "no node")
     def test_ask_understands(self):
         r = subprocess.run(["node", os.path.join(ROOT, "tests/ask_test.mjs")], capture_output=True, text=True)
