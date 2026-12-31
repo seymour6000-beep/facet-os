@@ -123,6 +123,18 @@ RUN --mount=type=cache,dst=/var/cache \
     mkdir -p -m 700 /tmp/xr && XDG_RUNTIME_DIR=/tmp/xr QT_PLUGIN_PATH=/out QT_QPA_PLATFORM=offscreen timeout 120 /tmp/touch/vertextouch-test && \
     make -C /src/osk OUT=/out/osk
 
+# 3.1: the truck logbook's add-on for the game, for Linux and (under Proton) Windows. The
+# stand-in game loads the Linux one and makes five deliveries with it.
+FROM ${BASE_IMAGE} AS truck
+COPY build_files/alloy-truck /src
+COPY tests/fake_truck.py /t/fake_truck.py
+RUN --mount=type=cache,dst=/var/cache \
+    dnf5 -y install --setopt=install_weak_deps=False gcc gcc-c++ mingw64-gcc-c++ python3 && \
+    NEED_DLL=1 bash /src/build.sh /out && \
+    mkdir -p /tmp/h && HOME=/tmp/h python3 /t/fake_truck.py /out/alloy-logbook.so && \
+    test "$(wc -l < /tmp/h/.local/share/alloy/truck/trips.jsonl)" = 5 && \
+    x86_64-w64-mingw32-objdump -p /out/alloy-logbook.dll | grep -q scs_telemetry_init
+
 FROM ${BASE_IMAGE}
 
 ARG IMAGE_REF=ghcr.io/example/alloy-os:stable
@@ -177,6 +189,9 @@ RUN ! ldd /usr/lib/vertex-gear/OpenLinkHub | grep "not found" && udevadm verify 
 # tablet's own copy of Niri's settings must be right too, not only the usual one.
 COPY --from=touch /out/generic/vertextouch.so /usr/lib64/qt6/plugins/generic/vertextouch.so
 COPY --from=touch /out/osk/vertex-osk /usr/libexec/vertex-osk
+
+# 3.1: the truck logbook's add-on (built in the "truck" stage above)
+COPY --from=truck /out /usr/lib64/alloy-truck
 RUN command -v monitor-sensor && ! ldd /usr/libexec/vertex-osk | grep "not found" && mkdir -p /tmp/th && \
     echo '{"touch": true, "tablet": true, "screen": "eDP-1"}' > /tmp/th/vertex-tablet.json && \
     HOME=/tmp/th XDG_RUNTIME_DIR=/tmp/th /usr/libexec/facet/niri-config && grep -q 'map-to-output "eDP-1"' /tmp/th/.config/vertex/niri.kdl && \

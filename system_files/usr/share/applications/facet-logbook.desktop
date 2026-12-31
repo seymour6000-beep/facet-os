@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Logbook
+GenericName=Your truck deliveries
+Comment=Every delivery in American Truck Simulator: pay, miles, damage and fuel
+Exec=qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call logbook open
+Icon=facet-logbook
+Categories=Game;
+Keywords=truck;trucking;ats;ets2;american truck simulator;delivery;trips;miles;log;

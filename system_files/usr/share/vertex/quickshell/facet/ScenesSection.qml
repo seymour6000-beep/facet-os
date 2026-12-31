@@ -19,7 +19,7 @@ ColumnLayout {
     Connections { target: Scenes; function onEditingChanged() { if (sec.shown && Scenes.editing !== "") start.restart(); } }
 
     readonly property var nights: ({ off: "Off", sunset: "Sunset to sunrise", on: "On" })
-    readonly property var icons: ["wheel", "controller", "music", "video", "night", "files", "terminal", "photo", "mail", "chat", "internet", "store", "drive", "clock", "home", "code"]
+    readonly property var icons: ["truck", "wheel", "controller", "music", "video", "night", "files", "terminal", "photo", "mail", "chat", "internet", "store", "drive", "clock", "home", "code"]
     function change(s) { if (!s) return; edit = JSON.parse(JSON.stringify(s)); fresh = false; named.text = s.name; clean(); }
     function make() {
         if (Scenes.list.length >= Scenes.room) { said = "Six gears is all that fit. Remove one first."; edit = null; return; }

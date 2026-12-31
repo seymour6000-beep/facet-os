@@ -26,6 +26,7 @@ Singleton {
         if (!s) return;
         error = "";
         var again = on === id;
+        if (!looked) look();            // (which games are here, before anything is opened)
         Core.ask({ do: "scene", scene: id }, r => {
             if (!r.ok) { scenes.error = r.error || "That didn't work."; return; }
             scenes.shifted = id;
@@ -57,7 +58,7 @@ Singleton {
         }
     }
     function start(a) {
-        if (a.indexOf("steam:") === 0) { Ui.run(["facet-open", "steam", "steam://rungameid/" + a.slice(6)]); return; }
+        if (a.indexOf("steam:") === 0) { if (looked && !games[a.slice(6)]) return; Ui.run(["facet-open", "steam", "steam://rungameid/" + a.slice(6)]); return; }
         var item = Apps.list.filter(x => x.id === a)[0];
         if (!item) return;
         // open already: bring it to the front instead of starting a second one
@@ -69,15 +70,16 @@ Singleton {
         var item = Apps.list.filter(x => x.id === a)[0];
         return item ? item.name : a;
     }
+    property bool looked: false
     property var games: ({})                // Steam id -> name
-    function look() { Core.ask({ do: "games" }, r => { if (r.ok) { var g = {}; r.installed.forEach(x => g[x.id] = x.name); scenes.games = g; } }); Eq.look(); }
+    function look() { Core.ask({ do: "games" }, r => { if (r.ok) { var g = {}; r.installed.forEach(x => g[x.id] = x.name); scenes.games = g; scenes.looked = true; } }); Eq.look(); }
 
     // what a scene does, in words: [[icon, words], ...]
     function does(s) {
         if (!s) return [];
         var d = s.do || {};
         var t = [];
-        s.open.forEach(a => t.push(["play", "Opens " + appName(a)]));
+        s.open.forEach(a => { if (a.indexOf("steam:") !== 0 || !looked || games[a.slice(6)]) t.push(["play", "Opens " + appName(a)]); });
         if (s.big) t.push(["fullscreen", "Your games on the big screen"]);
         if (d.wallpaper !== undefined) t.push(["background", d.wallpaper === "own" ? "Your own background" : d.wallpaper === "on" ? "The moving background" : wallName(d.wallpaper) + " background"]);
         if (d.dnd !== undefined) t.push([d.dnd ? "bell-off" : "bell", d.dnd ? "Notifications stay quiet" : "Notifications come through"]);

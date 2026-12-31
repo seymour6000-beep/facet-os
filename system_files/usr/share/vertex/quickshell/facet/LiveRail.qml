@@ -183,7 +183,8 @@ Item {
             SlantPic { anchors.fill: parent; anchors.margins: 3; shade: 0.88; source: { var f = ga.g ? ga.g.hero || ga.g.poster || "" : ""; return f === "" ? Theme.wallpaperFile("nighthaul", 1920, 1080) : f.indexOf("://") > 0 ? f : "file://" + f.split("/").map(encodeURIComponent).join("/"); } }
             Words { x: ga.west(136) + 40; y: 108; width: 660; text: ga.g ? ga.g.name : ""; font.pixelSize: 42; font.weight: Font.Bold }
             SlantKey { id: playKey; x: ga.west(212) + 40; y: 180; main: true; icon: "play"; text: "Play"; onClicked: ga.play() }
-            Small { x: playKey.x + playKey.width + 16; y: 194; text: ga.g ? ga.g.when : ""; color: "#ffffff" }
+            SlantKey { id: bookKey; x: playKey.x + playKey.width - 6; y: 180; visible: ga.g !== null && Truck.isTruck(ga.g.appid); dark: true; icon: "truck"; text: "Logbook"; onClicked: Truck.open = true }
+            Small { x: (bookKey.visible ? bookKey.x + bookKey.width : playKey.x + playKey.width) + 16; y: 194; text: ga.g ? ga.g.when : ""; color: "#ffffff" }
         }
     }
     Component {

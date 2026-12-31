@@ -25,14 +25,18 @@ pub fn clean(v: &Value) -> Value {
 pub const GEARS: usize = 6;
 fn scenes(v: &Value) -> Vec<Value> {
     let given = v["scenes"].as_array().cloned().unwrap_or_else(|| json!([
-        {"id": "racing", "name": "Racing", "picture": "redrock", "icon": "wheel", "do": {"dnd": true, "eq": "engines", "lights": "#ff0000", "wallpaper": "redrock"}},
+        {"id": "racing", "name": "Trucking", "picture": "redrock", "icon": "truck", "do": {"dnd": true, "eq": "engines", "wallpaper": "redrock"}, "open": ["steam:270880"]},
         {"id": "gaming", "name": "Gaming", "picture": "nighthaul", "icon": "controller", "do": {"dnd": true, "wallpaper": "nighthaul"}, "big": true},
         {"id": "music", "name": "Music", "picture": "alloycopper", "icon": "music", "do": {"eq": "music", "wallpaper": "alloycopper"}, "open": ["facet-bandbox"]},
         {"id": "movie", "name": "Movie", "picture": "aurora", "icon": "video", "do": {"dnd": true, "eq": "movies", "lights": "off", "night": "off", "wallpaper": "aurora"}},
         {"id": "quiet", "name": "Quiet", "picture": "dunes", "icon": "night", "do": {"dnd": true, "volume": 30, "eq": "quiet", "wallpaper": "dunes"}},
     ]).as_array().cloned().unwrap());
+    // 3.1: the first gear was Racing in 3.0. Never changed: it's Trucking now. (It keeps its id,
+    // so it can still be left when the update came while it was on.)
+    let was = json!({"id": "racing", "name": "Racing", "picture": "redrock", "icon": "wheel", "do": {"dnd": true, "eq": "engines", "lights": "#ff0000", "wallpaper": "redrock"}, "open": [], "big": false});
+    let now = json!({"id": "racing", "name": "Trucking", "picture": "redrock", "icon": "truck", "do": {"dnd": true, "eq": "engines", "wallpaper": "redrock"}, "open": ["steam:270880"], "big": false});
     let mut out: Vec<Value> = vec![];
-    for s in given.iter().filter_map(scene) { if out.len() < GEARS && !out.iter().any(|o| o["id"] == s["id"]) { out.push(s); } }
+    for s in given.iter().filter_map(scene).map(|s| if s == was { now.clone() } else { s }) { if out.len() < GEARS && !out.iter().any(|o| o["id"] == s["id"]) { out.push(s); } }
     out
 }
 /// An app by its desktop file's name, or a Steam game as "steam:270880". The shell opens it.
@@ -101,6 +105,11 @@ mod tests {
     fn scenes_are_checked() {
         assert_eq!(clean(&json!({}))["scenes"].as_array().unwrap().len(), 5);
         assert_eq!(clean(&json!({"scenes": []}))["scenes"], json!([]));
+        // 3.0's Racing becomes Trucking, but only if it was never touched
+        let mut old = json!({"id": "racing", "name": "Racing", "picture": "redrock", "icon": "wheel", "do": {"dnd": true, "eq": "engines", "lights": "#ff0000", "wallpaper": "redrock"}, "open": [], "big": false});
+        assert_eq!(clean(&json!({"scenes": [old]}))["scenes"][0], clean(&json!({}))["scenes"][0]);
+        old["open"] = json!(["steam:1551360"]);
+        assert_eq!(clean(&json!({"scenes": [old]}))["scenes"][0], old);
         let c = clean(&json!({"scenes": [
             {"id": "a", "name": "  My   very long name for a scene", "picture": "../x", "do": {"volume": 40, "message": "hi", "run": "x"}, "open": ["steam:270880", "steam:x", "org.kde.kate", "-rf", "a/b", 7], "big": 1},
             {"id": "a", "name": "again"}, {"id": "B!", "name": "bad"}, {"id": "c", "name": " "}]}))["scenes"].clone();

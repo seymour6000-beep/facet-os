@@ -91,7 +91,7 @@ PanelWindow {
         appearance: "appearance background wallpaper picture photo animated",
         taskbar: "taskbar bar size icons centre center search clock date weather town desktops auto-hide hide left right middle song music volume corner show desktop",
         live: "widgets widget plates desktop weather game music temperature heat phone rail side",
-        scenes: "scene shifter gear mode racing gaming music movie quiet neutral routine profile",
+        scenes: "scene shifter gear mode trucking gaming music movie quiet neutral routine profile",
         snapping: "snap windows side by side half halves quarter corner layout layouts split tile tiling arrange drag edge resize gap",
         weather: "town city temperature celsius fahrenheit forecast storm warning snow alert",
         gaming: "clips record fps overlay controller dlss windows anti-cheat boost steam",

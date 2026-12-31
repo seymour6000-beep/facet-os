@@ -462,6 +462,21 @@ for _ in $(seq 1 40); do sleep 1; /usr/libexec/facet/backup.py undo-list > /tmp/
 cat /tmp/nout/undo.json >> $L
 /usr/libexec/facet/backup.py undo "$(python3 -c 'import json; print(json.load(open("/tmp/nout/undo.json"))[0]["id"])')" >> $L 2>&1
 [ "$(facet-look accent status)" = petrol ] && echo "CORE-UNDO-OK" >> $L
+step "the truck logbook, with a stand-in game (3.1)"
+$Q ipc call logbook open >> $L 2>&1; sleep 2; $Q ipc call logbook close >> $L 2>&1
+tg="$HOME/.local/share/Steam/steamapps/common/American Truck Simulator"; ta="$HOME/.local/share/Steam/steamapps/appmanifest_270880.acf"; mkdir -p "$tg/bin/linux_x64" "$HOME/.local/share/Steam/steamapps"
+printf '"AppState"\n{\n\t"appid"\t"270880"\n\t"name"\t"American Truck Simulator"\n\t"installdir"\t"American Truck Simulator"\n}\n' > "$ta"
+/usr/libexec/facet/truck.py on >> $L 2>&1; $Q ipc call logbook open >> $L 2>&1; shot logbook-empty 3; $Q ipc call logbook close >> $L 2>&1
+# "the game" starts, delivers five loads with the add-on that was put in its folder, and quits
+bash -c 'sleep 14; :' SteamLaunch AppId=270880 & sleep 8
+python3 /t/fake_truck.py "$tg/bin/linux_x64/plugins/alloy-logbook.so" >> $L 2>&1; wait $!
+shot logbook 9
+wtype -k Down >> $L 2>&1; sleep 0.4; wtype -k Down >> $L 2>&1; shot logbook-trip 1
+/usr/libexec/facet/truck.py book | python3 -c 'import json, sys; b = json.load(sys.stdin); print("LOGBOOK-OK" if b["on"] and b["count"] == 5 and b["trips"][0]["to"] == "Santa Fe" and b["week"]["ats"]["pay"] == 112290 else "LOGBOOK-WRONG %s" % b)' >> $L 2>&1
+niri msg layers 2>/dev/null | grep -q facet-logbook && echo "LOGBOOK-OPENED-OK" >> $L || echo "LOGBOOK-DIDNT-OPEN" >> $L
+wtype -k Escape >> $L 2>&1; sleep 1.5; niri msg layers 2>/dev/null | grep -q facet-logbook && echo "LOGBOOK-STUCK" >> $L
+/usr/libexec/facet/truck.py off >> $L 2>&1; [ -e "$tg/bin/linux_x64/plugins/alloy-logbook.so" ] && echo "LOGBOOK-LEFT-BEHIND" >> $L
+rm -rf "$tg" "$ta"
 step "scenes: the shifter (3.0)"
 was=$(facet-wallpaper current)
 $Q ipc call scenes open >> $L 2>&1; shot scenes 4
@@ -753,7 +768,8 @@ for t in "MOUSE-OK:Niri didn't take the mouse settings" "STARTUP-OK:adding a sta
     grep -q "^${t%%:*}" /tmp/nout/steps.log || { echo "SMOKE FAIL: ${t#*:}"; fail=1; }
 done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
-for ok in SCENE-ON-OK SCENE-NEUTRAL-OK HEAT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 3.0: $ok is missing: $(grep "^SCENE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
+grep -qE "^LOGBOOK-(WRONG|DIDNT|STUCK|LEFT)" /tmp/nout/steps.log && { echo "SMOKE FAIL: the logbook: $(grep "^LOGBOOK-" /tmp/nout/steps.log | cut -c1-300 | tr '\n' ' ')"; fail=1; }
+for ok in LOGBOOK-OK LOGBOOK-OPENED-OK SCENE-ON-OK SCENE-NEUTRAL-OK HEAT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 3.0: $ok is missing: $(grep "^SCENE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in PHONE-TEXT-OK PHONE-SHUT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: the phone window: $ok is missing: $(grep -A6 "^PHONE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
 grep -q "^NOTE-KEYBOARD None$" /tmp/nout/steps.log && grep -q "^NOTE-REPLIED-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: answering a message from its card: $(grep "^NOTE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }

@@ -50,9 +50,9 @@ class Scenes(test_600.Engine):
     def test_from_one_to_another_and_back_to_how_it_was_first(self):
         self.start()
         self.ask("scene", scene="racing")
-        self.until(lambda: "wall redrock" in self.did() and "gear lights #ff0000" in self.did() and "eq engines" in self.did())
-        self.ask("scene", scene="music")            # no lights, no Do not disturb: those go back
-        self.until(lambda: "wall alloycopper" in self.did() and "eq music" in self.did() and "gear lights mine" in self.did() and "dnd off" in self.did())
+        self.until(lambda: "wall redrock" in self.did() and "dnd on" in self.did() and "eq engines" in self.did())
+        self.ask("scene", scene="music")            # no Do not disturb: that goes back
+        self.until(lambda: "wall alloycopper" in self.did() and "eq music" in self.did() and "dnd off" in self.did())
         self.ask("scene-off")
         self.until(lambda: self.did()[-1:] and "wall own" in self.did() and "eq off" in self.did() and not self.left())
         self.assertNotIn("eq engines", self.did()[self.did().index("eq music"):], "neutral isn't the scene before")

@@ -92,6 +92,11 @@ ShellRoot {
         active: Quickshell.env("VERTEX_COMPOSITOR") === "niri"
         source: Qt.resolvedUrl("Shifter.qml")
     }
+    // 3.1: the truck Logbook
+    LazyLoader {
+        active: Truck.open
+        source: Qt.resolvedUrl("Logbook.qml")
+    }
     // Night Drive. By its file name, and only while it's shown: it costs nothing otherwise.
     LazyLoader {
         active: Ui.driveOpen

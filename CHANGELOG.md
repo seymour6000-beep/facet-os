@@ -2,6 +2,16 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 3.1.0 — December 30, 2026
+**A logbook for your truck**
+- For American Truck Simulator and Euro Truck Simulator 2. Every delivery is written down: where from and to, the pay, the miles, how long it took, damage and fuel.
+- It opens by itself when you quit the game after delivering something, with your last trip, your week, and every trip before it. It's in Start too, as Logbook, and on the game's plate on the desktop.
+- Turn it on in the Logbook. It adds one small file to the game's folder, made with the game maker's own kit; turning it off takes the file out again and keeps your trips.
+
+**Trucking**
+- The first gear in the shifter is Trucking now. It opens American Truck Simulator. If you changed Racing yourself, yours stays the way it is.
+- A scene no longer mentions or starts a game that isn't on the PC.
+
 ## 3.0.0 — December 30, 2026
 **Scenes, with a gear shift**
 - Super+S opens the shifter: a gear gate in brushed metal, where every gear sets the whole PC up. Racing, Gaming, Music, Movie and Quiet to start with, and room for one of your own.

@@ -321,7 +321,7 @@ def fixtures(tmp):
              ("updates", "Updates", "New versions of Alloy, and the check after one"), ("games", "Games", "Rules, settings per game and save backups"),
              ("guard", "Guard", "Watches the other parts, and looks for problems")]
     canned["facet-core status"] = "on"
-    _sc = [("racing", "Racing", "redrock", "wheel", {"wallpaper": "redrock", "dnd": True, "eq": "engines", "lights": "#ff0000"}, ["steam:1551360"], False), ("gaming", "Gaming", "nighthaul", "controller", {"wallpaper": "nighthaul", "dnd": True}, [], True),
+    _sc = [("racing", "Trucking", "redrock", "truck", {"wallpaper": "redrock", "dnd": True, "eq": "engines"}, ["steam:270880"], False), ("gaming", "Gaming", "nighthaul", "controller", {"wallpaper": "nighthaul", "dnd": True}, [], True),
            ("music", "Music", "alloycopper", "music", {"wallpaper": "alloycopper", "eq": "music"}, ["facet-bandbox"], False), ("movie", "Movie", "aurora", "video", {"wallpaper": "aurora", "dnd": True, "eq": "movies", "lights": "off", "night": "off"}, [], False),
            ("quiet", "Quiet", "dunes", "night", {"wallpaper": "dunes", "dnd": True, "volume": 30, "eq": "quiet"}, [], False)][:int(os.environ.get("VP_SCENES", "5"))]
     canned["alloy-core scene"] = {"ok": True}
@@ -362,6 +362,10 @@ def fixtures(tmp):
     canned["facet-phone status"] = {"home": True, "network": "Home", "phones": [] if not os.environ.get("VP_PHONE") else [
         {"id": "abcd1234", "name": os.environ["VP_PHONE"], "type": "phone", "reachable": os.environ.get("VP_AWAY", "") == "", "battery": 72, "charging": False, "notifications": []},
         {"id": "ios1", "name": "Greg's iPhone", "type": "phone", "reachable": True, "battery": 40, "charging": False, "notifications": []}]}
+    _t = [('Amarillo', 'Santa Fe', 'Frozen Food', 41000, 18240, 286, 291, 6.6, 0.0), ('Denver', 'Amarillo', 'Tractors', 32800, 24900, 434, 431, 6.1, 0.0), ('Salt Lake City', 'Denver', 'Steel Coils', 47000, 29300, 521, 512, 5.7, 0.0), ('Boise', 'Salt Lake City', 'Potatoes', 40600, 17750, 340, 330, 6.1, 2.1), ('Reno', 'Boise', 'Lumber', 44300, 22100, 423, 402, 6.4, 0.0), ('Sacramento', 'Reno', 'Furniture', 21400, 9100, 132, 140, 6.3, 0.0)] if os.environ.get("VP_TRUCK", "trips") == "trips" else []
+    canned["/usr/libexec/facet/truck.py book"] = {"games": [] if os.environ.get("VP_TRUCK") == "none" else [{"appid": "270880", "game": "ats", "name": "American Truck Simulator"}], "on": os.environ.get("VP_TRUCK", "trips") in ("trips", "empty"), "count": len(_t),
+        "trips": [{"id": 9 - n, "game": "ats", "when": int(now) - 3600 - n * 70000, "from": a, "to": b, "fromCompany": "", "toCompany": "", "cargo": c, "weight": w, "pay": p, "xp": 900, "damage": dm, "far": far, "minutes": mi, "fuel": fu, "miles": True, "money": "$"} for n, (a, b, c, w, p, far, mi, fu, dm) in enumerate(_t)],
+        "week": {"ats": {"far": 1940, "trips": 7, "pay": 121600, "best": [6.6, 9]}} if _t else {}}
     canned["/usr/libexec/facet/tasks.py heat"] = json.dumps({"cpu": {"load": 23, "temp": 61}, "mem": {"total": 32e9, "used": 12.2e9}, "gpu": {"name": "x", "load": 41, "temp": 54, "used": 1, "total": 2, "watts": 90}})
     canned["/usr/libexec/facet/phone-live.py abcd1234"] = phone_lines(now)
     canned["facet-phone nearby"] = [{"id": "x1", "name": "Greg's Galaxy", "type": "phone", "state": "asked", "code": "4F2A 91C0"}]
