@@ -263,13 +263,15 @@ shot snap-left 1
 # 2.4: what goes beside it, the layouts, and a window dragged to the edge as Niri tells it (its own drags need a real mouse)
 konsole > /dev/null 2>&1 & sleep 5
 sn="$(python3 -c 'import json; w=json.load(open("/tmp/nout/windows.json")); print(w[0]["id"])' 2>/dev/null)"
-timeout 10 niri msg action focus-window --id "$sn" >> $L 2>&1; vertex-snap restore >> $L 2>&1; sleep 1; vertex-snap left >> $L 2>&1; sleep 2; echo "SNAP-BESIDE $($Q ipc call snap beside 2>/dev/null | tail -n 1)" >> $L; shot snap-beside 1; wtype -k Escape; sleep 1
+timeout 10 niri msg action focus-window --id "$sn" >> $L 2>&1; vertex-snap restore >> $L 2>&1; sleep 1; vertex-snap left >> $L 2>&1
+# (3.2: until it's there: on a busy test machine two seconds were too few)
+for _ in $(seq 1 12); do sleep 1; sb="$($Q ipc call snap beside 2>/dev/null | tail -n 1)"; case "$sb" in [1-9]*) break;; esac; done; echo "SNAP-BESIDE $sb" >> $L; shot snap-beside 1; wtype -k Escape; sleep 1
 vertex-snap menu >> $L 2>&1; shot snap-layouts 2; wtype -k Escape; sleep 1
 say() { python3 -c 'import os, socket, sys; s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM); s.sendto("\t".join(sys.argv[1:]).encode(), os.environ["XDG_RUNTIME_DIR"] + "/facet/drag.sock")' "$@" >> $L 2>&1; }
 out="$(timeout 10 niri msg --json focused-output | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])')"
 say move "$sn" 1720 300 "$out"; say move "$sn" 1720 30 "$out"; say move "$sn" 1722 60 "$out"; shot snap-dragging 1
-say drop "$sn" 3438 700 "$out"; sleep 2
-timeout 10 niri msg --json windows | python3 -c 'import json, sys; w = [w for w in json.load(sys.stdin) if w["id"] == int(sys.argv[1])][0]["layout"]; ok = w["window_size"] == [1720, 1378] and [round(v) for v in w["tile_pos_in_workspace_view"]] == [1720, 0]; print("SNAP-DRAG-OK" if ok else "SNAP-DRAG-WRONG %s" % w)' "$sn" >> $L 2>&1
+say drop "$sn" 3438 700 "$out"
+for _ in $(seq 1 12); do sleep 1; sd="$(timeout 10 niri msg --json windows | python3 -c 'import json, sys; w = [w for w in json.load(sys.stdin) if w["id"] == int(sys.argv[1])][0]["layout"]; ok = w["window_size"] == [1720, 1378] and [round(v) for v in w["tile_pos_in_workspace_view"]] == [1720, 0]; print("SNAP-DRAG-OK" if ok else "SNAP-DRAG-WRONG %s" % w)' "$sn" 2>&1)"; [ "$sd" = SNAP-DRAG-OK ] && break; done; echo "$sd" >> $L
 wtype -k Escape; pkill konsole; sleep 1
 for c in left right; do facet-look bar clock $c; sleep 1; shot taskbar-clock-$c 1; done; facet-look bar clock center
 $Q ipc call settings page snapping >> $L 2>&1; shot settings-snapping 3; $Q ipc call settings close >> $L 2>&1; timeout 10 niri msg action focus-window --id "$sn" >> $L 2>&1
@@ -314,10 +316,16 @@ $Q ipc call emoji open >> $L 2>&1; shot emoji 3; $Q ipc call emoji search truck 
 step "copy and paste between two Files windows, with real keys (4.2)"
 A="$HOME/Documents/from"; B="$HOME/Documents/to"; mkdir -p "$A" "$B"; echo one > "$A/one.txt"; echo two > "$A/two.txt"
 facet-files "$A" > /tmp/nout/files-a.log 2>&1 &
-sleep 6; wtype -M ctrl a -m ctrl; sleep 0.5; wtype -M ctrl c -m ctrl; sleep 1
+sleep 6
+# (3.2: until Files says both were copied, as with cutting below)
+for _ in 1 2 3 4 5; do
+    wtype -M ctrl a -m ctrl; sleep 0.7; wtype -M ctrl c -m ctrl; sleep 1.5
+    n=$(python3 -c 'import json, sys; c = json.load(open(sys.argv[1])); print(0 if c["cut"] else len(c["paths"]))' "$XDG_RUNTIME_DIR/facet/files-clip.json" 2>/dev/null)
+    [ "$n" = 2 ] && break; echo "copy: once more (it had ${n:-nothing})" >> $L; sleep 3
+done
 facet-files "$B" > /tmp/nout/files-b.log 2>&1 &
 sleep 6; shot files-to-paste 0
-wtype -M ctrl v -m ctrl; sleep 2
+wtype -M ctrl v -m ctrl; for _ in $(seq 1 16); do sleep 0.5; [ -s "$B/one.txt" ] && [ -s "$B/two.txt" ] && break; done; sleep 1
 [ "$(cat "$B/one.txt" "$B/two.txt" 2>/dev/null | tr '\n' ' ')" = "one two " ] && [ -f "$A/one.txt" ] && echo "FILES-COPY-OK" >> $L
 # cut in the second window, paste in the first (its copies get a new name there)
 # (6.4: until Files says it was cut: on a slow test machine a key press can come too early)

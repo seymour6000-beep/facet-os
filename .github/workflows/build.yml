@@ -146,8 +146,13 @@ jobs:
         if: matrix.name == 'alloy-os' && hashFiles('system_files/usr/share/vertex/niri/config.kdl') != ''
         run: |
           mkdir -p shots
+          # 3.2: who uses the memory and the processor meanwhile (3.1's test ran out of breath, and nothing said why)
+          ( while sleep 20; do echo "-- $(date -u +%T) $(awk '/^(MemAvailable|Shmem|Slab):/ {printf "%s %d MB  ", $1, $2/1024}' /proc/meminfo) load $(cut -d' ' -f1 /proc/loadavg)"; ps -eo pid,rss,time,args --sort=-rss --no-headers | head -4 | cut -c1-150; top -b -n 2 -d 1 -o %CPU -w 150 | awk '/^top/ {n++} n==2 && /^ *[0-9]/ {print "  cpu " $9 " " $12; if (++k==4) exit}'; done ) > /tmp/load.txt 2>&1 &
+          load=$!
+          rc=0
           sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash \
-            "${{ steps.meta.outputs.image }}:stable" /t/smoke-niri.sh
+            "${{ steps.meta.outputs.image }}:stable" /t/smoke-niri.sh || rc=$?
+          kill $load; echo "== who used the memory and the processor"; cat /tmp/load.txt; exit $rc
 
       # Real screenshots from the smoke test (the desktop on a virtual 3440x1440 screen).
       - name: Keep the smoke-test screenshots
