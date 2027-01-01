@@ -19,6 +19,13 @@ dnf5 -y install --allowerasing fedora-release-kinoite fedora-release-identity-ki
 dnf5 config-manager setopt keepcache=0 install_weak_deps=False skip_if_unavailable=False
 dnf5 config-manager setopt fedora-cisco-openh264.enabled=0 || true
 dnf5 -y install --nogpgcheck --repofrompath "terra,https://repos.fyralabs.com/terra$F" terra-release terra-release-extras terra-release-mesa
+# Terra keeps its keys in /usr/share/pki now, while its own list still looks in /etc:
+# link the ones that are missing there, so every package is still checked.
+mkdir -p /etc/pki/rpm-gpg
+for k in /usr/share/pki/rpm-gpg/RPM-GPG-KEY-terra*; do
+    [ -e "$k" ] || continue
+    [ -e "/etc/pki/rpm-gpg/${k##*/}" ] || ln -s "$k" "/etc/pki/rpm-gpg/${k##*/}"
+done
 # (only these packages may come from the community builds, never a whole system part)
 ONLY="bazaar,bees,ds-inhibit,egl-wayland2,oversteer-udev,ublue-os-media-automount-udev,ublue-os-selinux-workarounds,uupd,nerd-fonts"
 for c in ublue-os/packages ublue-os/bazzite ublue-os/staging che/nerd-fonts; do
