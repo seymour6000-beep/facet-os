@@ -56,7 +56,7 @@ class Cab(unittest.TestCase):
         self.assertEqual(self.ends(31, right=1, rightLamp=1), (0, 0))
 
     def test_the_dashboard(self):
-        self.s.cab = tuple(k for k, _ in gear.CAB)
+        self.s.cab = tuple(k for k, _ in gear.CAB if k != "start")
         o = self.see(1, **ROAD)
         row = [o[58 + i] for i in range(12)]
         self.assertEqual(row, [gear.GREEN] * 6 + [gear.DARK] * 6)
@@ -95,6 +95,43 @@ class Cab(unittest.TestCase):
         self.assertEqual(self.see(6, driving=False, **ROAD), {})
         self.assertEqual(self.s.keys(None, 7), {})
 
+    def test_starting_up(self):
+        self.s.cab = tuple(k for k, _ in gear.CAB)
+        calm = dict(ROAD, rpm=650, speed=0, limit=0)
+        # already running when we first see it: no show
+        self.assertNotIn(4, self.see(1, **calm))
+        self.assertEqual(self.see(2, **dict(calm, power=0, running=0)), {})
+        # the key
+        self.assertEqual(len(self.see(3, **dict(calm, running=0))), len(gear.ACROSS))
+        o = self.s.keys(self.s.read(), 3.75)
+        self.assertEqual([o[k] for k in (58, 69, 30, 39, 93, 44, 70, 71, 72)], [gear.GREEN, gear.RED, gear.WHITE, gear.WHITE, gear.ICE, gear.RED, gear.BLUE, gear.RED, gear.AMBER])
+        o = self.s.keys(self.s.read(), 4.7)
+        self.assertEqual([o[k] for k in (58, 93, 44, 70, 71, 72)], [gear.DARK] * 5 + [gear.AMBER])
+        self.assertNotIn(4, self.s.keys(self.s.read(), 5))
+        # the engine catches: the middle first, the ends last
+        o = self.see(8, **calm)
+        self.assertEqual((o[41], o[87]), (gear.DARK, gear.DARK))
+        o = self.s.keys(self.s.read(), 8.45)
+        self.assertNotIn(11, o)                                     # H is yours again
+        self.assertEqual(o[87], gear.DARK)
+        self.assertNotIn(4, self.s.keys(self.s.read(), 9))
+        # both in one go: one after the other
+        self.see(20, **dict(calm, power=0, running=0))
+        self.see(21, **calm)
+        self.assertEqual(self.s.keys(self.s.read(), 21.75)[69], gear.RED)
+        self.assertEqual(self.s.keys(self.s.read(), 22.95)[87], gear.DARK)
+        self.assertNotIn(4, self.s.keys(self.s.read(), 24))
+        # the key taken out in the middle of it, or switched off in Settings
+        self.see(30, **dict(calm, power=0, running=0))
+        self.see(31, **calm)
+        self.assertEqual(self.see(31.5, **dict(calm, power=0, running=0)), {})
+        self.s.cab = ("fuel",)
+        self.assertNotIn(4, self.see(32, **calm))
+        # every colour it can send is a colour
+        for i in range(200):
+            for c in list(gear.key_on(i / 100).values()) + list(gear.catch(i / 200, {}).values()):
+                self.assertRegex(c, "^[0-9a-f]{6}$")
+
     def test_a_delivery(self):
         self.s.cab = ("done",)
         self.assertEqual(self.see(1, delivered=2), {})              # (one from before)
@@ -131,7 +168,7 @@ class Cab(unittest.TestCase):
         d = gear.clean({})
         self.assertEqual(gear.change(d, {"set": {"signals": False}}), "")
         self.assertFalse(gear.clean(d)["signals"])
-        self.assertEqual(len(gear.clean({})["cab"]), 7)
+        self.assertEqual(len(gear.clean({})["cab"]), 8)
         gear.change(d, {"set": {"cab": ["fuel", "nope", 3]}})
         self.assertEqual(gear.clean(d)["cab"], ["fuel"])
 

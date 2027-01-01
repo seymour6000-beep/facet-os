@@ -5,6 +5,7 @@ Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-change
 ## 3.3.1 — December 31, 2026
 **Your keyboard, in the truck**
 - In American Truck Simulator and Euro Truck Simulator 2, the left or right end of your K70 Core blinks orange with your turn signal, in step with the click in the cab. Both ends for the hazard lights.
+- Start the truck and the keyboard does what a real dashboard does: every lamp comes on, the gauges swing up and back, and the lamps go out one by one. When the engine catches, a warm wave runs out from the middle.
 - F1 to F12 show the engine speed: green, then orange, then red. 1 to 0 show how full the tank is, in red when it's low.
 - The number pad shows the speed limit: the first number in white, the second in light blue. So 65 is a white 6 and a blue 5, and 55 is only a blue 5.
 - The bottom row turns red when you brake and white in reverse. The letters turn red from 5 mph over the limit, until you're back at it.

@@ -196,6 +196,9 @@ try:
     print("== a truck's dashboard")
     key = lambda i: tuple(last_board()[i:i + 3])
     on = dict(power=1, running=1, rpm=1400, rpmMost=2400, fuel=55, speed=20000, limit=29058)
+    for i in range(4):                      # (the key is out, and it has to have seen that)
+        truck(power=0, running=0); time.sleep(0.5)
+    soon("starting up: F12 red and the number pad blue", lambda: (truck(**on), key(207) == RED and key(282) == (0, 180, 255))[1], 5)
     soon("the limit is 65: 6 and 5 are lit, 8 isn't", lambda: (truck(**on), key(282) == (255, 255, 255) and key(279) == (0, 180, 255) and key(288) == DARK)[1], 5)
     soon("F1 green, F12 dark, 5 and 6 white, 7 dark, H yours", lambda: (truck(**on), key(174) == (0, 255, 40) and key(207) == DARK and key(105) == (255, 255, 255) and key(108) == DARK and key(33) == RED)[1], 5)
     soon("braking: the space bar", lambda: (truck(brake=1, **on), key(132) == RED and key(174) == (0, 255, 40))[1], 2)
@@ -203,7 +206,7 @@ try:
     truck(delivered=3, **on); time.sleep(0.5); truck(delivered=4, **on)
     soon("a delivery runs across", lambda: key(279) == (0, 255, 40) or key(261) == (0, 255, 40), 3); time.sleep(2.5)
     edit({"set": {"cab": []}}); soon("switched off", lambda: (truck(**on), ends() == (RED, RED, RED) and key(207) == RED)[1], 6)
-    edit({"set": {"cab": ["revs", "fuel", "brakes", "limit", "speed", "lamps", "done"]}}); os.unlink(T + "/truck.json"); time.sleep(3)
+    edit({"set": {"cab": ["start", "revs", "fuel", "brakes", "limit", "speed", "lamps", "done"]}}); os.unlink(T + "/truck.json"); time.sleep(3)
     saved = text("%s/run/vertex/gear/database/profiles/KEYB0001.json" % T)
     assert '"green":90' not in saved.replace(" ", ""), "the signal was saved"
 

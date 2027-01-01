@@ -512,8 +512,47 @@ LETTERS = tuple(range(4, 30))
 NUMPAD = tuple(range(83, 100))
 DIGITS = {"0": 98, **{str(i): 88 + i for i in range(1, 10)}}
 BOTTOM = (105, 108, 107, 44, 111, 122, 101, 109)
-CAB = [("revs", "Engine speed"), ("fuel", "Fuel"), ("brakes", "Brakes and reverse"), ("limit", "Speed limit"), ("speed", "Too fast"), ("lamps", "Warning lamps"), ("done", "Delivery")]
+CAB = [("start", "Starting up"), ("revs", "Engine speed"), ("fuel", "Fuel"), ("brakes", "Brakes and reverse"), ("limit", "Speed limit"), ("speed", "Too fast"), ("lamps", "Warning lamps"), ("done", "Delivery")]
 AMBER, DARK, RED, GREEN, WHITE, BLUE, ICE = "ff5a00", "000000", "ff0000", "00ff28", "ffffff", "0028ff", "00b4ff"
+
+
+def faded(c, by):
+    return "%02x%02x%02x" % tuple(round(int(c[i:i + 2], 16) * max(0.0, min(1.0, by))) for i in (0, 2, 4))
+
+
+KEY_ON, CATCH = 1.9, 0.9                        # seconds each part of starting up takes
+
+
+def key_on(t):
+    """Turning the key, t seconds ago: every lamp comes on and the gauges swing up and back, as
+    a truck does to show they all work. Then the lamps go out one after the other."""
+    out = dict.fromkeys(ACROSS, DARK)
+    swing = max(0.0, min(1.0, 1.35 - abs(t - 0.75) / 0.45))     # up, held for a moment, and back down
+    for i in range(12):
+        if i < round(12 * swing):
+            out[58 + i] = GREEN if i < 7 else AMBER if i < 10 else RED
+    for i in range(10):
+        if i < round(10 * swing):
+            out[30 + i] = WHITE
+    glow = min(1.0, t / 0.15)
+    for keys, color, until in ((ENDS[0][10:], AMBER, 1.0), (ENDS[1][3:13], AMBER, 1.0), (NUMPAD, ICE, 1.2), (BOTTOM, RED, 1.35), ((70,), BLUE, 1.5), ((71,), RED, 1.65), ((72,), AMBER, 1.8)):
+        if t < until:
+            out.update({k: faded(color, glow) for k in keys if not (58 <= k < 70 or 30 <= k < 40)})
+    return out
+
+
+def catch(t, after):
+    """The engine catches: a warm wave from the middle outwards, and behind it your keys come back."""
+    out, head = {}, t / CATCH * 0.85
+    for k, x in ACROSS.items():
+        far = head - abs(x - 0.45)
+        if far < 0:
+            out[k] = DARK
+        elif far < 0.22:
+            out[k] = faded("ffb060" if far < 0.07 else AMBER, 1 - far / 0.3)
+        elif k in after:
+            out[k] = after[k]
+    return out
 
 
 class Cab(threading.Thread):
@@ -525,6 +564,7 @@ class Cab(threading.Thread):
         super().__init__(daemon=True)
         self.hub, self.signals, self.cab, self.told, self.lit = hub, False, (), None, [-9.0, -9.0]
         self.seen, self.d, self.count, self.cheer, self.fast = None, {}, None, -9.0, False
+        self.was, self.keyed, self.caught = None, -9.0, -9.0       # the power and the engine, and when they came on
 
     def read(self, now=None):
         """What the game says, or None when nobody's driving."""
@@ -583,6 +623,23 @@ class Cab(threading.Thread):
             on = driving and (has(side) == 1 or has("hazard") == 1) and clock - self.lit[i] < 1.2
             if self.signals and (lamp or on):
                 out.update({k: AMBER if lamp else DARK for k in ENDS[i] if k not in gauges})
+        # starting up. (A truck that's already running when we first see it isn't starting.)
+        if driving:
+            now = (has("power") == 1, has("running") == 1)
+            if self.was is not None and "start" in self.cab:
+                if now[0] and not self.was[0]:
+                    self.keyed = clock
+                if now[1] and not self.was[1]:
+                    self.caught = max(clock, self.keyed + KEY_ON)       # (both at once: one after the other)
+            if not now[0]:
+                self.keyed = self.caught = -9.0
+            self.was = now
+        elif not d:
+            self.was, self.keyed, self.caught = None, -9.0, -9.0
+        if driving and 0 <= clock - self.keyed < KEY_ON:
+            out = key_on(clock - self.keyed)
+        elif driving and 0 <= clock - self.caught < CATCH:
+            out = catch(clock - self.caught, out)
         # a delivery: green runs across, twice
         n = has("delivered")
         if n is not None:
