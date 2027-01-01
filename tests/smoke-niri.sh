@@ -662,9 +662,15 @@ $Q ipc call drive open >> $L 2>&1; shot gpu-night-drive 20; timeout 20 $Q ipc ca
 lum="$(ffmpeg -loglevel error -i /tmp/nshots/gpu-night-drive.png -vf "crop=in_w:in_h/4:0:in_h*0.6,scale=1:1" -frames:v 1 -f rawvideo -pix_fmt gray - 2>>$L | od -An -tu1 | tr -d ' ')"
 echo "DRIVE-ROAD=$lum" >> $L; [ "${lum:-0}" -ge 6 ] && echo "DRIVE-ROAD-OK" >> $L
 $Q ipc call lock lock >> $L 2>&1; shot gpu-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
+step "your profile picture (3.5)"
+mkdir -p /tmp/gaccent
+VERTEX_ACCENT_SHARE=/tmp/gaccent /usr/libexec/facet/account.py face /t/fixtures/face.jpg 2>&1 | grep -q '"signin": true' && [ -s /tmp/gaccent/root.face.jpg ] && echo "FACE-OK" >> $L || echo "FACE-WRONG" >> $L
+$Q ipc call settings page account >> $L 2>&1; shot face-settings 3; $Q ipc call settings close >> $L 2>&1; sleep 1
+$Q ipc call launcher open >> $L 2>&1; shot face-start 3; $Q ipc call launcher close >> $L 2>&1; sleep 1
+$Q ipc call lock lock >> $L 2>&1; shot face-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
 
 step "sign-in screen"
-mkdir -p /tmp/gaccent; echo ember > /tmp/gaccent/greg
+mkdir -p /tmp/gaccent; echo ember > /tmp/gaccent/greg; cp /t/fixtures/face.jpg /tmp/gaccent/greg.face.jpg
 VERTEX_GREETER_TEST=1 VERTEX_GREETER_PASSWD=/tmp/passwd-greg VERTEX_GREETER_STATE=/tmp/gstate \
     VERTEX_GREETER_ACCENTS=/tmp/gaccent qs -p /usr/share/vertex/greeter/greeter.qml > /tmp/nout/greeter.log 2>&1 &
 gpid=$!
@@ -828,7 +834,7 @@ done
 for ok in PICKER-WINDOW PICKER-OPEN-OK PICKER-CANCEL-OK PICKER-ASKS-FIRST PICKER-REPLACE-OK PICKER-KDE-OK PASSWORD-WINDOW TASKS-WINDOW TASKS-END-OK STORE-HOME-OK STORE-APP-OK STORE-SEARCH-OK STORE-GAMES-OK STORE-WINDOW; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 5.1: $ok is missing"; fail=1; }; done
 grep -qE "^LOGBOOK-(WRONG|DIDNT|STUCK|LEFT)" /tmp/nout/steps.log && { echo "SMOKE FAIL: the logbook: $(grep "^LOGBOOK-" /tmp/nout/steps.log | cut -c1-300 | tr '\n' ' ')"; fail=1; }
 for bad in COMPANY-LEFT DASH-STILL-THERE; do grep -q "^$bad" /tmp/nout/steps.log && { echo "SMOKE FAIL: 3.3: $bad"; exit 1; }; done
-for ok in TRUCK-NEW-OK TRUCK-SIGN-IN-OK TRUCK-OK ASK-OK ASK-SUM-OK DOCTOR-OK COMPANY-OK DASH-OK TIME-BACK-OK TIME-FORWARD-OK LOGBOOK-OK LOGBOOK-OPENED-OK SCENE-ON-OK SCENE-NEUTRAL-OK HEAT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 3.0: $ok is missing: $(grep -E "^(SCENE|TIME)-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
+for ok in FACE-OK TRUCK-NEW-OK TRUCK-SIGN-IN-OK TRUCK-OK ASK-OK ASK-SUM-OK DOCTOR-OK COMPANY-OK DASH-OK TIME-BACK-OK TIME-FORWARD-OK LOGBOOK-OK LOGBOOK-OPENED-OK SCENE-ON-OK SCENE-NEUTRAL-OK HEAT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 3.0: $ok is missing: $(grep -E "^(SCENE|TIME)-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in PHONE-TEXT-OK PHONE-SHUT-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: the phone window: $ok is missing: $(grep -A6 "^PHONE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }; done
 for ok in CORE-OK CORE-GUARD-OK CORE-GAME-OK CORE-UNDO-OK; do grep -q "^$ok" /tmp/nout/steps.log || { echo "SMOKE FAIL: 6.0: $ok is missing"; fail=1; }; done
 grep -q "^NOTE-KEYBOARD None$" /tmp/nout/steps.log && grep -q "^NOTE-REPLIED-OK" /tmp/nout/steps.log || { echo "SMOKE FAIL: answering a message from its card: $(grep "^NOTE-" /tmp/nout/steps.log | tr '\n' ' ')"; fail=1; }

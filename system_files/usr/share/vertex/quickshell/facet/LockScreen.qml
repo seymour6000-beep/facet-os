@@ -89,6 +89,7 @@ Scope {
                 anchors.fill: parent
                 main: surf.screen === Quickshell.screens[0]
                 userName: Ui.accountName
+                face: Ui.face
                 clock24: Theme.clock24
                 busy: root.busy
                 busyText: "Unlocking…"

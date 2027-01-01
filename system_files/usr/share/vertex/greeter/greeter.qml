@@ -78,6 +78,15 @@ ShellRoot {
         onLoaded: { var n = text().trim(); shell.theme = Theme.themeOrder.indexOf(n) >= 0 ? n : "alloy"; }
         onLoadFailed: shell.theme = "alloy"
     }
+    // 3.5: and its picture, if it has one (account.py puts it there)
+    property string face: ""
+    FileView {
+        path: shell.current.user !== "" ? (Quickshell.env("VERTEX_GREETER_ACCENTS") || "/var/lib/vertex/accent") + "/" + shell.current.user + ".face.jpg" : ""
+        printErrors: false
+        onPathChanged: shell.face = ""
+        onLoaded: shell.face = "file://" + path
+        onLoadFailed: shell.face = ""
+    }
     Timer { interval: 350; running: true; onTriggered: shell.up = true }
     FileView {
         path: "/usr/share/facet/version"
@@ -185,6 +194,7 @@ ShellRoot {
                     anchors.fill: parent
                     main: win.modelData === Quickshell.screens[0]
                     userName: shell.current.name
+                    face: shell.face
                     canSwitchUser: shell.users.length > 1
                     busy: shell.busy
                     failed: shell.failed

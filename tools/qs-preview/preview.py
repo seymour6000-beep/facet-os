@@ -169,6 +169,8 @@ class Env(QObject):
 
     @Slot(str, result="QVariant")
     def readFile(self, p):
+        if p.endswith(".jpg"):
+            return "a picture" if os.path.exists(p) else None
         try:
             return open(p.replace("/usr/share/vertex/emoji.json", os.path.join(ROOT, "system_files/usr/share/vertex/emoji.json")), encoding="utf-8").read()
         except (OSError, UnicodeDecodeError):
@@ -177,7 +179,7 @@ class Env(QObject):
     @Slot(str, result=str)
     def run(self, cmdjson):
         cmd = json.loads(cmdjson)
-        if os.environ.get("VP_REAL_FILES") and cmd and cmd[0].endswith(("/files.py", "/bandbox.py")):       # the real helper, in the preview's own home
+        if os.environ.get("VP_REAL_FILES") and cmd and (cmd[0].endswith(("/files.py", "/bandbox.py")) or cmd[1:2] == ["face"]):       # the real helper, in the preview's own home
             import subprocess
             return subprocess.run([sys.executable, "-I", os.path.join(ROOT, "system_files/usr/libexec/facet", os.path.basename(cmd[0]))] + cmd[1:], capture_output=True, text=True).stdout
         canned = json.load(open(os.path.join(self.tmp, "canned.json")))
@@ -406,6 +408,9 @@ def fixtures(tmp):
     if os.environ.get("VP_CANNED"):            # more answers of your own: {"command": answer}
         canned.update(json.load(open(os.environ["VP_CANNED"])))
     json.dump(canned, open(os.path.join(tmp, "canned.json"), "w"))
+    if os.environ.get("VP_FACE"):              # 3.5: a profile picture (a square JPEG)
+        os.makedirs(os.path.join(home, ".local/share/alloy"), exist_ok=True)
+        shutil.copy(os.environ["VP_FACE"], os.path.join(home, ".local/share/alloy/face.jpg"))
     if os.environ.get("VP_PICTURES"):          # a few of Alloy's backgrounds as your photos
         import glob
         for f in glob.glob(os.path.join(ROOT, "system_files/usr/share/wallpapers/*/contents/screenshot.jpg")):

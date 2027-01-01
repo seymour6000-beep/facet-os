@@ -13,6 +13,7 @@ Item {
     id: view
 
     property string userName: ""
+    property string face: ""              // 3.5: your picture (a file:// address), or nothing
     property bool busy: false
     property string busyText: "Signing in…"
     property bool failed: false
@@ -60,6 +61,15 @@ Item {
     readonly property real bandY: blockY + blockH - bandH
     readonly property real fieldW: Math.min(620 * s, blockW * 0.94)
     readonly property real fieldY: blockY + 610 * s
+    // 3.5: your picture is a block of its own, leaning on the other one. Where there's no room
+    // for it (an upright or small screen, or the keyboard is open) it's on the plate by your name.
+    readonly property bool hasFace: facePic.ok
+    readonly property real faceW: Math.min(430 * s, (width - blockW) / 2 - lean - 42 * s)
+    readonly property bool bigFace: hasFace && faceW >= 250 * s && keysH === 0
+    readonly property real faceH: faceW * 600 / 430
+    readonly property real faceLean: lean * faceH / blockH
+    readonly property real faceX: (width - blockW) / 2 - lean - 26 * s - faceW
+    readonly property bool markUp: !wide || (bigFace && faceX < 380 * s)      // no room for the mark on the band
     readonly property bool soft: GraphicsInfo.api === GraphicsInfo.Software
     readonly property color said: Theme.text
     readonly property color quiet: Theme.dim
@@ -177,10 +187,36 @@ Item {
         }
     }
 
+    // 3.5: your picture, standing on the band
+    Item {
+        visible: view.main && view.bigFace
+        x: view.faceX
+        y: view.blockY + view.blockH - height - view.lift
+        width: view.faceW + view.faceLean
+        height: view.faceH
+        Repeater {
+            model: view.soft ? 0 : 7
+            SlantBox {
+                required property int index
+                readonly property real o: (35 - 5 * index) * view.s
+                x: -o
+                y: -o
+                width: parent.width + 2 * o
+                height: parent.height + o
+                slant: view.faceLean
+                round: 26 * view.s
+                loose: true
+                feet: true
+                metal: false
+                color: Qt.rgba(0.02, 0.05, 0.07, 0.035)
+            }
+        }
+        FacePic { id: facePic; anchors.fill: parent; slant: view.faceLean; round: 24 * view.s; feet: true; source: view.face; edge: Theme.light ? "#ffffff" : Theme.rail }
+    }
     // 2.0: your initial on a plate, and your name beside it
     SlantBox {
         id: face
-        visible: view.main && view.userName !== ""
+        visible: view.main && view.userName !== "" && !view.bigFace
         x: (view.width - view.fieldW) / 2
         y: view.fieldY - view.lift - height - 34 * view.s
         width: 128 * view.s
@@ -188,24 +224,25 @@ Item {
         flatLeft: true
         loose: true
         round: 14 * view.s
-        color: Theme.accentOnDark
-        color2: Qt.darker(Theme.accentOnDark, 1.3)
-        Text { anchors.centerIn: parent; anchors.horizontalCenterOffset: -8 * view.s; text: view.userName.charAt(0).toUpperCase(); color: "#ffffff"; font.family: Theme.font; font.weight: Font.DemiBold; font.pixelSize: 52 * view.s }
+        color: view.hasFace ? "transparent" : Theme.accentOnDark
+        color2: view.hasFace ? color : Qt.darker(Theme.accentOnDark, 1.3)
+        FacePic { anchors.fill: parent; anchors.rightMargin: 10 * view.s; visible: view.hasFace; round: 14 * view.s; source: view.hasFace && !view.bigFace ? view.face : "" }
+        Text { visible: !view.hasFace; anchors.centerIn: parent; anchors.horizontalCenterOffset: -8 * view.s; text: view.userName.charAt(0).toUpperCase(); color: "#ffffff"; font.family: Theme.font; font.weight: Font.DemiBold; font.pixelSize: 52 * view.s }
     }
     // your name (click it to sign in as someone else, when there is someone else)
     Text {
         id: who
         visible: view.main
-        x: face.x + 148 * view.s
-        y: face.y + (face.height - height) / 2
-        width: view.fieldW - 148 * view.s
+        x: view.bigFace ? card.x : face.x + 148 * view.s
+        y: view.bigFace ? card.y - height - 18 * view.s : face.y + (face.height - height) / 2
+        width: view.bigFace ? view.fieldW : view.fieldW - 148 * view.s
         elide: Text.ElideRight
         text: view.userName
         textFormat: Text.PlainText
         color: view.said
         font.family: Theme.font
         font.weight: Font.DemiBold
-        font.pixelSize: 46 * view.s
+        font.pixelSize: (view.bigFace ? 62 : 46) * view.s
         MouseArea {
             anchors.fill: parent
             anchors.margins: -12
@@ -328,18 +365,18 @@ Item {
     Row {
         visible: view.main && !view.keysOpen
         x: 60 * view.s
-        y: view.wide ? band.y + (band.height - height) / 2 + 3 * view.s : 50 * view.s
+        y: !view.markUp ? band.y + (band.height - height) / 2 + 3 * view.s : 50 * view.s
         spacing: 18 * view.s
         FacetLogo {
             width: 58 * view.s
             height: 58 * view.s
-            ink: view.wide ? Theme.plateText : Theme.text
+            ink: !view.markUp ? Theme.plateText : Theme.text
             anchors.verticalCenter: parent.verticalCenter
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: "Alloy"
-            color: view.wide ? Theme.plateText : Theme.text
+            color: !view.markUp ? Theme.plateText : Theme.text
             font.family: Theme.font
             font.weight: Font.DemiBold
             font.pixelSize: 34 * view.s
@@ -347,7 +384,7 @@ Item {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: view.version + (view.desktopNote !== "" ? "  ·  " + view.desktopNote : "")
-            color: view.desktopNote !== "" ? "#f0c33c" : view.wide ? Theme.plateDim : Theme.dim
+            color: view.desktopNote !== "" ? "#f0c33c" : !view.markUp ? Theme.plateDim : Theme.dim
             font.family: Theme.font
             font.pixelSize: 24 * view.s
             MouseArea {
@@ -413,7 +450,7 @@ Item {
         Plate { visible: view.showPower; facet: view.powerOpen ? "close" : "power"; onHit: view.powerOpen = !view.powerOpen }
         Plate { visible: view.powerOpen; facet: "power"; text: "Shut down"; onHit: { view.powerOpen = false; view.shutDown(); } }
         Plate { visible: view.powerOpen; facet: "restart"; text: "Restart"; onHit: { view.powerOpen = false; view.restart(); } }
-        Plate { visible: !view.powerOpen; facet: "windows"; text: "Restart into Windows"; onHit: view.restartWindows() }
+        Plate { visible: !view.powerOpen; facet: "windows"; text: view.width < 2300 * view.s ? "Windows" : "Restart into Windows"; onHit: view.restartWindows() }
         Plate { visible: view.hasTouch && !view.powerOpen; facet: "keyboard"; onHit: view.keysOpen = true }
     }
 }

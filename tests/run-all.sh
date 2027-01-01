@@ -85,4 +85,5 @@ echo "== Alloy 3.1 (the truck logbook)"; python3 -W ignore tests/test_alloy_310.
 echo "== Alloy 3.3 (Ask, doctor, company, dashboard)"; python3 -W ignore tests/test_alloy_330.py 2>&1 | tail -1
 echo "== Alloy 3.3.1 (your truck on the keyboard)"; python3 -W ignore tests/test_alloy_331.py 2>&1 | tail -1
 echo "== Alloy 3.4 (your Ford)"; python3 -W ignore tests/test_alloy_340.py 2>&1 | tail -1
+echo "== Alloy 3.5 (your picture)"; python3 -W ignore tests/test_alloy_350.py 2>&1 | tail -1
 echo "== Alloy 3.2 (the Time machine)"; python3 -W ignore tests/test_alloy_320.py 2>&1 | tail -1

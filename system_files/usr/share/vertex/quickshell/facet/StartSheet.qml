@@ -475,6 +475,21 @@ Item {
             }
         }
 
+        // ---- 3.5: you, beside the power: opens your account
+        Item {
+            id: you
+            readonly property int h: powerRow.tight ? 42 : 48
+            visible: Ui.face !== "" && x > sheet.edgeAt(sheet.deckH - 10) + 20
+            x: powerRow.x - width - 14
+            y: powerRow.y
+            width: youPic.width + youName.width + 52
+            height: h
+            SlantBox { anchors.fill: parent; round: 9; color: youHit.containsMouse ? Theme.plateHover : "transparent" }
+            FacePic { id: youPic; height: you.h; width: Math.round(you.h * 1.5); slant: Math.round(height * 0.55); round: 8; source: Ui.face }
+            Text { id: youName; x: youPic.width + 14; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 220); text: Ui.accountName; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.text; font.family: Theme.font; font.pixelSize: powerRow.tight ? 17 : 21; font.weight: Font.DemiBold }
+            MouseArea { id: youHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Ui.launcherOpen = false; Ui.openSettings("account"); } }
+        }
+
         // ---- power, at the bottom right
         Row {
             id: powerRow

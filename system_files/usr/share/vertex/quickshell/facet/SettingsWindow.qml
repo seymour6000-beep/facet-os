@@ -69,7 +69,7 @@ PanelWindow {
         { id: "notify",       label: "Notifications",    facet: "bell",            group: "games",    blurb: "Turn notifications off for one app" },
         { id: "internet",     label: "Internet",         facet: "internet",        group: "net",      blurb: "Cable, Wi-Fi and connection details" },
         { id: "security",     label: "Security",         facet: "shield-ok",       group: "net",      blurb: "Firewall and protection" },
-        { id: "account",      label: "Account",          facet: "user",            group: "net",      blurb: "Your name and password" },
+        { id: "account",      label: "Account",          facet: "user",            group: "net",      blurb: "Your picture, name and password" },
         { id: "backup",       label: "Backup",           facet: "save",            group: "net",      blurb: "Your settings in one file, and back again" },
         { id: "updates",      label: "Updates",          facet: "update",          group: "pc",       blurb: "Alloy OS version and automatic updates" },
         { id: "storage",      label: "Storage",          facet: "drive",           group: "pc",       blurb: "How full your drives are, and cleaning up" },
@@ -114,7 +114,7 @@ PanelWindow {
         security: "firewall virus scan secure boot hosting encrypted",
         time: "clock 24-hour time zone date",
         access: "bigger text pointer cursor size reduce motion accessibility",
-        account: "name password user remove change sign-in faster start load desktop early",
+        account: "picture photo face profile avatar name password user remove change sign-in faster start load desktop early",
         updates: "update version download automatic roll back what's new",
         about: "version report problem bug tour"
     })

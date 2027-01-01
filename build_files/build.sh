@@ -343,7 +343,7 @@ niri validate -c /usr/share/vertex/greeter/niri.kdl
 { cat /usr/share/vertex/greeter/niri.kdl; echo 'output "DP-2" { mode "3440x1440@165.000"; }'; } > /tmp/greeter-test.kdl
 niri validate -c /tmp/greeter-test.kdl && rm -f /tmp/greeter-test.kdl
 # The sign-in screen shares the shell's look.
-for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView Osk SlantBox Grain Curtain; do
+for f in Theme Prism HaloLine HaloStroke Icon FacetLogo SignInView Osk FacePic SlantBox Grain Curtain; do
     cp /usr/share/vertex/quickshell/facet/$f.qml /usr/share/vertex/greeter/$f.qml
 done
 cp /usr/share/vertex/quickshell/facet/{Shapes.js,grain.frag.qsb,mark.png,boot-back.png,boot-block.png} /usr/share/vertex/greeter/

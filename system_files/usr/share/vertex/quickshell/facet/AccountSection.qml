@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell.Io
 
 // 4.5: Settings > Account: your own name and password (account.py), without KDE's page.
+// 3.5: and your picture.
 ColumnLayout {
     id: sec
     spacing: 10
@@ -13,9 +14,13 @@ ColumnLayout {
     property bool bad: false
     property bool keyringOld: false      // the keyring still opens with the old password
     readonly property string helper: "/usr/libexec/facet/account.py"
-    onShownChanged: { close(); said = ""; keyringOld = false; if (shown) Ui.refreshName(); }
+    onShownChanged: { close(); said = ""; keyringOld = false; if (shown) Ui.refreshName(); takeFace(); }
+    // the photo you chose in the file window (Ui.pickFace), once Settings is back
+    function takeFace() { if (shown && Ui.facePicked !== "") { var f = Ui.facePicked; Ui.facePicked = ""; cutter.open("file://" + f.split("/").map(encodeURIComponent).join("/")); } }
+    Connections { target: Ui; function onFacePickedChanged() { sec.takeFace(); } }
 
     function close() {
+        cutter.source = "";
         editing = "";
         oldField.text = "";
         newField.text = "";
@@ -60,7 +65,8 @@ ColumnLayout {
                     if (what === "password") { newField.text = ""; againField.text = ""; }
                     return;
                 }
-                if (what === "name") { Ui.refreshName(); sec.close(); sec.tell("Your name is changed.", false); }
+                if (what === "face") { Ui.refreshFace(); sec.close(); sec.tell(Ui.faceWasOff ? "Back to your initial." : r.signin === false ? "Saved, but the sign-in screen can't show it yet." : "That's your picture now.", false); }
+                else if (what === "name") { Ui.refreshName(); sec.close(); sec.tell("Your name is changed.", false); }
                 else if (what === "password") {
                     sec.close();
                     sec.keyringOld = r.keyring === true;
@@ -69,6 +75,23 @@ ColumnLayout {
                 else if (what === "keyring") { sec.keyringOld = false; sec.said = ""; }
             }
         }
+    }
+
+    FaceCard {
+        Layout.fillWidth: true
+        busy: sec.working === "face"
+        cutting: cutter.source !== ""
+        onChoose: Ui.pickFace()
+        onOurs: id => { sec.close(); sec.said = ""; cutter.open(Theme.wallpaperFile(id, 2048, 1536)); }
+        onRemove: { Ui.faceWasOff = true; sec.close(); sec.start("face", ["face", "--off"]); }
+    }
+    FaceCutter {
+        id: cutter
+        Layout.fillWidth: true
+        busy: sec.working === "face"
+        onCancelled: source = ""
+        onFailed: words => { source = ""; sec.tell(words, true); }
+        onCut: path => { Ui.faceWasOff = false; sec.start("face", ["face", path]); }
     }
 
     SettingRow {

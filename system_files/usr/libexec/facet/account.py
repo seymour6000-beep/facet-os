@@ -1,8 +1,10 @@
 #!/usr/bin/python3 -I
-"""Vertex 4.5: your own name and password (Settings > Account).
+"""Vertex 4.5: your own name, password and (Alloy 3.5) picture (Settings > Account).
 
   account.py info            {name, full, keyring: is there a KDE wallet that opens with your password}
   account.py name "Greg"     the name the sign-in screen, the lock screen and Start show
+  account.py face FILE       your picture: a small square JPEG, already cut by Settings
+  account.py face --off      back to your initial
   account.py password        reads {"old": ..., "new": ...} from standard input
   account.py keyring         opens the keyring's own "new password" box
 
@@ -18,12 +20,15 @@ import pwd
 import re
 import select
 import signal
+import stat
 import subprocess
 import sys
+import tempfile
 import time
 
 PASSWD = os.environ.get("FACET_PASSWD", "/usr/bin/passwd")
 ME = pwd.getpwuid(os.getuid())
+FACE_MAX = 1000 * 1000                      # the system's accounts service takes up to 1 MB
 
 
 def out(obj):
@@ -55,6 +60,61 @@ def set_name(name):
     except (OSError, subprocess.TimeoutExpired):
         return fail("Couldn't change your name.")
     return out({"ok": True, "full": name}) if r.returncode == 0 else fail("Couldn't change your name.")
+
+
+def put(path, data):
+    """Write it beside the old one, then swap them: nobody sees half a picture."""
+    fd, tmp = tempfile.mkstemp(prefix="." + ME.pw_name + "-face-", dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except OSError:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def set_face(src):
+    """Your own copy, one where the sign-in screen can see it, and one for KDE's apps."""
+    data = None
+    if src is not None:
+        try:
+            fd = os.open(src, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+            with os.fdopen(fd, "rb") as f:
+                if not stat.S_ISREG(os.fstat(fd).st_mode):
+                    return fail("That isn't a picture.")
+                data = f.read(FACE_MAX + 1)
+        except OSError:
+            return fail("Couldn't read that picture.")
+        if len(data) > FACE_MAX or not data.startswith(b"\xff\xd8\xff"):
+            return fail("Couldn't use that picture.")
+    mine = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local/share"), "alloy", "face.jpg")
+    share = os.path.join(os.environ.get("VERTEX_ACCENT_SHARE") or "/var/lib/vertex/accent", ME.pw_name + ".face.jpg")
+    shown = True                            # on the sign-in screen too?
+    for path in (mine, share):
+        try:
+            if data is None:
+                os.unlink(path)
+            else:
+                if path == mine:
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                put(path, data)
+        except FileNotFoundError:
+            shown = shown and data is None
+        except OSError:
+            if path == mine:
+                return fail("Couldn't save your picture.")
+            shown = False
+    try:
+        subprocess.run(["busctl", "call", "org.freedesktop.Accounts", "/org/freedesktop/Accounts/User%d" % ME.pw_uid,
+                        "org.freedesktop.Accounts.User", "SetIconFile", "s", mine if data is not None else ""], capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        pass                                # only KDE's own pages would miss it
+    return out({"ok": True, "signin": shown})
 
 
 def reason(text, asked):
@@ -158,6 +218,8 @@ def main(argv):
         return info()
     if len(argv) == 2 and argv[0] == "name":
         return set_name(argv[1])
+    if len(argv) == 2 and argv[0] == "face":
+        return set_face(None if argv[1] == "--off" else argv[1])
     if argv == ["password"]:
         try:
             d = json.loads(sys.stdin.readline(5000))

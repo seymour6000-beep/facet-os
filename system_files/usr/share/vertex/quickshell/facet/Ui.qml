@@ -75,6 +75,32 @@ Singleton {
             }
         }
     }
+    // 3.5: your profile picture (a file:// address; "" is the plate with your initial)
+    readonly property string faceFile: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/alloy/face.jpg"
+    property string face: ""
+    function refreshFace() { faceView.reload(); }
+    FileView {
+        id: faceView
+        path: ui.faceFile
+        printErrors: false
+        onLoaded: { ui.face = ""; ui.face = "file://" + ui.faceFile; }
+        onLoadFailed: ui.face = ""
+    }
+    // Settings > Account steps aside for the file window, and comes back with your photo
+    property string facePicked: ""
+    property bool faceWasOff: false
+    function pickFace() {
+        if (facePick.running) return;
+        settingsOpen = false;
+        facePick.running = true;
+    }
+    Process {
+        id: facePick
+        command: ["/usr/libexec/facet/pick.py", "--title", "Your picture", "--getopenfilename", Quickshell.env("HOME") + "/Pictures", "*.jpg *.jpeg *.png *.webp *.heic *.heif *.avif *.bmp *.gif|Pictures"]
+        stdout: StdioCollector {
+            onStreamFinished: { ui.facePicked = this.text.trim(); ui.openSettings("account"); }
+        }
+    }
     property bool welcomeOpen: Quickshell.env("FACET_WELCOME") === "1"
     property string version: ""
     // Taskbar right-click menu (1.4.0)

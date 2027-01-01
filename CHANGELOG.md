@@ -2,6 +2,14 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 3.5.0 — January 1, 2027
+**Your picture**
+- A profile picture, in Settings, Account. Choose a photo, then drag and zoom until it fits. Or take one of Alloy's own pictures.
+- On the sign-in and lock screens it stands beside the clock, as a block of its own. On an upright screen it's on the plate by your name.
+- It's in Start too, beside Lock and Sleep. Click it for your account.
+- No picture? Your initial stays, as before.
+- On a small screen, "Restart into Windows" on the sign-in screen no longer runs over the clock's block.
+
 ## 3.4.0 — January 1, 2027
 **Your truck, straight from Ford**
 - Fuel, range, locks, doors, windows, tires, oil and mileage of your Ford. It's in Start as My truck, and on its own plate on the Live desktop.
