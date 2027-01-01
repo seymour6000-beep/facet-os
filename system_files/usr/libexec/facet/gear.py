@@ -129,6 +129,7 @@ def clean(d):
     part = {k: d[k] if isinstance(d.get(k), dict) else {} for k in ("lights", "buttons", "keys")}
     dpi = d.get("dpi")
     return {"use": d.get("use") is True, "together": d.get("together") is not False, "signals": d.get("signals") is not False,
+            "cab": [k for k, _ in CAB if k in d["cab"]] if isinstance(d.get("cab"), list) else [k for k, _ in CAB],
             "lights": {k: lights(part["lights"].get(k)) for k in ("mouse", "keyboard")},
             "dpi": list(dpi) if isinstance(dpi, list) and len(dpi) == 5 and all(whole(x, 100, 26000) for x in dpi) else list(DPI),
             "aim": d["aim"] if whole(d.get("aim"), 100, 26000) else AIM,
@@ -492,48 +493,119 @@ class Battery:
                 pass
 
 
-class Signals(threading.Thread):
-    """3.3.1: the ends of the keyboard blink with your truck's turn signals. It follows the lamps
-    themselves, so it's in step with the click in the cab, and the hazard lights work too."""
+# 3.3.1: the truck on the keyboard. Keys by their USB number, as the K70 Core reports them.
+_ROWS = [[(41, 1), (0, 1), (58, 1), (59, 1), (60, 1), (61, 1), (0, .5), (62, 1), (63, 1), (64, 1), (65, 1), (0, .5), (66, 1), (67, 1), (68, 1), (69, 1), (0, .25), (70, 1), (71, 1), (72, 1)],
+         [(k, 1) for k in (53, *range(30, 40), 45, 46)] + [(42, 2), (0, .25), (73, 1), (74, 1), (75, 1), (0, .25), (83, 1), (84, 1), (85, 1), (86, 1)],
+         [(43, 1.5)] + [(k, 1) for k in (20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48)] + [(49, 1.5), (0, .25), (76, 1), (77, 1), (78, 1), (0, .25), (95, 1), (96, 1), (97, 1), (87, 1)],
+         [(57, 1.75)] + [(k, 1) for k in (4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52)] + [(40, 2.25), (0, 3.5), (92, 1), (93, 1), (94, 1)],
+         [(106, 1.25), (100, 1)] + [(k, 1) for k in (29, 27, 6, 25, 5, 17, 16, 54, 55, 56)] + [(110, 2.75), (0, 1.25), (82, 1), (0, 1.25), (89, 1), (90, 1), (91, 1), (88, 1)],
+         [(105, 1.25), (108, 1.25), (107, 1.25), (44, 6.25), (111, 1.25), (122, 1.25), (101, 1.25), (109, 1.25), (0, .25), (80, 1), (81, 1), (79, 1), (0, .25), (98, 2), (99, 1)]]
+ACROSS = {}                                     # where a key is, from 0 (left) to 1 (right)
+for _r in _ROWS:
+    _x = 0
+    for _k, _w in _r:
+        if _k:
+            ACROSS[_k] = (_x + _w / 2) / 22.5
+        _x += _w
+ENDS = ((41, 58, 59, 60, 61, 53, 30, 31, 32, 33, 34, 43, 20, 26, 8, 21, 23, 57, 4, 22, 7, 9, 10, 106, 100, 29, 27, 6, 25, 5, 105, 108, 107), tuple(range(70, 100)))
+LETTERS = tuple(range(4, 30))
+NUMPAD = tuple(range(83, 100))
+DIGITS = {"0": 98, **{str(i): 88 + i for i in range(1, 10)}}
+BOTTOM = (105, 108, 107, 44, 111, 122, 101, 109)
+CAB = [("revs", "Engine speed"), ("fuel", "Fuel"), ("brakes", "Brakes and reverse"), ("limit", "Speed limit"), ("speed", "Too fast"), ("lamps", "Warning lamps"), ("done", "Delivery")]
+AMBER, DARK, RED, GREEN, WHITE, BLUE, ICE = "ff5a00", "000000", "ff0000", "00ff28", "ffffff", "0028ff", "00b4ff"
+
+
+class Cab(threading.Thread):
+    """3.3.1: your truck on the keyboard, while you drive. The ends blink with the turn signals: that
+    follows the lamps themselves, so it's in step with the click in the cab. The rest is like a
+    dashboard: see keys(). Your own lights stay on every key that isn't needed."""
 
     def __init__(self, hub):
         super().__init__(daemon=True)
-        self.hub, self.on, self.told, self.lit = hub, False, None, [-9.0, -9.0]
-        self.seen, self.d = None, {}
+        self.hub, self.signals, self.cab, self.told, self.lit = hub, False, (), None, [-9.0, -9.0]
+        self.seen, self.d, self.count, self.cheer, self.fast = None, {}, None, -9.0, False
 
-    def look(self, now=None, clock=None):
-        """(left, right), each 0 nothing, 1 between two flashes, 2 lit. None: nobody's driving."""
-        now, clock = time.time() if now is None else now, time.monotonic() if clock is None else clock
+    def read(self, now=None):
+        """What the game says, or None when nobody's driving."""
         try:
             fd = os.open(TRUCK, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
             with os.fdopen(fd, "rb") as f:
                 st = os.fstat(f.fileno())
-                if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or abs(now - st.st_mtime) > 2:
+                if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or abs((time.time() if now is None else now) - st.st_mtime) > 2:
                     return None
                 if (st.st_ino, st.st_mtime_ns) != self.seen:
                     d = json.loads(f.read(8192))
-                    self.seen, self.d = (st.st_ino, st.st_mtime_ns), d if isinstance(d, dict) else {}
+                    self.seen = (st.st_ino, st.st_mtime_ns)
+                    self.d = {k: v for k, v in d.items() if type(v) in (int, bool)} if isinstance(d, dict) else {}
+                    self.d["miles"] = not isinstance(d, dict) or d.get("game") != "eut2"
+                return self.d
         except (OSError, ValueError, RecursionError):
             return None
-        out = []
+
+    def keys(self, d, clock):
+        """{a key: its colour}, for what the game says now (None: nothing) at this moment."""
+        out, d, gauges = {}, d or {}, ()
+        has = d.get
+        driving = has("driving") is True
+        if driving and has("power") == 1:
+            # too fast: from 5 mph over, until you're back at the limit
+            self.fast = has("limit", 0) > 0 and abs(has("speed", 0)) - has("limit", 0) > (400 if self.fast else 2235)
+            if self.fast and "speed" in self.cab:
+                out.update(dict.fromkeys(LETTERS, RED))
+            sign = []
+            if "limit" in self.cab and has("limit", 0) > 0:
+                # in reading order: the first number white, what comes after it light blue.
+                # So 65 is a white 6 and a blue 5, and 55 only a blue 5
+                n = str(round(has("limit") * 3.6 / 1000 * (0.621371 if has("miles", True) else 1)))
+                out.update(dict.fromkeys(NUMPAD, DARK))
+                sign = [DIGITS[c] for c in n]
+                out.update({DIGITS[c]: ICE if i else WHITE for i, c in enumerate(n)})
+            if "revs" in self.cab:
+                most = has("rpmMost", 0) if has("rpmMost", 0) > 1000 else 2500
+                n = round(12 * min(1, max(0, has("rpm", 0) - 400) / (most - 400))) if has("running") == 1 else 0
+                out.update({58 + i: (GREEN if i < 7 else AMBER if i < 10 else RED) if i < n else DARK for i in range(12)})
+            if "fuel" in self.cab and "fuel" in d:
+                n = min(10, max(1, -(-has("fuel") // 10)))
+                out.update({30 + i: (RED if has("fuelLow") == 1 else WHITE) if i < n else DARK for i in range(10)})
+            if "lamps" in self.cab:
+                out.update({70: BLUE if has("highBeam") == 1 else DARK, 71: RED if has("parked") == 1 else DARK, 72: AMBER if has("fuelLow") == 1 else DARK})
+            gauges = {k for k in out if 30 <= k < 40 or 58 <= k < 73 or k in sign}     # the signals go around these
+            if "brakes" in self.cab and (has("brake") == 1 or has("reverse") == 1):
+                out.update(dict.fromkeys(BOTTOM, RED if has("brake") == 1 else WHITE))
+        else:
+            self.fast = False
         for i, side in enumerate(("left", "right")):
-            lamp = self.d.get("driving") is True and self.d.get(side + "Lamp") == 1
+            lamp = driving and has(side + "Lamp") == 1
             if lamp:
                 self.lit[i] = clock
             # (the switch alone isn't enough: with the key out of the truck nothing flashes)
-            on = self.d.get("driving") is True and (self.d.get(side) == 1 or self.d.get("hazard") == 1)
-            out.append(2 if lamp else 1 if on and clock - self.lit[i] < 1.2 else 0)
-        return tuple(out)
+            on = driving and (has(side) == 1 or has("hazard") == 1) and clock - self.lit[i] < 1.2
+            if self.signals and (lamp or on):
+                out.update({k: AMBER if lamp else DARK for k in ENDS[i] if k not in gauges})
+        # a delivery: green runs across, twice
+        n = has("delivered")
+        if n is not None:
+            if self.count is not None and n == self.count + 1 and "done" in self.cab:
+                self.cheer = clock
+            self.count = n
+        at = clock - self.cheer
+        if 0 <= at < 2.4:
+            head = at % 1.2 / 1.2 * 1.5
+            out.update({k: GREEN if head - 0.5 < x <= head else DARK for k, x in ACROSS.items()})
+        return out
 
     def run(self):
         while True:
-            board = self.hub.board
-            now = self.look() if board and self.on else None
-            want = (board, now or (0, 0))
-            if board and want != self.told and (self.told is not None and self.told[0] == board or now not in (None, (0, 0))):
-                if did("POST", "/api/vertex/signal", {"deviceId": board[1], "left": want[1][0], "right": want[1][1]}):
-                    self.told = want
-            time.sleep(1 if now is None else 0.02)
+            board, now = self.hub.board, None
+            if board and (self.signals or self.cab):
+                now = self.read()
+            want = self.keys(now, time.monotonic())
+            if board and (self.told is None or self.told[0] != board):
+                self.told = (board, {})         # (it starts with none)
+            if board and want != self.told[1] and did("POST", "/api/vertex/keys", {"deviceId": board[1], "keys": {str(k): c for k, c in want.items()}}):
+                self.told = (board, want)
+            time.sleep(1 if now is None and not want else 0.02)
 
 
 def run():
@@ -549,8 +621,8 @@ def run():
     os.chmod(SOCK, 0o600)
     s.setblocking(False)
     hub, battery, last, kept = Hub(), Battery(), None, time.monotonic()
-    signals = Signals(hub)
-    signals.start()
+    cab = Cab(hub)
+    cab.start()
 
     def end(*_):
         raise SystemExit(0)
@@ -559,7 +631,7 @@ def run():
     try:
         while True:
             cfg, kinds, devs, now = load(), plugged(), {}, time.monotonic()
-            signals.on = cfg["signals"]
+            cab.signals, cab.cab = cfg["signals"], tuple(cfg["cab"])
             if not cfg["use"] or not kinds:
                 hub.stop()
                 hub.tries, hub.again, hub.problem = 0, 0.0, ""
@@ -625,7 +697,7 @@ def says(a, cfg):
 def status(cfg):
     v = read(SHOWS, {})
     v = v if isinstance(v, dict) else {}
-    return {"ok": True, "use": cfg["use"], "together": cfg["together"], "signals": cfg["signals"], "lights": cfg["lights"], "dpi": cfg["dpi"], "aim": cfg["aim"], "accent": accent(), "over": over(),
+    return {"ok": True, "use": cfg["use"], "together": cfg["together"], "signals": cfg["signals"], "cab": [{"id": k, "name": n, "on": k in cfg["cab"]} for k, n in CAB], "lights": cfg["lights"], "dpi": cfg["dpi"], "aim": cfg["aim"], "accent": accent(), "over": over(),
             "buttons": [{"id": b, "name": n, "says": says(cfg["buttons"].get(b), cfg), "changed": b in cfg["buttons"]} for b, n in BUTTONS],
             "keys": [{"id": k, "name": keyname(int(k)), "says": says(cfg["keys"][k], cfg)} for k in sorted(cfg["keys"], key=int)],
             "macros": [dict(m, says=[" + ".join(map(keyname, s["keys"])) if "keys" in s else "Wait %g s" % (s["wait"] / 1000) if "wait" in s else "Type “%s”" % s["text"] for s in m["steps"]]) for m in cfg["macros"]],
@@ -637,7 +709,7 @@ def change(d, q):
     """One request. "" when it worked, or what to tell you."""
     if isinstance(q.get("set"), dict):
         for k, v in q["set"].items():
-            if k in ("use", "together", "signals", "dpi", "aim"):
+            if k in ("use", "together", "signals", "cab", "dpi", "aim"):
                 d[k] = v
     if isinstance(q.get("lights"), dict):
         who = ("mouse", "keyboard") if d["together"] or q.get("who") not in ("mouse", "keyboard") else (q["who"],)

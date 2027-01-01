@@ -87,7 +87,17 @@ ColumnLayout {
             checked: sec.st.signals !== false
             onToggled: on => Gear.send({ set: { signals: on } })
         }
-        SettingRow { visible: sec.hasKeyboard && sec.st.signals !== false && !Truck.on; title: "The Logbook is off"; action: "Open the Logbook"; onActivated: Truck.open = true }
+        SettingRow { visible: sec.hasKeyboard; title: "Your truck on the keys"; detail: "While you drive: F1 to F12 show the engine speed, 1 to 0 the fuel, and the bottom row lights up when you brake or reverse. The number pad shows the speed limit: white first, then blue. 65 is a white 6 and a blue 5, and 55 only a blue 5. The letters turn red from 5 mph over it. Print Screen, Scroll Lock and Pause are the high beams, parking brake and low fuel. A delivery runs green across." }
+        Flow {
+            Layout.fillWidth: true
+            visible: sec.hasKeyboard
+            spacing: 8
+            Repeater {
+                model: sec.st.cab || []
+                delegate: GearChip { required property var modelData; text: modelData.name; on: modelData.on; onClicked: Gear.send({ set: { cab: sec.st.cab.filter(c => c.on !== (c.id === modelData.id)).map(c => c.id) } }) }
+            }
+        }
+        SettingRow { visible: sec.hasKeyboard && !Truck.on; title: "The Logbook is off"; action: "Open the Logbook"; onActivated: Truck.open = true }
         SectionNote { visible: sec.hasKeyboard; text: "Fn with the brightness key on the keyboard works too." }
     }
 

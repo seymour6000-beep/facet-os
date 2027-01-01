@@ -156,7 +156,7 @@ index b1de2f67..42b018e8 100644
  
 diff --git a/src/devices/k70core/vertex.go b/src/devices/k70core/vertex.go
 new file mode 100644
-index 00000000..e7ed084f
+index 00000000..3b9759c4
 --- /dev/null
 +++ b/src/devices/k70core/vertex.go
 @@ -0,0 +1,160 @@
@@ -171,7 +171,9 @@ index 00000000..e7ed084f
 +	"OpenLinkHub/src/keyboards"
 +	"OpenLinkHub/src/logger"
 +	"encoding/binary"
-+	"slices"
++	"encoding/hex"
++	"maps"
++	"strconv"
 +	"sync"
 +)
 +
@@ -179,22 +181,16 @@ index 00000000..e7ed084f
 +	mutex sync.Mutex
 +	keys  map[int]keyboards.Key // by the key's place in what the keyboard reports
 +	held  map[int]func()
-+	// turn signals (with deviceLock taken)
-+	signal [2]uint8 // left, right: 0 nothing, 1 between two flashes, 2 lit
-+	under  []byte   // the keyboard's own colours, as they were last written
++	// what a truck in a game shows on the keys (with deviceLock taken)
++	over  map[uint16][3]byte // by the key's USB number, as in KeyData
++	under []byte             // the keyboard's own colours, as they were last written
 +}
 +
-+// vertexSides: the keys at each end of the keyboard, by their USB number (as in KeyData)
-+var vertexSides = [2][]uint16{
-+	{41, 58, 59, 60, 61, 53, 30, 31, 32, 33, 34, 43, 20, 26, 8, 21, 23, 57, 4, 22, 7, 9, 10, 106, 100, 29, 27, 6, 25, 5, 105, 108, 107},
-+	{70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99},
-+}
-+
-+// vertexPaint lays the turn signals over the keyboard's own colours. Nothing is saved: when
-+// the signal stops, what's under it is simply there again.
++// vertexPaint lays those keys over the keyboard's own colours. Nothing is saved: when
++// they're gone, what's under them is simply there again.
 +func (d *Device) vertexPaint(data []byte) []byte {
 +	d.vertex.under = append(d.vertex.under[:0], data...)
-+	if d.vertex.signal == [2]uint8{} {
++	if len(d.vertex.over) == 0 {
 +		return data
 +	}
 +	keyboard, ok := d.DeviceProfile.Keyboards[d.DeviceProfile.Profile]
@@ -202,23 +198,18 @@ index 00000000..e7ed084f
 +		return data
 +	}
 +	out := append([]byte(nil), data...)
-+	for side, now := range d.vertex.signal {
-+		if now == 0 {
-+			continue
-+		}
-+		var color [3]byte
-+		if now == 2 {
-+			color = [3]byte{255, 90, 0}
-+		}
-+		for _, row := range keyboard.Row {
-+			for _, key := range row.Keys {
-+				if len(key.KeyData) == 0 || !slices.Contains(vertexSides[side], key.KeyData[0]) {
-+					continue
-+				}
-+				for _, at := range key.PacketIndex {
-+					if at >= 0 && at+2 < len(out) {
-+						copy(out[at:at+3], color[:])
-+					}
++	for _, row := range keyboard.Row {
++		for _, key := range row.Keys {
++			if len(key.KeyData) == 0 {
++				continue
++			}
++			color, ours := d.vertex.over[key.KeyData[0]]
++			if !ours {
++				continue
++			}
++			for _, at := range key.PacketIndex {
++				if at >= 0 && at+2 < len(out) {
++					copy(out[at:at+3], color[:])
 +				}
 +			}
 +		}
@@ -226,20 +217,29 @@ index 00000000..e7ed084f
 +	return out
 +}
 +
-+// VertexSignal shows the turn signals of a truck in a game
-+func (d *Device) VertexSignal(left, right uint8) uint8 {
-+	if left > 2 || right > 2 || d.DeviceProfile == nil {
++// VertexKeys gives some keys another colour for now: {"58": "ff5a00"}. None: all as they were.
++func (d *Device) VertexKeys(keys map[string]string) uint8 {
++	if len(keys) > 200 || d.DeviceProfile == nil {
 +		return 0
++	}
++	over := make(map[uint16][3]byte, len(keys))
++	for k, v := range keys {
++		place, err := strconv.ParseUint(k, 10, 16)
++		color, bad := hex.DecodeString(v)
++		if err != nil || bad != nil || len(color) != 3 {
++			return 0
++		}
++		over[uint16(place)] = [3]byte(color)
 +	}
 +	d.deviceLock.Lock()
 +	defer d.deviceLock.Unlock()
 +	if d.Exit {
 +		return 0
 +	}
-+	if d.vertex.signal == [2]uint8{left, right} {
++	if maps.Equal(d.vertex.over, over) {
 +		return 1
 +	}
-+	d.vertex.signal = [2]uint8{left, right}
++	d.vertex.over = over
 +	if len(d.vertex.under) > 0 {
 +		d.writeColorBuffer(d.vertexPaint(append([]byte(nil), d.vertex.under...)))
 +	}
@@ -398,7 +398,7 @@ index 00000000..1025124c
 +	return true
 +}
 diff --git a/src/server/server.go b/src/server/server.go
-index 11d1a064..de930128 100644
+index 11d1a064..c2066a08 100644
 --- a/src/server/server.go
 +++ b/src/server/server.go
 @@ -5,6 +5,8 @@ package server
@@ -414,15 +414,15 @@ index 11d1a064..de930128 100644
  	resp.Send(w)
  }
  
-+// vertexSignal shows a truck's turn signals on the keyboard (Alloy)
-+func vertexSignal(w http.ResponseWriter, r *http.Request) {
++// vertexKeys gives some keys of the keyboard another colour for now (Alloy)
++func vertexKeys(w http.ResponseWriter, r *http.Request) {
 +	q := struct {
-+		DeviceId    string
-+		Left, Right uint8
++		DeviceId string
++		Keys     map[string]string
 +	}{}
 +	resp := &Response{Code: http.StatusOK}
 +	if json.NewDecoder(r.Body).Decode(&q) == nil && devices.GetDevice(q.DeviceId) != nil {
-+		if out := devices.CallDeviceMethod(q.DeviceId, "VertexSignal", q.Left, q.Right); len(out) > 0 {
++		if out := devices.CallDeviceMethod(q.DeviceId, "VertexKeys", q.Keys); len(out) > 0 {
 +			resp.Status = int(out[0].Uint())
 +		}
 +	}
@@ -436,7 +436,7 @@ index 11d1a064..de930128 100644
  	handleFunc(r, "/api/lcd/image", http.MethodPost, setDeviceLcdImage)
  	handleFunc(r, "/api/brightness", http.MethodPost, changeBrightness)
  	handleFunc(r, "/api/brightness/gradual", http.MethodPost, changeBrightnessGradual)
-+	handleFunc(r, "/api/vertex/signal", http.MethodPost, vertexSignal)
++	handleFunc(r, "/api/vertex/keys", http.MethodPost, vertexKeys)
  	handleFunc(r, "/api/contrast/gradual", http.MethodPost, changeContrastGradual)
  	handleFunc(r, "/api/backlight/gradual", http.MethodPost, changeBacklightGradual)
  	handleFunc(r, "/api/colortone", http.MethodPost, changeColorTone)
