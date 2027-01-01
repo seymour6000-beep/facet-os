@@ -1,0 +1,47 @@
+name: Alloy speed
+# 3.6: measures an Alloy image in a virtual PC: starting, memory, the processor with nobody
+# using it, and size. tests/speed/which says which image. Publishes nothing.
+on:
+  push:
+    branches: ["alloy-3.*"]
+    paths: ["tests/speed/**", ".github/workflows/speed.yml"]
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: speed-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jlumbroso/free-disk-space@main
+        with: { tool-cache: true, large-packages: false, swap-storage: false }
+      - name: Get the image
+        run: |
+          sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick skopeo jq >/dev/null
+          sudo chmod 666 /dev/kvm; img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/alloy-os:$(cat tests/speed/which)"
+          skopeo inspect --raw "docker://$img" | jq -r '"SIZE download \([.layers[].size]|add/1048576|floor) MB in \(.layers|length) pieces", (.layers|sort_by(-.size)|.[:12][]|"SIZE piece \(.size/1048576|floor) MB")'
+          # what an update from the version before really downloads
+          for v in $(cat tests/speed/before); do
+            skopeo inspect --raw "docker://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/alloy-os:$v" > /tmp/a.json; skopeo inspect --raw "docker://$img" > /tmp/b.json
+            jq -rn --slurpfile a /tmp/a.json --slurpfile b /tmp/b.json --arg v "$v" '($a[0].layers|map(.digest)) as $h | [$b[0].layers[]|select(.digest as $d|$h|index($d)|not)|.size] as $n | "SIZE update from \($v): \($n|add/1048576|floor) MB in \($n|length) new pieces, biggest \($n|sort|reverse|.[:6]|map(./1048576|floor))"'
+          done
+          # and what every next version brings as long as the base stays: all that isn't in a kept base
+          for t in $(skopeo list-tags "docker://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/alloy-os" | jq -r '.Tags[]|select(startswith("base-"))'); do
+            skopeo inspect --raw "docker://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/alloy-os:$t" > /tmp/a.json; skopeo inspect --raw "docker://$img" > /tmp/b.json
+            jq -rn --slurpfile a /tmp/a.json --slurpfile b /tmp/b.json --arg v "$t" '($a[0].layers|map(.digest)) as $h | [$b[0].layers[]|select(.digest as $d|$h|index($d)|not)|.size] as $n | "SIZE on top of \($v): \($n|add/1048576|floor) MB in \($n|length) pieces; the base itself \([$a[0].layers[].size]|add/1048576|floor) MB"'
+          done
+          sudo podman run -d --name reg -p 5000:5000 docker.io/library/registry:2
+          cp base/tests/vm/alloy-vmtest-user.service tests/speed/
+          sudo podman build -q --build-arg IMG="$img" -t localhost:5000/alloy-vm:new tests/speed
+          sudo podman push -q --tls-verify=false localhost:5000/alloy-vm:new
+          sudo podman rmi $(sudo podman images -q --no-trunc | sort -u | grep -v "$(sudo podman inspect -f "{{.Image}}" reg)") -f >/dev/null 2>&1 || true; df -h /
+      - name: Install
+        run: bash base/tests/vm/install.sh new /tmp/new.raw
+      - name: Measure
+        run: python3 -u base/tests/vm/run.py /tmp/new.raw speed vmshots
+      - if: ${{ !cancelled() }}
+        run: for f in vmshots/*.jpg; do [ -f "$f" ] && { echo "#SHOT $(basename $f)"; base64 -w 3000 "$f" | sed 's/^/#D /'; echo "#ENDSHOT"; }; done; true

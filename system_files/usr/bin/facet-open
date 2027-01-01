@@ -9,19 +9,24 @@ flat() { flatpak info "$1" >/dev/null 2>&1; }
 # 4.0: Alloy's own Settings page; KDE's only if the Alloy desktop isn't running
 page() { qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page "$1" >/dev/null 2>&1 && exit 0; }
 
+# 3.6: one look at /proc by this shell itself (it was about 20 programs each time)
 running_json() {
-    local out="{" first=1 name pat
-    for pair in "browser:chrome" "steam:steam" "files:dolphin" "terminal:ptyxis|konsole" \
-                "store:bazaar|plasma-discover" "settings:systemsettings"; do
-        name="${pair%%:*}"; pat="${pair#*:}"
-        if pgrep -u "$(id -u)" -x "$pat" >/dev/null 2>&1; then v=true
-        elif [ "$name" = files ] && pgrep -u "$(id -u)" -f "^[^ ]*(qs|quickshell) -p [^ ]*/facet-files/" >/dev/null 2>&1; then v=true   # Alloy Files
-        elif [ "$name" = store ] && pgrep -u "$(id -u)" -f "^[^ ]*(qs|quickshell) -p [^ ]*/facet-store/" >/dev/null 2>&1; then v=true   # Alloy Store
-        else v=false; fi
-        if [ $first = 1 ]; then first=0; else out+=","; fi
-        out+="\"$name\":$v"
-    done
-    printf '%s}\n' "$out"
+    local browser=false steam=false files=false terminal=false store=false settings=false d c a
+    for d in "${FACET_PROC:-/proc}"/[0-9]*; do
+        [ "$d" != "/proc/$$" ] && [ -O "$d" ] && read -r c < "$d/comm" || continue
+        case "$c" in
+            chrome) browser=true ;;
+            steam) steam=true ;;
+            dolphin) files=true ;;
+            ptyxis|konsole) terminal=true ;;
+            bazaar|plasma-discover) store=true ;;
+            systemsettings) settings=true ;;
+            qs|quickshell)          # Alloy Files and the Alloy Store
+                a=""; while IFS= read -r -d '' c; do a+="$c "; done < "$d/cmdline"
+                case "$a" in *"-p "*/facet-files/*) files=true ;; *"-p "*/facet-store/*) store=true ;; esac ;;
+        esac
+    done 2>/dev/null
+    printf '{"browser":%s,"steam":%s,"files":%s,"terminal":%s,"store":%s,"settings":%s}\n' $browser $steam $files $terminal $store $settings
 }
 
 case "${1:-}" in

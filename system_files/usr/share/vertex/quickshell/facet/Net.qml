@@ -139,8 +139,8 @@ Singleton {
         interval: 700
         onTriggered: net.refresh()
     }
-    Timer {
-        interval: 30000
+    Timer {             // "nmcli monitor" says when something changes; this is only for how strong the Wi-Fi is
+        interval: net.wired ? 300000 : 60000
         running: true
         repeat: true
         triggeredOnStart: true

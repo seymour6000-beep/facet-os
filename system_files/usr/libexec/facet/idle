@@ -34,7 +34,10 @@ args() {
     fi
 }
 
-stamp() { stat -c %Y "$STATE/idle-screen" "$STATE/idle-sleep" "$STATE/idle-drive" 2>/dev/null | tr '\n' ' '; }
+# 3.6: waiting and looking without starting a program (it was three, every 3 seconds)
+exec {never}<> <(:)
+nap() { read -r -t "$1" -u "$never" || true; }
+settings() { local f v; now=""; for f in idle-screen idle-sleep idle-drive; do v=""; [ -r "$STATE/$f" ] && read -r -n 8 v < "$STATE/$f"; now+="$v|"; done; }
 
 case "${1:-}" in
     args) args; exit 0 ;;
@@ -47,10 +50,18 @@ pid=""
 trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null; exit 0' TERM INT HUP
 while :; do
     mapfile -t a < <(args)
+    settings; last="$now"
+    if [ "${#a[@]}" -le 1 ]; then          # 3.6: everything on "never". (swayidle stops at once then: it was started again every second)
+        pid=""
+        while settings; [ "$now" = "$last" ]; do
+            [ -S "${XDG_RUNTIME_DIR:-/run/user/$UID}/${WAYLAND_DISPLAY:-wayland-1}" ] || exit 0
+            nap 3
+        done
+        continue
+    fi
     swayidle "${a[@]}" &
     pid=$!
-    last="$(stamp)"
-    while kill -0 "$pid" 2>/dev/null && [ "$(stamp)" = "$last" ]; do sleep 3; done
+    while kill -0 "$pid" 2>/dev/null && { settings; [ "$now" = "$last" ]; }; do nap 3; done
     kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
     # stop quietly when the session is gone
     [ -S "${XDG_RUNTIME_DIR:-/run/user/$UID}/${WAYLAND_DISPLAY:-wayland-1}" ] || exit 0

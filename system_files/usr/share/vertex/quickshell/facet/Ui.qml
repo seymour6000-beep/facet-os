@@ -28,6 +28,8 @@ Singleton {
     // Auto-hide taskbar (1.1.2, off unless you turn it on).
     property bool taskbarAutoHide: Quickshell.env("FACET_AUTOHIDE") === "1"
     property bool taskbarPeek: false
+    property bool settingsUsed: false        // opened at least once since you signed in
+    onSettingsOpenChanged: if (settingsOpen) settingsUsed = true
     property bool settingsOpen: false
     property string settingsPage: "display"
     // Power menu opened by "Restart now" on the update pop-up starts the restart countdown.

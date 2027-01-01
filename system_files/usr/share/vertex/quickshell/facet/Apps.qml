@@ -217,14 +217,18 @@ Singleton {
             onStreamFinished: apps.running = Logic.parse(this.text, apps.running)
         }
     }
+    // 3.6: when a window opens or closes, and once a minute for what has none (Steam, closed to
+    // the corner). It was every 4 seconds, day and night.
+    Connections { target: Windows; function onListChanged() { lookSoon.restart(); } }
+    Timer { id: lookSoon; interval: 400; onTriggered: if (!poll.running) poll.running = true }
     Timer {
-        interval: 4000
+        interval: 60000
         running: true
         repeat: true
         triggeredOnStart: true
         onTriggered: if (!poll.running) poll.running = true
     }
-    // While something is starting, check every 0.3 s (not every 4 s) so the
+    // While something is starting, check every 0.3 s (not every minute) so the
     // taskbar shows it's open the moment it is.
     Timer {
         id: fastPoll
