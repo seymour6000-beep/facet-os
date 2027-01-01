@@ -58,6 +58,34 @@ class Light(unittest.TestCase):
         self.assertIn(':base-$key"', b)
         self.assertIn("date -u +%G-%V", b)                 # Fedora's fixes, every week
 
+    def test_no_drawing_all_the_time(self):
+        """a small thing that fades for ever draws its whole window again 60 times a second"""
+        self.assertNotIn("Animation.Infinite", text(QML + "Taskbar.qml"))
+
+    def test_waiting_without_programs(self):
+        for f in ("idle", "nightlight"):
+            s = text("system_files/usr/libexec/facet/" + f)
+            self.assertNotIn("sleep 3", s)
+            self.assertNotIn("stat -c", s)
+
+    def test_restart_question(self):
+        """with nothing downloaded, it asks online twice an hour, not every 2 minutes"""
+        with tempfile.TemporaryDirectory() as t:
+            os.mkdir(t + "/bin")
+            with open(t + "/bin/facet-update", "w") as f:
+                f.write('#!/bin/sh\necho "$@" >> "$ASKED"\necho \'{"want": false, "stage": "none", "version": ""}\'\n')
+            os.chmod(t + "/bin/facet-update", 0o755)
+            s = text("system_files/usr/libexec/facet/auto-restart").replace("/usr/libexec/facet/common.sh", os.path.join(ROOT, "system_files/usr/libexec/facet/common.sh"))
+            env = dict(os.environ, PATH=t + "/bin:" + os.environ["PATH"], HOME=t, XDG_STATE_HOME=t + "/state", ASKED=t + "/asked",
+                       FACET_RUN_DIR=t, FACET_STAGED=t + "/staged")
+            env.pop("FACET_FAKE_RPMOSTREE", None)
+            def go():
+                subprocess.run(["bash", "-c", s], env=env, capture_output=True, timeout=20)
+                return len(open(t + "/asked").readlines()) if os.path.exists(t + "/asked") else 0
+            self.assertEqual([go(), go(), go()], [1, 1, 1])
+            open(t + "/staged", "w").close()                  # something is waiting: every time
+            self.assertEqual([go(), go()], [2, 3])
+
 
 if __name__ == "__main__":
     unittest.main()

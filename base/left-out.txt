@@ -3,6 +3,7 @@
 # Patterns are for whole names; * matches anything.
 [packages]
 bazzite-* | Bazzite's own welcome and update apps; Alloy has its own
+plasma-workspace-wallpapers | KDE's own pictures, 294 MB; Alloy deletes them and has its own
 krunner-yafti | opens Bazzite's welcome app from KDE search
 krunner-bazaar | Bazaar results in KDE search; Alloy has its own search and Store
 steamdeck-kde-presets* | Steam Deck look for KDE

@@ -46,6 +46,17 @@ live_reload() {
 }
 live_reload
 
+# 3.6: nothing downloaded and waiting: then there's only the question whether a new one wants a
+# restart, which goes online. Twice an hour is enough for that (facet-update-watch looks for and
+# downloads new updates every 5 minutes); it was every 2 minutes.
+if [ -z "${FACET_FAKE_RPMOSTREE:-}" ] && [ ! -e "${FACET_STAGED:-/run/ostree/staged-deployment}" ]; then
+    asked="$FACET_STATE/restart-asked"; t=0
+    [ -r "$asked" ] && read -r t < "$asked"
+    [[ "$t" =~ ^[0-9]+$ ]] || t=0
+    [ "$EPOCHSECONDS" -ge "$t" ] && [ $((EPOCHSECONDS - t)) -lt 1800 ] && exit 0
+    mkdir -p "$FACET_STATE"; echo "$EPOCHSECONDS" > "$asked"
+fi
+
 r="$(facet-update restart-wanted 2>/dev/null)" || exit 0
 get() { printf '%s' "$r" | python3 -I -c "import json,sys; print(json.load(sys.stdin).get(sys.argv[1], ''))" "$1"; }
 [ "$(get want)" = True ] || exit 0

@@ -28,7 +28,10 @@ args() {
     esac
 }
 
-stamp() { stat -c %Y "$STATE/night-mode" "$STATE/night-warmth" 2>/dev/null | tr '\n' ' '; }
+# 3.6: waiting and looking without starting a program (it was three, every 3 seconds)
+exec {never}<> <(:)
+nap() { read -r -t "$1" -u "$never" || true; }
+settings() { local f v; now=""; for f in night-mode night-warmth; do v=""; [ -r "$STATE/$f" ] && read -r -n 8 v < "$STATE/$f"; now+="$v|"; done; }
 
 case "${1:-}" in
     args) args; exit 0 ;;
@@ -41,13 +44,13 @@ SCREEN="${XDG_RUNTIME_DIR:-/run/user/$UID}/${WAYLAND_DISPLAY:-wayland-1}"   # go
 pid=""
 trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null; exit 0' TERM INT HUP
 while :; do
-    last="$(stamp)"
+    settings; last="$now"
     pid=""
     if mapfile -t a < <(args) && [ "${#a[@]}" -gt 0 ]; then
         wlsunset "${a[@]}" >/dev/null 2>&1 &
         pid=$!
     fi
-    while [ "$(stamp)" = "$last" ] && [ -S "$SCREEN" ] && { [ -z "$pid" ] || kill -0 "$pid" 2>/dev/null; }; do sleep 3; done
+    while settings; [ "$now" = "$last" ] && [ -S "$SCREEN" ] && { [ -z "$pid" ] || kill -0 "$pid" 2>/dev/null; }; do nap 3; done
     [ -n "$pid" ] && { kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; }
     [ -S "$SCREEN" ] || exit 0
     sleep 5

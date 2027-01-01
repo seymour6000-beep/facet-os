@@ -668,13 +668,16 @@ PanelWindow {
                     dot: state2 !== "downloading"
                     onClicked: Ui.openUpdates()
                     onRightClicked: bar.menuAt(updateBtn, Menus.update())
-                    // slow pulse while it downloads
-                    SequentialAnimation on opacity {
-                        running: updateBtn.state2 === "downloading"
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 0.45; duration: 700; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 1.0; duration: 700; easing.type: Easing.InOutSine }
-                        onRunningChanged: if (!running) updateBtn.opacity = 1
+                    // dimmer and brighter, once a second, while it downloads (3.6: it used to fade, which
+                    // drew the whole taskbar again 60 times a second for as long as the download took)
+                    opacity: dimNow ? 0.55 : 1
+                    property bool dimNow: false
+                    Timer {
+                        interval: 1000
+                        repeat: true
+                        running: updateBtn.state2 === "downloading" && updateBtn.visible && !Theme.reduceMotion
+                        onTriggered: updateBtn.dimNow = !updateBtn.dimNow
+                        onRunningChanged: if (!running) updateBtn.dimNow = false
                     }
                     HoverHandler {
                         id: updateHover
@@ -852,12 +855,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 9; height: 9; radius: 4.5
                             color: bar.endBad
-                            SequentialAnimation on opacity {
-                                running: recBtn.visible && !Theme.reduceMotion
-                                loops: Animation.Infinite
-                                NumberAnimation { to: 0.3; duration: 700 }
-                                NumberAnimation { to: 1; duration: 700 }
-                            }
+                            opacity: Theme.reduceMotion || Math.floor(recTick.now / 1000) % 2 === 0 ? 1 : 0.35       // 3.6: with the seconds, not 60 times in each
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter

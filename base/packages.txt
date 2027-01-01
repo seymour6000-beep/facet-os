@@ -334,7 +334,6 @@ plasma-systemmonitor
 plasma-thunderbolt
 plasma-vault
 plasma-workspace
-plasma-workspace-wallpapers
 plymouth
 plymouth-plugin-label
 plymouth-system-theme

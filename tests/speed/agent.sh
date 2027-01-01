@@ -8,6 +8,9 @@ each() { while IFS= read -r l; do say "$1 $l"; done; }
 U=tester
 if [ "$1" = user ]; then
     id $U >/dev/null 2>&1 || { useradd -m -G wheel -c "Test Person" $U && echo "$U:alloytest1" | chpasswd; }
+    # as on a PC in use: the one-time setup is long done, and nothing covers the desktop meanwhile
+    mkdir -p /var/lib/facet; touch /var/lib/facet/firstboot-done
+    d=/var/home/$U/.local/state/facet; [ -d $d ] || { mkdir -p $d; echo 0 > $d/idle-drive; echo 0 > $d/idle-screen; chown -R $U: /var/home/$U/.local; }
     exit 0
 fi
 turn="$(cat $S/turn 2>/dev/null || echo 1)"
@@ -20,6 +23,8 @@ if [ "$turn" = 2 ]; then
     systemd-analyze blame --no-pager | head -40 | each BLAME
     systemd-analyze critical-chain --no-pager 2>&1 | head -40 | each CHAIN
     /usr/libexec/alloy-look mem | each SIGNIN
+    # where the start stands still for a moment
+    journalctl -b -o short-monotonic --no-pager | awk -F'[][]' '{t=$2+0; if (t-p > 0.5 && t < 60) print p " -> " t "  " substr(l, 1, 150) "  ##  " substr($0, 1, 170); p=t; l=$0}' | head -30 | each GAP
 fi
 say "READY-LOGIN"
 for _ in $(seq 1 100); do [ -e /run/user/$(id -u $U)/facet/shell-ready ] && [ ! -e /run/user/$(id -u $U)/facet/early ] && break; sleep 2; done
@@ -36,5 +41,6 @@ as systemctl --user list-units --type=service --state=running --no-legend --plai
 systemctl list-timers --no-legend --no-pager | each TIMER
 as systemctl --user list-timers --no-legend --no-pager | each UTIMER
 rpm -qa --qf '%{SIZE} %{NAME}\n' | sort -rn | head -90 | awk '{printf "%d MB %s\n", $1/1048576, $2}' | each PKG
+for p in python3-botocore mariadb-server ibus unicode-ucd kernel-devel gcc fluid-soundfont-gm oxygen-cursor-themes oxygen-icon-theme glibc-all-langpacks plasma-workspace-wallpapers scx-scheds webkitgtk6.0 webkit2gtk4.1 clang22-libs llvm22-libs; do rpm -q $p >/dev/null && say "NEEDS $p: $(rpm -q --whatrequires $p --qf '%{NAME} ' 2>/dev/null | cut -c1-200)"; done
 du -xm --max-depth=3 /usr 2>/dev/null | sort -rn | head -50 | each DU
 say DONE; systemctl poweroff
