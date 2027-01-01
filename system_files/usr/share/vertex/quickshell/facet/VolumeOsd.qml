@@ -37,7 +37,7 @@ PanelWindow {
     Timer { interval: 3000; running: true; onTriggered: osd.armed = true }
     Timer { id: hide; interval: Quickshell.env("FACET_SMOKE") === "1" ? 8000 : 1600; onTriggered: osd.shown = false }
 
-    // Alloy: a dark slanted plate, and the volume as a row of plates that fill in
+    // Alloy: dark glass, and the volume as a line that fills
     Item {
         id: face
         anchors.fill: parent
@@ -46,40 +46,39 @@ PanelWindow {
         property real drop: osd.shown || Theme.reduceMotion ? 0 : 26
         Behavior on drop { NumberAnimation { duration: 240; easing.type: Easing.OutQuint } }
         transform: Translate { y: face.drop; x: -face.drop * Theme.leanBy }
-        readonly property int steps: 14
         readonly property real level: Audio.muted ? 0 : Math.min(1, Audio.volume)
 
         SlantBox {
             anchors.fill: parent
+            round: 20
+            metal: false
             color: Theme.plateTop
             color2: Theme.plateBottom
+            edge: Theme.glows(0.35)
         }
         Icon {
             id: osdIcon
-            x: 52
+            x: 28
             anchors.verticalCenter: parent.verticalCenter
             facet: Audio.muted || Audio.volume <= 0.001 ? "vol-muted" : Audio.volume < 0.34 ? "vol-0" : Audio.volume < 0.67 ? "vol-1" : "vol-2"
             size: 24
             tint: Theme.plateText
         }
-        Row {
+        Rectangle {
+            id: way
             anchors.left: osdIcon.right
             anchors.leftMargin: 18
+            anchors.right: parent.right
+            anchors.rightMargin: 92
             anchors.verticalCenter: parent.verticalCenter
-            spacing: Theme.leanBy > 0 ? -7 : 8
-            Repeater {
-                model: face.steps
-                delegate: SlantBox {
-                    required property int index
-                    width: 24
-                    height: 20
-                    color: face.level * face.steps > index + 0.25 ? Theme.accentMid : Qt.rgba(1, 1, 1, 0.16)
-                }
-            }
+            height: 8
+            radius: 4
+            color: Qt.rgba(1, 1, 1, 0.16)
+            Rectangle { width: face.level > 0 ? Math.max(8, parent.width * face.level) : 0; height: 8; radius: 4; color: Theme.glow; Behavior on width { NumberAnimation { duration: Theme.motionFast } } }
         }
         Text {
             anchors.right: parent.right
-            anchors.rightMargin: 46
+            anchors.rightMargin: 28
             anchors.verticalCenter: parent.verticalCenter
             text: Audio.muted ? "Off" : Math.round(Audio.volume * 100)
             color: Theme.plateText

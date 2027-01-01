@@ -16,7 +16,7 @@ Scope {
     property bool failed: false
     property string message: ""
     property string pending: ""
-    readonly property string versionShort: Ui.version.split(".").slice(0, 2).join(".")
+    readonly property string versionShort: Ui.version.split(".").slice(0, Ui.version.indexOf("0.") === 0 ? 3 : 2).join(".")
     function lock() {
         if (lockObj.locked) return;
         failed = false;

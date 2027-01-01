@@ -92,7 +92,7 @@ ShellRoot {
         path: "/usr/share/facet/version"
         onLoaded: {
             var v = text().trim().split(".");
-            shell.version = v.length >= 2 ? v[0] + "." + v[1] : text().trim();
+            shell.version = v.length >= 2 ? (v[0] === "0" ? v.join(".") : v[0] + "." + v[1]) : text().trim();
         }
     }
 

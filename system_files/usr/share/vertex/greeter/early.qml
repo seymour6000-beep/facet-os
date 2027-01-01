@@ -33,7 +33,7 @@ ShellRoot {
 
     FileView {
         path: "/usr/share/facet/version"
-        onLoaded: root.version = text().trim().split(".").slice(0, 2).join(".")
+        onLoaded: root.version = text().trim().split(".").slice(0, text().trim().indexOf("0.") === 0 ? 3 : 2).join(".")
     }
     Process {
         id: weatherProc

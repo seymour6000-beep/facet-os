@@ -1,6 +1,6 @@
 import QtQuick
 
-// 3.3: Ask Alloy in Start (Greg picked "In Start"): what you typed, understood, on a copper
+// 3.3: Ask Alloy in Start (Greg picked "In Start"): what you typed, understood, on a lit
 // plate over the results. Enter does it; then it says so, with a way back.
 Item {
     id: pl
@@ -12,11 +12,13 @@ Item {
     readonly property bool single: rows.length === 1
     height: visible ? (single ? 132 : 64 + rows.length * 50) : 0
     visible: Ask.any
-    SlantBox { anchors.fill: parent; slant: Math.round(height * Theme.leanBy); round: 11; metal: false; color: pl.did || !Ask.acts ? (pl.solid ? "#2c383f" : Qt.rgba(1, 1, 1, 0.13)) : "#d98a5f"; color2: pl.did || !Ask.acts ? color : "#a4552e"; edge: pl.on && !pl.did ? "#ffffff" : "transparent" }
+    readonly property bool lit: Ask.acts && !did
+    readonly property color ink: lit ? "#04202c" : "#ffffff"
+    SlantBox { anchors.fill: parent; slant: Math.round(height * Theme.leanBy); round: 18; metal: false; color: pl.did || !Ask.acts ? (pl.solid ? "#2c383f" : Qt.rgba(1, 1, 1, 0.13)) : Theme.glow; color2: pl.did || !Ask.acts ? color : Theme.accentMid; edge: "transparent" }
     MouseArea { anchors.fill: parent; enabled: Ask.acts && !pl.did; hoverEnabled: true; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: pl.go() }
-    Icon { id: pic; x: pl.height * Theme.leanBy + 16; anchors.verticalCenter: parent.verticalCenter; visible: pl.single; facet: pl.did ? "check" : pl.single ? pl.rows[0].icon : ""; size: 46; tint: "#ffffff" }
+    Icon { id: pic; x: 26; anchors.verticalCenter: parent.verticalCenter; visible: pl.single; facet: pl.did ? "check" : pl.single ? pl.rows[0].icon : ""; size: 46; tint: pl.ink }
     Column {
-        x: pl.single ? pic.x + 68 : pl.height * Theme.leanBy + 14
+        x: pl.single ? pic.x + 68 : 30
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
         Repeater {
@@ -27,8 +29,8 @@ Item {
                 readonly property var s: pl.rows[index] || { title: "", line: "" }
                 width: pl.width - parent.x - pl.height * 0.4 - (pl.single ? key.width : 0)
                 height: pl.single ? 90 : 48
-                Text { id: big; width: Math.min(implicitWidth, parent.width - (undo.visible ? 110 : 0)); text: row.s.title; textFormat: Text.PlainText; color: "#ffffff"; font.family: Theme.font; font.pixelSize: pl.single ? 40 : 31; font.weight: Font.Bold; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 20; elide: Text.ElideRight }
-                Text { visible: pl.single; y: 54; width: parent.width; text: pl.did ? "Done" : row.s.line || ""; textFormat: Text.PlainText; color: pl.did || !Ask.acts ? Theme.plateDim : "#ffe9dc"; font.family: Theme.font; font.pixelSize: 24; elide: Text.ElideRight }
+                Text { id: big; width: Math.min(implicitWidth, parent.width - (undo.visible ? 110 : 0)); text: row.s.title; textFormat: Text.PlainText; color: pl.ink; font.family: Theme.font; font.pixelSize: pl.single ? 40 : 31; font.weight: Font.Bold; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 20; elide: Text.ElideRight }
+                Text { visible: pl.single; y: 54; width: parent.width; text: pl.did ? "Done" : row.s.line || ""; textFormat: Text.PlainText; color: pl.did || !Ask.acts ? Theme.plateDim : "#0b4253"; font.family: Theme.font; font.pixelSize: 24; elide: Text.ElideRight }
                 Text {
                     id: undo
                     visible: pl.did && !pl.single && !!row.s.undo
@@ -39,15 +41,16 @@ Item {
             }
         }
     }
+    Rectangle { visible: pl.lit && key.visible; anchors.fill: key; radius: 14; color: "#0a3140" }
     SlantKey {
         id: key
         anchors.right: parent.right
-        anchors.rightMargin: pl.height * 0.3 + 14
+        anchors.rightMargin: 24
         anchors.verticalCenter: parent.verticalCenter
         height: 62
         visible: pl.did ? pl.single && !!pl.rows[0].undo : Ask.acts
         width: visible ? rowWidth + 60 : 0
-        dark: pl.did
+        dark: true
         text: pl.did ? "Undo" : pl.on ? "Press Enter" : "Do it"
         onClicked: if (pl.did) Ask.undo(0); else pl.go()
     }

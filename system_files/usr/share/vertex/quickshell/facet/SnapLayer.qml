@@ -56,27 +56,26 @@ Scope {
                 required property int index
                 readonly property bool on: mini.lit === index
                 x: modelData[0]; y: modelData[1]; width: modelData[2]; height: modelData[3]
-                radius: 3
+                radius: 5
                 gradient: Gradient {
-                    GradientStop { position: 0; color: on ? Theme.pal.light : Qt.rgba(0.88, 0.93, 0.95, 0.80) }
-                    GradientStop { position: 1; color: on ? Theme.accentOnDark : Qt.rgba(0.60, 0.68, 0.72, 0.62) }
+                    GradientStop { position: 0; color: on ? Theme.glow : Qt.rgba(1, 1, 1, 0.20) }
+                    GradientStop { position: 1; color: on ? Theme.accentMid : Qt.rgba(1, 1, 1, 0.13) }
                 }
             }
         }
     }
-    component Plate: Item {              // dark glass under a metal rail, like the taskbar
+    component Plate: Item {              // dark glass
         Rectangle { anchors.fill: parent; anchors.margins: -7; anchors.topMargin: -2; radius: 18; color: Qt.rgba(0.02, 0.05, 0.07, 0.14) }
         Rectangle {
             anchors.fill: parent
-            radius: 12
+            radius: 20
             border.width: 1
-            border.color: Theme.glint
+            border.color: Theme.glows(0.35)
             gradient: Gradient {
                 GradientStop { position: 0; color: Theme.thin(Theme.plateTop, 0.92) }
                 GradientStop { position: 1; color: Theme.thin(Theme.plateBottom, 0.94) }
             }
         }
-        Rectangle { x: 14; width: parent.width - 28; height: 3; radius: 1.5; gradient: Gradient { GradientStop { position: 0; color: Theme.rail } GradientStop { position: 1; color: Theme.rail2 } } }
     }
 
     // ── while a window is dragged: it takes no clicks ──
@@ -117,14 +116,14 @@ Scope {
                     scale: now || Theme.reduceMotion ? 1 : 0.97
                     Behavior on opacity { NumberAnimation { duration: 140 } }
                     Behavior on scale { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-                    radius: 12
+                    radius: 14
                     border.width: 2
-                    border.color: Theme.rail
+                    border.color: Theme.glows(0.85)
                     gradient: Gradient {
-                        GradientStop { position: 0; color: Qt.rgba(0.86, 0.95, 0.97, 0.46) }
+                        GradientStop { position: 0; color: Theme.glows(0.26) }
                         GradientStop { position: 1; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.42) }
                     }
-                    Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 10; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.35) }
+                    Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 12; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
                 }
                 Item {
                     id: row
@@ -354,7 +353,7 @@ Scope {
                         anchors.fill: parent
                         radius: 12
                         border.width: 2
-                        border.color: Theme.rail
+                        border.color: Theme.glows(0.85)
                         gradient: Gradient {
                             GradientStop { position: 0; color: Theme.glassSheet }
                             GradientStop { position: 1; color: Theme.glassSheet2 }

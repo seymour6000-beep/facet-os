@@ -5,6 +5,7 @@ Item {
     id: pl
     property string kind: "sheet"            // sheet | dark | metal | copper (something needs you: dark, with an amber edge) | picture
     property bool shadow: true
+    function firm(c) { return Qt.rgba(c.r, c.g, c.b, Math.max(c.a, 0.97)); }
     property color high: kind === "dark" ? Theme.glassDeep : kind === "metal" ? Theme.metalTop : kind === "copper" ? Theme.glassDeep : kind === "picture" ? "#20292e" : Theme.glassSheet
     property color low: kind === "dark" ? Theme.glassDeep2 : kind === "metal" ? Theme.metalBottom : kind === "copper" ? Theme.glassDeep2 : kind === "picture" ? "#20292e" : Theme.glassSheet2
     property color rim: kind === "dark" ? Qt.rgba(1, 1, 1, Theme.light ? 0.45 : 0.22) : kind === "copper" ? "#f2c078" : kind === "picture" ? Qt.rgba(1, 1, 1, 0.9) : Theme.light ? "#ffffff" : Theme.glint
@@ -23,5 +24,5 @@ Item {
             color: Qt.rgba(0.02, 0.05, 0.07, 0.03)
         }
     }
-    SlantBox { anchors.fill: parent; slant: pl.slant; round: pl.round; metal: pl.kind === "metal"; color: pl.high; color2: pl.low; edge: pl.rim }
+    SlantBox { anchors.fill: parent; slant: pl.slant; round: pl.round; metal: pl.kind === "metal"; color: pl.firm(pl.high); color2: pl.firm(pl.low); edge: pl.rim }
 }

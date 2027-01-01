@@ -68,12 +68,23 @@ Rectangle {
                 }
             }
         }
-        // the corners that are cut off
+        // what's outside the circle isn't shown
         Shape {
             anchors.fill: parent
-            readonly property real l: height * 0.301
-            ShapePath { strokeWidth: -1; fillColor: Qt.rgba(0.03, 0.06, 0.08, 0.62); startX: 0; startY: 0; PathLine { x: frame.height * 0.301; y: 0 } PathLine { x: 0; y: frame.height } }
-            ShapePath { strokeWidth: -1; fillColor: Qt.rgba(0.03, 0.06, 0.08, 0.62); startX: frame.width; startY: 0; PathLine { x: frame.width; y: frame.height } PathLine { x: frame.width - frame.height * 0.301; y: frame.height } }
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: -1
+                fillColor: Qt.rgba(0.01, 0.05, 0.075, 0.66)
+                fillRule: ShapePath.OddEvenFill
+                startX: 0; startY: 0
+                PathLine { x: frame.width; y: 0 }
+                PathLine { x: frame.width; y: frame.height }
+                PathLine { x: 0; y: frame.height }
+                PathLine { x: 0; y: 0 }
+                PathMove { x: 0; y: frame.height / 2 }
+                PathArc { x: frame.width; y: frame.height / 2; radiusX: frame.width / 2; radiusY: frame.height / 2 }
+                PathArc { x: 0; y: frame.height / 2; radiusX: frame.width / 2; radiusY: frame.height / 2 }
+            }
         }
         MouseArea {
             anchors.fill: parent

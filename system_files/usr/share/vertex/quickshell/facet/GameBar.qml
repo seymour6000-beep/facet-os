@@ -152,22 +152,22 @@ PanelWindow {
         font.pixelSize: 15
     }
 
-    // Alloy: a dark slanted plate, the buttons leaning the same way
+    // Alloy: dark glass, above the taskbar
     Item {
         id: bar
         width: Math.min(gb.width - 32, 1000)
         height: 112
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 56
+        anchors.bottomMargin: Theme.barHeight2 + 44
 
-        SlantBox { anchors.fill: parent; slant: 62; color: Theme.plateTop; color2: Theme.plateBottom }
+        SlantBox { anchors.fill: parent; round: 20; metal: false; color: Theme.plateTop; color2: Theme.plateBottom; edge: Theme.glows(0.35) }
         MouseArea { anchors.fill: parent }   // keep clicks inside
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 66
-            anchors.rightMargin: 60
+            anchors.leftMargin: 26
+            anchors.rightMargin: 14
             anchors.topMargin: 14
             anchors.bottomMargin: 14
             spacing: 10
@@ -233,28 +233,29 @@ PanelWindow {
                         opacity: off ? 0.45 : 1
                         SlantBox {
                             anchors.fill: parent
-                            slant: 26
-                            color: tile.lit ? Theme.accentMid : tile.isSound ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, tm.pressed ? 0.26 : tm.containsMouse ? 0.20 : 0.11)
+                            round: 14
+                            metal: false
+                            color: tile.lit ? Theme.glow : tile.isSound ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, tm.pressed ? 0.26 : tm.containsMouse ? 0.20 : 0.11)
                         }
 
                         Column {
                             visible: !tile.isSound
                             anchors.centerIn: parent
-                            width: parent.width - 34
+                            width: parent.width - 12
                             spacing: 4
                             Icon {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 names: tile.modelData.icons
                                 facet: tile.modelData.facet
                                 size: 20
-                                tint: Theme.plateText
+                                tint: tile.lit ? "#04202c" : Theme.plateText
                             }
                             Text {
                                 width: parent.width
                                 horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideRight
                                 text: tile.modelData.label
-                                color: Theme.plateText
+                                color: tile.lit ? "#04202c" : Theme.plateText
                                 font.family: Theme.font
                                 font.pixelSize: 14
                                 font.weight: Font.DemiBold
@@ -265,7 +266,7 @@ PanelWindow {
                                 horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideRight
                                 text: tile.sub
-                                color: Theme.plateDim
+                                color: tile.lit ? "#0b4253" : Theme.plateDim
                                 font.family: Theme.font
                                 font.pixelSize: 11
                             }
@@ -275,8 +276,8 @@ PanelWindow {
                             visible: tile.isSound
                             anchors.fill: parent
                             anchors.margins: 10
-                            anchors.leftMargin: 28
-                            anchors.rightMargin: 28
+                            anchors.leftMargin: 16
+                            anchors.rightMargin: 16
                             spacing: 4
                             RowLayout {
                                 Layout.fillWidth: true

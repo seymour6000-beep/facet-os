@@ -92,7 +92,7 @@ ColumnLayout {
             }
         }
 
-        // the sound: small slanted lights, lit up to how loud each band is
+        // the sound: small lights, lit up to how loud each band is
         Repeater {
             model: 10
             delegate: Item {
@@ -103,7 +103,6 @@ ColumnLayout {
                 y: box.head
                 width: box.slot
                 height: box.tall
-                transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.10, 0, box.tall * 0.05, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                 Repeater {
                     model: 20
                     delegate: Rectangle {
@@ -112,7 +111,7 @@ ColumnLayout {
                         width: Math.min(58, box.slot * 0.58)
                         height: box.tall / 20 - 4
                         y: box.tall - (index + 1) * box.tall / 20 + 2
-                        radius: 2
+                        radius: 3
                         antialiasing: true
                         color: index < lights.lit ? (index > 15 ? box.bright : Theme.accentOnDark) : "white"
                         opacity: index < lights.lit ? 0.55 + index * 0.022 : 0.045
@@ -174,7 +173,8 @@ ColumnLayout {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Math.min(66, box.slot * 0.72)
                     height: 20
-                    slant: 8
+                    round: 10
+                    metal: false
                     y: box.yOf(band.db) - 10
                     color: band.hot ? "#ffffff" : "#e9eef0"
                     color2: band.hot ? "#dfe6e9" : "#b4bfc5"

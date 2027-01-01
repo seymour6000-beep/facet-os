@@ -30,7 +30,7 @@ const comps = new Set(files.map(f => f.replace(".qml", "")));
 const errors = [];
 const err = (f, m) => errors.push(`${f}: ${m}`);
 
-const known = new Set(`Matrix4x4 Scale Shape ShapePath PathPolyline PathCubic PathLine PathMove LinearGradient RadialGradient IdleInhibitor Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
+const known = new Set(`Matrix4x4 Scale Shape ShapePath PathPolyline PathCubic PathLine PathArc PathMove LinearGradient RadialGradient IdleInhibitor Item Rectangle Text TextInput Image Column Row Repeater MouseArea Timer Gradient GradientStop
 Transition ListModel Behavior ColorAnimation NumberAnimation FrameAnimation ShaderEffect Canvas Flickable GridView ColumnLayout RowLayout GridLayout MultiEffect PathSvg Component
 ShellRoot Variants Scope PanelWindow Singleton Process StdioCollector SplitParser IpcHandler SystemClock Region QsMenuOpener
 PwObjectTracker QtObject TextMetrics Connections Flow SequentialAnimation FileView TextEdit HoverHandler TapHandler DragHandler MultiPointTouchArea Binding ParallelAnimation PropertyAction PauseAnimation ScriptAction
