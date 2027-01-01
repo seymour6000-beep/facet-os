@@ -180,7 +180,7 @@ cp "$FAKE/qs" "$T/qs.bak" 2>/dev/null
 ar() { # restart-wanted JSON, gaming exit code
     printf '#!/usr/bin/env bash\ncase "$1" in restart-wanted) echo %q;; gaming) exit %s;; download) echo "fu download" >> %q;; esac\n' "$1" "$2" "$LOG" > "$FAKE/facet-update"
     printf '#!/usr/bin/env bash\necho "qs $*" >> %q\n' "$LOG" > "$FAKE/qs"; chmod +x "$FAKE/facet-update" "$FAKE/qs"
-    : > "$LOG"; bash "$AR"
+    : > "$LOG"; rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/facet/restart-asked"; bash "$AR"
 }
 ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": false}' 1
 check "staged + asked: countdown card" 'grep -q "qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call updates restartask 1.7.1" "$LOG"'

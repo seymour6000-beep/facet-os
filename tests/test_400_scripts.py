@@ -307,6 +307,9 @@ class Updates(Case):
         self.sh("bash", s, FACET_RUN_DIR=self.t, FACET_ROLLBACK_HOLD=hold)
         self.assertNotIn("facet-update download", self.logged())
         os.remove(hold)
+        for d, _, fs in os.walk(self.t):                  # 3.6: half an hour later
+            if "restart-asked" in fs:
+                os.remove(os.path.join(d, "restart-asked"))
         self.sh("bash", s, FACET_RUN_DIR=self.t, FACET_ROLLBACK_HOLD=hold)
         self.assertIn("facet-update download", self.logged())
 
