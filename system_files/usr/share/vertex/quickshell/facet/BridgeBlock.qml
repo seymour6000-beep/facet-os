@@ -21,7 +21,7 @@ Item {
     readonly property alias weatherItem: weatherArea
 
     readonly property bool flatRight: side === "right"
-    readonly property real lean: Math.round(barH * 0.55) + Math.round(rise * 0.5)        // one side's slope, at the foot
+    readonly property real lean: Math.round(barH * Theme.leanBy) + Math.round(rise * 0.5)        // one side's slope, at the foot
     readonly property real k: barH / 62                                      // small and large taskbars
     readonly property bool sky: !compact && Weather.enabled && Weather.has
     readonly property bool day: !compact && Theme.barOption("date") === "on"
@@ -36,7 +36,7 @@ Item {
 
     readonly property bool soft: GraphicsInfo.api === GraphicsInfo.Software
     function shape(o) {          // o: how much bigger, for the shadow
-        var r = 9, w = width + o, h = height, l = lean, top = -o;
+        var r = Theme.leanBy > 0 ? 9 : 26, w = width + o, h = height, l = lean, top = -o;
         var d = Math.hypot(l, h), ux = l / d, uy = h / d;
         var s = "M" + (-o) + " " + h + "L" + (l - ux * r - o).toFixed(1) + " " + (top + uy * r).toFixed(1) + "Q" + (l - o) + " " + top + " " + (l + r - o).toFixed(1) + " " + top;
         if (flatRight) return s + "H" + w + "V" + h + "Z";

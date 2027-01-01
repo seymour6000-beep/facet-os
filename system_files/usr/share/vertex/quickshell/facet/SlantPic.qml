@@ -6,7 +6,7 @@ import QtQuick.Effects
 Item {
     id: pc
     property string source: ""
-    property real slant: Math.round(height * 0.55)
+    property real slant: Math.round(height * Theme.leanBy)
     property real shade: 0
     readonly property bool soft: GraphicsInfo.api === GraphicsInfo.Software
     SlantBox { id: cut; anchors.fill: parent; slant: pc.slant; round: 11; metal: false; color: "#ffffff"; visible: false; layer.enabled: !pc.soft }

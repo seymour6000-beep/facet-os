@@ -8,7 +8,7 @@ Item {
     id: box
     property color color: Theme.card
     property color color2: color             // the bottom, for a metal plate
-    property real slant: Math.round(height * 0.55)
+    property real slant: Math.round(height * Theme.leanBy)
     property bool flatLeft: false
     property bool flatRight: false
     property color edge: "transparent"
@@ -24,13 +24,14 @@ Item {
     property bool loose: false
     property bool feet: false                // its bottom stands on something: only the top is softened
     property real round: height > 220 ? 0 : Math.min(8, height * 0.16)
+    readonly property real rnd: Theme.leanBy > 0 || round === 0 ? round : height > 90 ? 34 : height / 2
     readonly property string outline: {
         var l = flatLeft ? 0 : slant, r = width - (flatRight ? 0 : slant), h = height;
         var p = [[l, 0, flatLeft && !loose], [width, 0, flatRight && !loose], [r, h, flatRight && !loose], [0, h, flatLeft && !loose]], out = "";
         for (var i = 0; i < 4; i++) {
             var a = p[(i + 3) % 4], c = p[i], b = p[(i + 1) % 4];
             var la = Math.hypot(a[0] - c[0], a[1] - c[1]) || 1, lb = Math.hypot(b[0] - c[0], b[1] - c[1]) || 1;
-            var k = c[2] || (feet && i > 1) ? 0 : Math.min(round, la / 2, lb / 2);
+            var k = c[2] || (feet && i > 1) ? 0 : Math.min(rnd, la / 2, lb / 2);
             out += (i ? "L" : "M") + (c[0] + (a[0] - c[0]) * k / la).toFixed(2) + " " + (c[1] + (a[1] - c[1]) * k / la).toFixed(2);
             if (k > 0) out += "Q" + c[0].toFixed(2) + " " + c[1].toFixed(2) + " " + (c[0] + (b[0] - c[0]) * k / lb).toFixed(2) + " " + (c[1] + (b[1] - c[1]) * k / lb).toFixed(2);
         }

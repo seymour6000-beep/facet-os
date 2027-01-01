@@ -14,7 +14,7 @@ Item {
     property alias input: field
     property alias appMenu: menu
 
-    readonly property real k: 0.55                       // the slant: this far left for each pixel down
+    readonly property real k: Theme.leanBy                       // the slant: this far left for each pixel down
     readonly property int deckH: Math.round(Math.min(660, Math.max(500, height * 0.47)))
     readonly property int deckY: height - deckH
     readonly property real footX: Math.round(width * 0.552)        // where the dark side ends at the bottom
@@ -481,7 +481,7 @@ Item {
             readonly property bool tight: sheet.width < 2300
             x: sheet.width - width - 26
             y: sheet.deckH - height - 20
-            spacing: -12
+            spacing: Theme.leanBy > 0 ? -12 : 8
             Repeater {
                 model: [["Lock", "lock", "lock"], ["Sleep", "sleep", "sleep"], ["Sign out", "logout", "logout"], ["Restart", "restart", "restart"], ["Windows", "windows", "windows"], ["Shut down", "shutdown", "power"]]
                 delegate: Item {
