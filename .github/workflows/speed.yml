@@ -27,12 +27,12 @@ jobs:
           # what an update from the version before really downloads
           for v in $(cat tests/speed/before); do
             skopeo inspect --raw "docker://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/alloy-os:$v" > /tmp/a.json; skopeo inspect --raw "docker://$img" > /tmp/b.json
-            jq -rn --slurpfile a /tmp/a.json --slurpfile b /tmp/b.json --arg v "$v" '($a[0].layers|map(.digest)) as $h | [$b[0].layers[]|select(.digest as $d|$h|index($d)|not)|.size] as $n | "SIZE update from \($v): \($n|add/1048576|floor) MB in \($n|length) new pieces, biggest \($n|sort|reverse|.[:6]|map(./1048576|floor))"'
+            jq -rn --slurpfile a /tmp/a.json --slurpfile b /tmp/b.json --arg v "$v" '($a[0].layers|map(.digest)) as $h | [$b[0].layers[]|select(.digest as $d|$h|index($d)|not)|.size] as $n | "SIZE update from \($v): \(($n|add // 0)/1048576|floor) MB in \($n|length) new pieces, biggest \($n|sort|reverse|.[:6]|map(./1048576|floor))"'
           done
           # and what every next version brings as long as the base stays: all that isn't in a kept base
           for t in $(skopeo list-tags "docker://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/alloy-os" | jq -r '.Tags[]|select(startswith("base-"))'); do
             skopeo inspect --raw "docker://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/alloy-os:$t" > /tmp/a.json; skopeo inspect --raw "docker://$img" > /tmp/b.json
-            jq -rn --slurpfile a /tmp/a.json --slurpfile b /tmp/b.json --arg v "$t" '($a[0].layers|map(.digest)) as $h | [$b[0].layers[]|select(.digest as $d|$h|index($d)|not)|.size] as $n | "SIZE on top of \($v): \($n|add/1048576|floor) MB in \($n|length) pieces; the base itself \([$a[0].layers[].size]|add/1048576|floor) MB"'
+            jq -rn --slurpfile a /tmp/a.json --slurpfile b /tmp/b.json --arg v "$t" '($a[0].layers|map(.digest)) as $h | [$b[0].layers[]|select(.digest as $d|$h|index($d)|not)|.size] as $n | "SIZE on top of \($v): \(($n|add // 0)/1048576|floor) MB in \($n|length) pieces; the base itself \([$a[0].layers[].size]|add/1048576|floor) MB"'
           done
           sudo podman run -d --name reg -p 5000:5000 docker.io/library/registry:2
           cp base/tests/vm/alloy-vmtest-user.service tests/speed/
