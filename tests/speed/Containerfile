@@ -1,0 +1,8 @@
+# A copy of an Alloy image with the stopwatch inside. Never published.
+ARG IMG
+FROM ${IMG}
+COPY agent.sh /usr/libexec/alloy-vmtest
+COPY look.py /usr/libexec/alloy-look
+COPY alloy-vmtest-user.service alloy-vmtest.service /usr/lib/systemd/system/
+RUN chmod 755 /usr/libexec/alloy-vmtest /usr/libexec/alloy-look && systemctl enable alloy-vmtest-user.service alloy-vmtest.service && \
+    printf '[[registry]]\nlocation = "10.0.2.2:5000"\ninsecure = true\n' > /etc/containers/registries.conf.d/99-vmtest.conf
