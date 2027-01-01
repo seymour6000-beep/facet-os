@@ -62,7 +62,7 @@ class Rename(unittest.TestCase):
         self.assertEqual(bad, [])
 
     def test_os_name_and_boot_menu(self):
-        self.assertIn('PRETTY_NAME=\\"Alloy OS ${FACET_VERSION}\\"', read("build_files/build.sh"))
+        self.assertIn('PRETTY_NAME=\\"Alloy 27 OS ${FACET_VERSION}\\"', read("build_files/build.sh"))
         self.assertIn('NAME="Alloy OS"', read("installer/titanoboa_hook_postrootfs.sh"))
 
     @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")

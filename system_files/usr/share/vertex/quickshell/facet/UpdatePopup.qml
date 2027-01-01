@@ -96,7 +96,7 @@ PanelWindow {
                     spacing: 2
                     Text {
                         Layout.fillWidth: true
-                        text: (Updates.ready ? Updates.readyName : "Alloy OS") + " " + pop.version + (Updates.ready ? " is ready" : " is available")
+                        text: (Updates.ready ? Updates.readyName : Ui.osName(pop.version)) + " " + pop.version + (Updates.ready ? " is ready" : " is available")
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 17

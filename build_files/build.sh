@@ -132,7 +132,7 @@ done
 # ---------------------------------------------------------------- branding
 # Only the display name changes; ID/VARIANT stay Bazzite's so its tools keep working.
 # 3.9.3: just "Alloy OS x.y.z" (shown in the boot menu); the base is still Bazzite.
-sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Alloy OS ${FACET_VERSION}\"/" /usr/lib/os-release
+sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Alloy 27 OS ${FACET_VERSION}\"/" /usr/lib/os-release
 
 # ---------------------------------------------------------------- boot splash (3.9.3: on)
 # The Alloy boot screen instead of Bazzite's. This rebuilds the boot image

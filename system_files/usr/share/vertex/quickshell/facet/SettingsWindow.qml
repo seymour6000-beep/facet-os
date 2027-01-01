@@ -71,7 +71,7 @@ PanelWindow {
         { id: "security",     label: "Security",         facet: "shield-ok",       group: "net",      blurb: "Firewall and protection" },
         { id: "account",      label: "Account",          facet: "user",            group: "net",      blurb: "Your name and password" },
         { id: "backup",       label: "Backup",           facet: "save",            group: "net",      blurb: "Your settings in one file, and back again" },
-        { id: "updates",      label: "Updates",          facet: "update",          group: "pc",       blurb: "Alloy OS version and automatic updates" },
+        { id: "updates",      label: "Updates",          facet: "update",          group: "pc",       blurb: "Alloy 27 version and automatic updates" },
         { id: "storage",      label: "Storage",          facet: "drive",           group: "pc",       blurb: "How full your drives are, and cleaning up" },
         { id: "files",        label: "Files & search",   facet: "files",           group: "pc",       blurb: "Fast file search" },
         { id: "time",         label: "Date & time",      facet: "clock",           group: "pc",       blurb: "24-hour clock and time zone" },
@@ -1266,8 +1266,8 @@ PanelWindow {
                     visible: Ui.settingsPage === "updates"
                     spacing: 10
                     SettingRow {
-                        title: "Alloy OS " + Ui.version
-                        detail: Updates.ready ? "Alloy OS " + Updates.stagedVersion + " is ready. Restart your PC to install it." : "Check for updates, see what's new, or go back a version."
+                        title: Ui.osLabel()
+                        detail: Updates.ready ? Ui.osLabel(Updates.stagedVersion) + " is ready. Restart your PC to install it." : "Check for updates, see what's new, or go back a version."
                         action: "Open Alloy Updates"
                         onActivated: Ui.openUpdates()
                     }
@@ -1290,8 +1290,8 @@ PanelWindow {
                         Image { source: "mark.png"; Layout.preferredWidth: 104; Layout.preferredHeight: 78; sourceSize.width: 208; smooth: true; mipmap: true }
                         ColumnLayout {
                             spacing: 2
-                            Text { text: "Alloy OS " + Ui.version; color: Theme.text; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold }
-                            Text { text: "Built on Bazzite · " + (Quickshell.env("VERTEX_COMPOSITOR") === "niri" ? "Niri" : "KDE Plasma") + " · Linux"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 16 }
+                            Text { text: Ui.osLabel(); color: Theme.text; font.family: Theme.font; font.pixelSize: 20; font.weight: Font.DemiBold }
+                            Text { text: "Built on Fedora · " + (Quickshell.env("VERTEX_COMPOSITOR") === "niri" ? "Niri" : "KDE Plasma") + " · Linux"; color: Theme.dim; font.family: Theme.font; font.pixelSize: 16 }
                         }
                     }
                     AboutSection { Layout.fillWidth: true; shown: win.visible && Ui.settingsPage === "about" }

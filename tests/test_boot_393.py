@@ -35,7 +35,7 @@ class T(unittest.TestCase):
         self.assertIn("Name=Alloy", read("system_files/usr/share/plymouth/themes/facet/facet.plymouth"))
 
     def test_name_without_bazzite(self):
-        self.assertIn('PRETTY_NAME=\\"Alloy OS ${FACET_VERSION}\\"', read("build_files", "build.sh"))
+        self.assertIn('PRETTY_NAME=\\"Alloy 27 OS ${FACET_VERSION}\\"', read("build_files", "build.sh"))
         self.assertNotIn("(Bazzite)\\\"/\" /usr/lib/os-release", read("build_files", "build.sh"))
 
 

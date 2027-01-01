@@ -885,7 +885,7 @@ PanelWindow {
                         }
                         Text {
                             visible: Ui.version !== ""
-                            text: "Alloy OS " + Ui.version
+                            text: Ui.osLabel()
                             color: Theme.faint
                             font.family: Theme.font
                             font.pixelSize: 12

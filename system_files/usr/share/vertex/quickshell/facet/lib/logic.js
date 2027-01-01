@@ -2,6 +2,14 @@
 // Pure helper functions for the Facet shell (no Quickshell objects here,
 // so they can be unit-tested with Node).
 
+// 4.0: what the system calls itself. From 4.0 on it's "Alloy 27 OS"; an older one (you can go
+// back to it) keeps the name it had.
+function osName(version) {
+    var major = parseInt(String(version || ""), 10);
+    return major < 4 ? "Alloy OS" : "Alloy 27 OS";
+}
+function osLabel(version) { return version ? osName(version) + " " + version : osName(""); }
+
 // Score how well `query` matches `text` (higher is better, 0 = no match).
 function score(text, query) {
     if (!text) return 0;

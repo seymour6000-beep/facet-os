@@ -679,9 +679,9 @@ PanelWindow {
                     HoverHandler {
                         id: updateHover
                         onHoveredChanged: hovered && !Ui.updatesOpen
-                            ? bar.tip(updateBtn, updateBtn.state2 === "ready" ? "Alloy OS " + Updates.stagedVersion + " is ready · restart to finish"
+                            ? bar.tip(updateBtn, updateBtn.state2 === "ready" ? Ui.osLabel(Updates.stagedVersion) + " is ready · restart to finish"
                                 : updateBtn.state2 === "downloading" ? (Updates.progress >= 0 ? "Downloading update · " + Math.round(Updates.progress * 100) + "%" : "Downloading update…")
-                                : "Update available" + (Updates.availableVersion !== "" ? " · Alloy OS " + Updates.availableVersion : ""))
+                                : "Update available" + (Updates.availableVersion !== "" ? " · " + Ui.osLabel(Updates.availableVersion) : ""))
                             : bar.untip(updateBtn)
                     }
                 }

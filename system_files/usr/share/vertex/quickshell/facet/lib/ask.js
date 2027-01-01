@@ -142,7 +142,7 @@ function answer(t, w) {
     }
     if (/^(how's|how is) my company( doing)?$/.test(t) || /^how much (money )?does my company have$/.test(t) || /^my company$/.test(t)) return w.company ? step("grid", (w.company.money < 0 ? "-$" : "$") + many(Math.abs(w.company.money)), w.company.name + (w.company.up === null ? "" : ", " + (w.company.up < 0 ? "down" : "up") + " $" + many(Math.abs(w.company.up)) + " in the last month"), null) : null;
     if (/^how much (space|storage|room)( is| do i have)?( left| free)?( on my pc)?$/.test(t)) return step("drive", "See your storage", "What's full, and what takes the room", { do: "settings", page: "storage" });
-    if (/^(what version|which version|what alloy|which alloy)( of alloy)?( is this| do i have| am i on)?$/.test(t)) return step("update", "Alloy OS " + w.version, "", null);
+    if (/^(what version|which version|what alloy|which alloy)( of alloy)?( is this| do i have| am i on)?$/.test(t)) return step("update", (parseInt(w.version, 10) < 4 ? "Alloy OS " : "Alloy 27 OS ") + w.version, "", null);
     if (/^(how much )?(battery|charge)( does)?( is)?( on| left on)? my phone( have)?( have left)?$/.test(t) || /^phone battery$/.test(t) || /^my phone's battery$/.test(t)) return w.phone ? step("phone", w.phone.battery + "%", w.phone.name + (w.phone.charging ? ", charging" : ""), null) : step("phone", "Your phone isn't near", "", null);
     return null;
 }

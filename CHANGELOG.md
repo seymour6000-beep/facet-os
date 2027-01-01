@@ -2,6 +2,11 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 4.0.0 — in development
+**Alloy 27**
+- Alloy has a new name: Alloy 27 OS. You see it in Start, Settings, Updates and the start-up menu. Go back to an older version and it's called what it was then.
+- Settings, About says what Alloy is really built on now: Fedora. It still said Bazzite.
+
 ## 3.3.1 — December 31, 2026
 **Your keyboard, in the truck**
 - In American Truck Simulator and Euro Truck Simulator 2, the left or right end of your K70 Core blinks orange with your turn signal, in step with the click in the cab. Both ends for the hazard lights.
