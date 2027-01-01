@@ -32,10 +32,10 @@ class T(unittest.TestCase):
         d = os.path.join(ROOT, "system_files/usr/share/plymouth/themes/facet")
         for f in ("facet.plymouth", "facet.script", "mark-0.png", "mark-15.png", "mark-79.png", "back.png", "word.png", "line-0.png", "line-23.png", "spot.png"):
             self.assertTrue(os.path.isfile(os.path.join(d, f)), f)
-        self.assertIn("Name=Aphelion", read("system_files/usr/share/plymouth/themes/facet/facet.plymouth"))
+        self.assertIn("Name=Sunholm", read("system_files/usr/share/plymouth/themes/facet/facet.plymouth"))
 
     def test_name_without_bazzite(self):
-        self.assertIn('PRETTY_NAME=\\"Aphelion ${FACET_VERSION}\\"', read("build_files", "build.sh"))
+        self.assertIn('PRETTY_NAME=\\"Sunholm ${FACET_VERSION}\\"', read("build_files", "build.sh"))
         self.assertNotIn("(Bazzite)\\\"/\" /usr/lib/os-release", read("build_files", "build.sh"))
 
 

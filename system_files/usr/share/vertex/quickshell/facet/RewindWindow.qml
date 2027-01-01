@@ -188,7 +188,7 @@ PanelWindow {
                         x: 790
                         anchors.verticalCenter: parent.verticalCenter
                         width: 1400
-                        text: row.g.found ? "Nothing kept yet. That starts the next time you play." : "Aphelion can't find where this game keeps its saves."
+                        text: row.g.found ? "Nothing kept yet. That starts the next time you play." : "Sunholm can't find where this game keeps its saves."
                         color: Theme.plateDim
                     }
                     // ── the game ── (over the copies, so they slide in under it)

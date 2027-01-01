@@ -29,7 +29,7 @@ def take_inhibitor():
     """Hold the PC from sleeping for a moment, until the lock is up."""
     if STATE["fd"] is None and STATE["mgr"] is not None:
         try:
-            STATE["fd"] = STATE["mgr"].Inhibit("sleep", "Aphelion", "Locking the screen first", "delay")
+            STATE["fd"] = STATE["mgr"].Inhibit("sleep", "Sunholm", "Locking the screen first", "delay")
         except dbus.DBusException:
             STATE["fd"] = None
 

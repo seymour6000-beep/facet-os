@@ -107,7 +107,7 @@ Singleton {
     }
     property bool welcomeOpen: Quickshell.env("FACET_WELCOME") === "1"
     property string version: ""
-    // "Aphelion", and with the version after it. Everything on screen asks here.
+    // "Sunholm", and with the version after it. Everything on screen asks here.
     function osName(v) { return Logic.osName(v === undefined ? version : v); }
     function osLabel(v) { return Logic.osLabel(v === undefined ? version : v); }
     // Taskbar right-click menu (1.4.0)

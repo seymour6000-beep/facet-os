@@ -71,7 +71,7 @@ class Look(unittest.TestCase):
     def test_names_match_the_shell(self):
         order = re.findall(r'"(\w+)"', re.search(r"themeOrder: \[(.*?)\]", THEME).group(1))
         self.assertEqual(sorted(order), sorted(themes()))
-        self.assertEqual(len(order), 13)       # Aphelion: + Far Sun
+        self.assertEqual(len(order), 13)       # Sunholm: + Far Sun
         for n in order:
             self.assertEqual(self.look("theme", n)[0], 0, n)
             self.assertEqual(self.look("theme", "status"), (0, n))

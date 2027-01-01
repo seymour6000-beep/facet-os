@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Puts an image on a disk the way a real install does, from inside a small Fedora PC
 # (this computer has no SELinux, and an install without it wouldn't be like yours).
-# usage: install.sh TAG DISK [BOOT OPTIONS]   (Aphelion: a copy of base/tests/vm/install.sh that can leave the boot screen on)
+# usage: install.sh TAG DISK [BOOT OPTIONS]   (Sunholm: a copy of base/tests/vm/install.sh that can leave the boot screen on)
 set -euo pipefail
 tag="$1"; disk="$2"; extra="${3:---karg plymouth.enable=0}"; w=/tmp/vm-install; mkdir -p $w
 if [ ! -f $w/cloud.qcow2 ]; then

@@ -71,7 +71,7 @@ pub fn ask(cmd: &[&str], limit: u64) -> Value {
     let (c, o) = run(cmd, limit);
     if c == 0 { serde_json::from_str(&o).unwrap_or(Value::Null) } else { Value::Null }
 }
-pub fn notify(title: &str, body: &str) { run(&["notify-send", "-a", "Aphelion", "-i", "facet", "--", title, body], 10); }
+pub fn notify(title: &str, body: &str) { run(&["notify-send", "-a", "Sunholm", "-i", "facet", "--", title, body], 10); }
 
 /// Written next to it first, then swapped in: never half a file.
 pub fn write_whole(path: &Path, text: &str) -> std::io::Result<()> {

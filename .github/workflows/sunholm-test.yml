@@ -1,16 +1,16 @@
-name: Aphelion test build
+name: Sunholm test build
 # Builds the whole system and tries it in pretend PCs. Publishes nothing: it may only read
 # packages, never write them, so nothing here can reach a PC or Alloy's images.
 # Runs when tests/pc changes (write the day in tests/pc/go to run it again).
 on:
   push:
-    branches: [aphelion]
-    paths: ["tests/pc/**", ".github/workflows/aphelion-test.yml"]
+    branches: [sunholm]
+    paths: ["tests/pc/**", ".github/workflows/sunholm-test.yml"]
 permissions:
   contents: read
   packages: read
 concurrency:
-  group: aphelion-test
+  group: sunholm-test
   cancel-in-progress: true
 jobs:
   build:
@@ -30,24 +30,24 @@ jobs:
           key="$( (git ls-files -s base | grep -v "base/tests/"; date -u +%G-%V) | sha256sum | cut -c1-16)"; echo "base $key"
           if sudo podman pull -q "$own/alloy-os:base-$key"; then sudo podman tag "$own/alloy-os:base-$key" localhost/base:test
           else sudo podman build --pull=newer -t localhost/base:test -f base/Containerfile base; fi
-          sudo podman build --pull=missing --build-arg BASE_IMAGE=localhost/base:test --build-arg IMAGE_REF="$own/aphelion-os:stable" \
+          sudo podman build --pull=missing --build-arg BASE_IMAGE=localhost/base:test --build-arg IMAGE_REF="$own/sunholm-os:stable" \
             --build-arg SOURCE_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --build-arg FACET_VERSION="$(tr -d '[:space:]' < VERSION)" \
-            --build-arg ENABLE_PLYMOUTH=1 -t localhost/aphelion:test -f Containerfile .
+            --build-arg ENABLE_PLYMOUTH=1 -t localhost/sunholm:test -f Containerfile .
           df -h /
       - name: Core
         if: ${{ !cancelled() && steps.make.outcome == 'success' }}
         run: |
-          sudo podman run -d --name core --privileged --systemd=always -v "$PWD/tests:/t:ro,z" --entrypoint /sbin/init localhost/aphelion:test
+          sudo podman run -d --name core --privileged --systemd=always -v "$PWD/tests:/t:ro,z" --entrypoint /sbin/init localhost/sunholm:test
           r=0; sudo podman exec core bash /t/smoke-core.sh || r=$?; sudo podman rm -f core >/dev/null 2>&1 || true; exit $r
       - name: The desktop's parts
         if: ${{ !cancelled() && steps.make.outcome == 'success' }}
-        run: mkdir -p shots; sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash localhost/aphelion:test /t/smoke-shell.sh
+        run: mkdir -p shots; sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash localhost/sunholm:test /t/smoke-shell.sh
       - name: The taskbar's windows
         if: ${{ !cancelled() && steps.make.outcome == 'success' }}
-        run: sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" --entrypoint bash localhost/aphelion:test /t/smoke-windows.sh
+        run: sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" --entrypoint bash localhost/sunholm:test /t/smoke-windows.sh
       - name: The desktop on Niri
         if: ${{ !cancelled() && steps.make.outcome == 'success' }}
-        run: sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash localhost/aphelion:test /t/smoke-niri.sh
+        run: sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash localhost/sunholm:test /t/smoke-niri.sh
       - name: Get the pretend PCs ready
         id: pcs
         if: ${{ !cancelled() && steps.make.outcome == 'success' }}
@@ -55,7 +55,7 @@ jobs:
           sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick >/dev/null
           sudo chmod 666 /dev/kvm; own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
           sudo podman run -d --name reg -p 5000:5000 docker.io/library/registry:2
-          for p in "new=localhost/aphelion:test" "old=$own/alloy-os:stable"; do
+          for p in "new=localhost/sunholm:test" "old=$own/alloy-os:stable"; do
             sudo podman build -q --pull=missing --build-arg IMG=${p#*=} -t localhost:5000/alloy-vm:${p%%=*} tests/pc
             sudo podman push -q --tls-verify=false localhost:5000/alloy-vm:${p%%=*}
             sudo podman rmi -f localhost:5000/alloy-vm:${p%%=*} "${p#*=}" >/dev/null 2>&1 || true

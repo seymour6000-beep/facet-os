@@ -185,10 +185,10 @@ def updates():
     except ValueError:
         return None
     if d.get("staged"):
-        return look("Aphelion %s is waiting for a restart" % d["staged"], "Restart", "restart")
+        return look("Sunholm %s is waiting for a restart" % d["staged"], "Restart", "restart")
     if d.get("busy"):
         return ok("One is on its way")
-    return ok("On Aphelion %s" % d.get("booted", "") + ("" if d.get("auto") else ". They don't install by themselves")) if d.get("booted") else None
+    return ok("On Sunholm %s" % d.get("booted", "") + ("" if d.get("auto") else ". They don't install by themselves")) if d.get("booted") else None
 
 
 def firewall():

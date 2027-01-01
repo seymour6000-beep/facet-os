@@ -12,7 +12,7 @@ Singleton {
     // dark, ink on light) and shade() the darker one: use them, not fixed white or black.
     // 5.0: "halo", nearly black with a touch of blue, is Alloy's look now. "dark" is 4.x's navy.
     // Alloy 0.0.1: "alloy" (light brushed metal) and "night" (dark metal) are Alloy's own.
-    // Aphelion: "farsun" (dark water, a tiny sun, ice blue) is its look.
+    // Sunholm: "farsun" (dark water, a tiny sun, ice blue) is its look.
     readonly property var themes: ({
         farsun: { label: "Far Sun", blurb: "Dark water and ice blue", light: false, panel: [0.024, 0.086, 0.125, 0.94], strong: [0.016, 0.067, 0.098, 0.97], win: "#0a2735", win2: "#061a24", solid: "#06181f", text: "#eaf8fb", dim: "#a5cbd5", faint: "#7199a4",
                   wall: "farsun", ink: "#021016", metalTop: "#12394a", metalBottom: "#0a2431", plateTop: "#0d2c39", plateBottom: "#04141b", plateDim: "#a5cbd5", plateLight: "#1a4657", plateLight2: "#103240", plateHover: "#245a6e",
@@ -358,7 +358,7 @@ Singleton {
     // "sizes" are the shapes each one comes in; the closest shape to the screen is used.
     readonly property var wallpapers: [
         { id: "alloy", label: "Match my theme", dir: "AlloyMetal" },        // the metal that goes with the theme (metalWall)
-        { id: "farsun", label: "Far Sun", dir: "AphelionFarSun" },
+        { id: "farsun", label: "Far Sun", dir: "SunholmFarSun" },
         { id: "blades", label: "Blades", dir: "AlloyBlades" },              // 2.0
         { id: "bladesnight", label: "Blades Night", dir: "AlloyBladesNight" },
         { id: "aluminium", label: "Alloy", dir: "AlloyMetal" },              // 1.3.1: always the light one
@@ -444,9 +444,9 @@ Singleton {
     readonly property int motionSlow: reduceMotion ? 0 : 460
     // Alloy: everything arrives along the taskbar's slant. How far something `d` pixels
     // below its place is to the side of it (0.55 across for each one down).
-    // Aphelion stands upright: 0. The plates' sides are straight and their corners round.
+    // Sunholm stands upright: 0. The plates' sides are straight and their corners round.
     readonly property real leanBy: 0
-    // Aphelion's line of light (LightLine.qml): its colour at `k` of 0 (an end of the screen) to
+    // Sunholm's line of light (LightLine.qml): its colour at `k` of 0 (an end of the screen) to
     // 1 (over the clock), `a` see-through
     function lineAt(k, a) {
         var p = k < 0.66 ? accentDeep : accentMid, q = k < 0.66 ? accentMid : mixed(accentLight, "#ffffff", light ? 0 : 0.75);

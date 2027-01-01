@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs inside the pretend PC (see run.py) and talks to the outside through one port.
-#   fresh:   Aphelion, just installed: start, sign in, open everything.
-#   update:  today's Alloy with a look and a file of its own, then Aphelion over it, then back.
+#   fresh:   Sunholm, just installed: start, sign in, open everything.
+#   update:  today's Alloy with a look and a file of its own, then Sunholm over it, then back.
 export HOME=/root; S=/var/lib/alloy-vmtest; mkdir -p $S
 say() { echo "$*" > /dev/virtio-ports/alloy.test; }
 U=tester
@@ -9,7 +9,7 @@ if [ "$1" = user ]; then
     id $U >/dev/null 2>&1 || { useradd -m -G wheel -c "Test Person" $U && echo "$U:alloytest1" | chpasswd; }
     exit 0
 fi
-here=alloy; grep -q aphelion-os /usr/share/facet/image-ref && here=aphelion
+here=alloy; grep -q sunholm-os /usr/share/facet/image-ref && here=sunholm
 [ -f $S/stage ] || { [ $here = alloy ] && echo before || echo fresh; } > $S/stage
 stage="$(cat $S/stage)"; R=/run/user/$(id -u $U)
 say "BOOT stage=$stage system=$here version=$(cat /usr/share/facet/version) kernel=$(uname -r)"
@@ -44,8 +44,8 @@ if [ $stage = before ] || [ $stage = back ]; then
         echo "this stays" > /var/home/$U/my-file.txt; chown $U: /var/home/$U/my-file.txt; sleep 4; pic alloy
         say "SWITCHING"
         ( for i in $(seq 60); do sleep 60; say "PROGRESS $i min, received $(cat /sys/class/net/e*/statistics/rx_bytes | head -1 | awk '{print int($1/1048576)}') MB"; done ) & hb=$!
-        if timeout 3000 bootc switch 10.0.2.2:5000/alloy-vm:new > /tmp/sw 2>&1; then kill $hb; echo after > $S/stage; ok "Aphelion downloads over Alloy"; sync; say REBOOT; systemctl reboot
-        else kill $hb; bad "Aphelion downloads over Alloy" "$(tail -5 /tmp/sw | tr '\n' ' ' | cut -c1-600)"; say DONE; systemctl poweroff; fi
+        if timeout 3000 bootc switch 10.0.2.2:5000/alloy-vm:new > /tmp/sw 2>&1; then kill $hb; echo after > $S/stage; ok "Sunholm downloads over Alloy"; sync; say REBOOT; systemctl reboot
+        else kill $hb; bad "Sunholm downloads over Alloy" "$(tail -5 /tmp/sw | tr '\n' ' ' | cut -c1-600)"; say DONE; systemctl poweroff; fi
     else
         [ $here = alloy ] && ok "back on Alloy" || bad "back on Alloy"
         pic back-on-alloy; is "the file is still there" grep "this stays" /var/home/$U/my-file.txt; say DONE; systemctl poweroff
@@ -53,8 +53,8 @@ if [ $stage = before ] || [ $stage = back ]; then
     exit
 fi
 
-# ── on Aphelion ──
-[ $here = aphelion ] && ok "this is Aphelion" "$(. /etc/os-release; echo "$PRETTY_NAME")" || bad "this is Aphelion"
+# ── on Sunholm ──
+[ $here = sunholm ] && ok "this is Sunholm" "$(. /etc/os-release; echo "$PRETTY_NAME")" || bad "this is Sunholm"
 pic desktop-first; q welcome close; sleep 2; pic desktop
 for k in theme accent wallpaper; do v="$(cat $ST/$k 2>/dev/null)"; [ "$v" = farsun ] && ok "Far Sun $k" || bad "Far Sun $k" "it is '$v'"; done
 if [ $stage = after ]; then

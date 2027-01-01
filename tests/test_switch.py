@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SF = os.path.join(HERE, "system_files")
 ALLOY = os.path.exists(os.path.join(HERE, "tests/test_alloy.py"))
 ME, OTHER, ACT = ("Alloy", "Vertex", "vertex") if ALLOY else ("Vertex", "Alloy", "alloy")
-SAYS = "Aphelion" if ALLOY else ME          # what people read
+SAYS = "Sunholm" if ALLOY else ME          # what people read
 REPO = {"Vertex": "x.io/me/facet-os", "Alloy": "x.io/me/alloy-os"}
 MINE, THEIRS = ("1.0.0", "6.5.0") if ALLOY else ("6.4.0", "1.0.0")
 

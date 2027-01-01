@@ -42,7 +42,7 @@ live_reload() {
         fi
     fi
     printf '%s\n' "$t" > "$done_f"
-    facet_notify "Aphelion ${v:-update} is installed" "No restart needed."
+    facet_notify "Sunholm ${v:-update} is installed" "No restart needed."
 }
 live_reload
 
@@ -75,6 +75,6 @@ case "$(get stage)" in
         # 1.8.0: no restart at all if it can go in right away
         case "$(facet-update live 2>/dev/null)" in *"No restart needed"*) exit 0 ;; esac
         qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call updates restartask "$v" >/dev/null 2>&1 \
-            || facet_notify "Aphelion $v is ready" "This update needs a restart. Restart when you can." ;;
+            || facet_notify "Sunholm $v is ready" "This update needs a restart. Restart when you can." ;;
 esac
 exit 0

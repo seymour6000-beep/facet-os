@@ -3,7 +3,7 @@
 #   on        animated: the northern lights, moving (pauses during games)
 #   off       a still picture (Alloy, the metal that goes with the theme)
 #   NAME      a still picture (1.3, all 3D renders: tools/renders): alloy (goes with the
-#             theme), farsun (Aphelion), blades and bladesnight (2.0), aluminium (always the light metal), alloynight, alloycopper, alloysteel, nighthaul, firstlight, aurora,
+#             theme), farsun (Sunholm), blades and bladesnight (2.0), aluminium (always the light metal), alloynight, alloycopper, alloysteel, nighthaul, firstlight, aurora,
 #             redrock, dunes, ocean, liquid, heat or turned
 #   picture FILE  your own picture (Alloy Photos > Set as background; kept as a
 #             copy, so moving or deleting the original changes nothing) (4.0, Niri)
@@ -22,7 +22,7 @@ NAMES="alloy farsun blades bladesnight aluminium alloynight alloycopper alloyste
 dir_of() {   # nighthaul -> AlloyNightHaul
     case "$1" in
         alloy) echo AlloyMetal ;;
-        farsun) echo AphelionFarSun ;;
+        farsun) echo SunholmFarSun ;;
         blades) echo AlloyBlades ;;
         bladesnight) echo AlloyBladesNight ;;
         aluminium) echo AlloyMetal ;;
@@ -96,7 +96,7 @@ case "$choice" in
     on) ;;
     picture|own)
         # KDE's own background is set by facet-media through Plasma
-        [ "${VERTEX_COMPOSITOR:-}" = niri ] || { echo "facet-wallpaper: your own picture needs Aphelion on Niri" >&2; exit 1; }
+        [ "${VERTEX_COMPOSITOR:-}" = niri ] || { echo "facet-wallpaper: your own picture needs Sunholm on Niri" >&2; exit 1; }
         if [ "$choice" = picture ]; then
             keep_picture "${2:-}" || { echo "facet-wallpaper: can't use that picture" >&2; exit 1; }
             choice=own

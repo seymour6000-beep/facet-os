@@ -38,7 +38,7 @@ ColumnLayout {
     }
     SectionNote {
         visible: !Core.on
-        text: "Aphelion still works: the separate helpers it used before 6.0 are doing the job. Rules, settings per game and save backups need Core."
+        text: "Sunholm still works: the separate helpers it used before 6.0 are doing the job. Rules, settings per game and save backups need Core."
     }
 
     SettingRow {
@@ -86,9 +86,9 @@ ColumnLayout {
             : Core.check.broken && Core.check.broken.length > 0 ? "Stopped working after the update to " + Core.check.version + ": " + Core.check.broken.map(b => sec.names[b] || b).join(", ")
             : "Works: " + (Object.keys(sec.names).filter(k => Core.check.items[k] === true).map(k => sec.names[k]).join(", ") || "nothing yet")
         detail: {
-            if (!Core.check || !Core.check.items) return "Aphelion looks a minute after you sign in, and after each update.";
+            if (!Core.check || !Core.check.items) return "Sunholm looks a minute after you sign in, and after each update.";
             var off = Object.keys(sec.names).filter(k => Core.check.items[k] === false).map(k => sec.names[k]);
-            return (off.length > 0 ? "Not working right now: " + off.join(", ") + ". " : "") + "Aphelion checks these after each update. If one stops working, it offers to go back.";
+            return (off.length > 0 ? "Not working right now: " + off.join(", ") + ". " : "") + "Sunholm checks these after each update. If one stops working, it offers to go back.";
         }
         action: sec.checking ? "Checking…" : "Check now"
         onActivated: { if (!sec.checking) { sec.checking = true; Core.ask({ do: "check" }, r => { if (!r.ok) sec.checking = false; }); } }

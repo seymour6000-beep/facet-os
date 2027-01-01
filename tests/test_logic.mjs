@@ -45,8 +45,8 @@ t("web url", () => {
 });
 t("greeting", () => { assert.equal(L.greeting(9), "Good morning"); assert.equal(L.greeting(20), "Good evening"); });
 t("the system's name", () => {
-    assert.equal(L.osLabel("0.0.1"), "Aphelion 0.0.1");
-    assert.equal(L.osLabel(""), "Aphelion");              // not read yet
+    assert.equal(L.osLabel("0.0.1"), "Sunholm 0.0.1");
+    assert.equal(L.osLabel(""), "Sunholm");              // not read yet
 });
 t("release notes", () => {
     const b = J(L.noteBlocks("## 4.0.0\nIntro <img src=x>\n\n**New**\n- **Files.** Fast & `tidy`\n  still the same point\n  - inner\n"));

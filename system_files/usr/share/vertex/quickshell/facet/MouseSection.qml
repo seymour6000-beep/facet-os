@@ -64,6 +64,6 @@ ColumnLayout {
     SectionNote {
         text: Quickshell.env("VERTEX_COMPOSITOR") === "niri"
             ? "Changes work straight away. Games that read the mouse directly use their own speed."
-            : "Speed, scrolling and buttons work on Aphelion's new desktop. On KDE, use KDE's mouse settings."
+            : "Speed, scrolling and buttons work on Sunholm's new desktop. On KDE, use KDE's mouse settings."
     }
 }

@@ -118,7 +118,7 @@ moving_to() {
     sr="$(staged_root)"; [ -n "$sr" ] || return 0
     r="$(tr -d '[:space:]' < "$sr/usr/share/facet/image-ref" 2>/dev/null)"
     [ "${r%:*}" = "$(tr -d '[:space:]' < "$SHARE/image-ref" 2>/dev/null | sed 's/:[^:/]*$//')" ] && return 0
-    case "$r" in */alloy-os:*) echo Alloy ;; */aphelion-os:*) echo Aphelion ;; */facet-os:*) echo Vertex ;; esac
+    case "$r" in */alloy-os:*) echo Alloy ;; */sunholm-os:*) echo Sunholm ;; */facet-os:*) echo Vertex ;; esac
 }
 
 status() {
@@ -140,7 +140,7 @@ status() {
 available() {
     local ref v=""
     ref="$(cat "$SHARE/image-ref" 2>/dev/null)"
-    [ -n "$ref" ] || { echo '{"ok": false, "message": "Aphelion has no address to get updates from. Report a problem in Settings > About."}'; return 1; }
+    [ -n "$ref" ] || { echo '{"ok": false, "message": "Sunholm has no address to get updates from. Report a problem in Settings > About."}'; return 1; }
     if v="$(timeout 60 skopeo inspect --retry-times 2 "docker://$ref" 2>/dev/null \
             | python3 -c 'import json,sys; print(json.load(sys.stdin).get("Labels",{}).get("org.opencontainers.image.version",""))')" && [ -n "$v" ]; then
         local popup=false nw=false

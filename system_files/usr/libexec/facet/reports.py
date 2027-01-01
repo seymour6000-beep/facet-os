@@ -80,7 +80,7 @@ def save_cache(c):
 # ---------------------------------------------------------------- keyring
 def token_save(tok):
     try:
-        return subprocess.run(["secret-tool", "store", "--label", "Aphelion bug reports"] + ATTRS,
+        return subprocess.run(["secret-tool", "store", "--label", "Sunholm bug reports"] + ATTRS,
                               input=tok, text=True, capture_output=True, timeout=60).returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
@@ -304,9 +304,9 @@ def cmd_check():
         save_cache(c)
     for i in c["items"]:
         if i["number"] in todo and i.get("state") == "fixed":
-            v = "Fixed in Aphelion %s. " % i["version"] if i.get("version") else ""
+            v = "Fixed in Sunholm %s. " % i["version"] if i.get("version") else ""
             try:
-                subprocess.run(["notify-send", "-a", "Aphelion", "-i", "dialog-ok", "--", "Fixed: " + i["title"],
+                subprocess.run(["notify-send", "-a", "Sunholm", "-i", "dialog-ok", "--", "Fixed: " + i["title"],
                                 v + "Your PC gets it by itself."], capture_output=True, timeout=15)
             except (OSError, subprocess.SubprocessError):
                 pass

@@ -138,14 +138,14 @@ ColumnLayout {
         SectionHeading { text: "Saves" }
         SettingRow {
             title: sec.copies.length === 0 ? "No copies yet" : sec.copies.length === 1 ? "1 copy kept" : sec.copies.length + " copies kept"
-            detail: "Aphelion makes one when you close the game, if anything changed."
+            detail: "Sunholm makes one when you close the game, if anything changed."
             action: sec.busy ? "Working…" : "Copy now"
             onActivated: {
                 if (sec.busy) return;
                 sec.busy = true; sec.said = "";
                 Core.ask({ do: "saves-copy", game: sec.game.id }, r => {
                     sec.busy = false; sec.bad = !r.ok;
-                    sec.said = !r.ok ? r.error : r.new ? "Copied." : r.found ? "Nothing has changed since the last copy." : "Aphelion can't find where this game keeps its saves.";
+                    sec.said = !r.ok ? r.error : r.new ? "Copied." : r.found ? "Nothing has changed since the last copy." : "Sunholm can't find where this game keeps its saves.";
                     if (sec.game) sec.loadCopies();
                 });
             }

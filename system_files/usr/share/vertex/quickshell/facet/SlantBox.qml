@@ -9,7 +9,7 @@ Item {
     property color color: Theme.card
     property color color2: color             // the bottom, for a metal plate
     property real slant: Math.round(height * Theme.leanBy)
-    readonly property real lean: Theme.leanBy > 0 ? slant : 0        // Aphelion: every plate stands upright, whatever it asks for
+    readonly property real lean: Theme.leanBy > 0 ? slant : 0        // Sunholm: every plate stands upright, whatever it asks for
     property bool flatLeft: false
     property bool flatRight: false
     property color edge: "transparent"
@@ -25,7 +25,7 @@ Item {
     property bool loose: false
     property bool feet: false                // its bottom stands on something: only the top is softened
     property real round: height > 220 ? (Theme.leanBy > 0 ? 0 : 14) : Theme.leanBy > 0 ? Math.min(8, height * 0.16) : Math.min(12, height * 0.24)
-    readonly property bool upright: Theme.leanBy === 0      // Aphelion: every corner is round, unless round is 0
+    readonly property bool upright: Theme.leanBy === 0      // Sunholm: every corner is round, unless round is 0
     readonly property string outline: {
         var l = flatLeft ? 0 : lean, r = width - (flatRight ? 0 : lean), h = height;
         var p = [[l, 0, flatLeft && !loose && !upright], [width, 0, flatRight && !loose && !upright], [r, h, flatRight && !loose && !upright], [0, h, flatLeft && !loose && !upright]], out = "";

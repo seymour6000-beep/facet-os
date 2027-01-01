@@ -2,7 +2,7 @@
 Type=Application
 Name=Browser
 GenericName=Web browser
-Comment=Browse the web in Aphelion's look, with everything from Chrome brought over
+Comment=Browse the web in Sunholm's look, with everything from Chrome brought over
 Exec=vertex-browser %U
 Icon=vertex-browser
 Categories=Network;WebBrowser;

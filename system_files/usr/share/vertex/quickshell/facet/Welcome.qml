@@ -26,12 +26,12 @@ PanelWindow {
     onVisibleChanged: if (visible) { page = 0; keys.forceActiveFocus(); }
 
     readonly property var pages: [
-        { art: "logo", title: "Welcome to Aphelion",
+        { art: "logo", title: "Welcome to Sunholm",
           body: "Here's a one-minute look around. The arrow keys turn the pages, and you can open this again in Settings, About." },
         { art: "bar", title: "The taskbar",
-          body: "Your apps are along the bottom, with a small light under the ones that are open. Point at one to see its windows. The Aphelion mark at the left opens Start. The clock and the weather stand in the middle; click them for more. The song that's playing, sound and the power button are at the right. Settings, Taskbar can move the clock and your apps to either side." },
+          body: "Your apps are along the bottom, with a small light under the ones that are open. Point at one to see its windows. The Sunholm mark at the left opens Start. The clock and the weather stand in the middle; click them for more. The song that's playing, sound and the power button are at the right. Settings, Taskbar can move the clock and your apps to either side." },
         { art: "start", title: "Start",
-          body: "Press the Windows key or click the Aphelion mark. Your apps are sorted by what they're for, with your recent files and games beside them. Start typing to find anything; Enter opens the first one." },
+          body: "Press the Windows key or click the Sunholm mark. Your apps are sorted by what they're for, with your recent files and games beside them. Start typing to find anything; Enter opens the first one." },
         { art: "deck", title: "Quick controls",
           body: "Click the sound and internet icons at the bottom right. The sliders set the sound and the screen's brightness. Choose Internet to pick your Wi-Fi network and type its password." },
         { art: "games", title: "Your games",
@@ -49,7 +49,7 @@ PanelWindow {
         { art: "bar", title: "Your other system is still there",
           body: "If Windows is on this PC, click the power button at the bottom right and choose Restart into Windows. You can also pick it from your PC's boot menu." },
         { art: "logo", title: "That's it",
-          body: "Updates download on their own, and a note tells you when one is ready. If something's wrong, right-click the Aphelion mark, choose Report a problem and say what happened in a line." }
+          body: "Updates download on their own, and a note tells you when one is ready. If something's wrong, right-click the Sunholm mark, choose Report a problem and say what happened in a line." }
     ]
     readonly property var cur: pages[page]
 
@@ -274,7 +274,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 10
                 FButton {
-                    text: tour.page === 0 ? "Look around" : (tour.page === tour.pages.length - 1 ? "Start using Aphelion" : "Next")
+                    text: tour.page === 0 ? "Look around" : (tour.page === tour.pages.length - 1 ? "Start using Sunholm" : "Next")
                     primary: true
                     onClicked: tour.next()
                 }

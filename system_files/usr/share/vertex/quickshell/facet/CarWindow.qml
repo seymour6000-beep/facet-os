@@ -68,7 +68,7 @@ PanelWindow {
         Words { id: title; x: 66; y: 36; text: win.setup ? (Car.signin ? "Sign in to Ford again" : "Your truck, straight from Ford") : Car.it ? Car.it.name : "Your truck"; font.pixelSize: 66 }
         Small {
             x: 66; y: 118; width: 1900; font.pixelSize: 28
-            text: win.setup ? "Fuel, range, locks and tires. Aphelion can only look: locking and starting stay in FordPass." : Car.it ? Car.says(Car.it) + Car.heard(Car.it) + (Car.error !== "" ? ". " + Car.error : "") : Car.error !== "" ? Car.error : "Asking Ford"
+            text: win.setup ? "Fuel, range, locks and tires. Sunholm can only look: locking and starting stay in FordPass." : Car.it ? Car.says(Car.it) + Car.heard(Car.it) + (Car.error !== "" ? ". " + Car.error : "") : Car.error !== "" ? Car.error : "Asking Ford"
         }
         SlantKey {
             visible: Car.linked && !win.setup
@@ -110,7 +110,7 @@ PanelWindow {
             }
             Item {
                 x: how.x + 1290; y: 200; width: 1050; height: 590
-                Words { x: 4; y: 24; text: Car.linking ? Car.step : Car.same ? "Aphelion still has yours" : "Then type them here"; font.pixelSize: 46 }
+                Words { x: 4; y: 24; text: Car.linking ? Car.step : Car.same ? "Sunholm still has yours" : "Then type them here"; font.pixelSize: 46 }
                 Box { id: idBox; x: 0; y: 108; hint: Car.same ? "Client ID, if it changed" : "Client ID"; text: Car.draftId; onTextChanged: Car.draftId = text; next: secretBox; onGo: if (ready.enabled) Car.link() }
                 Box { id: secretBox; x: 0; y: 210; hint: Car.same ? "Secret, if it changed" : "Secret"; hidden: true; text: Car.draftSecret; onTextChanged: Car.draftSecret = text; next: idBox; onGo: if (ready.enabled) Car.link() }
                 Row {
@@ -119,7 +119,7 @@ PanelWindow {
                     SlantKey { id: ready; visible: !Car.linking; height: 76; main: true; icon: "lock"; text: "Sign in with Ford"; enabled: Car.same || Car.draftId.trim().length >= 8 && Car.draftSecret.trim().length >= 8; onClicked: Car.link() }
                     SlantKey { visible: Car.linking; height: 76; text: "Stop"; onClicked: Car.stopLinking() }
                 }
-                Small { x: 4; y: 424; width: 1030; wrapMode: Text.WordWrap; maximumLineCount: 3; text: Car.trouble !== "" ? Car.trouble : "Your Ford password is typed on Ford's own page. The key Ford gives stays on this PC, and Aphelion never keeps where your truck is."; color: Car.trouble !== "" ? Theme.bad : Theme.dim }
+                Small { x: 4; y: 424; width: 1030; wrapMode: Text.WordWrap; maximumLineCount: 3; text: Car.trouble !== "" ? Car.trouble : "Your Ford password is typed on Ford's own page. The key Ford gives stays on this PC, and Sunholm never keeps where your truck is."; color: Car.trouble !== "" ? Theme.bad : Theme.dim }
             }
         }
     }

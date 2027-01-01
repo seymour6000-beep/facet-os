@@ -434,7 +434,7 @@ FloatingWindow {
         }
         Text {
             Layout.fillWidth: true
-            text: win.toast !== "" ? win.toast : win.show === "all" && win.query === "" ? "Parts of Aphelion and the system can't be ended here." : "The list holds still while you point at it."
+            text: win.toast !== "" ? win.toast : win.show === "all" && win.query === "" ? "Parts of Sunholm and the system can't be ended here." : "The list holds still while you point at it."
             textFormat: Text.PlainText
             color: win.toast !== "" ? Theme.accentLight : Theme.faint
             font.family: Theme.font

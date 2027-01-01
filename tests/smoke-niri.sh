@@ -142,7 +142,7 @@ notify-send -a YouTube -i "$pic" -A watch=Watch -A later=Later "Building a cabin
 shot notifications-rise 2; $Q ipc call notify close >> $L 2>&1
 step "answer a message from its card (2.7)"
 if command -v dbus-monitor > /dev/null; then dbus-monitor --session "interface='org.freedesktop.Notifications',member='NotificationReplied'"; else busctl --user monitor org.freedesktop.Notifications; fi > /tmp/nout/replied.log 2>&1 & replied=$!
-notify-send -a Aphelion -i "$pic" -A open=Open -A show="Show in Files" "Clip saved" "Last 30 seconds of Forza Horizon 5, in Videos, Clips" >> $L 2>&1 &
+notify-send -a Sunholm -i "$pic" -A open=Open -A show="Show in Files" "Clip saved" "Last 30 seconds of Forza Horizon 5, in Videos, Clips" >> $L 2>&1 &
 sleep 0.5; notify-send -a "KDE Connect" -h string:x-kde-display-appname:Messages -h string:x-kde-origin-name:Pixel -A inline-reply=Reply "Sam Keller" "Running ten minutes late. Can you save me a seat near the front?" >> $L 2>&1 &
 sleep 1; echo "NOTE-KEYBOARD $(niri msg --json layers 2>/dev/null | python3 -c 'import json,sys; print(" ".join(l["keyboard_interactivity"] for l in json.load(sys.stdin) if l["namespace"] == "vertex-notifications"))' 2>&1)" >> $L
 shot notifications-reply 1
@@ -563,7 +563,7 @@ VERTEX_COMPOSITOR=niri facet-snip open >> $L 2>&1; echo "snip rc=$?" >> $L; shot
 
 step "notification history (3.3.0)"
 notify-send -a Steam "Download complete" "Forza Horizon 5 is ready to play" >> $L 2>&1
-notify-send -a Aphelion "Update ready" "Aphelion 3.3.0 is ready. Restart when you like." >> $L 2>&1
+notify-send -a Sunholm "Update ready" "Sunholm 3.3.0 is ready. Restart when you like." >> $L 2>&1
 sleep 8
 $Q ipc call calendar open >> $L 2>&1; shot notification-history 2; $Q ipc call calendar close >> $L 2>&1
 step "welcome and game bar (Alloy)"; for w in welcome gamebar; do $Q ipc call $w open >> $L 2>&1; shot $w 3; $Q ipc call $w close >> $L 2>&1; sleep 1; done

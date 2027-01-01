@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import "lib/logic.js" as Logic
 
-// Aphelion's Start (Far Sun; Greg picked it from pictures, Jan 1): the line of light leaves the
+// Sunholm's Start (Far Sun; Greg picked it from pictures, Jan 1): the line of light leaves the
 // taskbar and lifts up the screen with the clock on it, and Start is under it. Type to find
 // along the top, with you and the power at the other end; then your last games as pictures; then
 // your apps by what they're for (the technical ones behind "Tools") beside your recent files.

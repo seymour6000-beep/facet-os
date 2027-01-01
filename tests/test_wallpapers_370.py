@@ -49,7 +49,7 @@ class T(unittest.TestCase):
     def test_old_wallpapers_removed(self):
         walls, _, _ = theme_wallpapers()
         self.assertEqual(sorted(os.listdir(WALLS)), sorted({w[2] for w in walls}))
-        self.assertTrue(all(d.startswith(("Alloy", "Aphelion")) for d in os.listdir(WALLS)))
+        self.assertTrue(all(d.startswith(("Alloy", "Sunholm")) for d in os.listdir(WALLS)))
 
     def test_no_two_choices_look_the_same(self):
         """1.3.1: "Match my theme" follows the theme, everything else is always its own picture."""

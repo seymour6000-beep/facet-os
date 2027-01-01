@@ -177,7 +177,7 @@ def plan():
             copy.append(p)
         else:
             remove.append(p)
-    res.update({"live": True, "restart": False, "reason": "only Aphelion files changed",
+    res.update({"live": True, "restart": False, "reason": "only Sunholm files changed",
                 "copy": copy, "remove": remove, "staged": sr})
     return res
 
@@ -278,8 +278,8 @@ def apply():
         json.dump(note, f)
     os.chmod(tmp, 0o644)
     os.replace(tmp, os.path.join(RUN, "live.json"))
-    log("Aphelion %s is in place without a restart (%d files)" % (p["version"], len(changed)))
-    say(applied=True, live=True, version=p["version"], reason="only Aphelion files changed")
+    log("Sunholm %s is in place without a restart (%d files)" % (p["version"], len(changed)))
+    say(applied=True, live=True, version=p["version"], reason="only Sunholm files changed")
     return 0
 
 

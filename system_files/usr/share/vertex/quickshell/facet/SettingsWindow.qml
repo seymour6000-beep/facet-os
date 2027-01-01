@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Aphelion's Settings (Far Sun, Jan 1): the taskbar's line of light goes up and around it. One
+// Sunholm's Settings (Far Sun, Jan 1): the taskbar's line of light goes up and around it. One
 // list down the side: six groups, and the open one shows its pages. The page itself is plain
 // lines. (Until 6.0.1 a row here opened KDE's System Settings; every page people need is our
 // own now.)
@@ -74,12 +74,12 @@ PanelWindow {
         { id: "security",     label: "Security",         facet: "shield-ok",       group: "net",      blurb: "Firewall and protection" },
         { id: "account",      label: "Account",          facet: "user",            group: "net",      blurb: "Your picture, name and password" },
         { id: "backup",       label: "Backup",           facet: "save",            group: "net",      blurb: "Your settings in one file, and back again" },
-        { id: "updates",      label: "Updates",          facet: "update",          group: "pc",       blurb: "Aphelion version and automatic updates" },
+        { id: "updates",      label: "Updates",          facet: "update",          group: "pc",       blurb: "Sunholm version and automatic updates" },
         { id: "storage",      label: "Storage",          facet: "drive",           group: "pc",       blurb: "How full your drives are, and cleaning up" },
         { id: "files",        label: "Files & search",   facet: "files",           group: "pc",       blurb: "Fast file search" },
         { id: "time",         label: "Date & time",      facet: "clock",           group: "pc",       blurb: "24-hour clock and time zone" },
         { id: "access",       label: "Accessibility",    facet: "eye",             group: "pc",       blurb: "Bigger text and a bigger pointer" },
-        { id: "core",         label: "Core",      facet: "chip",            group: "pc",       blurb: "The engine behind Aphelion, part by part" },
+        { id: "core",         label: "Core",      facet: "chip",            group: "pc",       blurb: "The engine behind Sunholm, part by part" },
         { id: "about",        label: "About",            facet: "display",         group: "pc",       blurb: "This PC, bug reports and the tour" }
     ]
     // 4.0: words the search at the top of the list finds each page by
@@ -850,7 +850,7 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         visible: Quickshell.env("VERTEX_COMPOSITOR") !== "niri"
-                        text: "These work on Aphelion's new desktop. On KDE, use KDE's power settings."
+                        text: "These work on Sunholm's new desktop. On KDE, use KDE's power settings."
                         color: Theme.faint
                         font.family: Theme.font
                         font.pixelSize: 14
@@ -882,7 +882,7 @@ PanelWindow {
                     SectionHeading { text: "Chrome" }
                     SettingRow {
                         title: "Faster first start"
-                        detail: "After you sign in, Aphelion quietly reads Chrome's files into memory so the first time you open it is quicker."
+                        detail: "After you sign in, Sunholm quietly reads Chrome's files into memory so the first time you open it is quicker."
                         switchable: true
                         checked: win.cfg.warm !== "off"
                         onToggled: on => win.set("warm", on ? "on" : "off")
@@ -1206,7 +1206,7 @@ PanelWindow {
                             required property var modelData
                             title: modelData.full !== modelData.name ? modelData.full + " (" + modelData.name + ")" : modelData.name
                             detail: win.confirmRemove === modelData.name
-                                ? "Remove " + modelData.name + "? Aphelion only does it if the account holds nothing of its own, and keeps a backup."
+                                ? "Remove " + modelData.name + "? Sunholm only does it if the account holds nothing of its own, and keeps a backup."
                                 : (modelData.signed_in ? "Another account on this PC (signed in right now)." : "Another account on this PC.")
                             action: win.confirmRemove === modelData.name ? "Yes, remove" : "Remove"
                             onActivated: {
@@ -1241,7 +1241,7 @@ PanelWindow {
                     }
                     SettingRow {
                         title: "Install updates automatically"
-                        detail: "Aphelion looks every few minutes and downloads quietly. A pop-up tells you when it's ready."
+                        detail: "Sunholm looks every few minutes and downloads quietly. A pop-up tells you when it's ready."
                         switchable: true
                         checked: Updates.autoOn
                         onToggled: on => Updates.act(on ? "auto-on" : "auto-off")
@@ -1265,7 +1265,7 @@ PanelWindow {
                     AboutSection { Layout.fillWidth: true; shown: win.visible && Ui.settingsPage === "about" }
                     SettingRow {
                         title: "Report a problem"
-                        detail: "Say what went wrong in a line. Also under a right-click on the Aphelion button."
+                        detail: "Say what went wrong in a line. Also under a right-click on the Sunholm button."
                         action: "Report"
                         onActivated: Ui.reportProblem()
                     }
@@ -1283,7 +1283,7 @@ PanelWindow {
                     SettingRow {
                         visible: Quickshell.env("VERTEX_COMPOSITOR") !== "niri"
                         title: "Classic Plasma desktop"
-                        detail: "Turns Aphelion off for this account (run facet-session --facet to come back)."
+                        detail: "Turns Sunholm off for this account (run facet-session --facet to come back)."
                         action: "Switch"
                         onActivated: { Ui.settingsOpen = false; Ui.run(["facet-session", "--classic"]); }
                     }

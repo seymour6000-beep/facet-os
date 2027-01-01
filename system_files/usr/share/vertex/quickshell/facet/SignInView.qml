@@ -4,7 +4,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 
-// Aphelion's sign-in screen, shared by the sign-in screen (/usr/share/vertex/greeter) and the
+// Sunholm's sign-in screen, shared by the sign-in screen (/usr/share/vertex/greeter) and the
 // lock screen (LockScreen.qml). The time is in the sky. The line of light lies on the horizon and
 // curves up over you: your picture, your name and the password. The mark is at the bottom left,
 // the keyboard, Windows and the power at the right.
@@ -334,7 +334,7 @@ Item {
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: "Aphelion"
+            text: "Sunholm"
             color: Theme.plateText
             font.family: Theme.font
             font.weight: Font.DemiBold

@@ -1,6 +1,6 @@
 [Plymouth Theme]
-Name=Aphelion
-Description=Aphelion boot splash
+Name=Sunholm
+Description=Sunholm boot splash
 ModuleName=script
 
 [script]

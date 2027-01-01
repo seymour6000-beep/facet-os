@@ -236,7 +236,7 @@ def group(procs, wins, apps, me):
                 if own and window:
                     key, name, icon, kind = "app:" + window[0], a["name"] if a else window[0], a["icon"] if a else "", "app"
                 else:
-                    key, name, icon, kind = "vertex", "Aphelion desktop", "facet", "vertex"
+                    key, name, icon, kind = "vertex", "Sunholm desktop", "facet", "vertex"
             elif how == "game":
                 key, kind = "game:" + rid, "app"
                 name = window[1] if window and window[1] else "Steam game"

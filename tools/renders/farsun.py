@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Draws Aphelion's own background, "Far Sun": a tiny cold sun low over dark water.
+"""Draws Sunholm's own background, "Far Sun": a tiny cold sun low over dark water.
 Every size is drawn afresh, so nothing is stretched or cut. Needs numpy, scipy, Pillow.
-    tools/renders/farsun.py            into system_files/usr/share/wallpapers/AphelionFarSun"""
+    tools/renders/farsun.py            into system_files/usr/share/wallpapers/SunholmFarSun"""
 import json, os, sys
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 SIZES = [(3440, 1440), (5120, 1440), (2560, 1080), (3840, 2160), (2560, 1600), (2048, 1536), (1440, 2560), (2160, 3840)]
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../system_files/usr/share/wallpapers/AphelionFarSun")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../system_files/usr/share/wallpapers/SunholmFarSun")
 c3 = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], "f4") ** 2.2
 
 
@@ -49,4 +49,4 @@ if __name__ == "__main__":
         if (w, h) == (3840, 2160):
             pic.resize((640, 360), Image.LANCZOS).save(os.path.join(OUT, "contents/screenshot.jpg"), quality=88)
     with open(os.path.join(OUT, "metadata.json"), "w") as f:
-        json.dump({"KPlugin": {"Id": "AphelionFarSun", "Name": "Far Sun", "Authors": [{"Name": "Aphelion"}], "License": "CC-BY-SA-4.0"}}, f, indent=2)
+        json.dump({"KPlugin": {"Id": "SunholmFarSun", "Name": "Far Sun", "Authors": [{"Name": "Sunholm"}], "License": "CC-BY-SA-4.0"}}, f, indent=2)

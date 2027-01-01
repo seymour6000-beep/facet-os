@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 
-// Aphelion's line of light: a thin bright line across the screen with a soft glow, which
+// Sunholm's line of light: a thin bright line across the screen with a soft glow, which
 // curves up over the clock. `y` 0 is the line itself; the curve goes `rise` above it, from
 // `x0` to `x1`. Brightest over the clock, darker towards the ends of the screen.
 // With a `corner` it goes round a panel instead: up its side, over its top and down again.

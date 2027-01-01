@@ -57,7 +57,7 @@ const knows = (said, title) => { const r = ask(said, truck); if (!r || r.length 
 for (const s of ["is my truck locked?", "is the maverick locked", "did I lock the truck"]) knows(s, "The Maverick is locked");
 for (const s of ["how much gas is in the truck", "how much gas do I have left", "do I need gas", "truck range", "how far can I drive", "maverick fuel"]) knows(s, "68%, about 410 km");
 for (const s of ["how are my tires", "tire pressure", "truck tires", "are my tires ok"]) knows(s, "Rear left is low");
-knows("lock the truck", "Aphelion can only look at the Maverick");
+knows("lock the truck", "Sunholm can only look at the Maverick");
 knows("how many km are on the truck", "8,214 km");
 for (const s of ["truck", "maverick", "american truck", "ford", "how far did i drive"]) { const r = ask(s, truck); if (r && /Maverick|68%|8,214/.test(JSON.stringify(r))) { bad++; console.log("TRUCK SHOULD NOT", s, JSON.stringify(r)); } }
 console.log(bad ? bad + " wrong" : "Ask Alloy understands: all right");

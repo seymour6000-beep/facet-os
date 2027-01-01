@@ -23,7 +23,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
 # name, label, a, b[, light, light2, mid, deep, deep2]
 ACCENTS = [
-    ("farsun", "Far Sun", "#1787b0", "#1787b0", "#a5ecf8", "#a5ecf8", "#55d2ec", "#0f6f9a", "#0a4a66"),     # Aphelion's own
+    ("farsun", "Far Sun", "#1787b0", "#1787b0", "#a5ecf8", "#a5ecf8", "#55d2ec", "#0f6f9a", "#0a4a66"),     # Sunholm's own
     ("petrol", "Petrol", "#0b6878", "#0b6878", "#8fcbd7", "#8fcbd7", "#3a93a3", "#0a4a56", "#0a4a56"),     # Alloy's
     ("vertex", "Violet", "#5b8cff", "#8b5cf6", "#8fb0ff", "#a48dfb", "#6d95ff", "#2a3a8f", "#2d1b6b"),
     ("ocean", "Ocean", "#22b8cf", "#3b82f6", "#7dd3fc", "#93c5fd", "#38bdf8", "#0e4a5c", "#1e3a8a"),

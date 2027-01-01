@@ -124,7 +124,7 @@ def call(url, form=None, token=None):
                 wait = min(3600, max(60, int(e.headers.get("Retry-After") or 120)))
             except ValueError:
                 wait = 120
-            raise Problem("Ford asked Aphelion to wait a little.", "wait", wait) from None
+            raise Problem("Ford asked Sunholm to wait a little.", "wait", wait) from None
         raise Problem("Ford answered with an error (%d)." % e.code, why or str(e.code)) from None
     except (OSError, ValueError, RecursionError):
         raise Problem("Ford isn't answering right now.", "away") from None
@@ -346,7 +346,7 @@ def live():
     return 0
 
 
-PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Aphelion</title>
+PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sunholm</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(115deg,#0c6b7c 0 38%%,#dfe7eb 38%% 100%%);font:500 20px/1.5 Barlow,system-ui,sans-serif;color:#12191d}
 main{background:#fffffff2;padding:44px 56px;border-radius:14px;max-width:520px;box-shadow:0 20px 60px #0004}h1{margin:0 0 8px;font-size:38px}</style><main><h1>%s</h1><p>%s</p></main></html>"""
 
@@ -366,13 +366,13 @@ def wait_for(state):
             q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
             host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
             if u.path != "/callback" or host not in ("localhost", "127.0.0.1", "[::1]") or not hmac.compare_digest(q.get("state", "").encode(), state.encode()):
-                code, title, text = 404, "Nothing here", "Start from Aphelion, and sign in with the page it opens."
+                code, title, text = 404, "Nothing here", "Start from Sunholm, and sign in with the page it opens."
             elif q.get("code"):
                 got["code"] = q["code"][:4000]
-                code, title, text = 200, "You're signed in", "Go back to Aphelion. You can close this page."
+                code, title, text = 200, "You're signed in", "Go back to Sunholm. You can close this page."
             else:
                 got["error"] = word(q.get("error_description") or q.get("error"), 120) or "Ford didn't say why."
-                code, title, text = 200, "That didn't work", "Go back to Aphelion and try again."
+                code, title, text = 200, "That didn't work", "Go back to Sunholm and try again."
             b = (PAGE % (html.escape(title), html.escape(text))).encode()
             self.send_response(code)
             for k, v in (("Content-Type", "text/html; charset=utf-8"), ("Content-Length", str(len(b))), ("Cache-Control", "no-store"), ("Referrer-Policy", "no-referrer"), ("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")):

@@ -2,7 +2,7 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
-  <vendor>Aphelion</vendor>
+  <vendor>Sunholm</vendor>
   <action id="org.vertex.os.printers">
     <description>Add or remove a printer</description>
     <message>Authentication is required to add or remove a printer</message>

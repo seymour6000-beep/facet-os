@@ -6,7 +6,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// 4.1: Big screen (Greg picked it from mock-ups, and its Aphelion look on Jan 1): your Steam games over the whole
+// 4.1: Big screen (Greg picked it from mock-ups, and its Sunholm look on Jan 1): your Steam games over the whole
 // screen, made for a controller. Also your clips and screenshots.
 //   Controller: stick or D-pad to choose, A plays, X options, B back, LB/RB tabs.
 //   Keyboard: arrows, Enter, O, Esc, Tab. The mouse works too.
@@ -26,7 +26,7 @@ PanelWindow {
     property var starting: null               // the game that's starting
     readonly property var items: tab === 0 ? games : tab === 1 ? clipList : shotList
     readonly property var item: current >= 0 && current < items.length ? items[current] : null
-    // Aphelion (Far Sun, Jan 1): the game you're on fills the sky. The line of light runs under it
+    // Sunholm (Far Sun, Jan 1): the game you're on fills the sky. The line of light runs under it
     // with the time in its curve, and all your games stand in a row below.
     readonly property real lineY: Math.round(height - Math.max(520 * s, height * (height > width ? 0.34 : 0.385)))
     readonly property real edgeX: Math.round(Math.max(36, 92 * s))

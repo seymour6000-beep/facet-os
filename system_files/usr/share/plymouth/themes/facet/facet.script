@@ -1,8 +1,8 @@
-// Aphelion's boot screen: the Far Sun background, with the line of light on its horizon. The mark
+// Sunholm's boot screen: the Far Sun background, with the line of light on its horizon. The mark
 // draws itself in the sky and its planet goes round, while the line lights up from the middle out
 // as the PC starts. The sign-in screen has the same background and the same line, and after you
 // sign in Curtain.qml takes the line down to be your taskbar. The pictures are from
-// tools/make_aphelion_boot.py. Drawn for a 1440-line screen.
+// tools/make_sunholm_boot.py. Drawn for a 1440-line screen.
 
 W = Window.GetWidth();
 H = Window.GetHeight();

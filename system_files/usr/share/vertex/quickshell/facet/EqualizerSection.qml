@@ -282,7 +282,7 @@ ColumnLayout {
             }
             FButton { text: "Remove"; onClicked: Eq.send({ phones: false }) }
         }
-        Words { visible: phonesCard.mine === null; text: "Pick your model and Aphelion evens out its sound. It knows about 6,000 headphones and headsets." }
+        Words { visible: phonesCard.mine === null; text: "Pick your model and Sunholm evens out its sound. It knows about 6,000 headphones and headsets." }
         RowLayout {
             Layout.fillWidth: true
             spacing: 10

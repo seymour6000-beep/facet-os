@@ -5,7 +5,7 @@ source /usr/libexec/facet/common.sh
 
 # Wallpaper package with one image per screen shape (16:9, 16:10, 21:9, 32:9, 4:3,
 # portrait); Plasma picks the one closest to each monitor so nothing is stretched.
-WALL=/usr/share/wallpapers/AphelionFarSun
+WALL=/usr/share/wallpapers/SunholmFarSun
 
 # 1. Look: dark colours + Facet wallpaper (once).
 if [ ! -f "$FACET_STATE/look-v1" ] && facet_wait_plasma 30; then
@@ -157,7 +157,7 @@ fi
 if [ ! -f "$FACET_STATE/lockbg-v1" ] && command -v kwriteconfig6 >/dev/null; then
     kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.image
     kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General \
-        --key Image "file:///usr/share/wallpapers/AphelionFarSun/"
+        --key Image "file:///usr/share/wallpapers/SunholmFarSun/"
     touch "$FACET_STATE/lockbg-v1"
 fi
 
@@ -169,7 +169,7 @@ if [ ! -f "$FACET_STATE/lockbg-v2" ] && command -v kwriteconfig6 >/dev/null; the
         ""|*FacetSignIn*)
             kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.image
             kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General \
-                --key Image "file:///usr/share/wallpapers/AphelionFarSun/" ;;
+                --key Image "file:///usr/share/wallpapers/SunholmFarSun/" ;;
     esac
     touch "$FACET_STATE/lockbg-v2"
 fi
@@ -181,7 +181,7 @@ if [ ! -f "$FACET_STATE/lockbg-v3" ] && command -v kwriteconfig6 >/dev/null; the
     case "$cur" in
         *FacetSignIn*|*VertexRidgeline*|*FacetAurora*)
             kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General \
-                --key Image "file:///usr/share/wallpapers/AphelionFarSun/" ;;
+                --key Image "file:///usr/share/wallpapers/SunholmFarSun/" ;;
     esac
     touch "$FACET_STATE/lockbg-v3"
 fi
@@ -192,7 +192,7 @@ if [ ! -f "$FACET_STATE/lockbg-v4" ] && command -v kwriteconfig6 >/dev/null; the
     case "$cur" in
         */usr/share/wallpapers/Vertex*|*/usr/share/wallpapers/Facet*)
             kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General \
-                --key Image "file:///usr/share/wallpapers/AphelionFarSun/" ;;
+                --key Image "file:///usr/share/wallpapers/SunholmFarSun/" ;;
     esac
     touch "$FACET_STATE/lockbg-v4"
 fi

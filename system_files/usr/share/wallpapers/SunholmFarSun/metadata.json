@@ -1,10 +1,10 @@
 {
   "KPlugin": {
-    "Id": "AphelionFarSun",
+    "Id": "SunholmFarSun",
     "Name": "Far Sun",
     "Authors": [
       {
-        "Name": "Aphelion"
+        "Name": "Sunholm"
       }
     ],
     "License": "CC-BY-SA-4.0"

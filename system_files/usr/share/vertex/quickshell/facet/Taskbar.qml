@@ -6,7 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 import QtQuick.Effects
 
-// Aphelion's taskbar: dark glass under the line of light (BarBridge.qml).
+// Sunholm's taskbar: dark glass under the line of light (BarBridge.qml).
 //   left:  Start, then your pinned and open apps (each open one is a plate) and the desktops
 //   the clock, in the line's curve: left, middle or right (BridgeBlock.qml)
 //   right: the song, tray, phone, storm warnings, status (opens Quick controls), volume, power

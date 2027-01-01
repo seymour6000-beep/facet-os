@@ -62,7 +62,7 @@ window-rule {
     open-fullscreen true
 }
 
-// Aphelion: every window has round corners, the same as its frame's (Round in
+// Sunholm: every window has round corners, the same as its frame's (Round in
 // vertexdeco.cpp). Not games: nothing may come between them and the screen.
 window-rule {
     exclude app-id=r#"^steam_app_"#
@@ -96,7 +96,7 @@ workspace "vertex-hidden"
 
 // Alloy motion (Theme.qml): quick ease-out, nothing bouncy, nothing like Windows.
 animations {
-    // Aphelion: a window rises the last few pixels into place, uncovered from the bottom up
+    // Sunholm: a window rises the last few pixels into place, uncovered from the bottom up
     // by a line of light. (If the shader ever fails to load, Niri uses its own plain animation.)
     window-open {
         duration-ms 300

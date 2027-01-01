@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 
-// Aphelion's quick controls: the taskbar's line of light goes up and around them, at the right.
+// Sunholm's quick controls: the taskbar's line of light goes up and around them, at the right.
 // Keys that light up while they're on, a slider for the sound and whatever else has one, and
 // what's playing. A key's arrow (or a right click) opens its page, which opens in this same
 // panel (ControlDeck.qml has the pages and does the work: `deck` is that window).

@@ -174,7 +174,7 @@ PanelWindow {
                             : Updates.busy ? "Downloading the update in the background…"
                             : Updates.ready ? "Restart your PC to install it. Your apps and files won't change."
                             : Updates.canDownload ? "Download it now. It installs the next time you restart your PC."
-                            : Updates.autoOn ? "Aphelion looks for updates every few minutes and downloads them for you." : "Automatic updates are off. Press Check for updates to look for one."
+                            : Updates.autoOn ? "Sunholm looks for updates every few minutes and downloads them for you." : "Automatic updates are off. Press Check for updates to look for one."
                         color: Updates.messageIsError ? Theme.bad : Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 16
@@ -221,7 +221,7 @@ PanelWindow {
                     visible: Updates.moving !== ""
                     implicitHeight: 40
                     enabled2: !Updates.working
-                    text: "Stay on Aphelion"
+                    text: "Stay on Sunholm"
                     onClicked: Updates.act("stay")
                 }
                 FButton {
@@ -361,7 +361,7 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: "Aphelion looks for new versions every few minutes and downloads them for you. A pop-up tells you when one is ready to install."
+                        text: "Sunholm looks for new versions every few minutes and downloads them for you. A pop-up tells you when one is ready to install."
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 15

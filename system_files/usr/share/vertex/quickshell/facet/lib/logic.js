@@ -3,7 +3,7 @@
 // so they can be unit-tested with Node).
 
 // What the system calls itself. Everything on screen asks here.
-function osName(version) { return "Aphelion"; }
+function osName(version) { return "Sunholm"; }
 function osLabel(version) { return version ? osName(version) + " " + version : osName(""); }
 
 // Score how well `query` matches `text` (higher is better, 0 = no match).

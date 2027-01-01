@@ -3,7 +3,7 @@ import QtQuick.Effects
 import Quickshell.Services.Notifications
 
 // One notification in the deck of cards (2.7, Greg picked "Cards" from six mock-ups). `depth`
-// is its place. Aphelion: upright, and the line of light along the top of the front one runs out with
+// is its place. Sunholm: upright, and the line of light along the top of the front one runs out with
 // its time. 0 is the front one, dark glass with its picture, words, buttons and a box to
 // answer in; 1, 2, 3 stand behind it with their top edge showing. It moves between the two
 // by itself. Notifications.qml decides who's where, and for how long.
@@ -271,7 +271,7 @@ Item {
             }
             Text {
                 width: parent.width
-                text: (NotifyPics.app(card.n) || "Aphelion") + (NotifyPics.from(card.n) ? ", from " + NotifyPics.from(card.n) : "")
+                text: (NotifyPics.app(card.n) || "Sunholm") + (NotifyPics.from(card.n) ? ", from " + NotifyPics.from(card.n) : "")
                 textFormat: Text.PlainText
                 color: Theme.plateDim
                 font.family: Theme.font

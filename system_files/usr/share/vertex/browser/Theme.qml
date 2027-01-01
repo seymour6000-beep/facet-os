@@ -2,7 +2,7 @@ pragma Singleton
 
 import QtQuick
 
-// Aphelion's look for Alloy Browser: the shell's Theme tokens without Quickshell
+// Sunholm's look for Alloy Browser: the shell's Theme tokens without Quickshell
 // (the browser runs on its own Qt WebEngine host, see build_files/vertex-browser).
 QtObject {
     // 4.3: names the shell's glass uses. The browser itself stays dark on every theme.
@@ -132,6 +132,6 @@ QtObject {
     readonly property int motionSlow: reduceMotion ? 0 : 460
 
     readonly property string iconDir: Host.env("VERTEX_ICON_DIR") || "/usr/share/facet/icons"
-    readonly property string wallpaper: Host.env("VERTEX_RIDGELINE") || "/usr/share/wallpapers/AphelionFarSun/contents/images/3440x1440.jpg"
+    readonly property string wallpaper: Host.env("VERTEX_RIDGELINE") || "/usr/share/wallpapers/SunholmFarSun/contents/images/3440x1440.jpg"
     function icon(name) { return "file://" + iconDir + "/" + name + ".svg"; }
 }

@@ -307,11 +307,11 @@ class List(Case):
         self.reports("check")
         self.assertEqual(len(self.gh.seen), n)                              # at most once an hour
         self.gh.issues[0] = issue(72, "closed", "completed", "No sound")
-        self.gh.comments = {72: [{"user": {"login": "seymour6000-beep"}, "body": "Fixed in Aphelion 4.1.1"}]}
+        self.gh.comments = {72: [{"user": {"login": "seymour6000-beep"}, "body": "Fixed in Sunholm 4.1.1"}]}
         self.reports("list")                                                # seeing it in the list first doesn't lose the pop-up
         self.later()
         self.reports("check")
-        self.assertIn("Fixed: No sound|Fixed in Aphelion 4.1.1.", self.logged())
+        self.assertIn("Fixed: No sound|Fixed in Sunholm 4.1.1.", self.logged())
         n = len(self.gh.seen)
         self.later(4000)
         self.reports("check")
@@ -335,7 +335,7 @@ class List(Case):
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         self.gh.issues = [issue(72, "closed", "completed", closed_at=now)]
         self.assertEqual(self.reports("list")["items"][0]["version"], "")
-        self.gh.comments = {72: [{"user": {"login": "seymour6000-beep"}, "body": "Fixed in Aphelion 4.1.1"}]}
+        self.gh.comments = {72: [{"user": {"login": "seymour6000-beep"}, "body": "Fixed in Sunholm 4.1.1"}]}
         self.assertEqual(self.reports("list")["items"][0]["version"], "4.1.1")
 
     def test_service_runs_it(self):

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 
-// Aphelion's taskbar: dark glass under one line of light (LightLine.qml) that curves up over
+// Sunholm's taskbar: dark glass under one line of light (LightLine.qml) that curves up over
 // the clock (BridgeBlock.qml stands in the curve). When Start opens, it takes the line with it.
 Item {
     id: glass

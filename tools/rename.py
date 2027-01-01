@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Aphelion's names in everything a person reads, where Alloy's code still says Alloy.
+"""Sunholm's names in everything a person reads, where Alloy's code still says Alloy.
 
-Aphelion is built on Alloy, and Alloy's own work is merged in now and then. Run this after a
+Sunholm is built on Alloy, and Alloy's own work is merged in now and then. Run this after a
 merge: it changes the words in strings, menus and messages, and leaves comments, file names and
 the names programs know each other by alone. Running it again changes nothing.
 
@@ -16,9 +16,9 @@ import tokenize
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 # the apps lose the first name: Player, Photos, Write, Mail, Browser…
-WORDS = [(r"\bAn Alloy Browser page\b", "A page of the browser"), (r"\ban Alloy Browser page\b", "a page of the browser"), (r"Alloy%20OS", "Aphelion"),
+WORDS = [(r"\bAn Alloy Browser page\b", "A page of the browser"), (r"\ban Alloy Browser page\b", "a page of the browser"), (r"\ban Alloy\b(?! (?:Player|Photos|Write|Mail|Browser|Updates|Files|Core))", "a Sunholm"), (r"\bAn Alloy\b(?! (?:Player|Photos|Write|Mail|Browser|Updates|Files|Core))", "A Sunholm"), (r"Alloy%20OS", "Sunholm"),
          (r"\bAlloy (Player|Photos|Write|Mail|Browser|Updates|Files|Launcher|Settings|Store|Core|Welcome)\b", r"\1"),
-         (r"\bAlloy OS\b", "Aphelion"), (r"\bAlloy\b", "Aphelion")]
+         (r"\bAlloy OS\b", "Sunholm"), (r"\bAlloy\b", "Sunholm")]
 # what has to stay: names other programs look for, files you already have, and the mod in Software Inc.
 # (you switched it on under that name). And Alloy's own look, which is still one to pick.
 KEEP = [r"Alloy backups", r"Alloy company page", r"niri[:;]Alloy", r"Alloy-OS", r"AlloyCompany", r"Alloy Super key", r'"moving"', r"VertexBrowser",
@@ -79,7 +79,7 @@ def markup(src):
 
 def notes(src):
     """who a notification says it's from"""
-    return re.sub(r'("-a", ")Alloy(?: OS)?"', r'\1Aphelion"', src)
+    return re.sub(r'("-a", ")Alloy(?: OS)?"', r'\1Sunholm"', src)
 
 
 def kind(path, src):

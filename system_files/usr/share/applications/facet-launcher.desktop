@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Launcher
-Comment=Open the Aphelion app launcher
+Comment=Open the Sunholm app launcher
 Exec=qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher toggle
 Icon=facet
 NoDisplay=true

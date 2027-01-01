@@ -63,7 +63,7 @@ PageShell {
             }
             SettingRow {
                 title: "Bring bookmarks from Chrome"
-                sub: "Every time the browser opens, your Chrome bookmarks come across by themselves. Your own Aphelion bookmarks stay as they are."
+                sub: "Every time the browser opens, your Chrome bookmarks come across by themselves. Your own Sunholm bookmarks stay as they are."
                 VSwitch { checked: sp.chromeBookmarks; onToggled: v => { sp.chromeBookmarks = v; Store.setSetting("chromeBookmarks", v); if (v && sp.win) sp.win.browser.syncBookmarks(); } }
             }
             SettingRow {
@@ -79,7 +79,7 @@ PageShell {
             }
             SettingRow {
                 title: "Passwords"
-                sub: "Saved in your PC's keyring. Aphelion offers to save new ones when you sign in."
+                sub: "Saved in your PC's keyring. Sunholm offers to save new ones when you sign in."
                 VButton { text: "Manage passwords"; icon: "key"; onClicked: sp.win.openPage("passwords") }
             }
 

@@ -1,10 +1,10 @@
 import QtQuick
 
-// The Aphelion mark: a tilted orbit with a star inside, near one end, and the planet at the far
-// end, which is what "aphelion" means. The orbit is drawn in `ink`, the star and the planet in
+// The Sunholm mark: a tilted orbit with a star inside, near one end, and the planet at the far
+// end (the aphelion). The orbit is drawn in `ink`, the star and the planet in
 // `tip`; `colored` gives it its own ice blue. `progress` 0..1 draws it: the orbit goes round,
 // then the star and the planet come up. (The file keeps its old name so nothing that uses it
-// has to change.) tools/renders/aphelion.py makes the pictures of it.
+// has to change.) tools/make_sunholm_boot.py makes the pictures of it.
 Canvas {
     id: logo
     property real progress: 1

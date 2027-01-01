@@ -427,7 +427,7 @@ FloatingWindow {
                                 FButton { visible: win.news.length > 0 && !win.jobs.all; text: win.news.length === 1 ? "Update 1 app" : "Update " + win.news.length + " apps"; primary: true; onClicked: win.updateAll() }
                                 Text { visible: win.jobs.all !== undefined; text: win.jobs.all ? win.jobs.all.step + "… " + win.jobs.all.pct + "%" : ""; color: Theme.accentLight; font.family: Theme.font; font.pixelSize: 15 }
                             }
-                            Text { Layout.fillWidth: true; text: "Apps from the Store. They also update by themselves. Steam, Chrome and Aphelion's own apps may not be in this list."; wrapMode: Text.Wrap; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14 }
+                            Text { Layout.fillWidth: true; text: "Apps from the Store. They also update by themselves. Steam, Chrome and Sunholm's own apps may not be in this list."; wrapMode: Text.Wrap; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14 }
                             Repeater {
                                 model: win.page === "installed" ? win.mine : []
                                 delegate: Rectangle {

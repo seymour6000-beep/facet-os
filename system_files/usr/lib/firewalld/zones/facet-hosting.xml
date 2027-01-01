@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <zone>
-  <short>Aphelion (game hosting)</short>
-  <description>Aphelion game-hosting mode: everything in the Aphelion zone, plus incoming connections on ports 1025-65535 so you can host game servers and peer-to-peer lobbies. Turn it off when you are done.</description>
+  <short>Sunholm (game hosting)</short>
+  <description>Sunholm game-hosting mode: everything in the Sunholm zone, plus incoming connections on ports 1025-65535 so you can host game servers and peer-to-peer lobbies. Turn it off when you are done.</description>
   <port protocol="udp" port="546"/>
   <port protocol="udp" port="5353"/>
   <port protocol="tcp" port="1714-1764"/>

@@ -51,7 +51,7 @@ def main(full, logo):
         print(d, sum(os.path.getsize(f"{out}/contents/images/{w}x{h}.jpg") for w, h in SIZES) >> 20, "MB")
     for k in range(6):
         save(cut(cv2.imread(f"{full}/move_{k}.png", cv2.IMREAD_UNCHANGED)[..., :3], 3440, 1440), os.path.join(ROOT, "plasma/wallpapers/org.facet.aurora/contents/images", f"sky-{k}.jpg"), 85)
-    # (the mark and the start-up screen: tools/make_aphelion_boot.py)
+    # (the mark and the start-up screen: tools/make_sunholm_boot.py)
 
 
 if __name__ == "__main__":

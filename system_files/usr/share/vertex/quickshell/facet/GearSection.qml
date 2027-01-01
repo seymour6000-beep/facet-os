@@ -36,12 +36,12 @@ ColumnLayout {
     }
     Timer { id: fade; interval: 1500; onTriggered: sec.lit = "" }
 
-    SectionNote { visible: Gear.st !== null && sec.st.plugged.length === 0; text: "No Harpoon v2 Wireless or K70 Core found. The mouse needs its USB receiver or its cable: Aphelion can't change its settings over Bluetooth." }
+    SectionNote { visible: Gear.st !== null && sec.st.plugged.length === 0; text: "No Harpoon v2 Wireless or K70 Core found. The mouse needs its USB receiver or its cable: Sunholm can't change its settings over Bluetooth." }
 
     SettingRow {
         visible: Gear.any
         title: "Set them up here"
-        detail: "Lights, DPI, buttons, keys and macros, from Aphelion. Off, your mouse and keyboard use what's saved in their own memory."
+        detail: "Lights, DPI, buttons, keys and macros, from Sunholm. Off, your mouse and keyboard use what's saved in their own memory."
         switchable: true
         checked: sec.st.use
         onToggled: on => Gear.send({ set: { use: on } })
@@ -82,7 +82,7 @@ ColumnLayout {
         SettingRow {
             visible: sec.hasKeyboard
             title: "Turn signals"
-            detail: Truck.on ? "While you drive a truck, the left or right end of the keyboard blinks with it. Both ends for the hazard lights." : "While you drive a truck, the left or right end of the keyboard blinks with it. Turn on the Logbook first: that's how Aphelion hears from the game."
+            detail: Truck.on ? "While you drive a truck, the left or right end of the keyboard blinks with it. Both ends for the hazard lights." : "While you drive a truck, the left or right end of the keyboard blinks with it. Turn on the Logbook first: that's how Sunholm hears from the game."
             switchable: true
             checked: sec.st.signals !== false
             onToggled: on => Gear.send({ set: { signals: on } })

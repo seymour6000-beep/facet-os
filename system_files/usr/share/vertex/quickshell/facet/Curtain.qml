@@ -1,7 +1,7 @@
 import QtQuick
 
 // The scene between signing in and your desktop: the start-up screen's own (its picture is
-// boot-back.png, from tools/make_aphelion_boot.py). It fades away to show the sign-in screen and
+// boot-back.png, from tools/make_sunholm_boot.py). It fades away to show the sign-in screen and
 // back again after the right password (`cover` 0 to 1). The desktop starts with the same scene
 // still up (greeter/curtain.qml), and once everything is ready behind it, the sky clears and the
 // line of light sinks from the horizon until it's the top of your taskbar (`lift` 0 to 1).
@@ -48,7 +48,7 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             y: curtain.line0 - 186 * curtain.s - height / 2
-            text: "Aphelion"
+            text: "Sunholm"
             color: "#eaf8fb"
             font.family: Theme.font
             font.weight: Font.Medium

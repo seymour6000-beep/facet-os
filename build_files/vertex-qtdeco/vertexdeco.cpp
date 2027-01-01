@@ -1,4 +1,4 @@
-// Aphelion's window frame for Qt apps on Niri (from Alloy OS 3.0's).
+// Sunholm's window frame for Qt apps on Niri (from Alloy OS 3.0's).
 //
 // A bar along the top with round corners: the app's icon and the window's name at the left, and
 // at the right put away, fill the screen and close. A thin line of light along the top edge says

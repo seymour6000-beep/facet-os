@@ -72,7 +72,7 @@ PanelWindow {
                 model: win.trip ? [Truck.many(win.trip.far) + (win.trip.miles ? " miles" : " km") + (win.trip.minutes > 0 ? " in " + Truck.time(win.trip.minutes) : ""), Truck.what(win.trip), Truck.fuel(win.trip)].filter(s => s !== "")
                     : !Truck.book ? [] : !Truck.game ? ["For American Truck Simulator and Euro Truck Simulator 2.", "Neither is installed on this PC."]
                     : Truck.on ? ["Finish a job in the game, and it's written down here.", "This opens by itself when you quit the game."]
-                    : ["Aphelion writes down every delivery: pay, miles, damage and fuel.", "It adds one small file to the game's folder.", "The game may ask about it the first time. Say OK."]
+                    : ["Sunholm writes down every delivery: pay, miles, damage and fuel.", "It adds one small file to the game's folder.", "The game may ask about it the first time. Say OK."]
                 Words {
                     required property string modelData
                     required property int index

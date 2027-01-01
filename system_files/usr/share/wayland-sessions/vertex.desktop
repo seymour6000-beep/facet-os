@@ -1,6 +1,6 @@
 [Desktop Entry]
-Name=Aphelion
-Comment=Aphelion (Niri)
+Name=Sunholm
+Comment=Sunholm (Niri)
 Exec=/usr/bin/vertex-niri-session
 Type=Application
 DesktopNames=niri;Alloy

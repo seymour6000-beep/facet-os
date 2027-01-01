@@ -103,7 +103,7 @@ def ask(game):
             return
     except (OSError, subprocess.SubprocessError):
         pass
-    subprocess.run(["notify-send", "-a", "Aphelion", "-i", "dialog-warning",
+    subprocess.run(["notify-send", "-a", "Sunholm", "-i", "dialog-warning",
                     f"{game['name']} needs Windows",
                     "Its anti-cheat only works on Windows. Use Power > Restart into Windows to play it online."],
                    check=False)

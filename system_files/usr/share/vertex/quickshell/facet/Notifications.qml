@@ -295,9 +295,9 @@ Scope {
         target: "notify"
         // smoke test: shows the design's sample cards without a real app
         function open(): void {
-            Quickshell.execDetached(["notify-send", "-a", "Aphelion", "-i", "phone", "Pixel", "Battery at 20% — charge your phone"]);
+            Quickshell.execDetached(["notify-send", "-a", "Sunholm", "-i", "phone", "Pixel", "Battery at 20% — charge your phone"]);
             Quickshell.execDetached(["notify-send", "-a", "Gmail", "-i", "mail", "New email · Gmail", "Home Depot — Your order is ready for pickup"]);
-            Quickshell.execDetached(["notify-send", "-a", "Aphelion", "-i", "camera-photo", "-A", "open=Open", "-A", "show=Show in Files", "Clip saved", "Last 30 seconds of Forza Horizon 5 → Videos › Clips"]);
+            Quickshell.execDetached(["notify-send", "-a", "Sunholm", "-i", "camera-photo", "-A", "open=Open", "-A", "show=Show in Files", "Clip saved", "Last 30 seconds of Forza Horizon 5 → Videos › Clips"]);
         }
         // what a click on the box, some words and Enter do (smoke test)
         function reply(text: string): string { var n = root.deck.filter(function (c) { return c.hasInlineReply === true; })[0]; if (!n) return "no box"; root.answer(n, text); return "sent"; }

@@ -52,7 +52,7 @@ PanelWindow {
                 model: win.it ? [win.it.up === null ? "" : (win.it.up < 0 ? "Down " : "Up ") + Company.money(Math.abs(win.it.up)) + " in the last month", Company.many(win.it.people) + (win.it.people === 1 ? " person" : " people") + (win.it.teams > 0 ? " in " + win.it.teams + (win.it.teams === 1 ? " team" : " teams") : ""),
                     win.it.making.length === 0 ? "Nothing being built" : win.it.making.length === 1 ? "1 product being built" : win.it.making.length + " products being built"].filter(s => s !== "")
                     : !Company.book ? [] : !Company.here ? ["Software Inc. isn't installed on this PC."]
-                    : Company.book.stopped ? ["The add-on doesn't fit this version of the game.", "Your game is fine. An Aphelion update can fix it."]
+                    : Company.book.stopped ? ["The add-on doesn't fit this version of the game.", "Your game is fine. A Sunholm update can fix it."]
                     : Company.on ? ["In the game, open Options, then Mods,", "and switch on \"Alloy company page\". Just once.", "Then play a month, and your company is here."]
                     : ["Money, staff and products, here on your desktop.", "It adds one small mod to the game's folder.", "It only reads. Nothing in your game changes."]
                 Words { required property string modelData; required property int index; x: face.west(y + 20) + 64; y: (win.it ? 588 : 430) + index * 62; width: 1000; text: modelData; font.weight: Font.Medium }

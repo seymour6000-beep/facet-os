@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Aphelion's boot screen pictures, and its mark for the shell.
+"""Sunholm's boot screen pictures, and its mark for the shell.
 
 The scene is the sign-in screen's own: the Far Sun background, with the line of light on its
 horizon. The line lights up from the middle out as the PC starts, and the planet goes round its
 star. Curtain.qml draws the same scene after you sign in, so one runs into the other.
 Drawn for a 1440-line screen; the script scales.
 
-Run:  python3 tools/make_aphelion_boot.py     (needs Pillow and numpy)
+Run:  python3 tools/make_sunholm_boot.py     (needs Pillow and numpy)
 """
 import math
 import os
@@ -88,10 +88,10 @@ def main():
     for f in os.listdir(PLY):
         if f.endswith(".png"):
             os.remove(os.path.join(PLY, f))
-    back = Image.open(os.path.join(ROOT, "wallpapers", "AphelionFarSun", "contents", "images", "3440x1440.jpg")).convert("RGB").resize((1720, 720), Image.LANCZOS)
+    back = Image.open(os.path.join(ROOT, "wallpapers", "SunholmFarSun", "contents", "images", "3440x1440.jpg")).convert("RGB").resize((1720, 720), Image.LANCZOS)
     back.save(os.path.join(PLY, "back.png"), optimize=True)
     back.save(os.path.join(SHELL, "boot-back.png"), optimize=True)
-    words("word.png", "Aphelion", 60, "#eaf8fb", 400, 84, "Medium")
+    words("word.png", "Sunholm", 60, "#eaf8fb", 400, 84, "Medium")
     for name, text in (("off.png", "Shutting down"), ("restart.png", "Restarting"), ("update.png", "Installing an update. Keep the PC on.")):
         words(name, text, 32, "#a5cbd5", 700, 50, "Medium")
     # the line, from the middle out to the edge of the screen: each slice has its own colour

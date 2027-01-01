@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Aphelion Shell
+Name=Sunholm Shell
 GenericName=Desktop shell
-Comment=Turn the Aphelion desktop back on (after using Classic Plasma)
+Comment=Turn the Sunholm desktop back on (after using Classic Plasma)
 Exec=facet-session --facet
 Icon=facet
 Categories=Settings;DesktopSettings;

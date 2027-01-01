@@ -164,7 +164,7 @@ class Dash(Base):
                 break
             except OSError:
                 time.sleep(0.1)
-        self.assertIn(b"Aphelion dashboard", page.read())
+        self.assertIn(b"Sunholm dashboard", page.read())
         self.assertIn("default-src 'none'", page.headers["Content-Security-Policy"])
         self.assertEqual(ask.open(at + "/bold.ttf", timeout=2).status, 200)
         for bad in ("/../truck.py", "/etc/passwd", "/live?x=1"):
