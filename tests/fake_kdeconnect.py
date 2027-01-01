@@ -3,6 +3,7 @@
 (models/conversationmessage.h, 2026-12), with made-up people. fake_kdeconnect.py ID FOLDER
 FOLDER is the phone's storage. What it's asked to do is written to FOLDER/../asked."""
 import os
+import subprocess
 import sys
 import time
 
@@ -170,7 +171,16 @@ class Contacts(dbus.service.Object):
 
 dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
 bus = dbus.SessionBus()
-name = dbus.service.BusName(BUS, bus, do_not_queue=True, replace_existing=True, allow_replacement=False)
+name = None
+for left in range(40, 0, -1):   # the real phone link starts itself again when asked for: it may be a moment before us
+    try:
+        name = dbus.service.BusName(BUS, bus, do_not_queue=True, replace_existing=True, allow_replacement=False)
+        break
+    except dbus.exceptions.NameExistsException:
+        if left == 1:
+            raise
+        subprocess.run(["pkill", "-x", "kdeconnectd"], check=False)
+        time.sleep(0.1)
 phone, notes, keep = Phone(bus, AT), Notes(bus, AT + "/notifications"), [Song(bus, AT + "/mprisremote"), Signal(bus, AT + "/connectivity_report"), Sftp(bus, AT + "/sftp"), Contacts(bus, AT + "/contacts")]
 for i, a, t, x, r in (("7", "WhatsApp", "Jess", "Are you bringing the trailer?", "r7"), ("8", "Gmail", "Home Depot", "Your order is ready for pickup", "")):
     NOTES[i] = Note(bus, i, {"appName": a, "title": t, "text": x, "replyId": r, "dismissable": True, "hasIcon": False, "iconPath": ""})
