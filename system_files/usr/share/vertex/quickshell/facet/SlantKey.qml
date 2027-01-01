@@ -24,7 +24,7 @@ Item {
         anchors.centerIn: parent
         spacing: 12
         Icon { visible: ky.icon !== ""; facet: ky.icon; size: Math.round(ky.height * 0.4); anchors.verticalCenter: parent.verticalCenter; tint: ky.main || ky.dark ? "#ffffff" : Theme.text }
-        Text { visible: ky.text !== ""; text: ky.text; textFormat: Text.PlainText; font.family: Theme.font; font.weight: Font.DemiBold; font.pixelSize: (Theme.leanBy > 0 ? Math.round(ky.height * 0.37) : 0); anchors.verticalCenter: parent.verticalCenter; color: ky.main || ky.dark ? "#ffffff" : Theme.text }
+        Text { visible: ky.text !== ""; text: ky.text; textFormat: Text.PlainText; font.family: Theme.font; font.weight: Font.DemiBold; font.pixelSize: Math.round(ky.height * 0.37); anchors.verticalCenter: parent.verticalCenter; color: ky.main || ky.dark ? "#ffffff" : Theme.text }
     }
     Accessible.role: Accessible.Button
     Accessible.name: ky.text
