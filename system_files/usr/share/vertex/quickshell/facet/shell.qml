@@ -104,6 +104,7 @@ ShellRoot {
     }
     // 3.3: the PC doctor and your Software Inc. company
     LazyLoader { active: Doctor.open; source: Qt.resolvedUrl("DoctorWindow.qml") }
+    LazyLoader { active: Car.open; source: Qt.resolvedUrl("CarWindow.qml") }      // 3.4: your truck, from Ford
     LazyLoader { active: Company.open; source: Qt.resolvedUrl("CompanyWindow.qml") }
     // Night Drive. By its file name, and only while it's shown: it costs nothing otherwise.
     LazyLoader {

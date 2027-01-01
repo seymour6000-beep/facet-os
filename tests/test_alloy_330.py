@@ -228,11 +228,11 @@ class Desktop(unittest.TestCase):
                 self.assertTrue(os.path.exists(os.path.join(ROOT, "system_files/usr/share/icons", t, "scalable/apps/facet-%s.svg" % app)))
         for f in ("doctor", "company", "dash"):
             self.assertTrue(os.access(os.path.join(LIB, f + ".py"), os.X_OK))
-        # nothing of the house or the car: he doesn't use Harbour
+        # nothing of the house: he doesn't use Harbour
         for d, _, fs in os.walk(QML):
             for f in fs:
                 if f.endswith((".qml", ".js")):
-                    self.assertNotRegex(text(os.path.join(d, f)), r"(?<![\w.])Home\.[a-z]|[Hh]arbour|Maverick", f)
+                    self.assertNotRegex(text(os.path.join(d, f)), r"(?<![\w.])Home\.[a-z]|[Hh]arbour", f)
 
 
 if __name__ == "__main__":

@@ -39,7 +39,7 @@ Singleton {
             gears: Scenes.list, gear: Scenes.on, volume: Audio.volume, muted: Audio.muted, pc: ask.pc,
             weather: w ? { icon: w.current.icon, temp: w.current.temp, word: w.current.word, high: w.high, low: w.low, warning: Weather.storm ? Weather.storm.title : "" } : null,
             truck: week && week.trips > 0 ? { far: week.far, pay: week.pay, trips: week.trips, miles: !Truck.game || Truck.game.game === "ats", money: !Truck.game || Truck.game.game === "ats" ? "$" : "€" } : null,
-            company: Company.it, version: Ui.version, phone: ph || null, player: true,
+            company: Company.it, car: Car.here ? Car.it : null, version: Ui.version, phone: ph || null, player: true,
             time: Qt.formatDateTime(d, Theme.timeFormat), date: Qt.locale("en_US").toString(d, "dddd, MMMM d"),
             apps: Apps.list, games: ask.games
         };

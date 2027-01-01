@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=My truck
+GenericName=Your Ford
+Comment=Fuel, range, locks and tires, straight from Ford
+Exec=qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call car open
+Icon=facet-car
+Categories=Utility;
+Keywords=truck;maverick;ford;car;fuel;gas;tires;fordpass;pickup;

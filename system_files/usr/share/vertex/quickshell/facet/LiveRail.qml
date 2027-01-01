@@ -15,12 +15,12 @@ Item {
     readonly property bool awake: Live.on && !hold && visible
     readonly property int gap: 16
     readonly property int plateW: 900
-    readonly property var tall: ({ weather: 230, game: 262, music: 200, pc: 200, phone: 230, scene: 150 })
+    readonly property var tall: ({ weather: 230, game: 262, music: 200, pc: 200, phone: 230, scene: 150, car: 150 })
 
     // what there is to show right now
     readonly property var rows: Live.plates.filter(p => p === "weather" ? Weather.enabled && Weather.has
         : p === "game" ? rail.game !== null : p === "music" ? rail.player !== null : p === "pc" ? rail.pc !== null
-        : p === "phone" ? rail.phone !== null : p === "scene" ? Scenes.ready && Scenes.list.length > 0 : false)
+        : p === "phone" ? rail.phone !== null : p === "car" ? Car.here : p === "scene" ? Scenes.ready && Scenes.list.length > 0 : false)
     readonly property int total: { var t = 0; for (var i = 0; i < rows.length; i++) t += tall[rows[i]] + (i ? gap : 0); return t; }
     readonly property real s: Math.min(1, height / 1440, width / 2900, (height - Theme.barHeight2 - 70) / Math.max(1, total))
     readonly property real top0: Math.max(44, (height - Theme.barHeight2 - total * s) / 2)
@@ -153,7 +153,7 @@ Item {
                 Loader {
                     id: body
                     anchors.fill: parent
-                    sourceComponent: ({ weather: pWeather, game: pGame, music: pMusic, pc: pPc, phone: pPhone, scene: pScene })[row.modelData]
+                    sourceComponent: ({ weather: pWeather, game: pGame, music: pMusic, pc: pPc, phone: pPhone, scene: pScene, car: pCar })[row.modelData]
                 }
             }
         }
@@ -246,6 +246,22 @@ Item {
             Words { anchors.right: parent.right; anchors.rightMargin: 60; y: 34; visible: ph.p !== null && ph.p.battery >= 0; text: ph.p ? ph.p.battery + "%" + (ph.p.charging ? ", charging" : "") : ""; color: ph.p && ph.p.battery < 20 && !ph.p.charging ? "#ff9d6b" : "#ffffff" }
             Small { x: ph.west(106) + 40; y: 90; width: 640; text: ph.n ? ph.n.app : "Nothing new"; color: Theme.plateDim }
             Words { x: ph.west(150) + 40; y: 132; width: 650; visible: ph.n !== null; text: ph.n ? ph.n.text : ""; font.weight: Font.Medium }
+        }
+    }
+    Component {
+        id: pCar
+        GlassPlate {
+            id: ca
+            readonly property var c: Car.it
+            readonly property real full: c && Car.levelOf(c) !== null ? Car.levelOf(c) : -1
+            kind: c && Car.needs(c) !== "" ? "copper" : "dark"
+            function tap() { Car.open = true; }
+            Icon { x: ca.west(75) + 60; anchors.verticalCenter: parent.verticalCenter; facet: "wheel"; size: 54; tint: "#ffffff" }
+            Words { x: ca.west(52) + 146; y: 22; width: 420; text: ca.c ? ca.c.name : ""; font.pixelSize: 36; font.weight: Font.Bold }
+            Words { anchors.right: parent.right; anchors.rightMargin: 60; y: 22; visible: ca.full >= 0; text: Math.round(ca.full) + "%"; font.pixelSize: 36; font.weight: Font.Bold }
+            Small { x: ca.west(84) + 146; y: 68; width: 560; text: ca.c ? Car.says(ca.c) : "" }
+            SlantBox { visible: ca.full >= 0; x: ca.west(124) + 140; y: 114; width: 590; height: 12; slant: 7; round: 3; metal: false; color: Qt.rgba(1, 1, 1, 0.2) }
+            SlantBox { visible: ca.full > 0; x: ca.west(124) + 140; y: 114; width: Math.max(14, 590 * Math.min(100, ca.full) / 100); height: 12; slant: 7; round: 3; metal: false; color: "#ffffff" }
         }
     }
     Component {

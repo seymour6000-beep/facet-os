@@ -2,6 +2,14 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 3.4.0 — January 1, 2027
+**Your truck, straight from Ford**
+- Fuel, range, locks, doors, windows, tires, oil and mileage of your Ford. It's in Start as My truck, and on its own plate on the Live desktop.
+- There's no server in between: Alloy asks Ford itself, every five minutes. You make a free key at developer.ford.com once, and My truck shows how.
+- Alloy says so once when it's low on gas, a tire is low, the oil is nearly due, or it's been parked unlocked for ten minutes.
+- Ask it in Start: "is my truck locked", "how much gas do I have", "how are my tires".
+- It can only look. Your Ford password is typed on Ford's own page, the key stays on this PC, and where your truck is never gets kept or shown.
+
 ## 3.3.1 — December 31, 2026
 **Your keyboard, in the truck**
 - In American Truck Simulator and Euro Truck Simulator 2, the left or right end of your K70 Core blinks orange with your turn signal, in step with the click in the cab. Both ends for the hazard lights.
