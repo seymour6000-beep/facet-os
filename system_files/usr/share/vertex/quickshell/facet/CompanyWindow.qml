@@ -79,7 +79,7 @@ PanelWindow {
                     required property real modelData
                     required property int index
                     height: Math.max(10, 250 * Math.abs(modelData) / win.most)
-                    slant: Math.round(0.55 * height)
+                    slant: Math.round(Theme.leanBy * height)
                     x: 80 + index * 104; y: 384 - height; width: 66 + slant
                     round: 5; metal: false
                     color: modelData < 0 ? "#b3432b" : index === win.months.length - 1 ? "#d98a5f" : Theme.accentOnDark
@@ -104,7 +104,7 @@ PanelWindow {
                     required property var modelData
                     width: rows.width; height: 108
                     readonly property real into: all.west(26 + y - rows.contentY + height)
-                    SlantBox { id: back; x: row.into + 24; width: 1290; height: parent.height; slant: Math.round(height * 0.55); round: 9; metal: false; color: Qt.rgba(1, 1, 1, 0.09) }
+                    SlantBox { id: back; x: row.into + 24; width: 1290; height: parent.height; slant: Math.round(height * Theme.leanBy); round: 9; metal: false; color: Qt.rgba(1, 1, 1, 0.09) }
                     Words { x: back.x + 80; width: 620; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.name }
                     Small { x: back.x + 720; anchors.verticalCenter: parent.verticalCenter; visible: row.modelData.making !== true && row.modelData.price > 0; text: row.modelData.price ? Company.money(row.modelData.price) + " each" : "" }
                     Words { x: back.x + back.width - 80 - width; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.making ? "being built" : Company.many(row.modelData.users) + (row.modelData.users === 1 ? " user" : " users"); color: row.modelData.making ? "#f0a37a" : Theme.pal.light }

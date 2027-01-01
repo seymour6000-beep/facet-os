@@ -104,7 +104,7 @@ class TheWayIn(unittest.TestCase):
         area = t[t.index("id: startArea"):t.index("id: startMark")]
         self.assertIn("anchors.fill: parent", area)
         self.assertIn("Ui.toggleLauncher()", area)
-        self.assertIn("lit: startArea.containsMouse", t)
+        self.assertIn("visible: startArea.containsMouse || Ui.launcherOpen", t)
         self.assertIn("reach: taskbar ? taskbar.reach(height) : 0", read(QS + "TaskButton.qml"))
 
     def test_no_app_uses_qts_own_folder_list(self):

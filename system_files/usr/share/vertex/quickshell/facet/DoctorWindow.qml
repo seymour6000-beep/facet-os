@@ -82,7 +82,7 @@ PanelWindow {
                     width: list.width
                     height: 134
                     readonly property real into: all.west(34 + y - list.contentY + height)
-                    SlantBox { id: back; x: row.into + 30; width: 1290; height: parent.height; slant: Math.round(height * 0.55); round: 10; metal: false; color: row.bad ? "#a4552e" : Qt.rgba(1, 1, 1, 0.1) }
+                    SlantBox { id: back; x: row.into + 30; width: 1290; height: parent.height; slant: Math.round(height * Theme.leanBy); round: 10; metal: false; color: row.bad ? "#a4552e" : Qt.rgba(1, 1, 1, 0.1) }
                     Words { x: back.x + 104; y: 20; width: 800; text: row.modelData.name }
                     Small { x: back.x + 78; y: 74; width: 900; text: row.doing ? "Fixing it" : Doctor.fixed.indexOf(row.modelData.id) >= 0 && !row.bad ? "Fixed. " + row.modelData.says : row.modelData.says; color: row.bad ? "#ffe9dc" : "#dfe7ea" }
                     SlantKey { visible: row.bad; enabled: !row.doing; x: back.x + back.width - 70 - width; anchors.verticalCenter: parent.verticalCenter; height: 76; text: row.modelData.fix; onClicked: Doctor.go(row.modelData) }

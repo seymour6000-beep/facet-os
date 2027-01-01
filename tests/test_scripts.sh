@@ -262,7 +262,7 @@ echo "wallpaper set (1.3)"
 check "KDE: a named picture is applied" 'grep -q "evaluateScript.*org.kde.image.*AlloyOcean" "$LOG" && [ "$(facet-wallpaper current)" = ocean ] && [ "$(facet-wallpaper status)" = off ]'
 facet-wallpaper nonsense >/dev/null 2>&1; rc=$?
 check "unknown picture refused, choice unchanged" '[ $rc = 2 ] && [ "$(facet-wallpaper current)" = ocean ]'
-check "lists all of them" '[ "$(facet-wallpaper list | wc -l)" = 16 ]'
+check "lists all of them" '[ "$(facet-wallpaper list | wc -l)" = 17 ]'
 VERTEX_COMPOSITOR=niri facet-wallpaper nighthaul
 check "Niri: one of the newest pictures can be picked" '[ "$(cat "$ST/wallpaper")" = nighthaul ]'
 : > "$LOG"; VERTEX_COMPOSITOR=niri facet-wallpaper heat

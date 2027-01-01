@@ -120,7 +120,7 @@ PanelWindow {
     readonly property int cellW: 206
     readonly property int cellH: 58
     readonly property int plateH: 54
-    readonly property int slant: Math.round(plateH * 0.55)
+    readonly property int slant: Math.round(plateH * Theme.leanBy)
     readonly property int cols: Math.max(1, Math.floor((width - slant) / cellW))
     readonly property int rows: Math.max(1, Math.floor((height - Theme.barHeight2) / cellH))
 

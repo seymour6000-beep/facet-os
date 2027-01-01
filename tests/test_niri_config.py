@@ -49,7 +49,7 @@ class T(unittest.TestCase):
         self.assertNotIn('accel-profile "flat"', out)
 
     def test_alt_tab_highlight_follows_accent(self):
-        self.assertIn('active-color "#8fcbd7cc"', self.run_cfg())
+        self.assertIn('active-color "#a5ecf8cc"', self.run_cfg())
         out = self.run_cfg(accent="ember")
         self.assertIn('active-color "#fdba74cc"', out)
         self.assertNotIn("Alt+Tab", CFG.split("binds {", 1)[1].split("recent-windows")[0].replace("// Alt+Tab", ""))

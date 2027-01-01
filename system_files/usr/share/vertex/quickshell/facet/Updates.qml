@@ -13,7 +13,7 @@ Singleton {
     property string stagedVersion: ""     // downloaded, used after the next restart
     property string availableVersion: ""  // on the update server (when checked)
     property string moving: ""            // "Alloy" or "Vertex": what's downloaded is the other system
-    readonly property string readyName: (moving || "Alloy") + " OS"
+    readonly property string readyName: moving === "Vertex" ? "Vertex OS" : Logic.osName(stagedVersion)
     property bool popup: false            // facet-update decides (once per version, not during games)
     property bool autoOn: true
     property bool busy: false             // a download is running (ours or the automatic one)

@@ -187,7 +187,7 @@ PanelWindow {
                     Row {
                         spacing: 10
                         Text {
-                            text: Updates.ready ? Updates.readyName : "Alloy OS"
+                            text: Updates.ready ? Updates.readyName : Ui.osName(win.shownVersion)
                             color: Theme.text
                             font.family: Theme.font
                             font.pixelSize: 30

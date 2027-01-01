@@ -1,0 +1,59 @@
+import QtQuick
+import QtQuick.Shapes
+
+// Aphelion's line of light: a thin bright line across the screen with a soft glow, which
+// curves up over the clock. `y` 0 is the line itself; the curve goes `rise` above it, from
+// `x0` to `x1`. Brightest over the clock, darker towards the ends of the screen.
+// It's bands of the same curve laid over each other: nothing is blurred, so it costs next to nothing.
+Item {
+    id: line
+    property real x0: width / 2
+    property real x1: width / 2
+    property real rise: 0
+    property real slope: 84               // how wide each side of the curve is
+    property real strength: 1
+    readonly property real mid: width > 0 ? Math.max(0, Math.min(1, (x0 + x1) / 2 / width)) : 0.5
+    function f(n) { return n.toFixed(1); }
+    // the curve, `d` below the line, left to right or back again
+    function over(d, back) {
+        var b = d, t = d - rise, s = slope, a = x0, z = x1;
+        if (rise < 0.5 || z - a < s * 2) return back ? "L0 " + f(b) : "L" + f(width) + " " + f(b);
+        var flat = z >= width - 2;         // at the right end of the screen it stays up
+        if (back) return (flat ? "" : "L" + f(z) + " " + f(b) + "C" + f(z - s * 0.5) + " " + f(b) + " " + f(z - s * 0.48) + " " + f(t) + " " + f(z - s) + " " + f(t))
+            + "L" + f(a + s) + " " + f(t) + "C" + f(a + s * 0.48) + " " + f(t) + " " + f(a + s * 0.5) + " " + f(b) + " " + f(a) + " " + f(b) + "L0 " + f(b);
+        return "L" + f(a) + " " + f(b) + "C" + f(a + s * 0.5) + " " + f(b) + " " + f(a + s * 0.48) + " " + f(t) + " " + f(a + s) + " " + f(t)
+            + (flat ? "L" + f(width) + " " + f(t) : "L" + f(z - s) + " " + f(t) + "C" + f(z - s * 0.48) + " " + f(t) + " " + f(z - s * 0.5) + " " + f(b) + " " + f(z) + " " + f(b) + "L" + f(width) + " " + f(b));
+    }
+    function band(h) {
+        var e = x1 >= width - 2 && rise >= 0.5 ? -rise : 0;
+        return "M0 " + f(-h / 2) + over(-h / 2, false) + "L" + f(width) + " " + f(h / 2 + e) + over(h / 2, true) + "Z";
+    }
+    height: 1
+
+    Repeater {
+        // [how thick, how strong]
+        model: [[44, 0.030], [30, 0.045], [19, 0.07], [11, 0.13], [6, 0.30], [2.6, 1.0]]
+        delegate: Shape {
+            id: glow
+            required property var modelData
+            readonly property real a: modelData[1] * line.strength
+            width: line.width
+            height: 1
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: -1
+                strokeColor: "transparent"
+                fillGradient: LinearGradient {
+                    x1: 0
+                    x2: line.width
+                    GradientStop { position: 0; color: Theme.lineAt(0.1, glow.a) }
+                    GradientStop { position: line.mid * 0.62; color: Theme.lineAt(0.66, glow.a) }
+                    GradientStop { position: line.mid; color: Theme.lineAt(1, glow.a) }
+                    GradientStop { position: line.mid + (1 - line.mid) * 0.38; color: Theme.lineAt(0.66, glow.a) }
+                    GradientStop { position: 1; color: Theme.lineAt(0.1, glow.a) }
+                }
+                PathSvg { path: line.width > 0 ? line.band(glow.modelData[0]) : "" }
+            }
+        }
+    }
+}

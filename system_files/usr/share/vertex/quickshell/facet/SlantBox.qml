@@ -8,7 +8,7 @@ Item {
     id: box
     property color color: Theme.card
     property color color2: color             // the bottom, for a metal plate
-    property real slant: Math.round(height * 0.55)
+    property real slant: Math.round(height * Theme.leanBy)
     property bool flatLeft: false
     property bool flatRight: false
     property color edge: "transparent"
@@ -23,10 +23,11 @@ Item {
     // edge of something) unless the plate is `loose`.
     property bool loose: false
     property bool feet: false                // its bottom stands on something: only the top is softened
-    property real round: height > 220 ? 0 : Math.min(8, height * 0.16)
+    property real round: height > 220 ? (Theme.leanBy > 0 ? 0 : 14) : Theme.leanBy > 0 ? Math.min(8, height * 0.16) : Math.min(12, height * 0.24)
+    readonly property bool upright: Theme.leanBy === 0      // Aphelion: every corner is round, unless round is 0
     readonly property string outline: {
         var l = flatLeft ? 0 : slant, r = width - (flatRight ? 0 : slant), h = height;
-        var p = [[l, 0, flatLeft && !loose], [width, 0, flatRight && !loose], [r, h, flatRight && !loose], [0, h, flatLeft && !loose]], out = "";
+        var p = [[l, 0, flatLeft && !loose && !upright], [width, 0, flatRight && !loose && !upright], [r, h, flatRight && !loose && !upright], [0, h, flatLeft && !loose && !upright]], out = "";
         for (var i = 0; i < 4; i++) {
             var a = p[(i + 3) % 4], c = p[i], b = p[(i + 1) % 4];
             var la = Math.hypot(a[0] - c[0], a[1] - c[1]) || 1, lb = Math.hypot(b[0] - c[0], b[1] - c[1]) || 1;

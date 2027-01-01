@@ -34,6 +34,7 @@ PanelWindow {
         found = [];
         if (query.trim().length >= 2) findDelay.restart();
     }
+    readonly property date today: todayClock.date
     SystemClock {
         id: todayClock
         precision: SystemClock.Minutes
@@ -261,9 +262,7 @@ PanelWindow {
         onClicked: Ui.launcherOpen = false
     }
 
-    // 5.0 Halo: Start is lifted out of the taskbar's line of light (LiftCard.qml):
-    // search on top, your apps with your recent files beside them, your last Steam
-    // games in a row, you and power along the bottom.
+    // Start lifts the taskbar's line of light up the screen (StartSheet.qml).
     StartSheet {
         id: view
         visible: win.sheet
@@ -885,7 +884,7 @@ PanelWindow {
                         }
                         Text {
                             visible: Ui.version !== ""
-                            text: "Alloy OS " + Ui.version
+                            text: Ui.osLabel()
                             color: Theme.faint
                             font.family: Theme.font
                             font.pixelSize: 12

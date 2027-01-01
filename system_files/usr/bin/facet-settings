@@ -61,7 +61,7 @@ case "${1:-}" in
         key="${2:-}"; val="${3:-}"
         case "$key:$val" in
             wallpaper:on|wallpaper:off) exec facet-wallpaper "$val" ;;
-            wallpaper:alloy|wallpaper:blades|wallpaper:bladesnight|wallpaper:aluminium|wallpaper:alloynight|wallpaper:alloycopper|wallpaper:alloysteel|wallpaper:nighthaul|wallpaper:firstlight|wallpaper:aurora|\
+            wallpaper:farsun|wallpaper:alloy|wallpaper:blades|wallpaper:bladesnight|wallpaper:aluminium|wallpaper:alloynight|wallpaper:alloycopper|wallpaper:alloysteel|wallpaper:nighthaul|wallpaper:firstlight|wallpaper:aurora|\
             wallpaper:redrock|wallpaper:dunes|wallpaper:ocean|wallpaper:liquid|wallpaper:heat|wallpaper:turned)
                 exec facet-wallpaper "$val" ;;   # 3.7.0: pick a picture
             pins:*)   # 1.7.0: your pinned taskbar apps in order, e.g. "steam,browser,app:org.kde.kate"

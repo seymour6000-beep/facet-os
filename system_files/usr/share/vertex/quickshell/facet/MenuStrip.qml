@@ -10,7 +10,7 @@ Item {
     property string title: ""
     readonly property var items: menu.rows.filter(r => !r.sep)
     readonly property int plateH: 96
-    readonly property int slant: Math.round(plateH * 0.55)
+    readonly property int slant: Math.round(plateH * Theme.leanBy)
     readonly property int pitch: 154                          // from one plate to the next
     readonly property int across: {
         var fit = Math.max(2, Math.floor((menu.width - 80) / pitch) - 1), n = items.length;

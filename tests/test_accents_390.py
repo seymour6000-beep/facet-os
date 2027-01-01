@@ -18,15 +18,15 @@ class T(unittest.TestCase):
         r = subprocess.run([sys.executable, os.path.join(ROOT, "tools/make_accents.py"), "--check"],
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("58 accents", r.stdout)
+        self.assertIn("59 accents", r.stdout)
 
     def test_order_has_37_and_old_seven_first(self):
         t = read("system_files/usr/share/vertex/quickshell/facet/Theme.qml")
         line = [l for l in t.splitlines() if "readonly property var accentOrder:" in l][0]
         names = [x.strip(' "') for x in line.split("[")[1].split("]")[0].split(",")]
-        self.assertEqual(len(names), 58)
-        self.assertEqual(len(set(names)), 58)
-        self.assertEqual(names[:8], ["petrol", "vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite"])
+        self.assertEqual(len(names), 59)
+        self.assertEqual(len(set(names)), 59)
+        self.assertEqual(names[:9], ["farsun", "petrol", "vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite"])
 
     @unittest.skip("Vertex's own look; Alloy's is in test_alloy.py")
     def test_animated(self):

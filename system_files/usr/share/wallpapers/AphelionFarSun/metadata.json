@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AphelionFarSun",
+    "Name": "Far Sun",
+    "Authors": [
+      {
+        "Name": "Aphelion"
+      }
+    ],
+    "License": "CC-BY-SA-4.0"
+  }
+}

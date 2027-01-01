@@ -10,7 +10,7 @@ Item {
     property bool canMute: false
     signal moved(real v)
     signal muteClicked()
-    readonly property real k: 0.55
+    readonly property real k: Theme.leanBy
     readonly property int slabH: height - 62
     readonly property int slabW: 86
     width: slabW + slabH * k

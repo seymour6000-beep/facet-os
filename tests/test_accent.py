@@ -29,7 +29,7 @@ class T(unittest.TestCase):
         browser = palettes(read("usr/share/vertex/browser/Theme.qml"))
         self.assertTrue({"vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite",
                          "petrol"} <= set(shell))
-        self.assertEqual(len(shell), 58)
+        self.assertEqual(len(shell), 59)
         self.assertEqual(shell, browser)
         self.assertEqual(shell["petrol"], ("#0b6878", "#0b6878"))     # Alloy's default
 

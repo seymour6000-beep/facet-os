@@ -632,7 +632,7 @@ class Release203(unittest.TestCase):
         self.assertNotIn("modelData.display(", tb)    # no more KDE-style tray menus
         self.assertIn("Ui.openTrayMenu(modelData.menu", tb)
         menus = read(*self.Q, "Menus.qml")
-        for t in ('{ title: "Taskbar" }', '{ title: "Power" }', '{ title: "Alloy OS" }'):
+        for t in ('{ title: "Taskbar" }', '{ title: "Power" }', '{ title: Ui.osName() }'):
             self.assertIn(t, menus)
         smoke = read("tests", "smoke-shell.sh")
         self.assertIn("ipc call taskbarmenu tray", smoke)

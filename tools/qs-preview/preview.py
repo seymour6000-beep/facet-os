@@ -228,7 +228,7 @@ def fixtures(tmp):
     for f, n in (("Documents/Invoice 2026-12.pdf", 40000), ("Documents/Route plan.docx", 18000), ("Documents/Fuel.xlsx", 9000),
                  ("Downloads/bazzite.iso", 3000000), ("Documents/notes.txt", 300)):
         open(os.path.join(home, f), "wb").write(b"x" * n)
-    open(os.path.join(state, "facet", "accent"), "w").write(os.environ.get("VP_ACCENT", "petrol"))
+    open(os.path.join(state, "facet", "accent"), "w").write(os.environ.get("VP_ACCENT", "farsun"))
     for var, name in (("VP_THEME", "theme"), ("VP_BAR", "taskbar-style"), ("VP_BAROPT", "taskbar-options"), ("VP_SEASON", "season-preview"), ("VP_ICONS", "icon-style")):
         if os.environ.get(var):
             open(os.path.join(state, "facet", name), "w").write(os.environ[var])

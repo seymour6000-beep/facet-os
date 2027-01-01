@@ -2,6 +2,13 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 0.0.1 — in development
+**Aphelion**
+- A new system, built on Alloy 3.5 and keeping what it does. New name, new logo, and a new look called Far Sun: dark water, a tiny sun and ice blue.
+- One line of light runs along the top of the taskbar and curves up over the clock in the middle.
+- Start lifts that line up the screen, with your games, your apps and your recent files under it.
+- Settings, About says what it's built on: Fedora. It still said Bazzite.
+
 ## 3.5.0 — January 1, 2027
 **Your picture**
 - A profile picture, in Settings, Account. Choose a photo, then drag and zoom until it fits. Or take one of Alloy's own pictures.

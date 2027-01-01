@@ -195,8 +195,8 @@ Item {
             readonly property var p: rail.player
             readonly property string art: p ? String(p.trackArtUrl || "") : ""
             function tap() { if (p && p.canTogglePlaying) p.togglePlaying(); }
-            SlantPic { visible: mu.art !== ""; x: 3; y: 3; width: 330; height: mu.height - 6; slant: Math.round(height * 0.55); source: mu.art }
-            SlantBox { visible: mu.art === ""; x: 3; y: 3; width: 330; height: mu.height - 6; slant: Math.round(height * 0.55); round: 11; metal: false; color: Qt.rgba(0.2, 0.07, 0.02, 0.28) }
+            SlantPic { visible: mu.art !== ""; x: 3; y: 3; width: 330; height: mu.height - 6; slant: Math.round(height * Theme.leanBy); source: mu.art }
+            SlantBox { visible: mu.art === ""; x: 3; y: 3; width: 330; height: mu.height - 6; slant: Math.round(height * Theme.leanBy); round: 11; metal: false; color: Qt.rgba(0.2, 0.07, 0.02, 0.28) }
             Icon { visible: mu.art === ""; x: 140; anchors.verticalCenter: parent.verticalCenter; facet: "music"; size: 60; tint: Qt.rgba(1, 1, 1, 0.7) }
             Words { x: 384; y: 28; width: 420; text: mu.p ? String(mu.p.trackTitle || "") : ""; font.pixelSize: 34; font.weight: Font.Bold }
             Small { x: 360; y: 74; width: 420; text: mu.p ? String(mu.p.trackArtist || mu.p.identity || "") : ""; color: "#ffe9dc" }

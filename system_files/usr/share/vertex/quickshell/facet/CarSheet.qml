@@ -113,7 +113,7 @@ Item {
                 readonly property real step: Math.min(92, (cs.height - 50) / Math.max(1, cs.facts.length))
                 y: 25 + index * step; height: step - 8
                 x: rest.west(y + height) + 24; width: 546
-                SlantBox { anchors.fill: parent; slant: Math.round(height * 0.55); round: 8; metal: false; color: line.modelData.bad ? "#a4552e" : Qt.rgba(1, 1, 1, 0.09) }
+                SlantBox { anchors.fill: parent; slant: Math.round(height * Theme.leanBy); round: 8; metal: false; color: line.modelData.bad ? "#a4552e" : Qt.rgba(1, 1, 1, 0.09) }
                 Words { x: 62; anchors.verticalCenter: parent.verticalCenter; text: line.modelData.n; font.pixelSize: 30; font.weight: Font.Medium; color: line.modelData.bad ? "#ffe9dc" : "#dfe7ea" }
                 Words { anchors.right: parent.right; anchors.rightMargin: 58; anchors.verticalCenter: parent.verticalCenter; text: line.modelData.v; font.pixelSize: 34 }
             }

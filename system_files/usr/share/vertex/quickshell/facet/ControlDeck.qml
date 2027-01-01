@@ -284,7 +284,7 @@ PanelWindow {
                             elide: Text.ElideRight
                         }
                         Text {
-                            text: "Alloy OS " + Ui.version
+                            text: Ui.osLabel()
                             color: Theme.dim
                             font.family: Theme.font
                             font.pixelSize: 14

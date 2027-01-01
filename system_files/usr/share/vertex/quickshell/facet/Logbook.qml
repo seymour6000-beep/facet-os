@@ -148,7 +148,7 @@ PanelWindow {
                     height: 108
                     // each lies on the plate's slant, wherever it's scrolled to
                     readonly property real into: all.west(26 + y - list.contentY + height)
-                    SlantBox { id: back; x: row.into + 24; width: 1290; height: parent.height; slant: Math.round(height * 0.55); round: 9; metal: false; color: row.on ? Theme.accentOnDark : Qt.rgba(1, 1, 1, rowArea.containsMouse ? 0.17 : 0.09) }
+                    SlantBox { id: back; x: row.into + 24; width: 1290; height: parent.height; slant: Math.round(height * Theme.leanBy); round: 9; metal: false; color: row.on ? Theme.accentOnDark : Qt.rgba(1, 1, 1, rowArea.containsMouse ? 0.17 : 0.09) }
                     Words { x: back.x + 80; width: 650; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.from + " to " + row.modelData.to }
                     Small { x: back.x + 750; anchors.verticalCenter: parent.verticalCenter; text: Truck.many(row.modelData.far) + (row.modelData.miles ? " mi" : " km") }
                     Words { x: back.x + back.width - 80 - width; anchors.verticalCenter: parent.verticalCenter; text: Truck.money(row.modelData); color: row.on ? "#ffffff" : Theme.pal.light }

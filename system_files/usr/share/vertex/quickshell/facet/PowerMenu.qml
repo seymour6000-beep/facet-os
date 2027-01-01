@@ -280,7 +280,7 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 visible: pm.pending === null
-                spacing: -20
+                spacing: Theme.leanBy > 0 ? -20 : 8
                 Repeater {
                     model: pm.actions
                     delegate: Item {

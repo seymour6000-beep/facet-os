@@ -105,7 +105,7 @@ PanelWindow {
                     spacing: 2
                     Text {
                         Layout.fillWidth: true
-                        text: "Restarting to install Alloy OS " + Ui.restartAskVersion
+                        text: "Restarting to install " + Ui.osLabel(Ui.restartAskVersion)
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 17

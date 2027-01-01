@@ -12,7 +12,11 @@ Singleton {
     // dark, ink on light) and shade() the darker one: use them, not fixed white or black.
     // 5.0: "halo", nearly black with a touch of blue, is Alloy's look now. "dark" is 4.x's navy.
     // Alloy 0.0.1: "alloy" (light brushed metal) and "night" (dark metal) are Alloy's own.
+    // Aphelion: "farsun" (dark water, a tiny sun, ice blue) is its look.
     readonly property var themes: ({
+        farsun: { label: "Far Sun", blurb: "Dark water and ice blue", light: false, panel: [0.024, 0.086, 0.125, 0.94], strong: [0.016, 0.067, 0.098, 0.97], win: "#0a2735", win2: "#061a24", solid: "#06181f", text: "#eaf8fb", dim: "#a5cbd5", faint: "#7199a4",
+                  wall: "farsun", ink: "#021016", metalTop: "#12394a", metalBottom: "#0a2431", plateTop: "#0d2c39", plateBottom: "#04141b", plateDim: "#a5cbd5", plateLight: "#1a4657", plateLight2: "#103240", plateHover: "#245a6e",
+                  paper: "#0a222d", band: "#0e2d3a", bandTab: "#153b4a", picked: "#17495a", seam: "#020b10", sheetTop: "#0d2f3d", sheetBottom: "#071c26", deepTop: "#08202d", deepBottom: "#030b11" },
         alloy: { label: "Alloy", blurb: "Light brushed metal", light: true, panel: [0.914, 0.929, 0.937, 1], strong: [0.945, 0.953, 0.961, 1], win: "#f4f6f7", win2: "#e3e7ea", solid: "#e9edef", text: "#1c2328", dim: "#4f5c64", faint: "#6a777f" },
         night: { label: "Night", blurb: "Dark metal, easier in the evening", light: false, panel: [0.149, 0.192, 0.220, 1], strong: [0.129, 0.165, 0.188, 1], win: "#263138", win2: "#1c2328", solid: "#1c2328", text: "#eef1f3", dim: "#b3bec4", faint: "#87949b" },
         // 1.1: copper and steel. A theme can bring its own metal (`wall` is its background)
@@ -31,12 +35,12 @@ Singleton {
         light: { label: "Light", blurb: "Bright frosted glass", light: true, panel: [0.955, 0.965, 0.99, 0.94], strong: [0.95, 0.96, 0.985, 0.97], win: "#f4f6fc", win2: "#e6eaf5", solid: "#ffffff", text: "#141a2c", dim: "#48526e", faint: "#737d98" },
         cream: { label: "Cream", blurb: "Bright and warm, like paper", light: true, panel: [0.98, 0.955, 0.915, 0.95], strong: [0.975, 0.95, 0.905, 0.97], win: "#fbf6ec", win2: "#f0e6d5", solid: "#fffaf0", text: "#2b2118", dim: "#64543f", faint: "#8d7b66" }
     })
-    readonly property var themeOrder: ["alloy", "night", "copper", "steel", "dark", "black", "slate", "plum", "pine", "cocoa", "light", "cream"]
-    property string themeName: "alloy"
+    readonly property var themeOrder: ["farsun", "alloy", "night", "copper", "steel", "dark", "black", "slate", "plum", "pine", "cocoa", "light", "cream"]
+    property string themeName: "farsun"
     // pictures fill these whole screens (lock, sign-in, Big screen, photos, videos), so the
     // writing on them stays white whatever theme you picked
     property bool onPicture: false
-    readonly property var look: themes[onPicture ? "night" : themeName] || themes.alloy
+    readonly property var look: themes[onPicture ? "farsun" : themeName] || themes.farsun
     readonly property bool light: look.light
     property FileView themeFile: FileView {
         path: stateDir + "/theme"
@@ -44,8 +48,8 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: { var n = text().trim(); themeName = themeOrder.indexOf(n) >= 0 ? n : "alloy"; }
-        onLoadFailed: themeName = "alloy"
+        onLoaded: { var n = text().trim(); themeName = themeOrder.indexOf(n) >= 0 ? n : "farsun"; }
+        onLoadFailed: themeName = "farsun"
     }
     function four(c) { return Qt.rgba(c[0], c[1], c[2], c[3]); }
     function over(a) { return light ? Qt.rgba(0.11, 0.17, 0.21, a) : Qt.rgba(1, 1, 1, a); }
@@ -68,10 +72,11 @@ Singleton {
     // is a matched pair (like Alloy's blue and violet) plus their lighter and
     // deeper shades, so every edge, glow, switch and button follows along.
     // Kept in ~/.local/state/facet/accent (one word); "vertex" if missing.
-    property string accentName: "petrol"
+    property string accentName: "farsun"
     // 3.6.0: the sign-in screen shows the accent of the account it's signing in to
     property string accentOverride: ""
     readonly property var accents: ({
+        farsun:    { label: "Far Sun", a: "#1787b0", b: "#1787b0", light: "#a5ecf8", light2: "#a5ecf8", mid: "#55d2ec", deep: "#0f6f9a", deep2: "#0a4a66" },
         petrol:    { label: "Petrol", a: "#0b6878", b: "#0b6878", light: "#8fcbd7", light2: "#8fcbd7", mid: "#3a93a3", deep: "#0a4a56", deep2: "#0a4a56" },
         vertex:    { label: "Violet", a: "#5b8cff", b: "#8b5cf6", light: "#8fb0ff", light2: "#a48dfb", mid: "#6d95ff", deep: "#2a3a8f", deep2: "#2d1b6b" },
         ocean:     { label: "Ocean", a: "#22b8cf", b: "#3b82f6", light: "#7dd3fc", light2: "#93c5fd", mid: "#38bdf8", deep: "#0e4a5c", deep2: "#1e3a8a" },
@@ -131,7 +136,7 @@ Singleton {
         denim:     { label: "Denim", a: "#4f7cac", b: "#2f4b6e", light: "#9eb7d1", light2: "#8d9caf", mid: "#5c7fa6", deep: "#213451", deep2: "#17243d" },
         steel:     { label: "Steel", a: "#7d93ad", b: "#4b5d73", light: "#b8c4d2", light2: "#9ca6b2", mid: "#7f92a8", deep: "#2f3b51", deep2: "#1f2a3f" }
     })
-    readonly property var accentOrder: ["petrol", "vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite", "sky", "lagoon", "mint", "forest", "lime", "citrus", "sunset", "coral", "ruby", "crimson", "cherry", "magenta", "orchid", "lavender", "indigo", "cobalt", "arctic", "teal", "jade", "copper", "amber", "bronze", "sand", "peach", "bubblegum", "neon", "cyber", "volcano", "midnight", "silver", "candycane", "evergreen", "holly", "frost", "aqua", "seafoam", "pistachio", "olive", "mustard", "honey", "tangerine", "rust", "maple", "wine", "plum", "grape", "flamingo", "cotton", "denim", "steel"]
+    readonly property var accentOrder: ["farsun", "petrol", "vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite", "sky", "lagoon", "mint", "forest", "lime", "citrus", "sunset", "coral", "ruby", "crimson", "cherry", "magenta", "orchid", "lavender", "indigo", "cobalt", "arctic", "teal", "jade", "copper", "amber", "bronze", "sand", "peach", "bubblegum", "neon", "cyber", "volcano", "midnight", "silver", "candycane", "evergreen", "holly", "frost", "aqua", "seafoam", "pistachio", "olive", "mustard", "honey", "tangerine", "rust", "maple", "wine", "plum", "grape", "flamingo", "cotton", "denim", "steel"]
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet"
     // 3.5.0: Settings > Date & time > 24-hour clock
     property bool clock24: false
@@ -200,6 +205,9 @@ Singleton {
     readonly property color accentDeep: hexMix(pal.deep, pal.deep2, accentWave)
     readonly property color accentDeep2: hexMix(pal.deep2, pal.deep, accentWave)
     // the light accent with see-through-ness `a` (edges, glows, outlines)
+    // on the glass that's dark in every theme (Start): always the light one
+    readonly property color glow: hexMix(pal.light, pal.light2, accentWave)
+    function glows(a) { return Qt.rgba(glow.r, glow.g, glow.b, a); }
     function lit(a) { return Qt.rgba(accentLight.r, accentLight.g, accentLight.b, a); }
     // 3.9.0: the second light accent (the bottom-right cut's edge, etc.)
     function lit2(a) { return Qt.rgba(accentLight2.r, accentLight2.g, accentLight2.b, a); }
@@ -334,14 +342,15 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             var n = text().trim();
-            accentName = accentOrder.indexOf(n) >= 0 ? n : "petrol";
+            accentName = accentOrder.indexOf(n) >= 0 ? n : "farsun";
         }
-        onLoadFailed: accentName = "petrol"
+        onLoadFailed: accentName = "farsun"
     }
     // 1.3: the backgrounds, every one a real 3D render (tools/renders; facet-wallpaper NAME).
     // "sizes" are the shapes each one comes in; the closest shape to the screen is used.
     readonly property var wallpapers: [
         { id: "alloy", label: "Match my theme", dir: "AlloyMetal" },        // the metal that goes with the theme (metalWall)
+        { id: "farsun", label: "Far Sun", dir: "AphelionFarSun" },
         { id: "blades", label: "Blades", dir: "AlloyBlades" },              // 2.0
         { id: "bladesnight", label: "Blades Night", dir: "AlloyBladesNight" },
         { id: "aluminium", label: "Alloy", dir: "AlloyMetal" },              // 1.3.1: always the light one
@@ -377,7 +386,7 @@ Singleton {
     // the sign-in and lock screens' picture
     readonly property string signInWallpaper: metalWall
     // the metal background that goes with the theme
-    readonly property string metalWall: (themes[themeName] || themes.alloy).wall || (light ? "blades" : "bladesnight")
+    readonly property string metalWall: (themes[themeName] || themes.farsun).wall || (light ? "blades" : "bladesnight")
     function wallpaperDir(id) {
         for (var i = 0; i < wallpapers.length; i++)
             if (wallpapers[i].id === id) return wallpapers[i].dir;
@@ -416,7 +425,7 @@ Singleton {
     readonly property int smallRadius: 12
     readonly property int gap: 10
     readonly property int railWidth: 60
-    readonly property int barHeight: tablet ? 64 : barOption("size") === "small" ? 42 : barOption("size") === "large" ? 64 : 52      // 4.3
+    readonly property int barHeight: tablet ? 72 : barOption("size") === "small" ? 54 : barOption("size") === "large" ? 84 : 70      // 4.3
     readonly property int anim: reduceMotion ? 0 : 160
 
     // Facet's motion (1.2.0): one set of timings for everything. Opening is a
@@ -427,5 +436,16 @@ Singleton {
     readonly property int motionSlow: reduceMotion ? 0 : 460
     // Alloy: everything arrives along the taskbar's slant. How far something `d` pixels
     // below its place is to the side of it (0.55 across for each one down).
-    readonly property real leanBy: 0.55
+    // Aphelion stands upright: 0. The plates' sides are straight and their corners round.
+    readonly property real leanBy: 0
+    // Aphelion's line of light (LightLine.qml): its colour at `k` of 0 (an end of the screen) to
+    // 1 (over the clock), `a` see-through
+    function lineAt(k, a) {
+        var p = k < 0.66 ? accentDeep : accentMid, q = k < 0.66 ? accentMid : mixed(accentLight, "#ffffff", light ? 0 : 0.75);
+        return mixed(p, q, k < 0.66 ? k / 0.66 : (k - 0.66) / 0.34, a);
+    }
+    function mixed(p, q, t, a) {
+        p = Qt.darker(p, 1); q = Qt.darker(q, 1);          // (words into colours)
+        return Qt.rgba(p.r + (q.r - p.r) * t, p.g + (q.g - p.g) * t, p.b + (q.b - p.b) * t, a === undefined ? 1 : a);
+    }
 }

@@ -446,7 +446,7 @@ Item {
         anchors.rightMargin: 40 * view.s
         y: view.wide ? band.y + (band.height - height) / 2 + 3 * view.s : view.height - height - 34 * view.s
         layoutDirection: Qt.RightToLeft
-        spacing: -30 * view.s
+        spacing: Theme.leanBy > 0 ? -30 * view.s : 8
         Plate { visible: view.showPower; facet: view.powerOpen ? "close" : "power"; onHit: view.powerOpen = !view.powerOpen }
         Plate { visible: view.powerOpen; facet: "power"; text: "Shut down"; onHit: { view.powerOpen = false; view.shutDown(); } }
         Plate { visible: view.powerOpen; facet: "restart"; text: "Restart"; onHit: { view.powerOpen = false; view.restart(); } }

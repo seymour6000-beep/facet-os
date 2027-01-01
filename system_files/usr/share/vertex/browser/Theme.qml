@@ -27,6 +27,7 @@ QtObject {
     // 3.1.0: accent colour from Settings > Look & feel (vertex-browser passes it
     // in VERTEX_ACCENT when the browser opens). Same names as the shell's Theme.
     readonly property var accents: ({
+        farsun:    { a: "#1787b0", b: "#1787b0", light: "#a5ecf8", light2: "#a5ecf8", mid: "#55d2ec", deep: "#0f6f9a", deep2: "#0a4a66" },
         petrol:    { a: "#0b6878", b: "#0b6878", light: "#8fcbd7", light2: "#8fcbd7", mid: "#3a93a3", deep: "#0a4a56", deep2: "#0a4a56" },
         vertex:    { a: "#5b8cff", b: "#8b5cf6", light: "#8fb0ff", light2: "#a48dfb", mid: "#6d95ff", deep: "#2a3a8f", deep2: "#2d1b6b" },
         ocean:     { a: "#22b8cf", b: "#3b82f6", light: "#7dd3fc", light2: "#93c5fd", mid: "#38bdf8", deep: "#0e4a5c", deep2: "#1e3a8a" },
@@ -86,7 +87,7 @@ QtObject {
         denim:     { a: "#4f7cac", b: "#2f4b6e", light: "#9eb7d1", light2: "#8d9caf", mid: "#5c7fa6", deep: "#213451", deep2: "#17243d" },
         steel:     { a: "#7d93ad", b: "#4b5d73", light: "#b8c4d2", light2: "#9ca6b2", mid: "#7f92a8", deep: "#2f3b51", deep2: "#1f2a3f" }
     })
-    readonly property string accentName: (Host.env("VERTEX_ACCENT") in accents) ? Host.env("VERTEX_ACCENT") : "petrol"
+    readonly property string accentName: (Host.env("VERTEX_ACCENT") in accents) ? Host.env("VERTEX_ACCENT") : "farsun"
     readonly property var pal: accents[accentName]
     readonly property color accent: pal.a
     readonly property color accent2: pal.b

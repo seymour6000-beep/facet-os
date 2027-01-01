@@ -138,7 +138,7 @@ PanelWindow {
         property color low: Theme.glassSheet2
         property color rim: Theme.light ? "#ffffff" : Theme.glint
         property int turn: 0
-        readonly property real slant: Math.round(height * 0.55)
+        readonly property real slant: Math.round(height * Theme.leanBy)
         property real away: 0
         opacity: 1 - away
         transform: Translate { x: pl.away * 260; y: -pl.away * 65 * Theme.leanBy }
@@ -214,7 +214,7 @@ PanelWindow {
     component Pic: Item {
         id: pc
         property string file
-        property real slant: height * 0.55
+        property real slant: height * Theme.leanBy
         readonly property bool soft: GraphicsInfo.api === GraphicsInfo.Software
         readonly property bool ok: img.status === Image.Ready
         SlantBox { anchors.fill: parent; slant: pc.slant; round: 9; metal: false; color: Theme.over(0.10) }
@@ -646,7 +646,7 @@ PanelWindow {
                 id: tools
                 x: toolsPlate.west(82) - 4
                 y: 28
-                spacing: -10
+                spacing: Theme.leanBy > 0 ? -10 : 8
                 readonly property var list: (win.iphone ? [] : [["Phone files", "folder", "browse", "Opening your phone's files"]])
                     .concat([["Clipboard", "clipboard", "clipboard", "Clipboard sent"]])
                     .concat(win.others.length > 0 ? [[win.others[0].name, "phone", "switch", ""]] : [])
@@ -674,7 +674,7 @@ PanelWindow {
                 y: 152
                 width: toolsPlate.width - toolsPlate.slant + 58 - 20
                 height: toolsPlate.height - y - 26
-                SlantBox { anchors.fill: parent; slant: Math.round(parent.height * 0.55); round: 10; metal: false; color: dropper.containsDrag ? Theme.picked : dropArea.containsMouse && win.there ? Theme.over(0.09) : Theme.over(0.04); edge: dropper.containsDrag ? Theme.accent : Theme.over(0.28) }
+                SlantBox { anchors.fill: parent; slant: Math.round(parent.height * Theme.leanBy); round: 10; metal: false; color: dropper.containsDrag ? Theme.picked : dropArea.containsMouse && win.there ? Theme.over(0.09) : Theme.over(0.04); edge: dropper.containsDrag ? Theme.accent : Theme.over(0.28) }
                 Small {
                     anchors.centerIn: parent
                     width: parent.width - 130

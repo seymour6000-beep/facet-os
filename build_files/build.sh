@@ -79,7 +79,7 @@ done
 removed=0
 for w in /usr/share/wallpapers/*; do
     n="$(basename "$w")"
-    case "$n" in Alloy*|Vertex*|Default) continue ;; esac   # our own backgrounds (Alloy's, and the ones from Vertex)
+    case "$n" in Aphelion*|Alloy*|Vertex*|Default) continue ;; esac   # our own backgrounds (Alloy's, and the ones from Vertex)
     stem="${n%.*}"
     rc=0
     # shellcheck disable=SC2086
@@ -92,7 +92,7 @@ for w in /usr/share/wallpapers/*; do
 done
 echo "facet: removed $removed unused stock wallpapers"
 set -x
-for w in AlloyMetal AlloyBlades AlloyBladesNight AlloyNight AlloyCopper AlloySteel AlloyNightHaul AlloyFirstLight AlloyAurora AlloyRedRock AlloyDunes AlloyOcean AlloyLiquid AlloyHeat AlloyTurned; do test -f /usr/share/wallpapers/$w/contents/images/3440x1440.jpg; done
+for w in AphelionFarSun AlloyMetal AlloyBlades AlloyBladesNight AlloyNight AlloyCopper AlloySteel AlloyNightHaul AlloyFirstLight AlloyAurora AlloyRedRock AlloyDunes AlloyOcean AlloyLiquid AlloyHeat AlloyTurned; do test -f /usr/share/wallpapers/$w/contents/images/3440x1440.jpg; done
 
 # 1.0.3: don't pop up the "Bazzite Portal" welcome app for new accounts (Facet has
 # its own welcome). The app itself stays available in the launcher.
@@ -132,7 +132,7 @@ done
 # ---------------------------------------------------------------- branding
 # Only the display name changes; ID/VARIANT stay Bazzite's so its tools keep working.
 # 3.9.3: just "Alloy OS x.y.z" (shown in the boot menu); the base is still Bazzite.
-sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Alloy OS ${FACET_VERSION}\"/" /usr/lib/os-release
+sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Aphelion ${FACET_VERSION}\"/" /usr/lib/os-release
 
 # ---------------------------------------------------------------- boot splash (3.9.3: on)
 # The Alloy boot screen instead of Bazzite's. This rebuilds the boot image

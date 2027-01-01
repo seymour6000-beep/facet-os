@@ -307,7 +307,7 @@ class Backup(Base):
         # the settings from just before are kept, and bring the old look back
         undo = [b for b in self.back("list")[0] if b["name"] == res["undo"]][0]
         self.assertTrue(self.back("restore", undo["path"])[0]["ok"])
-        self.assertEqual(self.tool("facet-look", "accent", "status"), "petrol")
+        self.assertEqual(self.tool("facet-look", "accent", "status"), "farsun")
 
     def craft(self, settings, extra=(), fmt=1):
         p = os.path.join(self.tmp, "Documents", "x.vertexbackup")
@@ -331,7 +331,7 @@ class Backup(Base):
         self.assertFalse(os.path.exists(os.path.join(os.path.dirname(self.tmp), "evil.txt")))
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "config/autostart")))
         self.assertEqual(json.loads(read(self.st, "desktop-spots.json")), {"ok.txt": [1, 2]})
-        self.assertEqual(self.tool("facet-look", "accent", "status"), "petrol")
+        self.assertEqual(self.tool("facet-look", "accent", "status"), "farsun")
         self.assertEqual(self.tool("facet-wallpaper", "current"), "alloy")
         self.assertIn("Gone isn't installed, so it won't open at sign-in", r["skipped"])
         self.assertIn("Your background picture", r["skipped"])

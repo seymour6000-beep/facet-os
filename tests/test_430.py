@@ -24,7 +24,7 @@ THEME = read(QS, "facet/Theme.qml")
 
 
 def themes():
-    rows = re.findall(r'^        (\w+): +\{ label: "(\w+)".*?light: (true|false), panel: (\[.*?\]), strong: (\[.*?\]), win: "(#\w+)", win2: "(#\w+)", solid: "(#\w+)", text: "(#\w+)", dim: "(#\w+)", faint: "(#\w+)"(?: \}|,)', THEME, re.M)
+    rows = re.findall(r'^        (\w+): +\{ label: "([\w ]+)".*?light: (true|false), panel: (\[.*?\]), strong: (\[.*?\]), win: "(#\w+)", win2: "(#\w+)", solid: "(#\w+)", text: "(#\w+)", dim: "(#\w+)", faint: "(#\w+)"(?: \}|,)', THEME, re.M)
     return {r[0]: r[1:] for r in rows}
 
 
@@ -71,7 +71,7 @@ class Look(unittest.TestCase):
     def test_names_match_the_shell(self):
         order = re.findall(r'"(\w+)"', re.search(r"themeOrder: \[(.*?)\]", THEME).group(1))
         self.assertEqual(sorted(order), sorted(themes()))
-        self.assertEqual(len(order), 12)       # 1.1: + copper, steel
+        self.assertEqual(len(order), 13)       # Aphelion: + Far Sun
         for n in order:
             self.assertEqual(self.look("theme", n)[0], 0, n)
             self.assertEqual(self.look("theme", "status"), (0, n))
@@ -79,10 +79,10 @@ class Look(unittest.TestCase):
         self.assertEqual(self.look("theme", "status"), (0, order[-1]))
 
     def test_halo_unless_you_pick(self):
-        self.assertEqual(self.look("theme", "status"), (0, "alloy"))
+        self.assertEqual(self.look("theme", "status"), (0, "farsun"))
         with open(self.t + "/state/facet/theme", "w") as f:
             f.write("$(rm -rf)\n")
-        self.assertEqual(self.look("theme", "status"), (0, "alloy"))
+        self.assertEqual(self.look("theme", "status"), (0, "farsun"))
 
     def test_other_apps_follow_light_and_dark(self):
         self.look("accent", "ember")

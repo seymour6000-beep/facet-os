@@ -2,6 +2,10 @@
 // Pure helper functions for the Facet shell (no Quickshell objects here,
 // so they can be unit-tested with Node).
 
+// What the system calls itself. Everything on screen asks here.
+function osName(version) { return "Aphelion"; }
+function osLabel(version) { return version ? osName(version) + " " + version : osName(""); }
+
 // Score how well `query` matches `text` (higher is better, 0 = no match).
 function score(text, query) {
     if (!text) return 0;

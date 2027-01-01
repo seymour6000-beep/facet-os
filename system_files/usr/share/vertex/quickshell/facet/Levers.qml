@@ -14,7 +14,7 @@ Item {
     required property var deck
     property alias page: pageArea
     readonly property bool main: Ui.deckView === "main"
-    readonly property real k: 0.55
+    readonly property real k: Theme.leanBy
     readonly property int topW: 470
     readonly property real footW: Math.min(width * 0.92, topW + height * k)
     readonly property real slantW: footW - topW
@@ -329,7 +329,7 @@ Item {
                 anchors.bottomMargin: 16
                 anchors.right: parent.right
                 anchors.rightMargin: 20
-                spacing: -18
+                spacing: Theme.leanBy > 0 ? -18 : 8
                 Repeater {
                     model: [["Equalizer", Eq.ready], ["Sound settings", true], ["All settings", true], ["More", true]]
                     delegate: Item {

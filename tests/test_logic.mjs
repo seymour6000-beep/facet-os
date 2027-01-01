@@ -10,7 +10,7 @@ const src = fs.readFileSync(path.join(here, "../system_files/usr/share/vertex/qu
     .replace(/^\.pragma library\s*$/m, "");
 const L = {};
 const J = v => JSON.parse(JSON.stringify(v));
-vm.runInNewContext(src + "\n;Object.assign(L,{score,rank,bars,wifiIcon,volumeIcon,percent,batteryIcon,parse,webSearchUrl,greeting,noteBlocks});", { L });
+vm.runInNewContext(src + "\n;Object.assign(L,{score,rank,bars,wifiIcon,volumeIcon,percent,batteryIcon,parse,webSearchUrl,greeting,noteBlocks,osLabel});", { L });
 
 const apps = [
     { name: "Google Chrome", generic: "Web Browser", keywords: ["internet", "web"] },
@@ -44,6 +44,10 @@ t("web url", () => {
     assert.equal(L.webSearchUrl("best rpg 2026"), "https://www.google.com/search?q=best%20rpg%202026");
 });
 t("greeting", () => { assert.equal(L.greeting(9), "Good morning"); assert.equal(L.greeting(20), "Good evening"); });
+t("the system's name", () => {
+    assert.equal(L.osLabel("0.0.1"), "Aphelion 0.0.1");
+    assert.equal(L.osLabel(""), "Aphelion");              // not read yet
+});
 t("release notes", () => {
     const b = J(L.noteBlocks("## 4.0.0\nIntro <img src=x>\n\n**New**\n- **Files.** Fast & `tidy`\n  still the same point\n  - inner\n"));
     assert.deepEqual(b.map(x => x.kind), ["version", "text", "heading", "bullet", "sub"]);

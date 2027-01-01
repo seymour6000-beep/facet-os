@@ -3,7 +3,7 @@
 #   on        animated: the northern lights, moving (pauses during games)
 #   off       a still picture (Alloy, the metal that goes with the theme)
 #   NAME      a still picture (1.3, all 3D renders: tools/renders): alloy (goes with the
-#             theme), blades and bladesnight (2.0), aluminium (always the light metal), alloynight, alloycopper, alloysteel, nighthaul, firstlight, aurora,
+#             theme), farsun (Aphelion), blades and bladesnight (2.0), aluminium (always the light metal), alloynight, alloycopper, alloysteel, nighthaul, firstlight, aurora,
 #             redrock, dunes, ocean, liquid, heat or turned
 #   picture FILE  your own picture (Alloy Photos > Set as background; kept as a
 #             copy, so moving or deleting the original changes nothing) (4.0, Niri)
@@ -17,11 +17,12 @@ source /usr/libexec/facet/common.sh
 
 ANIM=org.facet.aurora
 WALLS=/usr/share/wallpapers
-NAMES="alloy blades bladesnight aluminium alloynight alloycopper alloysteel nighthaul firstlight aurora redrock dunes ocean liquid heat turned"
+NAMES="alloy farsun blades bladesnight aluminium alloynight alloycopper alloysteel nighthaul firstlight aurora redrock dunes ocean liquid heat turned"
 
 dir_of() {   # nighthaul -> AlloyNightHaul
     case "$1" in
         alloy) echo AlloyMetal ;;
+        farsun) echo AphelionFarSun ;;
         blades) echo AlloyBlades ;;
         bladesnight) echo AlloyBladesNight ;;
         aluminium) echo AlloyMetal ;;

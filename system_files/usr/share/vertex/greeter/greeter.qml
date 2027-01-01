@@ -64,19 +64,19 @@ ShellRoot {
         path: shell.current ? (Quickshell.env("VERTEX_GREETER_ACCENTS") || "/var/lib/vertex/accent") + "/" + shell.current.user : ""
         onLoaded: {
             var n = text().trim();
-            Theme.accentOverride = Theme.accentOrder.indexOf(n) >= 0 ? n : "petrol";
+            Theme.accentOverride = Theme.accentOrder.indexOf(n) >= 0 ? n : "farsun";
         }
-        onLoadFailed: Theme.accentOverride = "petrol"
+        onLoadFailed: Theme.accentOverride = "farsun"
     }
     // 1.1.1: and its theme, so the metal here is the metal of the desktop that opens
-    property string theme: "alloy"
+    property string theme: "farsun"
     onThemeChanged: Theme.themeName = theme
     Connections { target: Theme; function onThemeNameChanged() { if (Theme.themeName !== shell.theme) Theme.themeName = shell.theme; } }
     FileView {
         path: shell.current.user !== "" ? (Quickshell.env("VERTEX_GREETER_ACCENTS") || "/var/lib/vertex/accent") + "/" + shell.current.user + ".theme" : ""
         printErrors: false
-        onLoaded: { var n = text().trim(); shell.theme = Theme.themeOrder.indexOf(n) >= 0 ? n : "alloy"; }
-        onLoadFailed: shell.theme = "alloy"
+        onLoaded: { var n = text().trim(); shell.theme = Theme.themeOrder.indexOf(n) >= 0 ? n : "farsun"; }
+        onLoadFailed: shell.theme = "farsun"
     }
     // 3.5: and its picture, if it has one (account.py puts it there)
     property string face: ""

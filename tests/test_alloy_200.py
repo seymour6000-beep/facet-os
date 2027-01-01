@@ -39,7 +39,7 @@ class Refresh(unittest.TestCase):
     def test_games_show_once(self):
         """2.3: one row of pictures, and only while nothing is typed"""
         s = read(QML + "StartSheet.qml")
-        self.assertIn("readonly property var games: sheet.searching ? []", s)
+        self.assertIn("readonly property bool gamed: !searching && start.games.length > 0", s)
         self.assertEqual(s.count("sheet.start.play("), 1)
         self.assertIn("onClicked: sheet.start.play(game.modelData)", s)
 

@@ -58,7 +58,7 @@ Rectangle {
         }
         Row {
             visible: row.choices.length > 0
-            spacing: -9
+            spacing: Theme.leanBy > 0 ? -9 : 8
             Repeater {
                 model: row.choices
                 Item {

@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.SystemTray
+import "lib/logic.js" as Logic
 
 // Which Facet panels are open, plus the command-line remote control:
 //   qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call launcher toggle
@@ -104,6 +105,9 @@ Singleton {
     }
     property bool welcomeOpen: Quickshell.env("FACET_WELCOME") === "1"
     property string version: ""
+    // "Aphelion", and with the version after it. Everything on screen asks here.
+    function osName(v) { return Logic.osName(v === undefined ? version : v); }
+    function osLabel(v) { return Logic.osLabel(v === undefined ? version : v); }
     // Taskbar right-click menu (1.4.0)
     property bool menuOpen: false
     property var menuItems: []

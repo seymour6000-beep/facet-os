@@ -6,9 +6,9 @@ import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 import QtQuick.Effects
 
-// Alloy's taskbar: one strip of dark glass along the bottom (BarBridge.qml).
+// Aphelion's taskbar: dark glass under the line of light (BarBridge.qml).
 //   left:  Start, then your pinned and open apps (each open one is a plate) and the desktops
-//   the clock's block of metal: left, middle or right (BridgeBlock.qml)
+//   the clock, in the line's curve: left, middle or right (BridgeBlock.qml)
 //   right: the song, tray, phone, storm warnings, status (opens Quick controls), volume, power
 PanelWindow {
     id: bar
@@ -24,7 +24,7 @@ PanelWindow {
     readonly property int barH: Theme.barHeight + Theme.gap
     // 2.4: room above the bar for the clock's block to stand in. Windows still end at the
     // bar, and clicks beside the block go through.
-    readonly property int headroom: !narrow && !Theme.tablet ? 30 : 0
+    readonly property int headroom: !narrow && !Theme.tablet ? 46 : 0
     implicitHeight: barH + headroom
     // Auto-hide (1.1.2): no reserved space, so windows and games use the full height.
     exclusiveZone: Ui.taskbarAutoHide ? 0 : barH
@@ -109,6 +109,9 @@ PanelWindow {
         }
         return true;
     }
+    // Start has lifted the line, and the clock with it (StartSheet.qml)
+    readonly property bool given: Ui.launcherOpen && !Theme.tablet && width >= 1100 && (!bar.screen || bar.screen.height >= 700)      // the line
+    readonly property bool lifted: given && width >= 1500
     readonly property bool searchBox: roomy && Theme.barOption("search") === "box"
     // the bar is dark on every theme
     readonly property color endText: Theme.plateText
@@ -266,8 +269,10 @@ PanelWindow {
             anchors.fill: parent
             BarBridge {
                 anchors.fill: parent
-                startW: startIsland.width
-                lit: startArea.containsMouse || Ui.launcherOpen
+                x0: block.x
+                x1: block.x + block.width
+                rise: block.rise
+                away: bar.given
             }
         }
         // Right-click on an empty part of the taskbar .
@@ -281,7 +286,7 @@ PanelWindow {
         Item {
             id: startIsland
             x: 0
-            width: startMark.width + 22 + Math.round(bar.barH * 0.55)
+            width: startMark.width + 30
             height: parent.height
 
             // The button is the whole plate, into the corner of the screen (2.5.1), not just the logo
@@ -291,26 +296,21 @@ PanelWindow {
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
-                containmentMask: QtObject {
-                    function contains(p: point): bool {
-                        var h = startArea.height;
-                        return p.x >= 0 && p.y >= 0 && p.y <= h && p.x <= startArea.width - Math.round(bar.barH * 0.55) * p.y / Math.max(1, h);
-                    }
-                }
                 onClicked: mouse => { if (mouse.button === Qt.RightButton) bar.menuAt(startMark, Menus.facet()); else Ui.toggleLauncher(); }
             }
+            SlantBox { x: 10; y: 9; width: parent.width - 14; height: parent.height - 16; visible: startArea.containsMouse || Ui.launcherOpen; color: Ui.launcherOpen ? Theme.lit(0.16) : bar.endHover }
             Item {
                 id: startMark
-                x: 12
+                x: 16
                 width: bar.btn + 20
                 height: bar.btn
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: 1
                 FacetLogo {
                     anchors.centerIn: parent
-                    width: Math.round(bar.barH * 0.55)
+                    width: Math.round(bar.barH * 0.62)
                     height: width
-                    ink: bar.endText
+                    colored: true
                     scale: startArea.pressed ? 0.92 : 1
                     Behavior on scale { NumberAnimation { duration: 90 } }
                 }
@@ -679,9 +679,9 @@ PanelWindow {
                     HoverHandler {
                         id: updateHover
                         onHoveredChanged: hovered && !Ui.updatesOpen
-                            ? bar.tip(updateBtn, updateBtn.state2 === "ready" ? "Alloy OS " + Updates.stagedVersion + " is ready · restart to finish"
+                            ? bar.tip(updateBtn, updateBtn.state2 === "ready" ? Ui.osLabel(Updates.stagedVersion) + " is ready · restart to finish"
                                 : updateBtn.state2 === "downloading" ? (Updates.progress >= 0 ? "Downloading update · " + Math.round(Updates.progress * 100) + "%" : "Downloading update…")
-                                : "Update available" + (Updates.availableVersion !== "" ? " · Alloy OS " + Updates.availableVersion : ""))
+                                : "Update available" + (Updates.availableVersion !== "" ? " · " + Ui.osLabel(Updates.availableVersion) : ""))
                             : bar.untip(updateBtn)
                     }
                 }
@@ -747,7 +747,7 @@ PanelWindow {
                             name: Net.icon
                             names: ["network-wireless", "network-wired"]
                             facet: bar.netIcon
-                            size: 21
+                            size: 24
                             tint: Net.online || Net.wired || Net.activeSsid !== "" ? bar.endText : bar.endWarn
                         }
                         Row {
@@ -758,7 +758,7 @@ PanelWindow {
                                 name: Audio.icon
                                 names: ["audio-volume-high"]
                                 facet: bar.volIcon
-                                size: 21
+                                size: 24
                                 tint: bar.endText
                             }
                             Text {
@@ -795,7 +795,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             names: ["security-medium-symbolic", "security-medium"]
                             facet: "shield-warn"
-                            size: 21
+                            size: 24
                             tint: bar.endWarn
                         }
                     }
@@ -808,13 +808,13 @@ PanelWindow {
                     implicitWidth: 128
                     implicitHeight: bar.btn
                     Layout.rightMargin: 12
-                    SlantBox { anchors.verticalCenter: parent.verticalCenter; width: 128; height: 12; round: 2; color: Qt.rgba(1, 1, 1, volMouse.containsMouse ? 0.26 : 0.18) }
+                    SlantBox { anchors.verticalCenter: parent.verticalCenter; width: 128; height: 10; round: 5; metal: false; color: Qt.rgba(1, 1, 1, volMouse.containsMouse ? 0.26 : 0.18) }
                     SlantBox {
                         visible: width > 8
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.max(0, Math.min(1, Audio.volume)) * 128
-                        height: 12
-                        round: 2
+                        height: 10
+                        round: 5
                         color: Audio.muted ? Qt.rgba(1, 1, 1, 0.35) : Theme.pal.light
                     }
                     MouseArea {
@@ -904,7 +904,7 @@ PanelWindow {
                     active: Ui.powerOpen
                     icons: ["system-shutdown-symbolic", "system-shutdown"]
                     facet: "power"
-                    iconSize: 21
+                    iconSize: 24
                     tint: bar.endText
                     onClicked: Ui.togglePower()
                     onRightClicked: bar.menuAt(powerBtn, Menus.power())
@@ -919,10 +919,12 @@ PanelWindow {
             barH: bar.barH
             compact: bar.narrow
             now: clock.date
-            rise: bar.blockFree && bar.shown ? bar.headroom - 2 : 0
+            rise: bar.blockFree && bar.shown ? bar.headroom - 6 : 0
             Behavior on rise { NumberAnimation { duration: Theme.reduceMotion ? 0 : 260; easing.type: Easing.OutCubic } }
-            x: side === "center" ? Math.round((parent.width - width) / 2) : side === "right" ? parent.width - width : startIsland.width - Math.round(lean * 0.6)
+            x: side === "center" ? Math.round((parent.width - width) / 2) : side === "right" ? parent.width - width : startIsland.width - 20
             y: parent.height - height
+            opacity: bar.lifted ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
             onHint: (item, words) => { if (words !== "" && !Ui.calendarOpen && !Ui.weatherOpen) bar.tip(item, words); else bar.untip(item); }
             function middle(item) { return item.mapToItem(null, item.width / 2, 0).x; }
             onTimeHit: { Ui.calendarMid = x + mid; Ui.calendarRight = x + mid + 180; Ui.flyoutScreen = bar.screen; Ui.toggleCalendar(); }

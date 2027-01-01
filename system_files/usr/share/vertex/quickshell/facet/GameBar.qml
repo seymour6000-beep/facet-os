@@ -205,7 +205,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: !gb.confirmQuit
-                spacing: -8
+                spacing: Theme.leanBy > 0 ? -8 : 8
 
                 Repeater {
                     model: [

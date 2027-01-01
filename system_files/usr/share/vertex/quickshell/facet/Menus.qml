@@ -15,7 +15,7 @@ Singleton {
 
     function facet() {
         return [
-            { title: "Alloy OS" },
+            { title: Ui.osName() },
             { label: "Search apps", action: () => Ui.toggleLauncher(), facet: "search" },
             { label: "Scenes (Super+S)", action: () => Scenes.open = true, facet: "shifter" },
             { label: "Files", action: () => Apps.open("files"), facet: "files" },

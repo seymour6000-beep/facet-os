@@ -141,7 +141,7 @@ PanelWindow {
                             required property int index
                             readonly property var c: modelData
                             readonly property bool on: ListView.isCurrentItem
-                            readonly property int slant: Math.round(height * 0.55)
+                            readonly property int slant: Math.round(height * Theme.leanBy)
                             width: on ? 1010 : 400
                             height: cells.height
                             Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
@@ -151,7 +151,7 @@ PanelWindow {
                                 anchors.bottomMargin: cell.on ? 0 : 16
                                 anchors.leftMargin: cell.on ? 0 : 9
                                 anchors.rightMargin: cell.on ? 0 : 9
-                                slant: Math.round(height * 0.55)
+                                slant: Math.round(height * Theme.leanBy)
                                 round: 10
                                 metal: false
                                 color: cell.on ? "#d98a5f" : Qt.rgba(1, 1, 1, area.containsMouse ? 0.22 : 0.12)

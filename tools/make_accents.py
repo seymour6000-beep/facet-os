@@ -23,7 +23,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
 # name, label, a, b[, light, light2, mid, deep, deep2]
 ACCENTS = [
-    ("petrol", "Petrol", "#0b6878", "#0b6878", "#8fcbd7", "#8fcbd7", "#3a93a3", "#0a4a56", "#0a4a56"),     # Alloy's own
+    ("farsun", "Far Sun", "#1787b0", "#1787b0", "#a5ecf8", "#a5ecf8", "#55d2ec", "#0f6f9a", "#0a4a66"),     # Aphelion's own
+    ("petrol", "Petrol", "#0b6878", "#0b6878", "#8fcbd7", "#8fcbd7", "#3a93a3", "#0a4a56", "#0a4a56"),     # Alloy's
     ("vertex", "Violet", "#5b8cff", "#8b5cf6", "#8fb0ff", "#a48dfb", "#6d95ff", "#2a3a8f", "#2d1b6b"),
     ("ocean", "Ocean", "#22b8cf", "#3b82f6", "#7dd3fc", "#93c5fd", "#38bdf8", "#0e4a5c", "#1e3a8a"),
     ("aurora", "Aurora", "#2dd4a7", "#14b8a6", "#86efcb", "#5eead4", "#34d3b0", "#0f4a3c", "#134e4a"),
@@ -145,7 +146,7 @@ def main():
     hl_rows = []
     line = []
     for e in [full(x) for x in ACCENTS]:
-        if e[0] == "petrol":
+        if e[0] == "farsun":
             continue
         line.append("%s) echo %s ;;" % (e[0], e[4][1:]))
         if len(line) == 4:
@@ -153,13 +154,13 @@ def main():
             line = []
     if line:
         hl_rows.append("        " + " ".join(line))
-    hl = "highlight() {\n    case \"$(cat \"$STATE/accent\" 2>/dev/null)\" in\n" + "\n".join(hl_rows) + "\n        *) echo 8fcbd7 ;;\n    esac\n}"
+    hl = "highlight() {\n    case \"$(cat \"$STATE/accent\" 2>/dev/null)\" in\n" + "\n".join(hl_rows) + "\n        *) echo a5ecf8 ;;\n    esac\n}"
 
     def cpp(c):
         return "QColor(0x%s, 0x%s, 0x%s)" % (c[1:3], c[3:5], c[5:7])
     frame = "static const QHash<QString, Edge> edges = {\n" + "".join(
         '        {QStringLiteral("%s"), {%s, %s}},\n' % (e[0], cpp(e[4]), cpp(e[5]))
-        for e in [full(x) for x in ACCENTS] if e[0] != "petrol") + "    };"
+        for e in [full(x) for x in ACCENTS] if e[0] != "farsun") + "    };"
 
     jobs = [
         ("system_files/usr/share/vertex/quickshell/facet/Theme.qml", r"    readonly property var accents: \(\{.*?\n    \}\)", qml_block(True)),

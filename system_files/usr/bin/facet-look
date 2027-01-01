@@ -33,21 +33,21 @@ frames() {
 ACCENT="$FACET_STATE/accent"
 accent_rgb() {
     case "$1" in
-        petrol) echo 11,104,120 ;; vertex) echo 91,140,255 ;; ocean) echo 34,184,207 ;; aurora) echo 45,212,167 ;;
-        ember) echo 251,140,60 ;; rose) echo 244,114,182 ;; gold) echo 245,185,66 ;; graphite) echo 154,168,191 ;;
-        sky) echo 56,189,248 ;; lagoon) echo 20,184,166 ;; mint) echo 74,222,128 ;; forest) echo 34,197,94 ;;
-        lime) echo 163,230,53 ;; citrus) echo 250,204,21 ;; sunset) echo 251,146,60 ;; coral) echo 251,113,133 ;;
-        ruby) echo 225,29,72 ;; crimson) echo 239,68,68 ;; cherry) echo 244,63,94 ;; magenta) echo 217,70,239 ;;
-        orchid) echo 192,132,252 ;; lavender) echo 167,139,250 ;; indigo) echo 99,102,241 ;; cobalt) echo 37,99,235 ;;
-        arctic) echo 103,232,249 ;; teal) echo 13,148,136 ;; jade) echo 16,185,129 ;; copper) echo 217,119,6 ;;
-        amber) echo 245,158,11 ;; bronze) echo 194,137,90 ;; sand) echo 231,199,154 ;; peach) echo 253,186,116 ;;
-        bubblegum) echo 249,168,212 ;; neon) echo 57,255,136 ;; cyber) echo 255,43,214 ;; volcano) echo 255,77,26 ;;
-        midnight) echo 79,107,216 ;; silver) echo 203,213,225 ;; candycane) echo 239,35,60 ;; evergreen) echo 31,138,91 ;;
-        holly) echo 22,163,74 ;; frost) echo 165,216,255 ;; aqua) echo 6,214,214 ;; seafoam) echo 141,228,193 ;;
-        pistachio) echo 181,217,156 ;; olive) echo 163,168,71 ;; mustard) echo 227,178,60 ;; honey) echo 255,193,69 ;;
-        tangerine) echo 255,122,0 ;; rust) echo 194,81,42 ;; maple) echo 209,54,31 ;; wine) echo 155,28,74 ;;
-        plum) echo 142,69,133 ;; grape) echo 124,58,237 ;; flamingo) echo 255,111,145 ;; cotton) echo 255,158,207 ;;
-        denim) echo 79,124,172 ;; steel) echo 125,147,173 ;;
+        farsun) echo 23,135,176 ;; petrol) echo 11,104,120 ;; vertex) echo 91,140,255 ;; ocean) echo 34,184,207 ;;
+        aurora) echo 45,212,167 ;; ember) echo 251,140,60 ;; rose) echo 244,114,182 ;; gold) echo 245,185,66 ;;
+        graphite) echo 154,168,191 ;; sky) echo 56,189,248 ;; lagoon) echo 20,184,166 ;; mint) echo 74,222,128 ;;
+        forest) echo 34,197,94 ;; lime) echo 163,230,53 ;; citrus) echo 250,204,21 ;; sunset) echo 251,146,60 ;;
+        coral) echo 251,113,133 ;; ruby) echo 225,29,72 ;; crimson) echo 239,68,68 ;; cherry) echo 244,63,94 ;;
+        magenta) echo 217,70,239 ;; orchid) echo 192,132,252 ;; lavender) echo 167,139,250 ;; indigo) echo 99,102,241 ;;
+        cobalt) echo 37,99,235 ;; arctic) echo 103,232,249 ;; teal) echo 13,148,136 ;; jade) echo 16,185,129 ;;
+        copper) echo 217,119,6 ;; amber) echo 245,158,11 ;; bronze) echo 194,137,90 ;; sand) echo 231,199,154 ;;
+        peach) echo 253,186,116 ;; bubblegum) echo 249,168,212 ;; neon) echo 57,255,136 ;; cyber) echo 255,43,214 ;;
+        volcano) echo 255,77,26 ;; midnight) echo 79,107,216 ;; silver) echo 203,213,225 ;; candycane) echo 239,35,60 ;;
+        evergreen) echo 31,138,91 ;; holly) echo 22,163,74 ;; frost) echo 165,216,255 ;; aqua) echo 6,214,214 ;;
+        seafoam) echo 141,228,193 ;; pistachio) echo 181,217,156 ;; olive) echo 163,168,71 ;; mustard) echo 227,178,60 ;;
+        honey) echo 255,193,69 ;; tangerine) echo 255,122,0 ;; rust) echo 194,81,42 ;; maple) echo 209,54,31 ;;
+        wine) echo 155,28,74 ;; plum) echo 142,69,133 ;; grape) echo 124,58,237 ;; flamingo) echo 255,111,145 ;;
+        cotton) echo 255,158,207 ;; denim) echo 79,124,172 ;; steel) echo 125,147,173 ;;
         *) return 1 ;;
     esac
 }
@@ -70,8 +70,8 @@ share_theme() {      # 1.1.1: and the theme, so the sign-in screen is the same m
     ( umask 022; printf '%s\n' "$1" > "$dir/$me.theme" ) 2>/dev/null || true
 }
 
-themes=" alloy night copper steel dark black slate plum pine cocoa light cream "
-theme_now() { local t; t="$(head -c 16 "$FACET_STATE/theme" 2>/dev/null | tr -cd a-z)"; [[ -n "$t" && "$themes" == *" $t "* ]] && echo "$t" || echo alloy; }
+themes=" farsun alloy night copper steel dark black slate plum pine cocoa light cream "
+theme_now() { local t; t="$(head -c 16 "$FACET_STATE/theme" 2>/dev/null | tr -cd a-z)"; [[ -n "$t" && "$themes" == *" $t "* ]] && echo "$t" || echo farsun; }
 apply_theme() {      # the rest of the PC: Chrome and other apps, then KDE's
     local want=dark; case "$1" in alloy|copper|light|cream) want=light ;; esac
     command -v gsettings >/dev/null && gsettings set org.gnome.desktop.interface color-scheme "prefer-$want" >/dev/null 2>&1
@@ -103,7 +103,7 @@ bar_ok() {
 
 case "${1:-}:${2:-}" in
     theme:status)   theme_now ;;
-    theme:alloy|theme:night|theme:copper|theme:steel|theme:dark|theme:black|theme:slate|theme:plum|theme:pine|theme:cocoa|theme:light|theme:cream)
+    theme:farsun|theme:alloy|theme:night|theme:copper|theme:steel|theme:dark|theme:black|theme:slate|theme:plum|theme:pine|theme:cocoa|theme:light|theme:cream)
         was="$(theme_now)"
         mkdir -p "$FACET_STATE"
         printf '%s\n' "$2" > "$FACET_STATE/theme.tmp" && mv -f "$FACET_STATE/theme.tmp" "$FACET_STATE/theme"
@@ -129,8 +129,8 @@ case "${1:-}:${2:-}" in
         mkdir -p "$FACET_STATE"
         { grep -E '^[a-z]+=[a-z0-9]+$' "$FACET_STATE/snap-options" 2>/dev/null | grep -v "^$2="; printf '%s=%s\n' "$2" "$3"; } > "$FACET_STATE/snap-options.tmp"
         mv -f "$FACET_STATE/snap-options.tmp" "$FACET_STATE/snap-options" ;;
-    share:*)        share_accent "$(cat "$ACCENT" 2>/dev/null || echo petrol)"; share_theme "$(theme_now)" ;;
-    accent:status)  a="$(cat "$ACCENT" 2>/dev/null)"; accent_rgb "$a" >/dev/null && echo "$a" || echo petrol ;;
+    share:*)        share_accent "$(cat "$ACCENT" 2>/dev/null || echo farsun)"; share_theme "$(theme_now)" ;;
+    accent:status)  a="$(cat "$ACCENT" 2>/dev/null)"; accent_rgb "$a" >/dev/null && echo "$a" || echo farsun ;;
     accent:*)
         rgb="$(accent_rgb "$2")" || { echo "facet-look: unknown accent: $2" >&2; exit 2; }
         mkdir -p "$FACET_STATE"

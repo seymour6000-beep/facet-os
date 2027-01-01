@@ -66,7 +66,7 @@ PanelWindow {
             anchors.left: osdIcon.right
             anchors.leftMargin: 18
             anchors.verticalCenter: parent.verticalCenter
-            spacing: -7
+            spacing: Theme.leanBy > 0 ? -7 : 8
             Repeater {
                 model: face.steps
                 delegate: SlantBox {

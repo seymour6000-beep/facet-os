@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Alloy
-Comment=Alloy OS 3 (Niri)
+Comment=Aphelion (Niri)
 Exec=/usr/bin/vertex-niri-session
 Type=Application
 DesktopNames=niri;Alloy

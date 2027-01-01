@@ -363,14 +363,14 @@ PanelWindow {
                     GradientStop { position: 0; color: Theme.plateTop }
                     GradientStop { position: 1; color: Theme.plateBottom }
                 }
-                PathPolyline { path: [Qt.point(0, 0), Qt.point(info.width, 0), Qt.point(info.width - info.height * 0.55, info.height), Qt.point(0, info.height), Qt.point(0, 0)] }
+                PathPolyline { path: [Qt.point(0, 0), Qt.point(info.width, 0), Qt.point(info.width - info.height * Theme.leanBy, info.height), Qt.point(0, info.height), Qt.point(0, 0)] }
             }
         }
         Column {
             id: infoCol
             x: (win.wide ? 96 : 48) * win.s
             y: 42 * win.s
-            width: win.wide ? parent.width - parent.height * 0.55 - 110 * win.s : parent.width - 96 * win.s
+            width: win.wide ? parent.width - parent.height * Theme.leanBy - 110 * win.s : parent.width - 96 * win.s
             spacing: 20 * win.s
             Caption { color: win.wide ? Theme.plateDim : Theme.dim; text: win.options ? "Options" : win.tab === 0 ? (win.current === 0 && win.item && win.item.when ? "Jump back in" : "Game") : win.tab === 1 ? "Clip" : "Screenshot" }
             Text {

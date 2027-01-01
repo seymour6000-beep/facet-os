@@ -49,11 +49,11 @@ class Apart(unittest.TestCase):
 
 
 class Look(unittest.TestCase):
-    def test_starts_as_alloy(self):
+    def test_starts_as_aphelion(self):
         t = read(QML + "Theme.qml")
-        self.assertIn('property string themeName: "alloy"', t)
-        self.assertIn('property string accentName: "petrol"', t)
-        self.assertIn('themeOrder: ["alloy", "night"', t)
+        self.assertIn('property string themeName: "farsun"', t)
+        self.assertIn('property string accentName: "farsun"', t)
+        self.assertIn('themeOrder: ["farsun", "alloy", "night"', t)
 
     def test_helper_and_shell_know_the_same_themes(self):
         order = re.findall(r'"([a-z]+)"', re.search(r"themeOrder: \[(.*?)\]", read(QML + "Theme.qml")).group(1))
@@ -91,7 +91,7 @@ class SignIn(unittest.TestCase):
         line = next(l for l in read("build_files/build.sh").splitlines() if "SignInView Osk" in l)
         for part in ("Theme", "SlantBox", "Grain", "FacetLogo", "Icon", "Osk", "Prism"):
             self.assertIn(part, line)
-        for w in re.search(r"for w in (AlloyMetal [^;]*);", read("build_files/build.sh")).group(1).split():
+        for w in re.search(r"for w in (AphelionFarSun AlloyMetal [^;]*);", read("build_files/build.sh")).group(1).split():
             self.assertTrue(os.path.isdir(os.path.join(SYS, "usr/share/wallpapers", w)), w)
 
 
@@ -99,7 +99,7 @@ class Build(unittest.TestCase):
     def test_cleaning_up_never_removes_our_own_backgrounds(self):
         b = read("build_files/build.sh")
         keep = re.search(r'case "\$n" in ([^)]*)\) continue', b).group(1).split("|")
-        for w in re.search(r"for w in (AlloyMetal [^;]*);", b).group(1).split():
+        for w in re.search(r"for w in (AphelionFarSun AlloyMetal [^;]*);", b).group(1).split():
             self.assertTrue(any(k.endswith("*") and w.startswith(k[:-1]) for k in keep), w)
 
 

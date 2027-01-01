@@ -20,34 +20,34 @@ IconButton {
     onInFrontChanged: if (taskbar && taskbar.setFront) taskbar.setFront(tb, inFront)
     onTaskbarChanged: if (taskbar && taskbar.setFront && inFront) taskbar.setFront(tb, true)
 
-    // Bridge: an open app is a slanted plate of lighter glass with its name on it; the one in
-    // front is a plate of metal
+    // an open app has its name beside it; the one in front is brightest, with a dash of the line's
+    // light under it
     readonly property bool plate: isOpen
     readonly property bool named: plate && taskbar !== null && taskbar.names === true && windowCount > 0
-    readonly property int plateSlot: named ? taskbar.plateW : (taskbar ? taskbar.btn : 42) + (taskbar && taskbar.tight ? 4 : 18)
+    readonly property int plateSlot: named ? Math.min(taskbar.plateW, 26 + iconSize + 11 + Math.ceil(wide.width) + 28) : (taskbar ? taskbar.btn : 42) + (taskbar && taskbar.tight ? 4 : 18)
+    TextMetrics { id: wide; font: label.font; text: tb.entry.name || "" }
     Behavior on implicitWidth { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
     iconX: named ? 26 - width / 2 + iconSize / 2 : 0
     hoverColor: "transparent"
     pressedColor: "transparent"
     under: SlantBox {
         readonly property int barH: tb.taskbar ? tb.taskbar.barH : 62
-        visible: (tb.plate || tb.hovered)
-        height: barH - 10                 // 2.0: keys set into the bar, not strips cut across it
-        width: tb.width + slant - 4
-        x: -slant / 2 + 2
+        visible: tb.hovered || tb.inFront
+        height: barH - 18
+        width: tb.width - 4
+        x: 2
         y: (tb.height - height) / 2
-        color: tb.inFront ? (Theme.light ? Theme.plateLight : Theme.accentOnDark) : Qt.rgba(1, 1, 1, tb.pressed ? 0.24 : tb.hovered ? 0.18 : 0.11)
-        color2: tb.inFront ? (Theme.light ? Theme.plateLight2 : Qt.darker(Theme.accentOnDark, 1.3)) : color
-        edge: tb.inFront ? "transparent" : Qt.rgba(1, 1, 1, 0.10)
+        color: Qt.rgba(1, 1, 1, tb.pressed ? 0.18 : tb.hovered ? 0.11 : 0.055)
     }
     Text {
+        id: label
         visible: tb.named
         x: 26 + tb.iconSize + 11
         width: tb.width - x - 16
         anchors.verticalCenter: parent.verticalCenter
         text: tb.entry.name || ""
         textFormat: Text.PlainText
-        color: tb.inFront && Theme.light ? Theme.text : Theme.plateText
+        color: tb.inFront ? "#ffffff" : Theme.plateDim
         font.family: Theme.font
         font.pixelSize: Theme.barHeight >= 60 ? 20 : 18
         font.weight: tb.inFront ? Font.DemiBold : Font.Medium
@@ -57,7 +57,7 @@ IconButton {
     iconSize: (Theme.barHeight >= 60 ? 32 : Theme.barHeight < 50 ? 21 : 26)        // 4.3: with the taskbar's size
     letter: String(entry.name || "?").charAt(0)
     dot: false
-    ownInk: inFront && Theme.light ? Theme.text : Theme.plateText
+    ownInk: inFront || hovered ? "#ffffff" : isOpen ? Theme.plateText : Theme.plateDim
 
     onClicked: {
         if (drag.active) return;
@@ -71,14 +71,14 @@ IconButton {
 
     // several windows: a mark for each
     Row {
-        visible: tb.windowCount > 1
+        visible: tb.isOpen
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 1
-        spacing: 3
+        anchors.bottomMargin: -1
+        spacing: 4
         Repeater {
-            model: Math.min(4, tb.windowCount)      // one mark a window
-            Rectangle { width: 8; height: 3; radius: 1.5; color: tb.inFront && Theme.light ? Theme.accent : Theme.plateText }
+            model: Math.max(1, Math.min(4, tb.windowCount))      // one mark a window
+            Rectangle { width: tb.windowCount > 1 ? 10 : tb.inFront ? 26 : 10; height: 3; radius: 1.5; color: tb.inFront ? Theme.accentMid : Qt.rgba(1, 1, 1, 0.34) }
         }
     }
     // ── hover: previews (open) or the name (closed) ──

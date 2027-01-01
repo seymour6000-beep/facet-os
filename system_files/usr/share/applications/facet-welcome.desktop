@@ -2,7 +2,7 @@
 Type=Application
 Name=Alloy Welcome
 GenericName=Tour
-Comment=A one-minute tour of Alloy OS
+Comment=A one-minute tour of Aphelion
 Exec=qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call welcome open
 Icon=facet
 Categories=System;
