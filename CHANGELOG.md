@@ -2,6 +2,11 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 3.6.0 — January 1, 2027
+**Lighter**
+- Updates are much smaller. Alloy's base, over 4 GB, came again with every version; now it only comes when it has changed.
+- Alloy is quiet when you're not using it, and while you play. It used to start hundreds of small programs a minute to look for open apps, desktop files, the internet and your phone. Now it waits to be told.
+
 ## 3.5.0 — January 1, 2027
 **Your picture**
 - A profile picture, in Settings, Account. Choose a photo, then drag and zoom until it fits. Or take one of Alloy's own pictures.

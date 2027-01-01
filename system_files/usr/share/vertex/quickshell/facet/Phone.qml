@@ -48,8 +48,21 @@ Singleton {
             }
         }
     }
+    // 3.6: KDE Connect says when something changes (the phone comes or goes, its battery, a
+    // notification); before, it was asked every 8 seconds, all day. Every 2 minutes in case
+    // something was missed, and every 8 seconds only while a phone's window is open.
+    readonly property bool watching: Object.keys(shown).some(p => shown[p] === true)
+    Process {
+        id: changes
+        running: true
+        command: ["gdbus", "monitor", "--session", "--dest", "org.kde.kdeconnect"]
+        stdout: SplitParser { onRead: data => { if (!soon.running) soon.start(); } }
+        onExited: changesAgain.start()
+    }
+    Timer { id: changesAgain; interval: 15000; onTriggered: changes.running = true }
+    Timer { id: soon; interval: 1500; onTriggered: if (proc.running) restart(); else phone.refresh() }
     Timer {
-        interval: 8000
+        interval: phone.watching ? 8000 : 120000
         running: true
         repeat: true
         triggeredOnStart: true

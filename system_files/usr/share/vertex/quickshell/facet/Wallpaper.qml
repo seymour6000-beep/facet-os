@@ -1,6 +1,5 @@
 import QtCore
 import QtQuick
-import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -190,11 +189,11 @@ PanelWindow {
     }
     // 3.6: looked at when something in it changes (it was every 3 seconds), and every 2 minutes
     // in case it's a kind of folder that doesn't say so
-    FolderListModel {
+    FolderList {
         folder: StandardPaths.writableLocation(StandardPaths.DesktopLocation)
         showDirsFirst: false
         showHidden: false
-        onStatusChanged: if (status === FolderListModel.Ready) lookSoon.restart()
+        onStatusChanged: if (status === 1) lookSoon.restart()
         onCountChanged: lookSoon.restart()
     }
     Timer { id: lookSoon; interval: 250; onTriggered: if (list.running) restart(); else list.running = true }

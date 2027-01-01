@@ -574,12 +574,16 @@ cards=$HOME/.local/share/kpeoplevcard/kdeconnect-smoke; mkdir -p $cards
 i=0; for c in "Sam Keller:+19025550142" "Mom:9025550177" "Dave Ross:9025550119"; do i=$((i + 1)); printf 'BEGIN:VCARD\nVERSION:2.1\nFN:%s\nTEL;CELL:%s\nEND:VCARD\n' "${c%%:*}" "${c#*:}" > $cards/$i.vcf; done
 sleep 0.5; python3 /t/fake_kdeconnect.py smoke $phone/files > $phone/log 2>&1 & fakephone=$!
 for _ in $(seq 1 20); do grep -q ready $phone/log 2>/dev/null && break; sleep 0.5; done
+sleep 5          # 3.6: the phone link hears that it is there
 $Q ipc call phone open >> $L 2>&1; shot phone 5
 wtype -k Down >> $L 2>&1; sleep 0.5; wtype -k Return >> $L 2>&1; sleep 2; wtype "Saved you one" >> $L 2>&1; sleep 0.5; wtype -k Return >> $L 2>&1; sleep 2; shot phone-talk 1
 grep -qx "sms 11 Saved you one" $phone/asked && echo "PHONE-TEXT-OK" >> $L || { echo "PHONE-TEXT-WRONG" >> $L; cat $phone/log $phone/asked >> $L 2>&1; }
 wtype -k Escape >> $L 2>&1; sleep 1; wtype -k Escape >> $L 2>&1; sleep 1.5
 pgrep -f "phone-live.py smoke" > /dev/null && echo "PHONE-LEFTOVER" >> $L || echo "PHONE-SHUT-OK" >> $L
 $Q ipc call phone close >> $L 2>&1; kill $fakephone 2>/dev/null
+step "how much runs with nobody doing anything (3.6)"
+sleep 8; n1=$(awk '/^processes/ {print $2}' /proc/stat); sleep 60; n2=$(awk '/^processes/ {print $2}' /proc/stat); echo "QUIET $((n2 - n1)) programs started in a minute" >> $L
+echo "hello" > "$HOME/Desktop/Just arrived.txt"; shot desktop-new-file 4       # the desktop notices by itself
 step "night drive"
 $Q ipc call drive open >> $L 2>&1; sleep 9; [ "$($Q ipc call drive shown 2>/dev/null | tail -1)" = true ] && echo "DRIVE-OPENS-OK" >> $L
 wtype -k Escape >> $L 2>&1; sleep 6; [ "$($Q ipc call drive shown 2>/dev/null | tail -1)" = false ] && echo "DRIVE-ESC-OK" >> $L
