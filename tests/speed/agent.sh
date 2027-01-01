@@ -36,6 +36,10 @@ sleep 150                                                       # settled: nobod
 /usr/libexec/alloy-look mem | each MEM
 /usr/libexec/alloy-look cpu 180 | each CPU
 /usr/libexec/alloy-look new 180 | each NEW
+for n in first second; do
+    t0=$(date +%s%N); as qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page sound >/dev/null 2>&1; say "OPEN Settings, the $n time: $(( ($(date +%s%N) - t0) / 1000000 )) ms"; sleep 4
+    as qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings close >/dev/null 2>&1; sleep 2
+done
 systemctl list-units --type=service --state=running --no-legend --plain --no-pager | awk '{print $1}' | each SYS
 as systemctl --user list-units --type=service --state=running --no-legend --plain --no-pager | awk '{print $1}' | each USR
 systemctl list-timers --no-legend --no-pager | each TIMER

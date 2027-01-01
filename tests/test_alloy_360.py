@@ -68,6 +68,32 @@ class Light(unittest.TestCase):
             self.assertNotIn("sleep 3", s)
             self.assertNotIn("stat -c", s)
 
+    def test_settings_is_made_when_opened(self):
+        self.assertRegex(text(QML + "shell.qml"), r"active: Ui\.settingsUsed\s+SettingsWindow \{\}")
+        self.assertIn("visible: made && Ui.settingsOpen", text(QML + "SettingsWindow.qml"))
+
+    def test_everything_on_never(self):
+        """swayidle with nothing to wait for stops at once: it mustn't be started again and again"""
+        with tempfile.TemporaryDirectory() as t:
+            os.makedirs(t + "/s/facet")
+            os.mkdir(t + "/b")
+            for f in ("idle-screen", "idle-sleep", "idle-drive"):
+                with open(t + "/s/facet/" + f, "w") as h:
+                    h.write("0\n")
+            with open(t + "/b/swayidle", "w") as h:
+                h.write("#!/bin/sh\necho x >> %s/ran\n" % t)
+            os.chmod(t + "/b/swayidle", 0o755)
+            import socket
+            s = socket.socket(socket.AF_UNIX)
+            s.bind(t + "/w")
+            env = dict(os.environ, XDG_STATE_HOME=t + "/s", XDG_RUNTIME_DIR=t, WAYLAND_DISPLAY="w", PATH=t + "/b:" + os.environ["PATH"])
+            try:
+                subprocess.run(["bash", os.path.join(ROOT, "system_files/usr/libexec/facet/idle")], env=env, timeout=4, capture_output=True)
+            except subprocess.TimeoutExpired:
+                pass
+            s.close()
+            self.assertFalse(os.path.exists(t + "/ran"))
+
     def test_restart_question(self):
         """with nothing downloaded, it asks online twice an hour, not every 2 minutes"""
         with tempfile.TemporaryDirectory() as t:

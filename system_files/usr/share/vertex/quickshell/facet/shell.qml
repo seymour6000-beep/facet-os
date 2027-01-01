@@ -47,7 +47,11 @@ ShellRoot {
     PowerMenu {}
     TaskbarMenu {}
     UpdatesWindow {}
-    SettingsWindow {}
+    // 3.6: Settings is the biggest window there is: it's made the first time you open it, and stays
+    LazyLoader {
+        active: Ui.settingsUsed
+        SettingsWindow {}
+    }
     UpdatePopup {}
     ReportWindow {}
     ReportPrompt {}

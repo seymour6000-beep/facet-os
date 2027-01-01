@@ -12,7 +12,10 @@ import Quickshell.Wayland
 PanelWindow {
     id: win
 
-    visible: Ui.settingsOpen
+    // (made hidden and shown a moment later: everything that happens when it opens, happens the first time too)
+    property bool made: false
+    Component.onCompleted: Qt.callLater(() => win.made = true)
+    visible: made && Ui.settingsOpen
     anchors {
         top: true
         bottom: true
