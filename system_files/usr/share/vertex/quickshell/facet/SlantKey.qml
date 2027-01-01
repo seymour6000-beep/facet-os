@@ -14,7 +14,7 @@ Item {
     opacity: enabled ? 1 : 0.45
     SlantBox {
         anchors.fill: parent
-        slant: Math.round(ky.height * 0.37)
+        slant: (Theme.leanBy > 0 ? Math.round(ky.height * 0.37) : 0)
         round: 8
         color: ky.main ? (area.containsMouse ? Qt.lighter(Theme.accentOnDark, 1.14) : Theme.accentOnDark) : ky.dark ? Qt.rgba(1, 1, 1, area.containsMouse ? 0.26 : 0.15) : area.containsMouse ? Theme.plateHover : Theme.plateLight
         color2: ky.main ? Qt.darker(Theme.accentOnDark, 1.25) : ky.dark ? color : area.containsMouse ? Theme.plateHover : Theme.plateLight2
@@ -24,7 +24,7 @@ Item {
         anchors.centerIn: parent
         spacing: 12
         Icon { visible: ky.icon !== ""; facet: ky.icon; size: Math.round(ky.height * 0.4); anchors.verticalCenter: parent.verticalCenter; tint: ky.main || ky.dark ? "#ffffff" : Theme.text }
-        Text { visible: ky.text !== ""; text: ky.text; textFormat: Text.PlainText; font.family: Theme.font; font.weight: Font.DemiBold; font.pixelSize: Math.round(ky.height * 0.37); anchors.verticalCenter: parent.verticalCenter; color: ky.main || ky.dark ? "#ffffff" : Theme.text }
+        Text { visible: ky.text !== ""; text: ky.text; textFormat: Text.PlainText; font.family: Theme.font; font.weight: Font.DemiBold; font.pixelSize: (Theme.leanBy > 0 ? Math.round(ky.height * 0.37) : 0); anchors.verticalCenter: parent.verticalCenter; color: ky.main || ky.dark ? "#ffffff" : Theme.text }
     }
     Accessible.role: Accessible.Button
     Accessible.name: ky.text

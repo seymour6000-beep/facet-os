@@ -51,14 +51,7 @@ def main(full, logo):
         print(d, sum(os.path.getsize(f"{out}/contents/images/{w}x{h}.jpg") for w, h in SIZES) >> 20, "MB")
     for k in range(6):
         save(cut(cv2.imread(f"{full}/move_{k}.png", cv2.IMREAD_UNCHANGED)[..., :3], 3440, 1440), os.path.join(ROOT, "plasma/wallpapers/org.facet.aurora/contents/images", f"sky-{k}.jpg"), 85)
-    ply = os.path.join(ROOT, "plymouth/themes/facet")
-    for k in range(36):       # (small: they're in the boot image)
-        a = (cv2.cvtColor(cv2.imread(f"{logo}/f{k:02d}.png", cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA) / 257).round().astype(np.uint8)
-        p = os.path.join(ply, f"mark-{k}.png")
-        Image.fromarray(a, "RGBA").save(p)
-        subprocess.run(["pngquant", "--force", "--speed", "1", "--output", p, "256", p], check=True)
-    a = (cv2.cvtColor(cv2.imread(f"{full}/mark.png", cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA) / 257).round().astype(np.uint8)
-    Image.fromarray(a, "RGBA").save(os.path.join(ROOT, "vertex/quickshell/facet/mark.png"))
+    # (the mark and the start-up screen: tools/make_aphelion_boot.py)
 
 
 if __name__ == "__main__":
