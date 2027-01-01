@@ -17,7 +17,7 @@ ColumnLayout {
     onShownChanged: { close(); said = ""; keyringOld = false; if (shown) Ui.refreshName(); takeFace(); }
     // the photo you chose in the file window (Ui.pickFace), once Settings is back
     function takeFace() { if (shown && Ui.facePicked !== "") { var f = Ui.facePicked; Ui.facePicked = ""; cutter.open("file://" + f.split("/").map(encodeURIComponent).join("/")); } }
-    Connections { target: Ui; function onFacePickedChanged() { sec.takeFace(); } }
+    Connections { target: Ui; function onFacePickedChanged() { sec.takeFace(); } function onFaceUse() { if (sec.shown && cutter.source !== "") cutter.save(); } }
 
     function close() {
         cutter.source = "";

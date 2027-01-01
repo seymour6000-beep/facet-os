@@ -89,6 +89,7 @@ Singleton {
     // Settings > Account steps aside for the file window, and comes back with your photo
     property string facePicked: ""
     property bool faceWasOff: false
+    signal faceUse()
     function pickFace() {
         if (facePick.running) return;
         settingsOpen = false;
@@ -378,6 +379,10 @@ Singleton {
         function open(): void { ui.openSettings(""); }
         function page(name: string): void { ui.openSettings(name); }
         function close(): void { ui.settingsOpen = false; }
+        // 3.5: fit this photo, as after "Choose a photo"; then "Use this"; and which one is in use
+        function picture(path: string): void { ui.facePicked = path; ui.openSettings("account"); }
+        function usepicture(): void { ui.faceUse(); }
+        function pictureshown(): string { return ui.face; }
     }
 
     IpcHandler {

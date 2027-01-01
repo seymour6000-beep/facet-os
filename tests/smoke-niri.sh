@@ -663,14 +663,19 @@ lum="$(ffmpeg -loglevel error -i /tmp/nshots/gpu-night-drive.png -vf "crop=in_w:
 echo "DRIVE-ROAD=$lum" >> $L; [ "${lum:-0}" -ge 6 ] && echo "DRIVE-ROAD-OK" >> $L
 $Q ipc call lock lock >> $L 2>&1; shot gpu-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
 step "your profile picture (3.5)"
-mkdir -p /tmp/gaccent
-VERTEX_ACCENT_SHARE=/tmp/gaccent /usr/libexec/facet/account.py face /t/fixtures/face.jpg 2>&1 | grep -q '"signin": true' && [ -s /tmp/gaccent/root.face.jpg ] && echo "FACE-OK" >> $L || echo "FACE-WRONG" >> $L
-$Q ipc call settings page account >> $L 2>&1; shot face-settings 3; $Q ipc call settings close >> $L 2>&1; sleep 1
+# the way you'd do it: a photo in "Make it fit", then "Use this"
+mkdir -p /var/lib/vertex/accent /tmp/gaccent; rm -f /var/lib/vertex/accent/root.face.jpg
+ls /usr/lib64/qt6/plugins/imageformats | tr '\n' ' ' >> $L; echo >> $L
+$Q ipc call settings picture /t/fixtures/face.jpg >> $L 2>&1; shot face-fit 4
+$Q ipc call settings usepicture >> $L 2>&1; for n in $(seq 20); do [ -s /var/lib/vertex/accent/root.face.jpg ] && break; sleep 0.5; done; sleep 2
+ls -l /var/lib/vertex/accent "$XDG_RUNTIME_DIR/facet/face-new.jpg" "$HOME/.local/share/alloy" >> $L 2>&1
+[ -s /var/lib/vertex/accent/root.face.jpg ] && $Q ipc call settings pictureshown 2>/dev/null | grep -q "alloy/face.jpg" && echo "FACE-OK" >> $L || echo "FACE-WRONG" >> $L
+shot face-settings 2; $Q ipc call settings close >> $L 2>&1; sleep 1
 $Q ipc call launcher open >> $L 2>&1; shot face-start 3; $Q ipc call launcher close >> $L 2>&1; sleep 1
 $Q ipc call lock lock >> $L 2>&1; shot face-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
 
 step "sign-in screen"
-mkdir -p /tmp/gaccent; echo ember > /tmp/gaccent/greg; cp /t/fixtures/face.jpg /tmp/gaccent/greg.face.jpg
+mkdir -p /tmp/gaccent; echo ember > /tmp/gaccent/greg; cp /var/lib/vertex/accent/root.face.jpg /tmp/gaccent/greg.face.jpg
 VERTEX_GREETER_TEST=1 VERTEX_GREETER_PASSWD=/tmp/passwd-greg VERTEX_GREETER_STATE=/tmp/gstate \
     VERTEX_GREETER_ACCENTS=/tmp/gaccent qs -p /usr/share/vertex/greeter/greeter.qml > /tmp/nout/greeter.log 2>&1 &
 gpid=$!
