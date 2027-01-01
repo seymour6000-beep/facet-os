@@ -4,27 +4,32 @@
 // sign in Curtain.qml takes the line down to be your taskbar. The pictures are from
 // tools/make_sunholm_boot.py. Drawn for a 1440-line screen.
 
-W = Window.GetWidth();
-H = Window.GetHeight();
-X = Window.GetX();
-Y = Window.GetY();
-CX = X + W / 2;
-S = H / 1440;
-if (W / 1700 < S) S = W / 1700;       // an upright screen
-if (S < 0.4) S = 0.4;
-
 Window.SetBackgroundTopColor(0.012, 0.031, 0.047);
 Window.SetBackgroundBottomColor(0.008, 0.020, 0.031);
 
-// the picture is as tall as the screen, or taller, and its sides may go past the edges
-back.image = Image("back.png");
-bs = H / back.image.GetHeight();
-if (W / back.image.GetWidth() > bs) bs = W / back.image.GetWidth();
-back.image = back.image.Scale(Math.Int(back.image.GetWidth() * bs) + 1, Math.Int(back.image.GetHeight() * bs) + 1);
-back.sprite = Sprite(back.image);
-back.sprite.SetPosition(CX - back.image.GetWidth() / 2, Y + H / 2 - back.image.GetHeight() / 2, 0);
-back.sprite.SetOpacity(0);
-LINE = Y + H / 2 + 0.055 * back.image.GetHeight();       // its horizon
+W = 0;  H = 0;  X = 0;  Y = 0;  CX = 0;  S = 1;  LINE = 0;
+SLICES = 24;
+TOGETHER = 15;
+FRAMES = 80;
+mode = Plymouth.GetMode();
+starting = 1;
+note.name = "";
+if (mode == "shutdown") { starting = 0; note.name = "off.png"; }
+if (mode == "reboot") { starting = 0; note.name = "restart.png"; }
+if (mode == "updates" || mode == "system-upgrade") note.name = "update.png";
+shown = TOGETHER;
+
+back.sprite = Sprite();   back.sprite.SetOpacity(0);   back.image = 0;
+logo = Sprite();          logo.SetOpacity(0);
+word.sprite = Sprite();   word.sprite.SetOpacity(0);   word.image = 0;
+note.sprite = Sprite();   note.sprite.SetOpacity(0);   note.image = 0;
+spot.east = Sprite();     spot.east.SetOpacity(0);     spot.image = 0;
+spot.west = Sprite();     spot.west.SetOpacity(0);
+for (i = 0; i < SLICES; i++) {
+    east[i] = Sprite();  east[i].SetOpacity(0);
+    west[i] = Sprite();  west[i].SetOpacity(0);
+}
+for (i = 0; i < FRAMES; i++) mark[i] = 0;
 
 fun pic(name) {
     img = Image(name);
@@ -38,59 +43,66 @@ fun ease(v) {            // 0..1, slowing down at the end
     return 1 - v * v * v;
 }
 
-mode = Plymouth.GetMode();
-starting = 1;
-note.image = 0;
-if (mode == "shutdown") { starting = 0; note.image = pic("off.png"); }
-if (mode == "reboot") { starting = 0; note.image = pic("restart.png"); }
-if (mode == "updates" || mode == "system-upgrade") note.image = pic("update.png");
+// Everything in its place. Also later on: a PC can start at one size and get its own, larger
+// one when the graphics driver comes, and then all of it is placed again.
+fun place() {
+    W = Window.GetWidth();
+    H = Window.GetHeight();
+    X = Window.GetX();
+    Y = Window.GetY();
+    CX = X + W / 2;
+    S = H / 1440;
+    if (W / 1700 < S) S = W / 1700;       // an upright screen
+    if (S < 0.4) S = 0.4;
 
-TOGETHER = 15;
-FRAMES = 80;
-for (i = 0; i < FRAMES; i++) {
-    if (starting == 1 || i == TOGETHER) mark[i] = pic("mark-" + i + ".png");
-}
-shown = TOGETHER;
-word.image = pic("word.png");
-logo = Sprite(mark[TOGETHER]);
-logo.SetPosition(CX - mark[TOGETHER].GetWidth() / 2, LINE - 400 * S - mark[TOGETHER].GetHeight() / 2, 10);
-logo.SetOpacity(0);
-word.sprite = Sprite(word.image);
-word.sprite.SetPosition(CX - word.image.GetWidth() / 2, LINE - 186 * S - word.image.GetHeight() / 2, 10);
-word.sprite.SetOpacity(0);
+    // the picture is as tall as the screen, or taller, and its sides may go past the edges
+    back.image = Image("back.png");
+    bs = H / back.image.GetHeight();
+    if (W / back.image.GetWidth() > bs) bs = W / back.image.GetWidth();
+    back.image = back.image.Scale(Math.Int(back.image.GetWidth() * bs) + 1, Math.Int(back.image.GetHeight() * bs) + 1);
+    back.sprite.SetImage(back.image);
+    back.sprite.SetPosition(CX - back.image.GetWidth() / 2, Y + H / 2 - back.image.GetHeight() / 2, 0);
+    LINE = Y + H / 2 + 0.055 * back.image.GetHeight();       // its horizon
 
-// the line, in slices from the middle out to both sides (east and west)
-SLICES = 24;
-LH = Math.Int(60 * S);
-for (i = 0; i < SLICES; i++) {
-    from = Math.Int(i * W / 2 / SLICES);
-    upto = Math.Int((i + 1) * W / 2 / SLICES) + (i == SLICES - 1);
-    slice = Image("line-" + i + ".png").Scale(upto - from, LH);
-    east[i] = Sprite(slice);
-    east[i].SetPosition(X + Math.Int(W / 2) + from, LINE - LH / 2, 5);
-    east[i].SetOpacity(0);
-    west[i] = Sprite(slice);
-    west[i].SetPosition(X + Math.Int(W / 2) - upto, LINE - LH / 2, 5);
-    west[i].SetOpacity(0);
+    for (i = 0; i < FRAMES; i++) {
+        if (starting == 1 || i == TOGETHER) mark[i] = pic("mark-" + i + ".png");
+    }
+    logo.SetImage(mark[shown]);
+    logo.SetPosition(CX - mark[TOGETHER].GetWidth() / 2, LINE - 400 * S - mark[TOGETHER].GetHeight() / 2, 10);
+    word.image = pic("word.png");
+    word.sprite.SetImage(word.image);
+    word.sprite.SetPosition(CX - word.image.GetWidth() / 2, LINE - 186 * S - word.image.GetHeight() / 2, 10);
+
+    // the line, in slices from the middle out to both sides (east and west)
+    LH = Math.Int(60 * S);
+    for (i = 0; i < SLICES; i++) {
+        from = Math.Int(i * W / 2 / SLICES);
+        upto = Math.Int((i + 1) * W / 2 / SLICES) + (i == SLICES - 1);
+        slice = Image("line-" + i + ".png").Scale(upto - from, LH);
+        east[i].SetImage(slice);
+        east[i].SetPosition(X + Math.Int(W / 2) + from, LINE - LH / 2, 5);
+        west[i].SetImage(slice);
+        west[i].SetPosition(X + Math.Int(W / 2) - upto, LINE - LH / 2, 5);
+    }
+    spot.image = pic("spot.png");            // the bright spot at its front
+    spot.east.SetImage(spot.image);
+    spot.west.SetImage(spot.image);
+    if (note.name != "") {
+        note.image = pic(note.name);
+        note.sprite.SetImage(note.image);
+        note.sprite.SetPosition(CX - note.image.GetWidth() / 2, LINE + 120 * S, 10);
+    }
 }
-spot.image = pic("spot.png");            // the bright spot at its front
-spot.east = Sprite(spot.image);
-spot.west = Sprite(spot.image);
-spot.east.SetOpacity(0);
-spot.west.SetOpacity(0);
+place();
 now = 0;                 // how far along, 0..1, and where it's going
 goal = 0.04;
-if (note.image) {
-    note.sprite = Sprite(note.image);
-    note.sprite.SetPosition(CX - note.image.GetWidth() / 2, LINE + 120 * S, 10);
-    note.sprite.SetOpacity(0);
-}
 
 home = 0;                // 1 once the planet is back where it stays
 full = 0;                // 1 when the sign-in screen is next (boot-full says so)
 t = 0;
 fun refresh_callback() {
     t++;
+    if (Window.GetWidth() != W || Window.GetHeight() != H) place();
     s = t / 50;                                   // seconds
     if (s < 3) {
         back.sprite.SetOpacity(ease(s / 0.6));

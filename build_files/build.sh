@@ -133,6 +133,7 @@ done
 # Only the display name changes; ID/VARIANT stay Bazzite's so its tools keep working.
 # 3.9.3: just "Alloy OS x.y.z" (shown in the boot menu); the base is still Bazzite.
 sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Sunholm ${FACET_VERSION}\"/" /usr/lib/os-release
+sed -i "s/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME=\"sunholm\"/" /usr/lib/os-release          # a new PC's name on your network
 
 # ---------------------------------------------------------------- boot splash (3.9.3: on)
 # The Alloy boot screen instead of Bazzite's. This rebuilds the boot image

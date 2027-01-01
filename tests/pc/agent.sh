@@ -19,7 +19,8 @@ is() { local n="$1"; shift; local o; if o="$("$@" 2>&1)"; then ok "$n" "$(echo "
 as() { runuser -u $U -- env XDG_RUNTIME_DIR=$R DBUS_SESSION_BUS_ADDRESS=unix:path=$R/bus WAYLAND_DISPLAY="$(ls $R 2>/dev/null | grep -E '^wayland-[0-9]+$' | head -1)" \
     NIRI_SOCKET="$(ls $R/niri.*.sock 2>/dev/null | head -1)" VERTEX_COMPOSITOR=niri QT_WAYLAND_DECORATION=vertex HOME=/var/home/$U "$@"; }
 q() { as qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call "$@" 2>/dev/null | tail -1; }
-pic() { say "SHOT $1"; sleep 6; }
+pic() { sleep 4; say "SHOT $1"; sleep 5; }       # (time to open first: this PC draws without a graphics card)
+run() { local l="$1"; shift; as niri msg action spawn -- sh -c "exec $* > /tmp/$l.log 2>&1" > /dev/null 2>&1; }      # as the desktop starts them
 ST=/var/home/$U/.local/state/facet
 
 for _ in $(seq 1 60); do [ "$(systemctl list-jobs --no-legend | grep -vc alloy-vmtest)" -le 0 ] && break; sleep 3; done
@@ -55,7 +56,8 @@ fi
 
 # ── on Sunholm ──
 [ $here = sunholm ] && ok "this is Sunholm" "$(. /etc/os-release; echo "$PRETTY_NAME")" || bad "this is Sunholm"
-pic desktop-first; q welcome close; sleep 2; pic desktop
+is "its name on the network" bash -c 'hostname; [ "$(hostname)" = sunholm ]'
+pic desktop-first; q welcome close; sleep 2; pkill -u $U steam; sleep 3; pic desktop
 for k in theme accent wallpaper; do v="$(cat $ST/$k 2>/dev/null)"; [ "$v" = farsun ] && ok "Far Sun $k" || bad "Far Sun $k" "it is '$v'"; done
 if [ $stage = after ]; then
     is "what you had before is kept" bash -c "grep -qx theme=night $ST/look-before && grep -qx accent=ember $ST/look-before && grep -x wallpaper=redrock $ST/look-before"
@@ -66,12 +68,12 @@ is "Core" bash -c "$(declare -f as); U=$U R=$R; as systemctl --user is-active al
 q launcher open; pic start; q launcher close; sleep 2
 q deck open; pic quick-controls; q deck close; sleep 2
 q settings page look; pic settings; q settings close; sleep 2
-( as facet-files /var/home/$U > /tmp/files.log 2>&1 & ); sleep 9; pic files
-( as facet-write > /tmp/write.log 2>&1 & ); sleep 9; pic two-windows
+run files facet-files /var/home/$U; sleep 9; pic files
+run write facet-write; sleep 9; pic two-windows
 n=$(as niri msg --json windows 2>/dev/null | python3 -c 'import json,sys; w=json.load(sys.stdin); print(len(w), *sorted(x["title"] for x in w))'); case "$n" in [2-9]*) ok "windows open" "$n" ;; *) bad "windows open" "$n" ;; esac
 as niri msg action close-window >/dev/null 2>&1; sleep 3; pkill -u $U -f quickshell/facet-write; pkill -u $U -f quickshell/facet-files; sleep 2
-( as konsole > /tmp/konsole.log 2>&1 & ); sleep 8; pic terminal; pkill -u $U konsole; sleep 2
-( as vertex-browser > /tmp/browser.log 2>&1 & ); sleep 14; pic browser; pkill -u $U -f vertex-browser; sleep 2
+run konsole konsole; sleep 8; pic terminal; pkill -u $U konsole; sleep 2
+run browser vertex-browser; sleep 14; pic browser; pkill -u $U -f vertex-browser; sleep 2
 q power open; pic power; q power close; sleep 2
 q lock lock; sleep 3; pic lock; [ "$(q lock locked)" = true ] && ok "the screen locks" || bad "the screen locks"
 say "UNLOCK"; for _ in $(seq 1 15); do sleep 2; [ "$(q lock locked)" = false ] && break; done; [ "$(q lock locked)" = false ] && ok "the password unlocks it" || { bad "the password unlocks it"; pic still-locked; }

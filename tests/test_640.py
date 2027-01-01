@@ -30,6 +30,7 @@ class Boot(unittest.TestCase):
     def test_every_picture_is_there(self):
         s = read("system_files/usr/share/plymouth/themes/facet/facet.script")
         names = set(re.findall(r'"([\w-]+\.png)"', s))
+        self.assertIn("Window.GetWidth() != W", s)          # placed again when the screen's size changes
         self.assertIn('pic("mark-" + i + ".png")', s)
         self.assertIn('Image("line-" + i + ".png")', s)
         names |= {"mark-%d.png" % i for i in range(int(re.search(r"FRAMES = (\d+)", s).group(1)))}
