@@ -99,7 +99,7 @@ PanelWindow {
         keyboard: "layout language repeat num lock keys emoji",
         mouse: "pointer speed scroll wheel acceleration swap buttons left-handed cursor",
         tablet: "touch screen touchscreen tablet mode on-screen keyboard osk rotate rotation turn portrait landscape swipe pen stylus surface finger",
-        corsair: "corsair harpoon k70 mouse keyboard lights rgb colour color dpi macro remap buttons battery icue sniper",
+        corsair: "corsair harpoon k70 truck turn signals blinker hazard mouse keyboard lights rgb colour color dpi macro remap buttons battery icue sniper",
         startup: "start-up autostart open sign in login steam discord boot chrome faster",
         backup: "undo go back back up save restore export import reinstall settings file usb",
         phone: "android iphone kde connect pair battery text",

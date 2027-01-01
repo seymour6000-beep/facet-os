@@ -79,6 +79,15 @@ ColumnLayout {
         SettingRow { visible: sec.hasMouse && sec.hasKeyboard; title: "Same on both"; detail: "One set of lights for the mouse and the keyboard."; switchable: true; checked: sec.st.together; onToggled: on => Gear.send({ set: { together: on } }) }
         GearLights { Layout.fillWidth: true; visible: sec.st.together || sec.hasMouse; who: sec.st.together ? "both" : "mouse" }
         GearLights { Layout.fillWidth: true; visible: !sec.st.together && sec.hasKeyboard; who: "keyboard" }
+        SettingRow {
+            visible: sec.hasKeyboard
+            title: "Turn signals"
+            detail: Truck.on ? "While you drive a truck, the left or right end of the keyboard blinks with it. Both ends for the hazard lights." : "While you drive a truck, the left or right end of the keyboard blinks with it. Turn on the Logbook first: that's how Alloy hears from the game."
+            switchable: true
+            checked: sec.st.signals !== false
+            onToggled: on => Gear.send({ set: { signals: on } })
+        }
+        SettingRow { visible: sec.hasKeyboard && sec.st.signals !== false && !Truck.on; title: "The Logbook is off"; action: "Open the Logbook"; onActivated: Truck.open = true }
         SectionNote { visible: sec.hasKeyboard; text: "Fn with the brightness key on the keyboard works too." }
     }
 

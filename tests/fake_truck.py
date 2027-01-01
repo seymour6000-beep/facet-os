@@ -85,6 +85,8 @@ class Game:
         x = Value(t, 0)
         if t in (2, 3):
             x.u.s32 = v
+        elif t == 1:
+            x.u.b = v
         else:
             x.u.f = v
         cb(name.encode(), 0xFFFFFFFF, C.byref(x), self.where[name])
@@ -104,6 +106,11 @@ class Game:
         for n, v in {"truck.speed": 27.7, "truck.navigation.speed.limit": 29.06, "truck.engine.rpm": 1350.0, "truck.displayed.gear": 11, "truck.navigation.distance": 173800.0, "truck.navigation.time": 6720.0, "truck.fuel.range": 547.0, "rest.stop": 190, "game.time": 9700, "truck.wear.engine": 0.04}.items():
             self.measure(n, v)
         self.events[4](4, None, None)
+        self.events[2](2, None, None)
+
+    def lamp(self, name, v):
+        """3.3.1: one of the turn signals, and the frame it happened in."""
+        self.measure(name, v)
         self.events[2](2, None, None)
 
     def quit(self):

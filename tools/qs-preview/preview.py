@@ -377,6 +377,9 @@ def fixtures(tmp):
         "week": {"ats": {"far": 1940, "trips": 7, "pay": 121600, "best": [6.6, 9]}} if _t else {}}
     canned["/usr/libexec/facet/tasks.py heat"] = json.dumps({"cpu": {"load": 23, "temp": 61}, "mem": {"total": 32e9, "used": 12.2e9}, "gpu": {"name": "x", "load": 41, "temp": 54, "used": 1, "total": 2, "watts": 90}})
     # 3.3: the PC doctor (VP_DOCTOR: ok), your company (VP_COMPANY: off, on, none)
+    def _ch(i, n, s, says, fix="", page=""):
+        return {"id": i, "name": n, "state": s, "says": says, "fix": fix, "page": page}
+    _bad = os.environ.get("VP_DOCTOR") != "ok"
     canned["/usr/libexec/facet/doctor.py check"] = {"when": int(now), "checks": [_ch("sound", "Sound", "fix", "The sound is muted", "Unmute") if _bad else _ch("sound", "Sound", "ok", "On, at 40%"), _ch("internet", "Internet", "ok", "Connected"), _ch("graphics", "Graphics card", "ok", "Working, at 54°"),
         _ch("storage", "Storage", "look", "Only 9 GB left", "See what's big", "storage") if _bad else _ch("storage", "Storage", "ok", "312 GB free of 931 GB"), _ch("drives", "Drive health", "ok", "All 3 healthy"), _ch("memory", "Memory", "ok", "21 of 32 GB free"), _ch("updates", "Updates", "ok", "On Alloy 3.3.0"), _ch("core", "Alloy Core", "ok", "Running")]}
     canned["/usr/libexec/facet/company.py book"] = {"installed": os.environ.get("VP_COMPANY") != "none", "on": os.environ.get("VP_COMPANY", "on") not in ("off", "none"), "stopped": False, "company": None if os.environ.get("VP_COMPANY") else {

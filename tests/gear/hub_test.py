@@ -21,7 +21,7 @@ with open(T + "/bin/notify-send", "w") as f:
     f.write("#!/bin/sh\necho \"$@\" >> %s/notes\n" % T)
 os.chmod(T + "/bin/notify-send", 0o755)
 ENV = dict(os.environ, HOME=T, XDG_CONFIG_HOME=T + "/config", XDG_STATE_HOME=T + "/state", XDG_RUNTIME_DIR=T + "/run", FAKE_HID=FAKE, VERTEX_GEAR_HOME=HOME, VERTEX_GEAR_HID=HID,
-           PATH=T + "/bin:" + os.environ["PATH"], PYTHONDONTWRITEBYTECODE="1")
+           PATH=T + "/bin:" + os.environ["PATH"], PYTHONDONTWRITEBYTECODE="1", ALLOY_DASH_LIVE=T + "/truck.json")
 IDS = {"receiver": "2B00", "mouse": "2B2E", "keyboard": "1BFD", "headset": "2A02"}
 
 
@@ -107,6 +107,18 @@ def last_board():
     return out[-1] if out else b""
 
 
+def ends():
+    """(left end, right end, middle) of the newest colours: one key from each: A, numpad 5 and H."""
+    b = last_board()
+    return tuple(tuple(b[i:i + 3]) for i in (12, 279, 33)) if b else ()
+
+
+def truck(driving=True, **k):
+    with open(T + "/truck.new", "w") as f:
+        json.dump(dict({"v": 1, "game": "ats", "driving": driving}, **k), f)
+    os.replace(T + "/truck.new", T + "/truck.json")
+
+
 def mouse_colour(r, g, b):
     want = "recv1 0009060006000000"
     return any(l.startswith(want) and l[len(want):len(want) + 12][0:2] + l[len(want) + 4:len(want) + 6] + l[len(want) + 8:len(want) + 10] == "%02x%02x%02x" % (r, g, b) for l in sent())
@@ -160,6 +172,29 @@ try:
     soon("the keyboard went dark", lambda: (time.sleep(0.5), last_board())[1] == b"" or max(last_board()) == 0)
     edit({"set": {"together": True}})
     edit({"lights": {"on": True, "effect": "still", "color": "accent"}})
+
+    print("== a truck's turn signals")
+    AMBER, DARK, RED = (255, 90, 0), (0, 0, 0), (255, 0, 0)
+    soon("red again", lambda: ends() == (RED, RED, RED))
+    truck(left=1, leftLamp=1); soon("left is lit", lambda: ends() == (AMBER, RED, RED), 5)
+    for i in range(4):
+        t = time.monotonic()
+        truck(left=1, leftLamp=i % 2); soon("lit" if i % 2 else "dark", lambda: ends() == (AMBER if i % 2 else DARK, RED, RED), 1)
+        assert time.monotonic() - t < 0.4, "too late to look in step"
+    truck(left=0, leftLamp=0); soon("your own lights are back", lambda: ends() == (RED, RED, RED), 2)
+    truck(right=1, rightLamp=1); soon("right", lambda: ends() == (RED, AMBER, RED), 2)
+    truck(hazard=1, leftLamp=1, rightLamp=1); soon("hazard lights", lambda: ends() == (AMBER, AMBER, RED), 2)
+    truck(driving=False, hazard=1, leftLamp=1, rightLamp=1); soon("paused", lambda: ends() == (RED, RED, RED), 2)
+    truck(left=1, leftLamp=1); soon("left", lambda: ends() == (AMBER, RED, RED), 5)
+    soon("the game went away in the middle of it", lambda: ends() == (RED, RED, RED), 6)
+    edit({"lights": {"effect": "rainbow"}}); truck(right=1, rightLamp=1)
+    soon("over a moving effect", lambda: (truck(right=1, rightLamp=1), ends()[1] == AMBER and ends()[0] not in (AMBER, DARK))[1], 6)
+    truck(); soon("and gone", lambda: (truck(), ends()[1] != AMBER)[1], 3)
+    edit({"lights": {"effect": "still"}, "set": {"signals": False}}); time.sleep(1); truck(left=1, leftLamp=1); time.sleep(1.5)
+    assert ends() == (RED, RED, RED), ends()
+    edit({"set": {"signals": True}}); os.unlink(T + "/truck.json")
+    saved = text("%s/run/vertex/gear/database/profiles/KEYB0001.json" % T)
+    assert '"green":90' not in saved.replace(" ", ""), "the signal was saved"
 
     print("== DPI")
     edit({"set": {"dpi": [500, 900, 1300, 1700, 3300], "aim": 300}})

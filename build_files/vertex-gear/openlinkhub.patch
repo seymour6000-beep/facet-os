@@ -1,5 +1,5 @@
 diff --git a/src/devices/devices.go b/src/devices/devices.go
-index 3dbef1c..d9e2ab0 100644
+index 3dbef1cc..d9e2ab09 100644
 --- a/src/devices/devices.go
 +++ b/src/devices/devices.go
 @@ -502,6 +502,9 @@ func InitManual(productId uint16, key string) {
@@ -46,7 +46,7 @@ index 3dbef1c..d9e2ab0 100644
  var deviceRegisterMap = map[uint16]Product{
  	0:     {0, 0, "Memory", memory.Init, nil},                              // Memory
 diff --git a/src/devices/harpoonV2W/harpoonV2W.go b/src/devices/harpoonV2W/harpoonV2W.go
-index 2f40c08..64992b1 100644
+index 2f40c08c..64992b1c 100644
 --- a/src/devices/harpoonV2W/harpoonV2W.go
 +++ b/src/devices/harpoonV2W/harpoonV2W.go
 @@ -123,6 +123,8 @@ type Device struct {
@@ -80,7 +80,7 @@ index 2f40c08..64992b1 100644
  				if macroProfile == nil {
  					logger.Log(logger.Fields{"serial": d.Serial}).Error("Invalid macro profile")
 diff --git a/src/devices/harpoonV2WU/harpoonV2WU.go b/src/devices/harpoonV2WU/harpoonV2WU.go
-index e86929c..fa4c8fb 100644
+index e86929cc..fa4c8fb4 100644
 --- a/src/devices/harpoonV2WU/harpoonV2WU.go
 +++ b/src/devices/harpoonV2WU/harpoonV2WU.go
 @@ -127,6 +127,8 @@ type Device struct {
@@ -114,7 +114,7 @@ index e86929c..fa4c8fb 100644
  				if macroProfile == nil {
  					logger.Log(logger.Fields{"serial": d.Serial}).Error("Invalid macro profile")
 diff --git a/src/devices/k70core/k70core.go b/src/devices/k70core/k70core.go
-index b1de2f6..ed7d0f3 100644
+index b1de2f67..42b018e8 100644
 --- a/src/devices/k70core/k70core.go
 +++ b/src/devices/k70core/k70core.go
 @@ -120,6 +120,7 @@ type Device struct {
@@ -133,6 +133,15 @@ index b1de2f6..ed7d0f3 100644
  }
  
  // getKeyData will return key data for given key hash
+@@ -2163,7 +2165,7 @@ func (d *Device) writeColor(data []byte) {
+ 	if d.Exit || d.DeviceProfile == nil {
+ 		return
+ 	}
+-	d.writeColorBuffer(data)
++	d.writeColorBuffer(d.vertexPaint(data))
+ }
+ 
+ // openRGBColorBuffer generates OpenRGB buffer for colors
 @@ -2457,7 +2459,10 @@ func (d *Device) backendListener() {
  				}
  
@@ -147,10 +156,10 @@ index b1de2f6..ed7d0f3 100644
  
 diff --git a/src/devices/k70core/vertex.go b/src/devices/k70core/vertex.go
 new file mode 100644
-index 0000000..7b790c7
+index 00000000..e7ed084f
 --- /dev/null
 +++ b/src/devices/k70core/vertex.go
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,160 @@
 +package k70core
 +
 +// Vertex OS: remapped keys. Upstream compares everything that's held down with one key,
@@ -162,6 +171,7 @@ index 0000000..7b790c7
 +	"OpenLinkHub/src/keyboards"
 +	"OpenLinkHub/src/logger"
 +	"encoding/binary"
++	"slices"
 +	"sync"
 +)
 +
@@ -169,6 +179,71 @@ index 0000000..7b790c7
 +	mutex sync.Mutex
 +	keys  map[int]keyboards.Key // by the key's place in what the keyboard reports
 +	held  map[int]func()
++	// turn signals (with deviceLock taken)
++	signal [2]uint8 // left, right: 0 nothing, 1 between two flashes, 2 lit
++	under  []byte   // the keyboard's own colours, as they were last written
++}
++
++// vertexSides: the keys at each end of the keyboard, by their USB number (as in KeyData)
++var vertexSides = [2][]uint16{
++	{41, 58, 59, 60, 61, 53, 30, 31, 32, 33, 34, 43, 20, 26, 8, 21, 23, 57, 4, 22, 7, 9, 10, 106, 100, 29, 27, 6, 25, 5, 105, 108, 107},
++	{70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99},
++}
++
++// vertexPaint lays the turn signals over the keyboard's own colours. Nothing is saved: when
++// the signal stops, what's under it is simply there again.
++func (d *Device) vertexPaint(data []byte) []byte {
++	d.vertex.under = append(d.vertex.under[:0], data...)
++	if d.vertex.signal == [2]uint8{} {
++		return data
++	}
++	keyboard, ok := d.DeviceProfile.Keyboards[d.DeviceProfile.Profile]
++	if !ok || keyboard == nil {
++		return data
++	}
++	out := append([]byte(nil), data...)
++	for side, now := range d.vertex.signal {
++		if now == 0 {
++			continue
++		}
++		var color [3]byte
++		if now == 2 {
++			color = [3]byte{255, 90, 0}
++		}
++		for _, row := range keyboard.Row {
++			for _, key := range row.Keys {
++				if len(key.KeyData) == 0 || !slices.Contains(vertexSides[side], key.KeyData[0]) {
++					continue
++				}
++				for _, at := range key.PacketIndex {
++					if at >= 0 && at+2 < len(out) {
++						copy(out[at:at+3], color[:])
++					}
++				}
++			}
++		}
++	}
++	return out
++}
++
++// VertexSignal shows the turn signals of a truck in a game
++func (d *Device) VertexSignal(left, right uint8) uint8 {
++	if left > 2 || right > 2 || d.DeviceProfile == nil {
++		return 0
++	}
++	d.deviceLock.Lock()
++	defer d.deviceLock.Unlock()
++	if d.Exit {
++		return 0
++	}
++	if d.vertex.signal == [2]uint8{left, right} {
++		return 1
++	}
++	d.vertex.signal = [2]uint8{left, right}
++	if len(d.vertex.under) > 0 {
++		d.writeColorBuffer(d.vertexPaint(append([]byte(nil), d.vertex.under...)))
++	}
++	return 1
 +}
 +
 +// vertexRemember keeps the keys that do something else now
@@ -246,7 +321,7 @@ index 0000000..7b790c7
 +	return 1
 +}
 diff --git a/src/inputmanager/inputmanager.go b/src/inputmanager/inputmanager.go
-index 7a59b5c..4a93b1c 100644
+index 7a59b5cc..4a93b1c4 100644
 --- a/src/inputmanager/inputmanager.go
 +++ b/src/inputmanager/inputmanager.go
 @@ -746,7 +746,7 @@ func CreateVirtualMouse() {
@@ -260,7 +335,7 @@ index 7a59b5c..4a93b1c 100644
  			logger.Log(logger.Fields{"error": err}).Error("Failed to create virtual absolute mouse")
 diff --git a/src/inputmanager/vertex.go b/src/inputmanager/vertex.go
 new file mode 100644
-index 0000000..1025124
+index 00000000..1025124c
 --- /dev/null
 +++ b/src/inputmanager/vertex.go
 @@ -0,0 +1,58 @@
@@ -323,7 +398,7 @@ index 0000000..1025124
 +	return true
 +}
 diff --git a/src/server/server.go b/src/server/server.go
-index 11d1a06..94004ed 100644
+index 11d1a064..de930128 100644
 --- a/src/server/server.go
 +++ b/src/server/server.go
 @@ -5,6 +5,8 @@ package server
@@ -335,7 +410,37 @@ index 11d1a06..94004ed 100644
  	"OpenLinkHub/src/applications"
  	"OpenLinkHub/src/appmonitor"
  	"OpenLinkHub/src/audio"
-@@ -3148,7 +3150,20 @@ func Init() {
+@@ -1245,6 +1247,21 @@ func changeBrightnessGradual(w http.ResponseWriter, r *http.Request) {
+ 	resp.Send(w)
+ }
+ 
++// vertexSignal shows a truck's turn signals on the keyboard (Alloy)
++func vertexSignal(w http.ResponseWriter, r *http.Request) {
++	q := struct {
++		DeviceId    string
++		Left, Right uint8
++	}{}
++	resp := &Response{Code: http.StatusOK}
++	if json.NewDecoder(r.Body).Decode(&q) == nil && devices.GetDevice(q.DeviceId) != nil {
++		if out := devices.CallDeviceMethod(q.DeviceId, "VertexSignal", q.Left, q.Right); len(out) > 0 {
++			resp.Status = int(out[0].Uint())
++		}
++	}
++	resp.Send(w)
++}
++
+ // changeContrastGradual handles user contrast change via defined number from 0-100
+ func changeContrastGradual(w http.ResponseWriter, r *http.Request) {
+ 	request := requests.ProcessContrastChangeGradual(r)
+@@ -3009,6 +3026,7 @@ func setRoutes() http.Handler {
+ 	handleFunc(r, "/api/lcd/image", http.MethodPost, setDeviceLcdImage)
+ 	handleFunc(r, "/api/brightness", http.MethodPost, changeBrightness)
+ 	handleFunc(r, "/api/brightness/gradual", http.MethodPost, changeBrightnessGradual)
++	handleFunc(r, "/api/vertex/signal", http.MethodPost, vertexSignal)
+ 	handleFunc(r, "/api/contrast/gradual", http.MethodPost, changeContrastGradual)
+ 	handleFunc(r, "/api/backlight/gradual", http.MethodPost, changeBacklightGradual)
+ 	handleFunc(r, "/api/colortone", http.MethodPost, changeColorTone)
+@@ -3148,7 +3166,20 @@ func Init() {
  		},
  	}
  

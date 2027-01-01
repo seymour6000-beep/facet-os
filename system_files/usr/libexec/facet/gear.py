@@ -23,8 +23,10 @@ import select
 import shutil
 import signal
 import socket
+import stat
 import subprocess
 import sys
+import threading
 import time
 
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "facet", "gear.json")
@@ -34,6 +36,7 @@ SOCK, API, SHOWS = (os.path.join(RUNTIME, n) for n in ("gear.sock", "gear.api", 
 ACCENT, OVER = os.path.join(RUNTIME, "gear-accent"), os.path.join(RUNTIME, "gear-over.json")
 HOME = os.environ.get("VERTEX_GEAR_HOME") or "/usr/lib/vertex-gear"
 HID = os.environ.get("VERTEX_GEAR_HID") or "/sys/bus/hid/devices"
+TRUCK = os.environ.get("ALLOY_DASH_LIVE") or "/dev/shm/alloy-truck.json"     # the Logbook's add-on, while you drive
 KINDS = {0x2B2E: "mouse", 0x1BDC: "mouse", 0x1BA6: "mouse", 0x2B00: "mouse", 0x1B7F: "mouse", 0x1BFD: "keyboard", 0x1BFF: "keyboard", 0x2B0A: "keyboard"}
 
 HEX = re.compile(r"^#[0-9a-f]{6}$")
@@ -125,7 +128,7 @@ def clean(d):
                 macros.append({"id": m["id"], "name": name, "steps": [s for s in map(step, m["steps"][:50]) if s]})
     part = {k: d[k] if isinstance(d.get(k), dict) else {} for k in ("lights", "buttons", "keys")}
     dpi = d.get("dpi")
-    return {"use": d.get("use") is True, "together": d.get("together") is not False,
+    return {"use": d.get("use") is True, "together": d.get("together") is not False, "signals": d.get("signals") is not False,
             "lights": {k: lights(part["lights"].get(k)) for k in ("mouse", "keyboard")},
             "dpi": list(dpi) if isinstance(dpi, list) and len(dpi) == 5 and all(whole(x, 100, 26000) for x in dpi) else list(DPI),
             "aim": d["aim"] if whole(d.get("aim"), 100, 26000) else AIM,
@@ -248,6 +251,7 @@ class Hub:
         self.p, self.told, self.keys, self.macros, self.tries, self.again, self.since, self.problem = None, {}, {}, {}, 0, 0.0, 0.0, ""
         self.stage = os.path.join(RUNTIME, "gear")
         self.game_step, self.made = None, 0
+        self.board = None                       # (which run of it, the keyboard) for the turn signals
 
     def running(self):
         return self.p is not None and self.p.poll() is None
@@ -488,6 +492,50 @@ class Battery:
                 pass
 
 
+class Signals(threading.Thread):
+    """3.3.1: the ends of the keyboard blink with your truck's turn signals. It follows the lamps
+    themselves, so it's in step with the click in the cab, and the hazard lights work too."""
+
+    def __init__(self, hub):
+        super().__init__(daemon=True)
+        self.hub, self.on, self.told, self.lit = hub, False, None, [-9.0, -9.0]
+        self.seen, self.d = None, {}
+
+    def look(self, now=None, clock=None):
+        """(left, right), each 0 nothing, 1 between two flashes, 2 lit. None: nobody's driving."""
+        now, clock = time.time() if now is None else now, time.monotonic() if clock is None else clock
+        try:
+            fd = os.open(TRUCK, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(fd, "rb") as f:
+                st = os.fstat(f.fileno())
+                if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or abs(now - st.st_mtime) > 2:
+                    return None
+                if (st.st_ino, st.st_mtime_ns) != self.seen:
+                    d = json.loads(f.read(8192))
+                    self.seen, self.d = (st.st_ino, st.st_mtime_ns), d if isinstance(d, dict) else {}
+        except (OSError, ValueError, RecursionError):
+            return None
+        out = []
+        for i, side in enumerate(("left", "right")):
+            lamp = self.d.get("driving") is True and self.d.get(side + "Lamp") == 1
+            if lamp:
+                self.lit[i] = clock
+            # (the switch alone isn't enough: with the key out of the truck nothing flashes)
+            on = self.d.get("driving") is True and (self.d.get(side) == 1 or self.d.get("hazard") == 1)
+            out.append(2 if lamp else 1 if on and clock - self.lit[i] < 1.2 else 0)
+        return tuple(out)
+
+    def run(self):
+        while True:
+            board = self.hub.board
+            now = self.look() if board and self.on else None
+            want = (board, now or (0, 0))
+            if board and want != self.told and (self.told is not None and self.told[0] == board or now not in (None, (0, 0))):
+                if did("POST", "/api/vertex/signal", {"deviceId": board[1], "left": want[1][0], "right": want[1][1]}):
+                    self.told = want
+            time.sleep(1 if now is None else 0.02)
+
+
 def run():
     if not os.access(os.path.join(HOME, "OpenLinkHub"), os.X_OK):
         return 0
@@ -501,6 +549,8 @@ def run():
     os.chmod(SOCK, 0o600)
     s.setblocking(False)
     hub, battery, last, kept = Hub(), Battery(), None, time.monotonic()
+    signals = Signals(hub)
+    signals.start()
 
     def end(*_):
         raise SystemExit(0)
@@ -509,6 +559,7 @@ def run():
     try:
         while True:
             cfg, kinds, devs, now = load(), plugged(), {}, time.monotonic()
+            signals.on = cfg["signals"]
             if not cfg["use"] or not kinds:
                 hub.stop()
                 hub.tries, hub.again, hub.problem = 0, 0.0, ""
@@ -531,6 +582,7 @@ def run():
                 if hub.tries >= 4:
                     hub.problem = "The part that talks to it keeps stopping. Alloy keeps trying."
                 hub.start()
+            hub.board = (hub.p.pid, devs["keyboard"]["serial"]) if hub.running() and "keyboard" in devs else None
             v = shows(devs, kinds, hub.problem)
             battery.look(v["mouse"])
             if v != last:
@@ -573,7 +625,7 @@ def says(a, cfg):
 def status(cfg):
     v = read(SHOWS, {})
     v = v if isinstance(v, dict) else {}
-    return {"ok": True, "use": cfg["use"], "together": cfg["together"], "lights": cfg["lights"], "dpi": cfg["dpi"], "aim": cfg["aim"], "accent": accent(), "over": over(),
+    return {"ok": True, "use": cfg["use"], "together": cfg["together"], "signals": cfg["signals"], "lights": cfg["lights"], "dpi": cfg["dpi"], "aim": cfg["aim"], "accent": accent(), "over": over(),
             "buttons": [{"id": b, "name": n, "says": says(cfg["buttons"].get(b), cfg), "changed": b in cfg["buttons"]} for b, n in BUTTONS],
             "keys": [{"id": k, "name": keyname(int(k)), "says": says(cfg["keys"][k], cfg)} for k in sorted(cfg["keys"], key=int)],
             "macros": [dict(m, says=[" + ".join(map(keyname, s["keys"])) if "keys" in s else "Wait %g s" % (s["wait"] / 1000) if "wait" in s else "Type “%s”" % s["text"] for s in m["steps"]]) for m in cfg["macros"]],
@@ -585,7 +637,7 @@ def change(d, q):
     """One request. "" when it worked, or what to tell you."""
     if isinstance(q.get("set"), dict):
         for k, v in q["set"].items():
-            if k in ("use", "together", "dpi", "aim"):
+            if k in ("use", "together", "signals", "dpi", "aim"):
                 d[k] = v
     if isinstance(q.get("lights"), dict):
         who = ("mouse", "keyboard") if d["together"] or q.get("who") not in ("mouse", "keyboard") else (q["who"],)

@@ -108,7 +108,7 @@ void delivered(const scs_named_value_t *a) {
 }
 
 // ── 3.3: how it's going right now ──
-enum Live { SPEED, LIMIT, RPM, GEAR, TO_GO, TIME_LEFT, RANGE, REST, CLOCK, ENGINE, TRUCK, WHEELS, CARGO, LIVE_COUNT };
+enum Live { SPEED, LIMIT, RPM, GEAR, TO_GO, TIME_LEFT, RANGE, REST, CLOCK, ENGINE, TRUCK, WHEELS, CARGO, LEFT, RIGHT, HAZARD, LEFT_LAMP, RIGHT_LAMP, LIVE_COUNT };
 struct Now { double v; bool known; };
 Now now_[LIVE_COUNT];
 double rpm_most = 0, due = 0;               // the truck's highest rpm; when the job is due, in game minutes
@@ -149,9 +149,9 @@ void tell_live(bool gone) {
     long long t = ticks();
     if (!gone && t - last_told < 200) return;           // five times a second is plenty
     last_told = t;
-    static const char *const names[LIVE_COUNT] = {"speed", "limit", "rpm", "gear", "toGo", "timeLeft", "range", "rest", "clock", "wearEngine", "wearTruck", "wearWheels", "wearCargo"};
+    static const char *const names[LIVE_COUNT] = {"speed", "limit", "rpm", "gear", "toGo", "timeLeft", "range", "rest", "clock", "wearEngine", "wearTruck", "wearWheels", "wearCargo", "left", "right", "hazard", "leftLamp", "rightLamp"};
     // thousandths for the small ones, whole numbers for the rest (no commas in other languages)
-    static const int times[LIVE_COUNT] = {1000, 1000, 1, 1, 1, 1, 1, 1, 1, 1000, 1000, 1000, 1000};
+    static const int times[LIVE_COUNT] = {1000, 1000, 1, 1, 1, 1, 1, 1, 1, 1000, 1000, 1000, 1000, 1, 1, 1, 1, 1};
     char f[220], to[220], c[220], g[60], out[2000];
     quote(f, sizeof f, job.from); quote(to, sizeof to, job.to); quote(c, sizeof c, job.cargo); quote(g, sizeof g, game);
     int l = snprintf(out, sizeof out, "{\"v\":1,\"game\":%s,\"driving\":%s,\"job\":%s,\"from\":%s,\"to\":%s,\"cargo\":%s,\"kg\":%lld,\"pay\":%lld,\"due\":%lld,\"rpmMost\":%lld",
@@ -166,6 +166,10 @@ SCSAPI_VOID on_number(const scs_string_t, const scs_u32_t, const scs_value_t *co
     Now *n = static_cast<Now *>(which);
     n->known = v != nullptr;
     if (v) n->v = number(*v);
+}
+SCSAPI_VOID on_lamp(const scs_string_t name, const scs_u32_t i, const scs_value_t *const v, const scs_context_t which) {
+    on_number(name, i, v, which);
+    last_told = 0;                                      // 3.3.1: a blinker is told right away, so the keyboard is in step
 }
 SCSAPI_VOID on_frame(const scs_event_t event, const void *const, const scs_context_t) {
     if (event == SCS_TELEMETRY_EVENT_paused) { paused = true; last_told = 0; }
@@ -246,6 +250,10 @@ SHARED_FN SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_te
         {"rest.stop", SCS_VALUE_TYPE_s32, REST}, {"game.time", SCS_VALUE_TYPE_u32, CLOCK}, {"truck.wear.engine", SCS_VALUE_TYPE_float, ENGINE}, {"truck.wear.chassis", SCS_VALUE_TYPE_float, TRUCK}, {"truck.wear.wheels", SCS_VALUE_TYPE_float, WHEELS},
         {"job.cargo.damage", SCS_VALUE_TYPE_float, CARGO}};
     for (const Wanted &w : wanted) p->register_for_channel(w.name, SCS_U32_NIL, w.type, SCS_TELEMETRY_CHANNEL_FLAG_none, on_number, &now_[w.where]);
+    // 3.3.1: the turn signals, for the keyboard's lights (gear.py)
+    static const Wanted lamps[] = {{"truck.lblinker", SCS_VALUE_TYPE_bool, LEFT}, {"truck.rblinker", SCS_VALUE_TYPE_bool, RIGHT}, {"truck.hazard.warning", SCS_VALUE_TYPE_bool, HAZARD},
+        {"truck.light.lblinker", SCS_VALUE_TYPE_bool, LEFT_LAMP}, {"truck.light.rblinker", SCS_VALUE_TYPE_bool, RIGHT_LAMP}};
+    for (const Wanted &w : lamps) p->register_for_channel(w.name, SCS_U32_NIL, w.type, SCS_TELEMETRY_CHANNEL_FLAG_none, on_lamp, &now_[w.where]);
     p->register_for_event(SCS_TELEMETRY_EVENT_frame_end, on_frame, nullptr);
     p->register_for_event(SCS_TELEMETRY_EVENT_paused, on_frame, nullptr);
     p->register_for_event(SCS_TELEMETRY_EVENT_started, on_frame, nullptr);

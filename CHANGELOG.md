@@ -2,6 +2,12 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 3.3.1 — December 31, 2026
+**Your keyboard, in the truck**
+- In American Truck Simulator and Euro Truck Simulator 2, the left or right end of your K70 Core blinks orange with your turn signal, in step with the click in the cab. Both ends for the hazard lights.
+- The rest of the keyboard keeps your own lights, and everything goes back when the signal stops, you pause or you quit.
+- It's on by itself once the Logbook and Alloy's Corsair settings are on. The switch is in Settings, Corsair, Lights.
+
 ## 3.3.0 — December 31, 2026
 **Ask Alloy, in Start**
 - Type what you want: "volume 30", "shift to trucking", "turn on night light and do not disturb". Enter does it, and Undo takes it back.
