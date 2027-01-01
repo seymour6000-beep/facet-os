@@ -1,0 +1,9 @@
+[Unit]
+Description=Alloy stopwatch
+After=greetd.service
+[Service]
+Type=simple
+ExecStart=/usr/libexec/alloy-vmtest run
+TimeoutStopSec=5
+[Install]
+WantedBy=multi-user.target

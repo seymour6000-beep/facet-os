@@ -13,7 +13,8 @@ fi
 turn="$(cat $S/turn 2>/dev/null || echo 1)"
 say "BOOT turn=$turn version=$(cat /usr/share/facet/version)"
 as() { runuser -u $U -- env XDG_RUNTIME_DIR=/run/user/$(id -u $U) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u $U)/bus HOME=/var/home/$U "$@"; }
-for _ in $(seq 1 60); do [ "$(systemctl list-jobs --no-legend | grep -vc alloy-vmtest)" -le 0 ] && break; sleep 3; done
+for _ in $(seq 1 50); do [ "$(systemctl list-jobs --no-legend | grep -vc alloy-vmtest)" -le 0 ] && break; sleep 3; done
+systemctl list-jobs --no-legend --no-pager | grep -v alloy-vmtest | each WAITS
 if [ "$turn" = 2 ]; then
     systemd-analyze 2>&1 | each TIME
     systemd-analyze blame --no-pager | head -40 | each BLAME

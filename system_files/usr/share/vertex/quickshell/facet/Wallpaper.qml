@@ -1,4 +1,6 @@
+import QtCore
 import QtQuick
+import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -186,9 +188,18 @@ PanelWindow {
             }
         }
     }
-    // the desktop folder is checked every few seconds for new or removed files
+    // 3.6: looked at when something in it changes (it was every 3 seconds), and every 2 minutes
+    // in case it's a kind of folder that doesn't say so
+    FolderListModel {
+        folder: StandardPaths.writableLocation(StandardPaths.DesktopLocation)
+        showDirsFirst: false
+        showHidden: false
+        onStatusChanged: if (status === FolderListModel.Ready) lookSoon.restart()
+        onCountChanged: lookSoon.restart()
+    }
+    Timer { id: lookSoon; interval: 250; onTriggered: if (list.running) restart(); else list.running = true }
     Timer {
-        interval: 3000
+        interval: 120000
         running: true
         repeat: true
         triggeredOnStart: true
@@ -209,7 +220,7 @@ PanelWindow {
     function desktopMenu() {
         var m = Menus.desktop().slice();
         // 3.4.0: New folder, right under the heading
-        m.splice(1, 0, { label: "New folder", action: () => { Ui.run([root.helper, "newfolder"]); list.running = true; }, facet: "folder" });
+        m.splice(1, 0, { label: "New folder", action: () => { Ui.run([root.helper, "newfolder"]); lookSoon.restart(); }, facet: "folder" });
         return m;
     }
 

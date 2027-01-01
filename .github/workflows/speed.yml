@@ -24,8 +24,13 @@ jobs:
           sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick skopeo jq >/dev/null
           sudo chmod 666 /dev/kvm; img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/alloy-os:$(cat tests/speed/which)"
           skopeo inspect --raw "docker://$img" | jq -r '"SIZE download \([.layers[].size]|add/1048576|floor) MB in \(.layers|length) pieces", (.layers|sort_by(-.size)|.[:12][]|"SIZE piece \(.size/1048576|floor) MB")'
+          # what an update from the version before really downloads
+          for v in $(cat tests/speed/before); do
+            skopeo inspect --raw "docker://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/alloy-os:$v" > /tmp/a.json; skopeo inspect --raw "docker://$img" > /tmp/b.json
+            jq -rn --slurpfile a /tmp/a.json --slurpfile b /tmp/b.json --arg v "$v" '($a[0].layers|map(.digest)) as $h | [$b[0].layers[]|select(.digest as $d|$h|index($d)|not)|.size] as $n | "SIZE update from \($v): \($n|add/1048576|floor) MB in \($n|length) new pieces, biggest \($n|sort|reverse|.[:6]|map(./1048576|floor))"'
+          done
           sudo podman run -d --name reg -p 5000:5000 docker.io/library/registry:2
-          cp base/tests/vm/*.service tests/speed/
+          cp base/tests/vm/alloy-vmtest-user.service tests/speed/
           sudo podman build -q --build-arg IMG="$img" -t localhost:5000/alloy-vm:new tests/speed
           sudo podman push -q --tls-verify=false localhost:5000/alloy-vm:new
           sudo podman rmi $(sudo podman images -q --no-trunc | sort -u | grep -v "$(sudo podman inspect -f "{{.Image}}" reg)") -f >/dev/null 2>&1 || true; df -h /

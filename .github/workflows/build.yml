@@ -96,7 +96,19 @@ jobs:
       - name: Build Alloy's own base
         if: matrix.base == 'own'
         run: |
-          sudo podman build --pull=newer -t localhost/alloy-base:build -f base/Containerfile base
+          # 3.6: the same base for every version of a week, as long as base/ stays the same. Your PC
+          # then downloads it once, not again with every update (it's over 4 GB of each one).
+          # A new week brings Fedora's fixes. Base-only tests don't count as a change.
+          key="$( (git ls-files -s base | grep -v "base/tests/"; date -u +%G-%V) | sha256sum | cut -c1-16)"
+          kept="${{ steps.meta.outputs.image }}:base-$key"; echo "base $key"
+          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          if sudo podman pull -q "$kept"; then
+            echo "the base from before"
+          else
+            sudo podman build --pull=newer -t "$kept" -f base/Containerfile base
+            [ "${{ github.event_name }}" = pull_request ] || sudo podman push "$kept"
+          fi
+          sudo podman tag "$kept" localhost/alloy-base:build
           echo "BASE_IMAGE=localhost/alloy-base:build" >> "$GITHUB_ENV"
 
       - name: Build image
