@@ -9,7 +9,7 @@ Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-change
 - F1 to F12 show the engine speed: green, then orange, then red. 1 to 0 show how full the tank is, in red when it's low.
 - The number pad shows the speed limit: the first number in white, the second in light blue. So 65 is a white 6 and a blue 5, and 55 is only a blue 5.
 - The bottom row turns red when you brake and white in reverse. The letters turn red from 5 mph over the limit, until you're back at it.
-- Print Screen, Scroll Lock and Pause are three lamps: high beams, parking brake and low fuel. A delivery runs green across the whole keyboard.
+- Print Screen, Scroll Lock and Pause are three lamps: high beams, parking brake and low fuel. Insert is the seat belt lamp: it flashes red for 20 seconds after you turn the key, then it's out. A delivery runs green across the whole keyboard.
 - Each of these has its own switch. The rest of the keyboard keeps your own lights, and everything goes back when the signal stops, you pause or you quit.
 - It's on by itself once the Logbook and Alloy's Corsair settings are on. The switches are in Settings, Corsair, Lights.
 

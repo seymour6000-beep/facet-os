@@ -87,7 +87,7 @@ ColumnLayout {
             checked: sec.st.signals !== false
             onToggled: on => Gear.send({ set: { signals: on } })
         }
-        SettingRow { visible: sec.hasKeyboard; title: "Your truck on the keys"; detail: "Turn the key and every lamp comes on while the gauges swing, then a wave runs out when the engine catches. While you drive: F1 to F12 show the engine speed, 1 to 0 the fuel, and the bottom row lights up when you brake or reverse. The number pad shows the speed limit: white first, then blue. 65 is a white 6 and a blue 5, and 55 only a blue 5. The letters turn red from 5 mph over it. Print Screen, Scroll Lock and Pause are the high beams, parking brake and low fuel. A delivery runs green across." }
+        SettingRow { visible: sec.hasKeyboard; title: "Your truck on the keys"; detail: "Turn the key and every lamp comes on while the gauges swing, then a wave runs out when the engine catches. While you drive: F1 to F12 show the engine speed, 1 to 0 the fuel, and the bottom row lights up when you brake or reverse. The number pad shows the speed limit: white first, then blue. 65 is a white 6 and a blue 5, and 55 only a blue 5. The letters turn red from 5 mph over it. Print Screen, Scroll Lock and Pause are the high beams, parking brake and low fuel, and Insert is the seat belt: it flashes for 20 seconds after you turn the key. A delivery runs green across." }
         Flow {
             Layout.fillWidth: true
             visible: sec.hasKeyboard

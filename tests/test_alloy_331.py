@@ -132,6 +132,22 @@ class Cab(unittest.TestCase):
             for c in list(gear.key_on(i / 100).values()) + list(gear.catch(i / 200, {}).values()):
                 self.assertRegex(c, "^[0-9a-f]{6}$")
 
+    def test_the_seat_belt(self):
+        """Flashing for 20 seconds from the key, then it's out."""
+        off = dict(ROAD, power=0, running=0)
+        for cab in (tuple(k for k, _ in gear.CAB), ("lamps",)):
+            self.s.cab = cab
+            at = lambda t: self.see(100 + t, **dict(ROAD, rightLamp=1)).get(gear.BELT_KEY)     # (the right signal goes around it)
+            self.see(99, **off)
+            self.assertEqual([at(t) for t in (0, .6, 1.1, 1.7, 2.2, 10.1, 10.6, 19.2, 19.7)], [gear.RED, gear.DARK, gear.RED, gear.DARK, gear.RED, gear.RED, gear.DARK, gear.RED, gear.DARK])
+            self.assertNotIn(gear.BELT_KEY, self.see(120.1, **ROAD))
+            self.see(121, **off)
+            self.see(122, **ROAD)
+            self.assertNotIn(gear.BELT_KEY, self.see(123, **off))           # the key is out again
+        self.s.cab = ("fuel",)
+        self.see(130, **off)
+        self.assertNotIn(gear.BELT_KEY, self.see(131, **ROAD))
+
     def test_a_delivery(self):
         self.s.cab = ("done",)
         self.assertEqual(self.see(1, delivered=2), {})              # (one from before)

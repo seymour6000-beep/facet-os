@@ -521,6 +521,7 @@ def faded(c, by):
 
 
 KEY_ON, CATCH = 1.9, 0.9                        # seconds each part of starting up takes
+BELT, BELT_KEY = 20, 73                         # the seat belt lamp flashes this long after the key: Insert, under the other lamps
 
 
 def key_on(t):
@@ -564,7 +565,7 @@ class Cab(threading.Thread):
         super().__init__(daemon=True)
         self.hub, self.signals, self.cab, self.told, self.lit = hub, False, (), None, [-9.0, -9.0]
         self.seen, self.d, self.count, self.cheer, self.fast = None, {}, None, -9.0, False
-        self.was, self.keyed, self.caught = None, -9.0, -9.0       # the power and the engine, and when they came on
+        self.was, self.keyed, self.caught, self.belt = None, -9.0, -9.0, -99.0       # the power and the engine, and when they came on
 
     def read(self, now=None):
         """What the game says, or None when nobody's driving."""
@@ -615,6 +616,23 @@ class Cab(threading.Thread):
                 out.update(dict.fromkeys(BOTTOM, RED if has("brake") == 1 else WHITE))
         else:
             self.fast = False
+        # the power and the engine coming on. (A truck that's already running when we first see it isn't starting.)
+        if driving:
+            now, fresh = (has("power") == 1, has("running") == 1), self.was is not None
+            if fresh and now[0] and not self.was[0]:
+                self.belt = clock
+                if "start" in self.cab:
+                    self.keyed = clock
+            if fresh and now[1] and not self.was[1] and "start" in self.cab:
+                self.caught = max(clock, self.keyed + KEY_ON)           # (both at once: one after the other)
+            if not now[0]:
+                self.keyed, self.caught, self.belt = -9.0, -9.0, -99.0
+            self.was = now
+        elif not d:
+            self.was, self.keyed, self.caught, self.belt = None, -9.0, -9.0, -99.0
+        belted = None
+        if driving and "lamps" in self.cab and 0 <= clock - self.belt < BELT:
+            belted = RED if (clock - self.belt) % 1 < 0.5 else DARK
         for i, side in enumerate(("left", "right")):
             lamp = driving and has(side + "Lamp") == 1
             if lamp:
@@ -623,23 +641,13 @@ class Cab(threading.Thread):
             on = driving and (has(side) == 1 or has("hazard") == 1) and clock - self.lit[i] < 1.2
             if self.signals and (lamp or on):
                 out.update({k: AMBER if lamp else DARK for k in ENDS[i] if k not in gauges})
-        # starting up. (A truck that's already running when we first see it isn't starting.)
-        if driving:
-            now = (has("power") == 1, has("running") == 1)
-            if self.was is not None and "start" in self.cab:
-                if now[0] and not self.was[0]:
-                    self.keyed = clock
-                if now[1] and not self.was[1]:
-                    self.caught = max(clock, self.keyed + KEY_ON)       # (both at once: one after the other)
-            if not now[0]:
-                self.keyed = self.caught = -9.0
-            self.was = now
-        elif not d:
-            self.was, self.keyed, self.caught = None, -9.0, -9.0
+        # starting up
         if driving and 0 <= clock - self.keyed < KEY_ON:
             out = key_on(clock - self.keyed)
         elif driving and 0 <= clock - self.caught < CATCH:
             out = catch(clock - self.caught, out)
+        if belted:
+            out[BELT_KEY] = belted
         # a delivery: green runs across, twice
         n = has("delivered")
         if n is not None:
