@@ -216,10 +216,10 @@ Scope {
         readonly property real nowH: lead ? lead.needs : 0
         readonly property real nowSlope: lead ? lead.slope : 0
         onNowHChanged: if (nowH > 0) frontH = nowH
-        onNowSlopeChanged: if (nowSlope > 0) slope = nowSlope
+        onNowSlopeChanged: if (nowSlope > 0 || Theme.leanBy === 0) slope = nowSlope
         property real frontH: 200
-        property real slope: 110
-        readonly property real cardW: Math.min(760, width - 130)
+        property real slope: Theme.leanBy > 0 ? 110 : 0
+        readonly property real cardW: Math.min(Theme.leanBy > 0 ? 760 : 620, width - 130)
         readonly property int behind: Math.min(3, Math.max(0, root.deck.length - 1))
         BackgroundEffect.blurRegion: Theme.glass && visible && root.deck.length > 0 && !settle.running ? glassArea : null
         GlassShape { id: glassArea; left: stack.x; top: stack.y + stack.height - win.frontH; w: win.cardW; h: win.frontH; slant: win.slope }
@@ -233,7 +233,7 @@ Scope {
             anchors.right: parent.right
             anchors.bottomMargin: win.floor + 20         // 2.0: clear of the taskbar and the edge
             anchors.rightMargin: 24
-            width: win.cardW + 56                        // (the ones behind reach a little further right)
+            width: win.cardW + (Theme.leanBy > 0 ? 56 : 0)        // (leaning, the ones behind reach a little further right)
             height: win.frontH + 46 * win.behind
             // Pointing at them keeps them. A pointer that was just lying there when they came up, or
             // that's been left there, doesn't: they'd never go (1.0.1).

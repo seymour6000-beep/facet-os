@@ -205,6 +205,10 @@ Singleton {
     readonly property color accentDeep: hexMix(pal.deep, pal.deep2, accentWave)
     readonly property color accentDeep2: hexMix(pal.deep2, pal.deep, accentWave)
     // the light accent with see-through-ness `a` (edges, glows, outlines)
+    // what's switched on or picked: lit from inside. Dark words on it, or white ones on a light theme
+    readonly property color litTop: light ? accent : Qt.lighter(accentLight, 1.02)
+    readonly property color litBottom: light ? Qt.darker(accent, 1.15) : accentMid
+    readonly property color litInk: light ? "#ffffff" : "#04202c"
     // on the glass that's dark in every theme (Start): always the light one
     readonly property color glow: hexMix(pal.light, pal.light2, accentWave)
     function glows(a) { return Qt.rgba(glow.r, glow.g, glow.b, a); }

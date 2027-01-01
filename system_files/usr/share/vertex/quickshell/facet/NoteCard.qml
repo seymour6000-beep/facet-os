@@ -3,7 +3,8 @@ import QtQuick.Effects
 import Quickshell.Services.Notifications
 
 // One notification in the deck of cards (2.7, Greg picked "Cards" from six mock-ups). `depth`
-// is its place: 0 is the front one, dark glass with its picture, words, buttons and a box to
+// is its place. Aphelion: upright, and the line of light along the top of the front one runs out with
+// its time. 0 is the front one, dark glass with its picture, words, buttons and a box to
 // answer in; 1, 2, 3 stand behind it with their top edge showing. It moves between the two
 // by itself. Notifications.qml decides who's where, and for how long.
 Item {
@@ -41,23 +42,24 @@ Item {
         // (Environment Canada's warnings come from facet-weather, urgent or not)
         return n.urgency === NotificationUrgency.Critical || n.appName === "Weather" ? "warning" : /batter/.test(t) ? "battery" : /update/.test(t) ? "update" : answers ? "person" : "";
     }
-    readonly property color tone: look === "warning" ? "#e0bd3a" : look === "battery" ? "#b9532c" : look === "update" ? Theme.accentOnDark : look === "person" ? "#d98a5f" : Theme.metalTop
-    readonly property color tone2: look === "warning" ? "#b8941f" : look === "battery" ? "#87351a" : look === "update" ? Qt.darker(Theme.accentOnDark, 1.3) : look === "person" ? "#a85a33" : Theme.metalBottom
-    readonly property color toneInk: look === "warning" ? "#1c2328" : look === "" ? Theme.text : "#ffffff"
+    readonly property color tone: look === "warning" ? "#e0bd3a" : look === "battery" ? "#b9532c" : look === "update" ? Theme.accentOnDark : look === "person" ? Theme.glow : Theme.metalTop
+    readonly property color tone2: look === "warning" ? "#b8941f" : look === "battery" ? "#87351a" : look === "update" ? Qt.darker(Theme.accentOnDark, 1.3) : look === "person" ? Theme.accentMid : Theme.metalBottom
+    readonly property color toneInk: look === "warning" ? "#1c2328" : look === "person" ? "#04202c" : look === "" ? Theme.text : "#ffffff"
 
     // ── where it stands: x and y are from the front card's bottom left corner ──
     readonly property int tab: 46
     readonly property real needs: Math.max(140, 18 + words.implicitHeight + (keys.visible ? 80 : 30))
-    readonly property real slope: Math.min(128, Math.round(needs * 0.55))
-    readonly property real frontSlope: Math.min(128, Math.round(frontH * 0.55))
-    width: front ? full : full - 22 - 14 * (depth - 1)
-    height: front ? needs : 120
-    x: front ? 0 : frontSlope - 100 + 22 + 28 * depth
+    readonly property bool leans: Theme.leanBy > 0
+    readonly property real slope: leans ? Math.min(128, Math.round(needs * 0.55)) : 0
+    readonly property real frontSlope: leans ? Math.min(128, Math.round(frontH * 0.55)) : 0
+    width: front ? full : leans ? full - 22 - 14 * (depth - 1) : full - 36 * depth
+    height: front ? needs : leans ? 120 : 66
+    x: front ? 0 : leans ? frontSlope - 100 + 22 + 28 * depth : 18 * depth
     y: front ? -needs : -frontH - tab * depth
     z: 10 - depth
     opacity: going || depth > 3 ? 0 : 1
     visible: opacity > 0
-    property real slant: front ? slope : 66
+    property real slant: !leans ? 0 : front ? slope : 66
     property real away: going ? 420 : 0      // in from the side and out again, dropping a little on the slant
     transform: Translate { x: card.away; y: -card.away / 4 * Theme.leanBy }
     property bool ready: false
@@ -83,7 +85,7 @@ Item {
             height: card.height + d * 2
             slant: card.slant
             loose: true
-            round: 12 + d
+            round: 16 + d
             metal: false
             color: Qt.rgba(0.02, 0.05, 0.07, 0.045)
         }
@@ -98,7 +100,7 @@ Item {
         SlantBox {
             anchors.fill: parent
             slant: card.slant
-            round: 12
+            round: 16
             metal: false
             edge: Theme.light ? Qt.rgba(1, 1, 1, 0.9) : Theme.glint
             color: tabArea.containsMouse ? Qt.lighter(card.tone, 1.05) : card.tone
@@ -106,7 +108,7 @@ Item {
         }
         NotifyPic {
             id: tabPic
-            x: card.slant + 8
+            x: card.slant + (card.leans ? 8 : 18)
             y: 12
             width: 22
             height: 22
@@ -114,10 +116,10 @@ Item {
             fillMode: Image.PreserveAspectCrop
             sources: card.look === "warning" ? [] : NotifyPics.candidates(card.n)
         }
-        Icon { x: card.slant + 8; y: 12; visible: !tabPic.ok; facet: card.mark; size: 21; tint: card.toneInk; exact: true }
+        Icon { x: card.slant + (card.leans ? 8 : 18); y: 12; visible: !tabPic.ok; facet: card.mark; size: 21; tint: card.toneInk; exact: true }
         Text {
             id: tabText
-            x: card.slant + 42
+            x: card.slant + (card.leans ? 42 : 54)
             y: 23 - height / 2
             width: card.width - x - 70 - (more.visible ? more.width + 14 : 0)
             text: card.n ? (card.n.summary || card.n.appName || "") : ""
@@ -163,16 +165,17 @@ Item {
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.motionNormal } }
         // how far right the picture reaches at a height
-        function edgeAt(at) { return 134 + card.slant * (1 - at / Math.max(1, card.height)); }
+        function edgeAt(at) { return card.leans ? 134 + card.slant * (1 - at / Math.max(1, card.height)) : words.x - 20; }
 
         SlantBox {
             anchors.fill: parent
             slant: card.slant
-            round: 12
+            round: 16
             metal: false
             edge: Theme.glint
-            color: Theme.glassDeep
-            color2: Theme.glassDeep2
+            // (nearly solid: the ones behind mustn't show through the words)
+            color: Qt.rgba(Theme.glassDeep.r, Theme.glassDeep.g, Theme.glassDeep.b, card.leans ? Theme.glassDeep.a : 0.97)
+            color2: Qt.rgba(Theme.glassDeep2.r, Theme.glassDeep2.g, Theme.glassDeep2.b, card.leans ? Theme.glassDeep2.a : 0.97)
         }
         MouseArea {
             anchors.fill: parent
@@ -186,25 +189,27 @@ Item {
             readonly property real k: card.slant / Math.max(1, card.height)
             // a photo, a thumbnail or an album cover fills it; a small picture (a phone app's icon) sits in the middle
             readonly property bool wide: pic.ok && pic.picture && (pic.implicitWidth > pic.implicitHeight * 1.2 || Math.min(pic.implicitWidth, pic.implicitHeight) >= 200)
-            x: 4 + 4 * k
-            y: 4
-            width: 134 + slant - 8 * k - 4
-            height: card.height - 8
+            readonly property bool small: !card.leans && !wide        // upright: a square beside the words
+            x: small ? 20 : 4 + 4 * k
+            y: small ? 22 : 4
+            width: small ? 84 : 134 + slant - 8 * k - 4
+            height: small ? 84 : card.height - 8
             readonly property real slant: height * k
             SlantBox {
                 id: plate
                 anchors.fill: parent
                 slant: art.slant
-                round: 9
+                round: art.small ? 18 : 13
+                metal: false
                 color: card.tone
                 color2: card.tone2
             }
-            SlantBox { id: cut; anchors.fill: parent; slant: art.slant; round: 9; metal: false; color: "#ffffff"; visible: false; layer.enabled: art.wide && !card.soft }
+            SlantBox { id: cut; anchors.fill: parent; slant: art.slant; round: 13; metal: false; color: "#ffffff"; visible: false; layer.enabled: art.wide && !card.soft }
             NotifyPic {
                 id: pic
                 readonly property bool spread: art.wide && !card.soft
                 anchors.centerIn: parent
-                width: art.wide ? (card.soft ? 92 : parent.width) : picture ? 70 : 60
+                width: art.wide ? (card.soft ? 92 : parent.width) : art.small ? (picture ? 56 : 48) : picture ? 70 : 60
                 height: art.wide ? (card.soft ? 60 : parent.height) : width
                 visible: ok && !spread && card.look !== "warning"
                 // (an icon is drawn at the size it's asked for: at a photo's, only its corner would show)
@@ -222,21 +227,21 @@ Item {
                 maskThresholdMin: 0.5
                 maskSpreadAtMin: 1
             }
-            Icon { anchors.centerIn: parent; visible: card.letter === "" && (!pic.ok || card.look === "warning"); facet: card.mark; size: 52; tint: card.toneInk; exact: true }
+            Icon { anchors.centerIn: parent; visible: card.letter === "" && (!pic.ok || card.look === "warning"); facet: card.mark; size: art.small ? 42 : 52; tint: card.toneInk; exact: true }
             Text {
                 anchors.centerIn: parent
                 visible: card.letter !== "" && !pic.ok
                 text: card.letter
                 textFormat: Text.PlainText
-                color: "#ffffff"
+                color: card.toneInk
                 font.family: Theme.font
-                font.pixelSize: 82
-                font.weight: Font.Bold
+                font.pixelSize: art.small ? 46 : 82
+                font.weight: Font.DemiBold
             }
         }
         Column {
             id: words
-            x: card.slope + 156                                // (clear of the picture where it reaches furthest)
+            x: card.leans ? card.slope + 156 : art.wide ? 158 : 124                                // (clear of the picture where it reaches furthest)
             y: 18
             width: card.full - x - 24 - card.slope * 0.62     // (and of the slant on the right, where the last line ends)
             spacing: 3
@@ -297,7 +302,7 @@ Item {
                 visible: card.answers
                 width: 320 - (card.acts.length > 0 ? 40 : 0)
                 height: parent.height
-                SlantBox { anchors.fill: parent; slant: 16; round: 7; metal: false; color: Qt.rgba(1, 1, 1, field.activeFocus ? 0.16 : 0.10); edge: field.activeFocus ? Theme.pal.light : Qt.rgba(1, 1, 1, 0.24) }
+                SlantBox { anchors.fill: parent; slant: card.leans ? 16 : 0; round: 11; metal: false; color: Qt.rgba(1, 1, 1, field.activeFocus ? 0.16 : 0.10); edge: field.activeFocus ? Theme.pal.light : Qt.rgba(1, 1, 1, 0.24) }
                 TextInput {
                     id: field
                     anchors.fill: parent
@@ -354,10 +359,12 @@ Item {
                     height: keys.height
                     SlantBox {
                         anchors.fill: parent
-                        slant: 16
-                        round: 7
-                        color: key.main ? (keyArea.containsMouse ? Qt.lighter(Theme.accentOnDark, 1.15) : Theme.accentOnDark) : Qt.rgba(1, 1, 1, keyArea.containsMouse ? 0.22 : 0.13)
-                        color2: key.main ? Qt.darker(Theme.accentOnDark, 1.25) : color
+                        slant: card.leans ? 16 : 0
+                        round: 11
+                        metal: false
+                        edge: key.main ? "transparent" : Qt.rgba(1, 1, 1, 0.16)
+                        color: key.main ? (keyArea.containsMouse ? Qt.lighter(Theme.glow, 1.08) : Theme.glow) : Qt.rgba(1, 1, 1, keyArea.containsMouse ? 0.22 : 0.13)
+                        color2: key.main ? Theme.accentMid : color
                     }
                     Text {
                         id: keyText
@@ -365,7 +372,7 @@ Item {
                         width: Math.min(implicitWidth, key.width - 34)
                         text: key.modelData.text
                         textFormat: Text.PlainText
-                        color: "#ffffff"
+                        color: key.main ? "#04202c" : "#ffffff"
                         font.family: Theme.font
                         font.pixelSize: 18
                         font.weight: Font.DemiBold
@@ -377,8 +384,8 @@ Item {
         }
         MouseArea {
             id: shutBtn
-            x: parent.width - 52
-            y: 2
+            x: parent.width - 54
+            y: 8
             width: 44
             height: 42
             enabled: card.front && !card.going
@@ -387,18 +394,28 @@ Item {
             onClicked: card.shut()
             Icon { anchors.centerIn: parent; facet: "close"; size: 14; tint: Theme.plateText; opacity: shutBtn.containsMouse ? 1 : 0.65 }
         }
-        // its 5 seconds, running out
-        SlantBox {
-            visible: width > 6
-            x: 146
-            y: card.height - 8
-            width: (card.width - card.slant - x - 6) * Math.max(0, Math.min(1, card.part)) + 6
-            height: 4
-            slant: 2
-            round: 1
-            metal: false
-            color: Theme.pal.light
-            Behavior on width { NumberAnimation { duration: 200 } }
+        // its 5 seconds: the line of light along the top, drawing in to the middle
+        Repeater {
+            model: [[9, 0.10], [5, 0.22], [2, 1]]
+            Rectangle {
+                required property var modelData
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 1 - height / 2
+                width: (card.width - 44) * Math.max(0, Math.min(1, card.part))
+                height: modelData[0]
+                radius: height / 2
+                opacity: modelData[1]
+                visible: width > 6
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: Theme.lineAt(0.3, 0) }
+                    GradientStop { position: 0.25; color: Theme.lineAt(0.66, 1) }
+                    GradientStop { position: 0.5; color: Theme.lineAt(1, 1) }
+                    GradientStop { position: 0.75; color: Theme.lineAt(0.66, 1) }
+                    GradientStop { position: 1; color: Theme.lineAt(0.3, 0) }
+                }
+                Behavior on width { NumberAnimation { duration: 200 } }
+            }
         }
     }
     function sendAnswer() {

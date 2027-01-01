@@ -17,11 +17,9 @@ Rectangle {
     signal picked(string value)
 
     Layout.fillWidth: true
-    implicitHeight: Math.max(60, body.implicitHeight + 24)
-    radius: 10
-    color: Theme.card
-    border.width: 1
-    border.color: Theme.edge
+    implicitHeight: Math.max(66, body.implicitHeight + 28)
+    color: "transparent"
+    Rectangle { x: 18; width: parent.width - 34; height: 1; anchors.bottom: parent.bottom; color: Theme.over(0.11) }      // plain lines, with a hairline under each
 
     RowLayout {
         anchors.fill: parent
@@ -37,7 +35,7 @@ Rectangle {
                 text: row.title
                 color: Theme.text
                 font.family: Theme.font
-                font.pixelSize: 17
+                font.pixelSize: 18
                 font.weight: Font.DemiBold
                 wrapMode: Text.WordWrap
             }
@@ -66,19 +64,20 @@ Rectangle {
                     required property var modelData
                     required property int index
                     readonly property bool on: modelData[0] === row.current
-                    width: word.implicitWidth + 46
+                    width: word.implicitWidth + (Theme.leanBy > 0 ? 46 : 36)
                     height: 38
                     SlantBox {
                         anchors.fill: parent
-                        slant: 20
+                        slant: Theme.leanBy > 0 ? 20 : 0
                         loose: true
                         flatLeft: seg.index === 0
                         flatRight: seg.index === row.choices.length - 1
-                        color: seg.on ? Theme.accentOnDark : hit.containsMouse ? Theme.plateHover : Theme.plateLight
-                        color2: seg.on ? Qt.darker(Theme.accentOnDark, 1.25) : hit.containsMouse ? Theme.plateHover : Theme.plateLight2
+                        color: seg.on ? Theme.litTop : hit.containsMouse ? Theme.over(0.14) : Theme.over(0.065)
+                        edge: seg.on ? "transparent" : Theme.over(0.13)
+                        color2: seg.on ? Theme.litBottom : color
                         metal: false
                     }
-                    Text { id: word; anchors.centerIn: parent; text: seg.modelData[1]; color: seg.on ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+                    Text { id: word; anchors.centerIn: parent; text: seg.modelData[1]; color: seg.on ? Theme.litInk : Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
                     MouseArea { id: hit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (!seg.on) row.picked(seg.modelData[0]) }
                 }
             }

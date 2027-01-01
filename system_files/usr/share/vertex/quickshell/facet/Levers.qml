@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
@@ -26,10 +25,8 @@ Item {
     readonly property alias glassArea: area                 // for the window's BackgroundEffect.blurRegion
     GlassShape { id: area; on: sheet.visible && sheet.up === 1; left: sheet.x + sheet.x0 + 6; top: sheet.y + sheet.height - sheet.tall + 6; w: sheet.panelW - 12; h: sheet.tall - 6; slant: 0 }
 
-    // the line lifts, with the panel under it
-    property real up: 1
-    NumberAnimation { id: come; target: sheet; property: "up"; from: Theme.reduceMotion ? 1 : 0; to: 1; duration: Theme.reduceMotion ? 0 : 300; easing.type: Easing.OutQuint }
-    function enter() { come.restart(); if (!dndProc.running) dndProc.running = true; }
+    readonly property alias up: panel.up                     // the line lifts, with the panel under it
+    function enter() { panel.enter(); if (!dndProc.running) dndProc.running = true; }
 
     // do not disturb
     property bool quiet: false
@@ -46,45 +43,7 @@ Item {
 
     MouseArea { anchors.fill: parent; onClicked: Ui.deckOpen = false }
 
-    Item {
-        id: panel
-        y: sheet.height                                     // 0 is the line
-        width: parent.width
-        readonly property real rise: sheet.tall * sheet.up
-        Repeater {      // a soft shadow around it
-            model: 5
-            Rectangle {
-                required property int index
-                readonly property real o: (index + 1) * 7
-                x: sheet.x0 - o
-                y: -panel.rise - o
-                width: sheet.panelW + 2 * o
-                height: panel.rise + o
-                radius: 30 + o
-                color: "transparent"
-                border.width: 7
-                border.color: Qt.rgba(0, 0.02, 0.04, (0.13 - index * 0.024) * (Theme.light ? 0.4 : 1))
-            }
-        }
-        Shape {
-            width: parent.width
-            height: 1
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeWidth: -1
-                strokeColor: "transparent"
-                fillGradient: LinearGradient {
-                    y1: -panel.rise
-                    y2: 0
-                    GradientStop { position: 0; color: Theme.glassSheet }
-                    GradientStop { position: 1; color: Theme.glassSheet2 }
-                }
-                PathSvg { path: "M0 0" + light.over(0, false) + "Z" }
-            }
-        }
-        LightLine { id: light; width: parent.width; x0: sheet.x0; x1: sheet.x1; rise: panel.rise; corner: 30 }
-        MouseArea { x: sheet.x0; y: -panel.rise; width: sheet.panelW; height: panel.rise }      // clicks on it don't close it
-    }
+    LinePanel { id: panel; y: sheet.height; width: parent.width; x0: sheet.x0; x1: sheet.x1; tall: sheet.tall }
 
     Item {
         id: inside
@@ -107,7 +66,7 @@ Item {
             property bool on: false
             property bool isSwitch: true
             property bool lit: isSwitch && on
-            readonly property color ink: lit && !Theme.light ? Theme.ink : lit ? "#ffffff" : Theme.text
+            readonly property color ink: lit ? Theme.litInk : Theme.text
             signal flipped()
             signal more()
             property bool wanted: true
@@ -121,8 +80,8 @@ Item {
                 anchors.fill: parent
                 round: 16
                 metal: false
-                color: line.lit ? (Theme.light ? Theme.accent : lineHit.containsMouse ? Qt.lighter(Theme.glow, 1.08) : Theme.glow) : lineHit.containsMouse ? Theme.over(0.13) : Theme.over(0.065)
-                color2: line.lit ? (Theme.light ? Qt.darker(Theme.accent, 1.15) : Theme.accentMid) : color
+                color: line.lit ? (lineHit.containsMouse ? Qt.lighter(Theme.litTop, 1.06) : Theme.litTop) : lineHit.containsMouse ? Theme.over(0.13) : Theme.over(0.065)
+                color2: line.lit ? Theme.litBottom : color
                 edge: line.lit ? "transparent" : Theme.over(0.13)
             }
             Icon { x: 16; y: 15; facet: line.facet; size: 27; tint: line.lit ? line.ink : "transparent" }

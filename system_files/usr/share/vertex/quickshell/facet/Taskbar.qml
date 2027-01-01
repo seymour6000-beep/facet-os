@@ -100,7 +100,7 @@ PanelWindow {
     readonly property string clockSide: narrow && Theme.barOption("clock") === "center" ? "right" : Theme.barOption("clock")
     readonly property string appSide: Theme.barOption("apps")
     readonly property bool blockFree: {
-        if (Ui.snapping || Ui.launcherOpen || Ui.deckOpen || Ui.powerOpen || Ui.weatherOpen || Ui.calendarOpen || Ui.menuOpen || Ui.liftOpen || peek.want || Ui.taskbarAutoHide || Theme.barOption("stand") === "off") return false;
+        if (Ui.settingsOpen || Ui.snapping || Ui.launcherOpen || Ui.deckOpen || Ui.powerOpen || Ui.weatherOpen || Ui.calendarOpen || Ui.menuOpen || Ui.liftOpen || peek.want || Ui.taskbarAutoHide || Theme.barOption("stand") === "off") return false;
         var sh = bar.screen ? bar.screen.height : 1440, x0 = block.x, x1 = block.x + block.width;
         for (var i = 0; i < Windows.list.length; i++) {
             var w = Windows.list[i];
@@ -272,7 +272,7 @@ PanelWindow {
                 x0: block.x
                 x1: block.x + block.width
                 rise: block.rise
-                away: bar.given || (Ui.deckOpen && !Theme.tablet && bar.width >= 1100 && (!bar.screen || bar.screen.height >= 800))      // (quick controls too: Levers.qml)
+                away: bar.given || Ui.settingsOpen || (Ui.deckOpen && !Theme.tablet && bar.width >= 1100 && (!bar.screen || bar.screen.height >= 800))      // (quick controls too: Levers.qml)
             }
         }
         // Right-click on an empty part of the taskbar .

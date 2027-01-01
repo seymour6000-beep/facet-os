@@ -6,11 +6,11 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// 4.1: Big screen (Greg picked it from mock-ups): your Steam games over the whole
+// 4.1: Big screen (Greg picked it from mock-ups, and its Aphelion look on Jan 1): your Steam games over the whole
 // screen, made for a controller. Also your clips and screenshots.
 //   Controller: stick or D-pad to choose, A plays, X options, B back, LB/RB tabs.
 //   Keyboard: arrows, Enter, O, Esc, Tab. The mouse works too.
-// Super+Shift+G, the start menu's "Big screen", or a right-click on the Alloy or
+// Super+Shift+G, the start menu's "Big screen", or a right-click on the Start or
 // Steam button. It closes by itself once the game's window is up.
 PanelWindow {
     id: win
@@ -26,11 +26,11 @@ PanelWindow {
     property var starting: null               // the game that's starting
     readonly property var items: tab === 0 ? games : tab === 1 ? clipList : shotList
     readonly property var item: current >= 0 && current < items.length ? items[current] : null
-    // Alloy (Greg's mock-up): on a wide screen the game you're on fills the left, and all of
-    // them are in a plate of metal down the right. Upright and small screens keep the strip.
-    readonly property bool wide: width / Math.max(1, height) > 1.7
-    readonly property real panelW: wide ? Math.round(Math.min(1180 * s, width * 0.42)) : 0
-    readonly property real s: Math.max(0.6, Math.min(1.6, height / 1440))
+    // Aphelion (Far Sun, Jan 1): the game you're on fills the sky. The line of light runs under it
+    // with the time in its curve, and all your games stand in a row below.
+    readonly property real lineY: Math.round(height - Math.max(520 * s, height * (height > width ? 0.34 : 0.385)))
+    readonly property real edgeX: Math.round(Math.max(36, 92 * s))
+    readonly property real s: Math.max(0.55, Math.min(1.6, height / 1440, width / 1700))
     readonly property string home: Quickshell.env("HOME") || "/"
 
     visible: Ui.bigOpen
@@ -79,7 +79,7 @@ PanelWindow {
         if (!i) return "";
         if (tab !== 0) return i.when || "";
         return [i.when ? "Last played " + (/^(Just|Yesterday)|ago$/.test(i.when) ? i.when.charAt(0).toLowerCase() + i.when.slice(1) : i.when) : "Not played yet",
-                hours(i.minutes), needsWindows(i) ? "Needs Windows" : ""].filter(x => x !== "").join(" · ");
+                hours(i.minutes), needsWindows(i) ? "Needs Windows" : ""].filter(x => x !== "").join(", ");
     }
 
     // ── what the buttons do ──
@@ -104,13 +104,12 @@ PanelWindow {
         if (word === "pad" || word === "nopad") { pad = word === "pad"; return; }
         if (starting) { if (word === "back") Ui.bigOpen = false; return; }
         if (options) {
-            if (word === "up") option = Math.max(0, option - 1);
-            else if (word === "down") option = Math.min(choices.length - 1, option + 1);
+            if (word === "up" || word === "left") option = Math.max(0, option - 1);
+            else if (word === "down" || word === "right") option = Math.min(choices.length - 1, option + 1);
             else if (word === "ok") choices[option].run();
             else if (word === "back" || word === "options") options = false;
             return;
         }
-        if (wide && (word === "up" || word === "down")) word = word === "up" ? "left" : "right";       // the list runs down the side
         if (word === "left") current = Math.max(0, current - 1);
         else if (word === "right") current = Math.max(0, Math.min(items.length - 1, current + 1));
         else if (word === "ok") play();
@@ -198,8 +197,8 @@ PanelWindow {
     }
     Image {
         id: hero
-        width: win.width - win.panelW
-        height: win.height
+        width: win.width
+        height: win.lineY + 40 * win.s
         source: !win.visible || !win.item ? "" : win.tab === 0 ? win.fileUrl(win.item.hero || win.item.art || "") : win.tab === 2 ? win.fileUrl(win.item.path) : ""
         sourceSize.width: Math.min(3840, win.width)
         fillMode: Image.PreserveAspectCrop
@@ -208,15 +207,49 @@ PanelWindow {
         opacity: status === Image.Ready ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.motionSlow; easing.type: Easing.OutCubic } }
     }
-    // just enough shade for the glass to stand out from a bright picture
+    // shade for the words at the left, and the picture sinks into the dark under the line
     Rectangle {
-        anchors.fill: parent
+        width: parent.width * 0.62
+        height: win.lineY
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0.02, 0.03, 0.06, 0.40) }
-            GradientStop { position: 0.22; color: Qt.rgba(0.02, 0.03, 0.06, 0.0) }
-            GradientStop { position: 0.50; color: Qt.rgba(0.02, 0.03, 0.06, 0.0) }
-            GradientStop { position: 1.0; color: Qt.rgba(0.02, 0.03, 0.06, 0.55) }
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: Qt.rgba(0.01, 0.03, 0.05, 0.78) }
+            GradientStop { position: 0.5; color: Qt.rgba(0.01, 0.03, 0.05, 0.42) }
+            GradientStop { position: 1; color: Qt.rgba(0.01, 0.03, 0.05, 0) }
         }
+    }
+    Rectangle {
+        y: win.lineY - height
+        width: parent.width
+        height: win.lineY * 0.5
+        gradient: Gradient {
+            GradientStop { position: 0; color: Qt.rgba(0.01, 0.03, 0.05, 0) }
+            GradientStop { position: 1; color: Qt.rgba(0.01, 0.03, 0.05, 0.62) }
+        }
+    }
+    // under the line
+    Item {
+        id: under
+        y: win.lineY
+        width: parent.width
+        height: parent.height - y
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: -1
+                strokeColor: "transparent"
+                fillGradient: LinearGradient {
+                    y1: -light.rise
+                    y2: under.height
+                    GradientStop { position: 0; color: Qt.darker(Theme.deepTop, Theme.light ? 1.5 : 1) }
+                    GradientStop { position: 0.5; color: Theme.deepBottom }
+                    GradientStop { position: 1; color: Theme.deepBottom }
+                }
+                PathSvg { path: "M0 0" + light.over(0, false) + "L" + under.width + " " + under.height + "L0 " + under.height + "Z" }
+            }
+        }
+        LightLine { id: light; width: parent.width; x0: win.width / 2 - 210 * win.s; x1: win.width / 2 + 210 * win.s; slope: 84 * win.s; rise: 44 * win.s }
     }
 
     Item {
@@ -230,192 +263,142 @@ PanelWindow {
         }
     }
 
-    // 4.4: the same glass as the rest of Alloy: cut corners, lit edges, your theme and
-    // your accent colour. A bar along the top, a card for the game you're on, and the
-    // Horizon strip (like the start menu's) with all of them along the bottom.
-    readonly property int side: Math.round(28 * s)
-    component Card: VCard {
-        strong: true
-        radius: Math.round(26 * win.s)
-    }
-    component Caption: Text {        // the start menu's small capitals
-        color: Theme.dim
-        textFormat: Text.PlainText
-        font.family: Theme.font
-        font.pixelSize: 26 * win.s
-        font.weight: Font.DemiBold
-    }
-    component Divider: Rectangle { width: 1; color: Theme.edge }
+    readonly property color ink: Theme.plateText
+    readonly property color quiet: Theme.plateDim
 
-    // ── the bar along the top ──
+    // ── the time, in the curve ──
     SystemClock { id: clock; precision: SystemClock.Minutes }
-    Card {
-        id: topBar
-        x: win.wide ? win.width - win.panelW : win.side
-        y: win.wide ? 0 : win.side
-        z: 2
-        width: win.wide ? win.panelW : win.width - 2 * win.side
-        height: (win.wide ? 116 : 88) * win.s
-
-        FacetLogo { id: mark; x: 34 * win.s; anchors.verticalCenter: parent.verticalCenter; width: 42 * win.s; height: 42 * win.s }
-        Divider { id: d1; anchors.left: mark.right; anchors.leftMargin: 30 * win.s; anchors.verticalCenter: parent.verticalCenter; height: 40 * win.s }
-        Row {
-            anchors.left: d1.right
-            anchors.leftMargin: 22 * win.s
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 8 * win.s
-            Repeater {
-                model: win.tabs
-                delegate: Item {
-                    id: tabName
-                    required property string modelData
-                    required property int index
-                    readonly property bool on: win.tab === index
-                    width: tabRow.implicitWidth + 72 * win.s
-                    height: 60 * win.s
-                    SlantBox {
-                        anchors.fill: parent
-                        color: tabName.on ? Theme.plateTop : tabMouse.containsMouse ? Theme.hover : "transparent"
-                        color2: tabName.on ? Theme.plateBottom : color
-                    }
-                    Row {
-                        id: tabRow
-                        anchors.centerIn: parent
-                        spacing: 14 * win.s
-                        Icon { anchors.verticalCenter: parent.verticalCenter; facet: ["controller", "video", "photo"][tabName.index]; size: Math.round(28 * win.s); tint: tabName.on ? Theme.plateText : Theme.dim }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: tabName.modelData; color: tabName.on ? Theme.plateText : Theme.dim; font.family: Theme.font; font.pixelSize: 27 * win.s; font.weight: Font.DemiBold }
-                    }
-                    MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.tab = tabName.index }
-                }
-            }
-        }
-        Row {
-            anchors.right: parent.right
-            anchors.rightMargin: 26 * win.s
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 26 * win.s
-            Icon { visible: win.pad; anchors.verticalCenter: parent.verticalCenter; facet: "controller"; size: Math.round(32 * win.s); tint: Theme.good }
-            Row {
-                visible: Weather.enabled && Weather.has && !win.wide
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 10 * win.s
-                Icon { anchors.verticalCenter: parent.verticalCenter; facet: Weather.has ? "weather-" + Weather.data.current.icon : "weather-cloudy"; size: Math.round(32 * win.s); tint: Weather.has ? Weather.tintOf(Weather.data.current.icon) : Theme.text }
-                Text { anchors.verticalCenter: parent.verticalCenter; text: Weather.has ? Weather.data.current.temp + "°" : ""; color: Theme.text; font.family: Theme.font; font.pixelSize: 26 * win.s; font.weight: Font.DemiBold }
-            }
-            Column {
-                anchors.verticalCenter: parent.verticalCenter
-                Text { anchors.right: parent.right; text: Qt.formatDateTime(clock.date, Theme.timeFormat); color: Theme.text; font.family: Theme.font; font.pixelSize: 27 * win.s; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
-                Text { anchors.right: parent.right; text: Qt.formatDateTime(clock.date, "ddd MMM d"); color: Theme.dim; font.family: Theme.font; font.pixelSize: 19 * win.s }
-            }
-            IconButton { anchors.verticalCenter: parent.verticalCenter; implicitWidth: 56 * win.s; implicitHeight: 56 * win.s; facet: "close"; iconSize: Math.round(24 * win.s); tint: Theme.text; onClicked: Ui.bigOpen = false }
-        }
+    Column {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: win.lineY - 28 * win.s
+        spacing: -2 * win.s
+        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(clock.date, Theme.timeFormat); color: win.ink; font.family: Theme.font; font.pixelSize: 44 * win.s; font.weight: Font.Bold; font.features: { "tnum": 1 } }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(clock.date, "dddd, MMMM d") + (Weather.enabled && Weather.has ? ", " + Weather.data.current.temp + "°" : ""); color: win.quiet; font.family: Theme.font; font.pixelSize: 20 * win.s }
     }
 
-    // a big button, like the ones in Alloy's windows
+    // ── games, clips, screenshots ──
+    Row {
+        id: tabRow
+        x: win.edgeX - 24 * win.s
+        y: win.lineY + 24 * win.s
+        spacing: 6 * win.s
+        Repeater {
+            model: win.tabs
+            delegate: Item {
+                id: tabName
+                required property string modelData
+                required property int index
+                readonly property bool on: win.tab === index
+                width: tabText.implicitWidth + 48 * win.s
+                height: 60 * win.s
+                Rectangle { anchors.fill: parent; radius: 14 * win.s; color: Theme.glows(0.12); visible: tabMouse.containsMouse && !tabName.on }
+                Text { id: tabText; anchors.centerIn: parent; text: tabName.modelData; color: tabName.on ? win.ink : win.quiet; font.family: Theme.font; font.pixelSize: 29 * win.s; font.weight: tabName.on ? Font.DemiBold : Font.Medium }
+                Rectangle { visible: tabName.on; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; width: tabText.implicitWidth; height: 3 * win.s; radius: height / 2; color: Theme.glow }
+                MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.tab = tabName.index }
+            }
+        }
+    }
+    Row {
+        anchors.right: parent.right
+        anchors.rightMargin: win.edgeX - 14 * win.s
+        y: tabRow.y
+        height: tabRow.height
+        spacing: 22 * win.s
+        Icon { visible: win.pad; anchors.verticalCenter: parent.verticalCenter; facet: "controller"; size: Math.round(32 * win.s); tint: Theme.good }
+        Text { visible: win.items.length > 0 && win.width > 1500 * win.s; anchors.verticalCenter: parent.verticalCenter; text: (win.current + 1) + " of " + win.items.length; color: win.quiet; font.family: Theme.font; font.pixelSize: 24 * win.s; font.features: { "tnum": 1 } }
+        IconButton { anchors.verticalCenter: parent.verticalCenter; implicitWidth: 56 * win.s; implicitHeight: 56 * win.s; facet: "close"; iconSize: Math.round(22 * win.s); tint: win.ink; onClicked: Ui.bigOpen = false }
+    }
+
+    // a big button. `primary` or the one the controller is on is lit
     component BigButton: Item {
         id: bb
         property string text: ""
         property string facet: ""
         property bool primary: false
         property bool lit: false
-        property bool dark: win.wide        // on the dark plate, whatever the theme
+        readonly property bool bright: primary || lit
         signal hit()
-        implicitWidth: bbRow.implicitWidth + 104 * win.s
+        implicitWidth: bbRow.implicitWidth + 68 * win.s
         implicitHeight: 78 * win.s
         scale: bbMouse.pressed ? 0.97 : 1
         Behavior on scale { NumberAnimation { duration: 90 } }
         SlantBox {
             anchors.fill: parent
-            color: bb.primary || bb.lit ? (bbMouse.containsMouse ? Qt.lighter(Theme.accentMid, 1.12) : Theme.accentMid)
-                 : bb.dark ? Qt.rgba(1, 1, 1, bbMouse.containsMouse ? 0.22 : 0.13) : bbMouse.containsMouse ? Theme.pressed : Theme.hover
+            round: 16 * win.s
+            metal: false
+            color: bb.bright ? (bbMouse.containsMouse ? Qt.lighter(Theme.glow, 1.06) : Theme.glow) : Qt.rgba(0.02, 0.07, 0.10, bbMouse.containsMouse ? 0.85 : 0.62)
+            color2: bb.bright ? Theme.accentMid : color
+            edge: bb.bright ? "transparent" : Theme.glows(bbMouse.containsMouse ? 0.5 : 0.26)
         }
         Row {
             id: bbRow
             anchors.centerIn: parent
-            spacing: 16 * win.s
-            Icon { visible: bb.facet !== ""; anchors.verticalCenter: parent.verticalCenter; facet: bb.facet; size: Math.round(30 * win.s); tint: bb.primary || bb.lit || bb.dark ? "#ffffff" : Theme.text}
-            Text { anchors.verticalCenter: parent.verticalCenter; text: bb.text; color: bb.primary || bb.lit || bb.dark ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 29 * win.s; font.weight: Font.DemiBold }
+            spacing: 15 * win.s
+            Icon { visible: bb.facet !== ""; anchors.verticalCenter: parent.verticalCenter; facet: bb.facet; size: Math.round(28 * win.s); tint: bb.bright ? "#04202c" : win.ink }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: bb.text; color: bb.bright ? "#04202c" : win.ink; font.family: Theme.font; font.pixelSize: 29 * win.s; font.weight: Font.DemiBold }
         }
         MouseArea { id: bbMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bb.hit() }
     }
 
     // ── the one you're on ──
-    Item {
-        id: info
+    Column {
+        id: infoCol
         visible: win.item !== null
-        x: win.wide ? 0 : win.side
-        width: win.wide ? Math.min(win.width - win.panelW - 40 * win.s, 1400 * win.s) : Math.min(win.width - 2 * win.side, 1080 * win.s)
-        height: infoCol.implicitHeight + 88 * win.s
-        y: win.wide ? win.height - height : win.height - (strip.visible ? 574 * win.s + win.side : 0) - win.side - height
-        Card { anchors.fill: parent; visible: !win.wide }
-        // the taskbar's dark end, made tall, with the logo's slant
-        Shape {
-            visible: win.wide
-            anchors.fill: parent
-            antialiasing: true
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeWidth: 0
-                strokeColor: "transparent"
-                fillGradient: LinearGradient {
-                    y1: 0
-                    y2: info.height
-                    GradientStop { position: 0; color: Theme.plateTop }
-                    GradientStop { position: 1; color: Theme.plateBottom }
-                }
-                PathPolyline { path: [Qt.point(0, 0), Qt.point(info.width, 0), Qt.point(info.width - info.height * Theme.leanBy, info.height), Qt.point(0, info.height), Qt.point(0, 0)] }
+        x: win.edgeX
+        width: Math.min(win.width - 2 * win.edgeX, 1700 * win.s)
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: win.height - win.lineY + 78 * win.s
+        spacing: 20 * win.s
+        Text {
+            width: parent.width
+            text: win.item ? win.item.name : ""
+            textFormat: Text.PlainText
+            color: win.ink
+            font.family: Theme.font
+            font.pixelSize: (win.tab === 0 ? 124 : 64) * win.s
+            font.weight: Font.DemiBold
+            font.letterSpacing: -2 * win.s
+            lineHeight: 0.9
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
+            fontSizeMode: Text.Fit
+            minimumPixelSize: 34 * win.s
+            height: Math.min(implicitHeight, 236 * win.s)
+            elide: Text.ElideRight
+            renderType: Text.CurveRendering
+        }
+        Text {
+            width: parent.width
+            text: win.about(win.item)
+            textFormat: Text.PlainText
+            color: win.tab === 0 && win.needsWindows(win.item) ? "#fbbf24" : win.ink
+            font.family: Theme.font
+            font.pixelSize: 30 * win.s
+            font.weight: Font.Medium
+            elide: Text.ElideRight
+        }
+        Item { width: 1; height: 6 * win.s }
+        Flow {
+            visible: !win.options
+            width: parent.width
+            spacing: 16 * win.s
+            BigButton { primary: true; facet: win.starting ? "" : win.tab === 2 ? "photo" : "play"; text: win.starting ? "Starting…" : win.tab === 2 ? "Open" : "Play"; onHit: win.play() }
+            BigButton {
+                visible: win.tab === 0
+                facet: "more"
+                text: "Options"
+                onHit: win.act("options")
             }
         }
-        Column {
-            id: infoCol
-            x: (win.wide ? 96 : 48) * win.s
-            y: 42 * win.s
-            width: win.wide ? parent.width - parent.height * Theme.leanBy - 110 * win.s : parent.width - 96 * win.s
-            spacing: 20 * win.s
-            Caption { color: win.wide ? Theme.plateDim : Theme.dim; text: win.options ? "Options" : win.tab === 0 ? (win.current === 0 && win.item && win.item.when ? "Jump back in" : "Game") : win.tab === 1 ? "Clip" : "Screenshot" }
-            Text {
-                width: parent.width
-                text: win.item ? win.item.name : ""
-                textFormat: Text.PlainText
-                color: win.wide ? Theme.plateText : Theme.text
-                font.family: Theme.font
-                font.pixelSize: (win.options ? 44 : win.tab === 0 ? 76 : 46) * win.s
-                font.weight: Font.Bold
-                font.letterSpacing: -1 * win.s
-                fontSizeMode: Text.HorizontalFit
-                minimumPixelSize: 34 * win.s
-                maximumLineCount: 1
-                elide: Text.ElideRight
-            }
-            Text {
-                visible: !win.options
-                width: parent.width
-                text: win.about(win.item)
-                textFormat: Text.PlainText
-                color: win.tab === 0 && win.needsWindows(win.item) ? (win.wide ? "#fbbf24" : Theme.warn) : win.wide ? Theme.plateDim : Theme.dim
-                font.family: Theme.font
-                font.pixelSize: 28 * win.s
-                elide: Text.ElideRight
-            }
-            Item { width: 1; height: 4 * win.s }
-            Row {
-                visible: !win.options
-                spacing: 18 * win.s
-                BigButton { primary: true; facet: win.starting ? "" : win.tab === 2 ? "photo" : "play"; text: win.starting ? "Starting…" : win.tab === 2 ? "Open" : "Play"; onHit: win.play() }
-                BigButton {
-                    visible: win.tab === 0
-                    facet: "more"
-                    text: "Options"
-                    onHit: win.act("options")
-                }
-            }
+        Flow {
+            visible: win.options
+            width: parent.width
+            spacing: 16 * win.s
             Repeater {
                 model: win.options ? win.choices : []
                 delegate: BigButton {
                     required property var modelData
                     required property int index
-                    width: infoCol.width
-                    implicitHeight: 70 * win.s
                     lit: win.option === index
                     facet: modelData.facet || ""
                     text: modelData.label
@@ -425,259 +408,151 @@ PanelWindow {
         }
     }
 
-    // ── all of them, in a strip along the bottom like the start menu's ──
-    Card {
-        id: strip
-        visible: win.items.length > 0 || win.wide
-        x: win.wide ? win.width - win.panelW : win.side
-        width: win.wide ? win.panelW : win.width - 2 * win.side
-        height: win.wide ? win.height - topBar.height : 574 * win.s
-        y: win.height - height - (win.wide ? 0 : win.side)
-
-        Caption { id: stripName; x: 48 * win.s; y: 30 * win.s; text: ["Your games", "Your clips", "Your screenshots"][win.tab] }
-        Caption { anchors.left: stripName.right; anchors.leftMargin: 18 * win.s; y: stripName.y; color: Theme.faint; text: (win.current + 1) + " of " + win.items.length }
-
-        // Alloy: down the side, each with its wide picture
-        ListView {
-            id: side
-            visible: win.wide
-            x: 48 * win.s
-            y: 82 * win.s
-            width: parent.width - 96 * win.s
-            height: parent.height - y - 96 * win.s
-            clip: true
-            spacing: 14 * win.s
-            model: win.wide ? win.items : []
-            currentIndex: win.current
-            highlightMoveDuration: Theme.motionNormal
-            highlightRangeMode: ListView.ApplyRange
-            preferredHighlightBegin: 0
-            preferredHighlightEnd: height * 0.7
-            boundsBehavior: Flickable.StopAtBounds
-            opacity: win.options ? 0.4 : 1
-            Behavior on opacity { NumberAnimation { duration: Theme.motionNormal } }
-            delegate: Rectangle {
-                id: line
-                required property var modelData
-                required property int index
-                readonly property bool on: win.current === index
-                width: side.width
-                height: 176 * win.s
-                radius: Theme.cornerR(10)
-                clip: true
-                color: on ? Theme.accent : lineMouse.containsMouse ? Theme.hover : Theme.field
-                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+    // ── all of them, in a row ──
+    ListView {
+        id: row
+        x: 0
+        width: parent.width
+        y: win.lineY + 102 * win.s
+        height: win.height - y - 92 * win.s
+        clip: true
+        orientation: ListView.Horizontal
+        spacing: 26 * win.s
+        leftMargin: win.edgeX
+        rightMargin: win.edgeX
+        model: win.items
+        currentIndex: win.current
+        highlightMoveDuration: Theme.motionNormal
+        highlightRangeMode: ListView.ApplyRange
+        preferredHighlightBegin: win.edgeX
+        preferredHighlightEnd: width * 0.74
+        boundsBehavior: Flickable.StopAtBounds
+        opacity: win.options ? 0.4 : 1
+        Behavior on opacity { NumberAnimation { duration: Theme.motionNormal } }
+        readonly property real picH: height - 76 * win.s
+        delegate: Item {
+            id: cell
+            required property var modelData
+            required property int index
+            readonly property bool on: win.current === index
+            readonly property string pic: win.tab === 0 ? win.fileUrl(modelData.art || modelData.hero || modelData.poster || "") : win.tab === 2 ? win.fileUrl(modelData.path) : ""
+            width: Math.round(row.picH * 1.72)
+            height: row.height
+            // the one you're on stands a little higher, with the light around it
+            Item {
+                id: lifted
+                y: cell.on ? 10 * win.s : 22 * win.s
+                Behavior on y { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
+                width: parent.width
+                height: row.picH
                 Rectangle {
-                    id: thumb
-                    width: Math.round(height * 1.9)
-                    height: parent.height
-                    clip: true
+                    visible: cell.on
+                    anchors.fill: parent
+                    anchors.margins: -5 * win.s
+                    radius: 21 * win.s
+                    color: "transparent"
+                    border.width: 5 * win.s
+                    border.color: Theme.glows(0.22)
+                }
+                Rectangle {
+                    visible: !shot.ok
+                    anchors.fill: parent
+                    radius: 16 * win.s
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: win.tab === 0 ? Qt.hsla(win.hue(line.modelData), 0.30, 0.22, 1) : Theme.plateTop }
-                        GradientStop { position: 1.0; color: win.tab === 0 ? Qt.hsla(win.hue(line.modelData), 0.34, 0.38, 1) : Theme.plateBottom }
+                        GradientStop { position: 0.0; color: win.tab === 0 ? Qt.hsla(win.hue(cell.modelData), 0.30, 0.22, 1) : Theme.plateTop }
+                        GradientStop { position: 1.0; color: win.tab === 0 ? Qt.hsla(win.hue(cell.modelData), 0.34, 0.38, 1) : Theme.plateBottom }
                     }
-                    Image {
-                        anchors.fill: parent
-                        source: !win.visible ? "" : win.tab === 0 ? win.fileUrl(line.modelData.art || line.modelData.hero || line.modelData.poster || "") : win.tab === 2 ? win.fileUrl(line.modelData.path) : ""
-                        sourceSize.width: 640
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                    }
-                    Icon { anchors.centerIn: parent; visible: win.tab === 1; facet: "video"; size: Math.round(56 * win.s); tint: "#ffffff" }
                 }
-                Column {
-                    anchors.left: thumb.right
-                    anchors.leftMargin: 30 * win.s
-                    anchors.right: parent.right
-                    anchors.rightMargin: 24 * win.s
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 6 * win.s
-                    Text { width: parent.width; text: line.modelData.name; textFormat: Text.PlainText; color: line.on ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 32 * win.s; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                    Text { width: parent.width; visible: text !== ""; text: win.needsWindows(line.modelData) ? "Needs Windows" : line.modelData.when || ""; textFormat: Text.PlainText; color: line.on ? Qt.rgba(1, 1, 1, 0.85) : win.needsWindows(line.modelData) ? Theme.warn : Theme.dim; font.family: Theme.font; font.pixelSize: 25 * win.s; elide: Text.ElideRight }
-                }
-                MouseArea {
-                    id: lineMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onClicked: mouse => {
-                        win.busyHands();
-                        if (win.starting) return;
-                        var was = line.on && !win.options;
-                        win.options = false;
-                        win.current = line.index;
-                        if (mouse.button === Qt.RightButton) win.act("options");
-                        else if (was) win.play();
-                    }
+                RoundPic { id: shot; anchors.fill: parent; radius: 16 * win.s; source: win.visible ? cell.pic : ""; wanted: 760 }
+                Icon { anchors.centerIn: parent; visible: cell.pic === ""; facet: win.tab === 1 ? "video" : "controller"; size: Math.round(64 * win.s); tint: Qt.rgba(1, 1, 1, 0.8) }
+                Rectangle { anchors.fill: parent; radius: 16 * win.s; color: Qt.rgba(0.01, 0.04, 0.06, cell.on || cellMouse.containsMouse ? 0 : 0.26); Behavior on color { ColorAnimation { duration: Theme.motionFast } } border.width: cell.on ? Math.max(2, 4 * win.s) : 1; border.color: cell.on ? Theme.glow : Theme.glows(0.22) }
+            }
+            Text {
+                x: 2
+                y: lifted.y + lifted.height + 12 * win.s
+                width: parent.width - 4
+                text: cell.modelData.name
+                textFormat: Text.PlainText
+                color: cell.on ? win.ink : win.needsWindows(cell.modelData) ? "#fbbf24" : win.quiet
+                font.family: Theme.font
+                font.pixelSize: 25 * win.s
+                font.weight: cell.on ? Font.DemiBold : Font.Medium
+                elide: Text.ElideRight
+            }
+            MouseArea {
+                id: cellMouse
+                anchors.fill: lifted
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: mouse => {
+                    win.busyHands();
+                    if (win.starting) return;
+                    var was = cell.on && !win.options;
+                    win.options = false;
+                    win.current = cell.index;
+                    if (mouse.button === Qt.RightButton) win.act("options");
+                    else if (was) win.play();
                 }
             }
         }
-        ListView {
-            id: row
-            visible: !win.wide
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: 2
-            anchors.rightMargin: 2
-            y: 66 * win.s
-            height: 432 * win.s
-            clip: true
-            orientation: ListView.Horizontal
-            spacing: 22 * win.s
-            leftMargin: 46 * win.s
-            rightMargin: 46 * win.s
-            model: win.wide ? [] : win.items
-            currentIndex: win.current
-            highlightMoveDuration: Theme.motionNormal
-            highlightRangeMode: ListView.ApplyRange
-            preferredHighlightBegin: 46 * win.s
-            preferredHighlightEnd: width * 0.72
-            boundsBehavior: Flickable.StopAtBounds
-            opacity: win.options ? 0.4 : 1
-            Behavior on opacity { NumberAnimation { duration: Theme.motionNormal } }
-            delegate: Item {
-                id: cell
+    }
+    // the wheel goes along the row
+    MouseArea {
+        anchors.fill: row
+        acceptedButtons: Qt.NoButton
+        onWheel: wheel => win.act(wheel.angleDelta.y > 0 || wheel.angleDelta.x > 0 ? "left" : "right")
+    }
+
+    // what the buttons do
+    Row {
+        x: win.edgeX
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 24 * win.s
+        spacing: 36 * win.s
+        Repeater {
+            model: win.starting ? [[win.pad ? "B" : "Esc", "Back to the desktop"]]
+                 : win.pad ? [["A", win.options ? "Choose" : win.tab === 2 ? "Open" : "Play"]].concat(win.tab === 0 && !win.options ? [["X", "Options"]] : []).concat([["LB RB", "Tabs"], ["B", win.options ? "Back" : "Back to the desktop"]])
+                 : [["← →", "Choose"], ["Enter", win.options ? "OK" : win.tab === 2 ? "Open" : "Play"]].concat(win.tab === 0 && !win.options ? [["O", "Options"]] : []).concat([["Tab", "Next page"], ["Esc", win.options ? "Back" : "Back to the desktop"]])
+            delegate: Row {
                 required property var modelData
-                required property int index
-                readonly property bool on: win.current === index
-                readonly property bool tall: win.tab === 0
-                readonly property string pic: tall ? win.fileUrl(modelData.poster || "") : win.tab === 2 ? win.fileUrl(modelData.path) : ""
-                width: (tall ? 276 : 610) * win.s
-                height: row.height
-
+                spacing: 12 * win.s
                 Rectangle {
-                    id: poster
-                    anchors.centerIn: parent
-                    width: parent.width
-                    height: (cell.tall ? 414 : 344) * win.s
-                    scale: cell.on ? 1 : cellMouse.containsMouse ? 0.96 : 0.93
-                    Behavior on scale { NumberAnimation { duration: Theme.motionNormal; easing.type: Easing.OutCubic } }
-                    radius: Theme.cornerR(12) * win.s
-                    clip: true
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: cell.tall ? Qt.hsla(win.hue(cell.modelData), 0.45, 0.20, 1) : Qt.tint(Theme.ink, Theme.acc(0.3)) }
-                        GradientStop { position: 1.0; color: cell.tall ? Qt.hsla(win.hue(cell.modelData), 0.60, 0.42, 1) : Qt.tint(Theme.ink, Theme.acc2(0.4)) }
-                    }
-                    Image {
-                        id: art
-                        anchors.fill: parent
-                        source: win.visible ? cell.pic : ""
-                        sourceSize.width: Math.round((cell.tall ? 276 : 610) * win.s)
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                    }
-                    Icon { anchors.centerIn: parent; visible: !cell.tall && cell.pic === ""; facet: "video"; size: Math.round(80 * win.s); tint: Qt.rgba(1, 1, 1, 0.8) }
-                    // its name over a soft shade, as on the start menu's game cards
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: parent.height * 0.42
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: Qt.rgba(0.02, 0.03, 0.08, 0.0) }
-                            GradientStop { position: 1.0; color: Qt.rgba(0.02, 0.03, 0.08, 0.90) }
-                        }
-                    }
-                    Column {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.margins: 20 * win.s
-                        spacing: 3 * win.s
-                        Text { width: parent.width; text: cell.modelData.name; textFormat: Text.PlainText; color: "#ffffff"; font.family: Theme.font; font.pixelSize: 24 * win.s; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                        Text { width: parent.width; visible: text !== ""; text: cell.modelData.when || ""; textFormat: Text.PlainText; color: win.needsWindows(cell.modelData) ? "#fbbf24" : Qt.rgba(1, 1, 1, 0.72); font.family: Theme.font; font.pixelSize: 19 * win.s; elide: Text.ElideRight }
-                    }
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: parent.radius
-                        color: "transparent"
-                        border.width: cell.on ? Math.max(2, 4 * win.s) : 1
-                        border.color: cell.on ? Theme.accentLight : Theme.edge
-                    }
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(height, keyName.implicitWidth + 20 * win.s)
+                    height: 36 * win.s
+                    radius: win.pad ? height / 2 : 9 * win.s
+                    color: Theme.glows(0.10)
+                    border.width: 1
+                    border.color: Theme.glows(0.22)
+                    Text { id: keyName; anchors.centerIn: parent; text: modelData[0]; color: win.ink; font.family: Theme.font; font.pixelSize: 20 * win.s; font.weight: Font.DemiBold }
                 }
-                MouseArea {
-                    id: cellMouse
-                    anchors.fill: poster
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onClicked: mouse => {
-                        win.busyHands();
-                        if (win.starting) return;
-                        var was = cell.on && !win.options;
-                        win.options = false;
-                        win.current = cell.index;
-                        if (mouse.button === Qt.RightButton) win.act("options");
-                        else if (was) win.play();
-                    }
-                }
-            }
-        }
-        // the wheel goes along the row
-        MouseArea {
-            anchors.fill: row
-            enabled: !win.wide
-            acceptedButtons: Qt.NoButton
-            onWheel: wheel => win.act(wheel.angleDelta.y > 0 || wheel.angleDelta.x > 0 ? "left" : "right")
-        }
-
-        // what the buttons do
-        Row {
-            x: 48 * win.s
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 24 * win.s
-            spacing: 36 * win.s
-            Repeater {
-                model: win.starting ? [[win.pad ? "B" : "Esc", "Back to the desktop"]]
-                     : win.pad ? [["A", win.options ? "Choose" : win.tab === 2 ? "Open" : "Play"]].concat(win.tab === 0 && !win.options ? [["X", "Options"]] : []).concat([["LB RB", "Tabs"], ["B", win.options ? "Back" : "Back to the desktop"]])
-                     : [[win.options || win.wide ? "↑ ↓" : "← →", "Choose"], ["Enter", win.options ? "OK" : win.tab === 2 ? "Open" : "Play"]].concat(win.tab === 0 && !win.options ? [["O", "Options"]] : []).concat([["Tab", "Next page"], ["Esc", win.options ? "Back" : "Back to the desktop"]])
-                delegate: Row {
-                    required property var modelData
-                    spacing: 12 * win.s
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.max(height, keyName.implicitWidth + 20 * win.s)
-                        height: 36 * win.s
-                        radius: win.pad ? height / 2 : Theme.cornerR(9) * win.s
-                        color: Theme.field
-                        border.width: 1
-                        border.color: Theme.edge
-                        Text { id: keyName; anchors.centerIn: parent; text: modelData[0]; color: Theme.text; font.family: Theme.font; font.pixelSize: 20 * win.s; font.weight: Font.DemiBold }
-                    }
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: modelData[1]; color: Theme.dim; font.family: Theme.font; font.pixelSize: 22 * win.s }
-                }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: modelData[1]; color: win.quiet; font.family: Theme.font; font.pixelSize: 22 * win.s }
             }
         }
     }
 
     // ── nothing here yet ──
-    Card {
-        x: (win.width - win.panelW - width) / 2
-        anchors.verticalCenter: parent.verticalCenter
+    Column {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: win.lineY * 0.42
         visible: win.items.length === 0 && (win.tab !== 0 || win.looked)
-        width: emptyCol.implicitWidth + 160 * win.s
-        height: emptyCol.implicitHeight + 120 * win.s
-        Column {
-            id: emptyCol
-            anchors.centerIn: parent
-            spacing: 22 * win.s
-            Icon { anchors.horizontalCenter: parent.horizontalCenter; facet: ["controller", "video", "photo"][win.tab]; size: Math.round(76 * win.s); tint: Theme.dim }
-            Text {
-                horizontalAlignment: Text.AlignHCenter
-                text: ["No Steam games found on this PC yet.", "No clips yet. Turn them on in Settings, Gaming.", "No screenshots yet. Press Print Screen to take one."][win.tab]
-                color: Theme.text
-                font.family: Theme.font
-                font.pixelSize: 30 * win.s
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: win.pad ? "LB RB for the next page  ·  B for the desktop" : "Tab for the next page  ·  Esc for the desktop"
-                color: Theme.dim
-                font.family: Theme.font
-                font.pixelSize: 22 * win.s
-            }
+        spacing: 22 * win.s
+        Icon { anchors.horizontalCenter: parent.horizontalCenter; facet: ["controller", "video", "photo"][win.tab]; size: Math.round(76 * win.s); tint: win.quiet }
+        Text {
+            horizontalAlignment: Text.AlignHCenter
+            text: ["No Steam games found on this PC yet.", "No clips yet. Turn them on in Settings, Gaming.", "No screenshots yet. Press Print Screen to take one."][win.tab]
+            color: win.ink
+            font.family: Theme.font
+            font.pixelSize: 32 * win.s
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: win.pad ? "LB RB for the next page, B for the desktop" : "Tab for the next page, Esc for the desktop"
+            color: win.quiet
+            font.family: Theme.font
+            font.pixelSize: 22 * win.s
         }
     }
 }

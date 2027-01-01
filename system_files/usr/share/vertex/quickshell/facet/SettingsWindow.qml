@@ -5,10 +5,10 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Alloy Settings (Greg picked it from mock-ups, Dec 27): six groups as slanted tabs
-// across the top, the group's pages on the dark side with your desktop as it will look,
-// and the page itself as plain lines on the right. (Until 6.0.1 a row here opened
-// KDE's System Settings; every page people need is Alloy's own now.)
+// Aphelion's Settings (Far Sun, Jan 1): the taskbar's line of light goes up and around it. One
+// list down the side: six groups, and the open one shows its pages. The page itself is plain
+// lines. (Until 6.0.1 a row here opened KDE's System Settings; every page people need is our
+// own now.)
 PanelWindow {
     id: win
 
@@ -140,12 +140,13 @@ PanelWindow {
         if (current.group === key) return;
         Ui.settingsPage = pages.filter(p => p.group === key)[0].id;
     }
-    // The dark side's list is a fixed width, so the page always gets the rest.
+    // The list is a fixed width, so the page always gets the rest.
     readonly property bool slim: card.width < 1240
-    readonly property int listWidth: slim ? 220 : 320
+    readonly property int listWidth: slim ? 270 : 360
 
     onVisibleChanged: {
         if (visible) {
+            panel.enter();
             if (!getProc.running) getProc.running = true;
             Display.refresh();
             Net.refresh();
@@ -175,7 +176,7 @@ PanelWindow {
         interval: 600
         onTriggered: {
             if (!win.visible) return;
-            var ok = groupsCol.width <= card.width && list.width <= win.listWidth + 1 && flick.width >= 400 && page.width >= 380;
+            var ok = list.width <= win.listWidth + 1 && flick.width >= 400 && page.width >= 380;
             var msg = " settings page=" + Ui.settingsPage + " nav=" + Math.round(list.width)
                       + " body=" + Math.round(flick.width) + " content=" + Math.round(page.implicitHeight);
             if (ok) console.info("FACET-LAYOUT-OK" + msg);
@@ -319,57 +320,26 @@ PanelWindow {
         Keys.onEscapePressed: Ui.settingsOpen = false
     }
 
-    WinFrame {
+    readonly property real ground: win.height - Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap)          // the line
+    LinePanel { id: panel; y: win.ground; width: win.width; x0: card.x; x1: card.x + card.width; tall: card.height; corner: 34; fill: Theme.glassPage; fill2: Theme.light ? Theme.glassPage : Theme.glassDeep2 }
+    Item {
         id: card
-        title: "Settings"
-        facet: "settings"
-        revealed: win.visible
-        onClosed: Ui.settingsOpen = false
-        readonly property real room: win.height - Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap)
-        width: Math.min(win.width - (win.width < 1000 ? 32 : 100), 1540)
-        height: Math.min(room - 40, 880)
+        readonly property alias glassArea: area
+        GlassShape { id: area; on: win.visible && panel.up === 1; left: card.x + 8; top: win.ground - card.height + 8; w: card.width - 16; h: card.height - 8; slant: 0 }
+        width: Math.min(win.width - (win.width < 1000 ? 48 : 160), 1620)
+        height: Math.min(win.ground - 36, 1080)
         x: Math.round((win.width - width) / 2)
-        y: Math.round((room - height) / 2)
-        MouseArea { anchors.fill: parent }
+        y: win.ground - height + (1 - panel.up) * 90
+        opacity: Math.max(0, panel.up * 1.6 - 0.6)
 
-        // ── the six groups, as tabs across the top ──
-        Rectangle { width: parent.width; height: 58; color: Theme.band }
-        Row {
-            id: groupsCol
-            height: 58
-            spacing: Theme.leanBy > 0 ? -27 : 8
-            Repeater {
-                model: win.groups
-                delegate: Item {
-                    id: grp
-                    required property var modelData
-                    required property int index
-                    readonly property bool cur: win.current.group === modelData.key && !win.searching
-                    width: grpName.implicitWidth + (win.slim ? 54 : 78)
-                    height: 58
-                    SlantBox { anchors.fill: parent; flatLeft: grp.index === 0; color: grp.cur ? Theme.accent : gm.containsMouse ? Theme.plateHover : Theme.bandTab }
-                    Text {
-                        id: grpName
-                        anchors.centerIn: parent
-                        anchors.horizontalCenterOffset: grp.index === 0 ? -8 : 0
-                        text: grp.modelData.title
-                        color: grp.cur ? "#ffffff" : Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: win.slim ? 17 : 20
-                        font.weight: Font.DemiBold
-                    }
-                    MouseArea { id: gm; anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.openGroup(grp.modelData.key) }
-                }
-            }
-        }
+        // ── the list: the groups, and the open one's pages (or what the search found) ──
         // 4.0: find a setting by what it does ("volume", "corners", "sleep")
         FField {
             id: finder
-            anchors.right: parent.right
-            anchors.rightMargin: 22
-            y: 9
-            width: Math.min(250, card.width - groupsCol.width - 50)
-            implicitHeight: 40
+            x: 32
+            y: 32
+            width: win.listWidth - 16
+            implicitHeight: 46
             placeholder: "Find a setting"
             icon: "search"
             clearOnEsc: true
@@ -377,110 +347,105 @@ PanelWindow {
             onTextChanged: win.find = text
             onAccepted: if (win.shownPages.length > 0) Ui.settingsPage = win.shownPages[0].id
         }
-
-        // ── the dark side: where you are, and the group's pages (or what the search found) ──
-        Item {
-            id: side
-            y: 58
-            width: win.listWidth + 96
-            height: card.body.height - 58
-            readonly property real lean: 84
-            SlantBox { width: parent.width; height: parent.height; slant: side.lean; flatLeft: true; color: Theme.glassDeep; color2: Theme.glassDeep2 }
-            // your desktop, as it will look
-            Item {
-                id: mini
-                visible: win.current.group === "look" && !win.searching && !win.slim
-                x: 30
-                y: 30
-                width: win.listWidth - 10
-                height: visible ? Math.round(width * 0.5) : 0
-                clip: true
-                Image { anchors.fill: parent; source: visible ? Theme.wallpaperThumb(Theme.metalWall) : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
-                Rectangle { x: parent.width * 0.2; y: parent.height * 0.26; width: parent.width * 0.52; height: parent.height * 0.42; color: Theme.paper }
-                SlantBox { x: parent.width * 0.2; y: parent.height * 0.26 - 11; width: 62; height: 11; flatLeft: true; color: Theme.plateTop }
-                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 18; color: Theme.plateTop }
-                Rectangle { y: parent.height - 18; width: parent.width; height: 2; color: Theme.rail }
-                SlantBox { anchors.bottom: parent.bottom; width: 40; height: 16; flatLeft: true; round: 0; metal: false; color: Theme.accentOnDark }
-                SlantBox { anchors.bottom: parent.bottom; anchors.bottomMargin: 2; x: 44; width: 46; height: 12; color: Theme.plateLight; metal: false }
-                BlockMini {
-                    readonly property string at: Theme.barOption("clock")
-                    anchors.bottom: parent.bottom
-                    x: at === "left" ? 34 : at === "right" ? parent.width - width : (parent.width - width) / 2
-                    width: 66; height: 26
+        component NavRow: Item {
+            id: nav
+            property string text: ""
+            property string facet: ""
+            property bool on: false               // the page you're on
+            property bool head: false             // a group
+            property bool open: false             // the group it's in
+            signal hit()
+            width: parent ? parent.width : 0
+            height: head ? 54 : 44
+            SlantBox { visible: nav.on || navHit.containsMouse; anchors.fill: parent; anchors.topMargin: 2; anchors.bottomMargin: 2; round: 11; metal: false; color: nav.on ? Theme.acc(Theme.light ? 0.16 : 0.34) : Theme.over(0.06) }
+            Rectangle { visible: nav.on; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 3; height: parent.height - 20; radius: 1.5; color: Theme.light ? Theme.accent : Theme.accentLight }
+            Icon { visible: nav.facet !== ""; x: 16; anchors.verticalCenter: parent.verticalCenter; facet: nav.facet; size: 23 }
+            Text { x: 56; width: parent.width - x - 14; anchors.verticalCenter: parent.verticalCenter; text: nav.text; color: nav.on || nav.head || navHit.containsMouse ? Theme.text : Theme.dim; font.family: Theme.font; font.pixelSize: nav.head ? 20 : 18; font.weight: nav.on || nav.open ? Font.DemiBold : Font.Medium; elide: Text.ElideRight }
+            MouseArea { id: navHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nav.hit() }
+        }
+        Flickable {
+            id: list
+            x: 32
+            y: 94
+            width: win.listWidth - 16
+            height: card.height - y - 92
+            contentHeight: listCol.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            onContentHeightChanged: returnToBounds()
+            Column {
+                id: listCol
+                width: parent.width
+                Text { visible: win.searching && win.shownPages.length === 0; x: 16; topPadding: 12; text: "Nothing found. Try another word."; color: Theme.dim; font.family: Theme.font; font.pixelSize: 17 }
+                Repeater {
+                    model: win.searching ? win.shownPages : []
+                    NavRow { required property var modelData; facet: modelData.facet; text: modelData.label; on: Ui.settingsPage === modelData.id; onHit: Ui.settingsPage = modelData.id }
                 }
-            }
-            Text {
-                id: head
-                x: 30
-                y: mini.y + mini.height + (mini.visible ? 18 : -4)
-                width: win.listWidth - 10
-                text: win.searching ? (win.shownPages.length === 0 ? "Nothing found" : "Found") : win.groups.filter(g => g.key === win.current.group)[0].title
-                color: Theme.plateText
-                font.family: Theme.font
-                font.pixelSize: win.slim ? 26 : 34
-                font.weight: Font.DemiBold
-                wrapMode: Text.WordWrap
-            }
-            Flickable {
-                id: list
-                y: head.y + head.height + 16
-                width: win.listWidth
-                height: side.height - y - 12
-                contentHeight: listCol.implicitHeight
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                onContentHeightChanged: returnToBounds()
-                Column {
-                    id: listCol
-                    width: parent.width
-                    Text { visible: win.searching && win.shownPages.length === 0; x: 30; text: "Try another word."; color: Theme.plateDim; font.family: Theme.font; font.pixelSize: 18 }
-                    Repeater {
-                        model: win.listed
-                        delegate: Item {
-                            id: pg
-                            required property var modelData
-                            readonly property bool cur: Ui.settingsPage === modelData.id
-                            width: listCol.width
-                            height: win.listed.length > 8 ? 44 : 50
-                            SlantBox { visible: pg.cur || pm.containsMouse; x: 14; width: parent.width - 14; height: parent.height - 4; y: 2; flatLeft: true; loose: true; color: pg.cur ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.10) }
-                            Icon { id: pgIcon; x: 30; anchors.verticalCenter: parent.verticalCenter; facet: pg.modelData.facet; size: 22; ownInk: pg.cur ? "#ffffff" : Theme.plateText }
-                            Text { x: 66; width: parent.width - x - 30; anchors.verticalCenter: parent.verticalCenter; text: pg.modelData.label; color: pg.cur ? "#ffffff" : Theme.plateText; font.family: Theme.font; font.pixelSize: 19; font.weight: pg.cur ? Font.DemiBold : Font.Medium; elide: Text.ElideRight }
-                            MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Ui.settingsPage = pg.modelData.id }
+                Repeater {
+                    model: win.searching ? [] : win.groups
+                    Column {
+                        id: grp
+                        required property var modelData
+                        readonly property bool cur: win.current.group === modelData.key
+                        width: listCol.width
+                        NavRow { head: true; open: grp.cur; facet: grp.modelData.facet; text: grp.modelData.title; onHit: win.openGroup(grp.modelData.key) }
+                        Repeater {
+                            model: grp.cur ? win.listed : []
+                            NavRow { required property var modelData; text: modelData.label; on: Ui.settingsPage === modelData.id; onHit: Ui.settingsPage = modelData.id }
                         }
+                        Item { visible: grp.cur; width: 1; height: 8 }
                     }
                 }
             }
+        }
+        // what this PC runs
+        Item {
+            x: 32
+            width: win.listWidth - 16
+            height: 62
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 20
+            Rectangle { anchors.fill: parent; radius: 11; visible: verHit.containsMouse; color: Theme.over(0.06) }
+            FacetLogo { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 40; height: 40; colored: !Theme.light; ink: Theme.accent }
+            Column {
+                x: 62
+                anchors.verticalCenter: parent.verticalCenter
+                Text { text: Ui.osLabel(); color: Theme.text; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold }
+                Text { text: Updates.ready ? Updates.stagedVersion + " is ready" : "Updates"; color: Updates.ready ? Theme.good : Theme.dim; font.family: Theme.font; font.pixelSize: 15 }
+            }
+            MouseArea { id: verHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { finder.text = ""; Ui.settingsPage = "updates"; } }
         }
 
         // ── the page ──
         Text {
             id: pageName
             x: flick.x + 18
-            y: 58 + 24
-            width: flick.width
+            y: 28
+            width: flick.width - 80
             text: win.current.label
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 32
-            font.weight: Font.DemiBold
+            font.pixelSize: 38
+            font.weight: Font.Medium
             elide: Text.ElideRight
         }
         Text {
             x: flick.x + 18
-            y: pageName.y + 40
-            width: flick.width
+            y: pageName.y + 48
+            width: flick.width - 80
             text: win.current.blurb
             color: Theme.dim
             font.family: Theme.font
-            font.pixelSize: 17
+            font.pixelSize: 18
             elide: Text.ElideRight
         }
+        IconButton { anchors.right: parent.right; anchors.rightMargin: 26; y: 26; implicitWidth: 46; implicitHeight: 46; facet: "close"; iconSize: 17; tint: Theme.text; onClicked: Ui.settingsOpen = false }
         Flickable {
             id: flick
-            x: side.width + 14
-            y: 158
-            width: card.width - x - 26
-            height: card.body.height - y - 12
+            x: win.listWidth + 52
+            y: 116
+            width: card.width - x - 34
+            height: card.height - y - 20
             contentHeight: page.implicitHeight + 24
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -503,8 +468,8 @@ PanelWindow {
                     visible: Ui.settingsPage === "look"
                     spacing: 10
                     SettingRow {
-                        title: "Alloy icons"
-                        detail: "Alloy's own two-tone shapes for its apps, folders and files. Off: the same shapes on dark plates."
+                        title: "Two-tone icons"
+                        detail: "Our own two-tone shapes for apps, folders and files. Off: the same shapes on dark plates."
                         switchable: true
                         checked: Theme.iconStyle === "lines"
                         onToggled: on => { Theme.iconStyle = on ? "lines" : "crystal"; Ui.run(["facet-look", "icons", on ? "lines" : "crystal"]); }
@@ -534,7 +499,7 @@ PanelWindow {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: "The colour of the metal. Your accent colour goes on top. Other apps and websites that can be light or dark follow along the next time they open."
+                                text: "The colours of windows, panels and the taskbar. Your accent colour goes on top. Other apps and websites that can be light or dark follow along the next time they open."
                                 color: Theme.dim
                                 font.family: Theme.font
                                 font.pixelSize: 15
@@ -728,7 +693,7 @@ PanelWindow {
                     // 2.4: Bridge
                     SettingRow {
                         title: "Clock and weather"
-                        detail: "Where their block of metal stands."
+                        detail: "Where the line curves up over them."
                         choices: [["left", "Left"], ["center", "Middle"], ["right", "Right"]]
                         current: Theme.barOption("clock")
                         onPicked: v => win.setBar("clock", v)

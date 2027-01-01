@@ -53,7 +53,8 @@ class Pages(unittest.TestCase):
 
 class Lift(unittest.TestCase):
     def test_rises_from_the_line(self):
-        self.assertIn("    WinFrame {\n        id: card", S)          # Alloy: a window of its own, not out of the taskbar
+        self.assertIn("    LinePanel { id: panel; y: win.ground;", S)          # Aphelion: the line goes around it
+        self.assertIn("Ui.settingsOpen ||", re.search(r"away: (.*)", read("Taskbar.qml")).group(1))       # (so the taskbar lets go of it)
         self.assertIn("exclusionMode: ExclusionMode.Ignore", S)
         self.assertIn("win.height - Math.max(Ui.oskHeight, Theme.barHeight + Theme.gap)", S)
 

@@ -53,7 +53,7 @@ Rectangle {
                     Layout.topMargin: 8
                     spacing: 8
                     FButton { text: "Choose a photo"; primary: true; onClicked: if (!card.busy) card.choose() }
-                    FButton { text: card.showOurs ? "Close these" : "One of Alloy's"; onClicked: card.showOurs = !card.showOurs }
+                    FButton { text: card.showOurs ? "Close these" : "One of ours"; onClicked: card.showOurs = !card.showOurs }
                     FButton { visible: Ui.face !== ""; text: "Use my initial"; onClicked: if (!card.busy) card.remove() }
                 }
             }

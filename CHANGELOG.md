@@ -9,6 +9,10 @@ Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-change
 - Start lifts that line up the screen, with your games, your apps and your recent files under it.
 - Starting up, signing in and the desktop are one scene now. The line of light lights up along the horizon while the PC starts and the planet goes round its star. On the sign-in screen the line curves up over your picture, and after the right password it sinks down to be your taskbar.
 - Quick controls: the line goes up around them. Keys that light up, thin sliders, and what's playing.
+- Settings: the line goes up and around it. One list down the side, with your groups and their pages, and plain lines on the page.
+- Notifications stand upright, with the line of light along the top running out with their time.
+- The games screen: the game you're on fills the sky, and all your games stand in a row under the line.
+- Switches and sliders are round, and what's picked is lit.
 - Your profile picture is on the sign-in screen too when your desktop loads while the PC starts. It was missing there.
 - Settings, About says what it's built on: Fedora. It still said Bazzite.
 

@@ -12,7 +12,7 @@ Item {
     function clamp(v) { return Math.max(0, Math.min(1, v)); }
 
     // Alloy: a flat slanted slab, filled up to where it's set
-    readonly property bool plate: true
+    readonly property bool plate: Theme.leanBy > 0
     SlantBox { visible: s.plate; anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 18; color: Theme.over(0.14) }
     SlantBox { visible: s.plate; anchors.verticalCenter: parent.verticalCenter; width: Math.max(14, s.clamp(s.value) * s.width); height: 18; color: Theme.accent }
     SlantBox { visible: s.plate; anchors.verticalCenter: parent.verticalCenter; x: Math.max(0, Math.min(s.width - width, s.clamp(s.value) * s.width - width + 6)); width: 24; height: 26; color: slide.pressed || slide.containsMouse ? Theme.accentMid : Theme.plateTop }
@@ -33,7 +33,7 @@ Item {
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0; color: Theme.accent }
-                GradientStop { position: 1; color: Theme.accent2 }
+                GradientStop { position: 1; color: Theme.accentMid }
             }
         }
     }
@@ -46,7 +46,7 @@ Item {
         radius: 14
         color: Theme.acc(0.28)
         anchors.verticalCenter: parent.verticalCenter
-        x: s.clamp(s.value) * (s.width - 16) - 6
+        x: s.clamp(s.value) * (s.width - 20) - 4
         scale: slide.pressed ? 1 : slide.containsMouse ? 0.85 : 0.5
         opacity: slide.pressed || slide.containsMouse ? 1 : 0
         Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
@@ -54,10 +54,10 @@ Item {
     }
     Rectangle {
         visible: !s.plate
-        width: 16
-        height: 16
-        radius: 8
-        color: "white"
+        width: 20
+        height: 20
+        radius: 10
+        color: Theme.light ? Theme.accent : "#f2fcfe"
         anchors.verticalCenter: parent.verticalCenter
         x: s.clamp(s.value) * (s.width - width)
         border.width: 1
