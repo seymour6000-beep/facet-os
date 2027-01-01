@@ -1,0 +1,10 @@
+[Unit]
+Description=Alloy test run
+After=graphical.target network-online.target greetd.service
+Wants=network-online.target
+[Service]
+Type=simple
+ExecStart=/usr/libexec/alloy-vmtest run
+TimeoutStopSec=5
+[Install]
+WantedBy=graphical.target

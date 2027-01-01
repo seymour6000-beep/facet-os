@@ -56,7 +56,7 @@ export QT_WAYLAND_DECORATION=vertex vblank_mode=0 QT_QPA_PLATFORMTHEME=kde
 export QT_QUICK_BACKEND=software
 # Alloy's own icons, as firstlogin sets them for you
 kwriteconfig6 --file kdeglobals --group Icons --key Theme Facet 2>/dev/null
-mkdir -p "$HOME/.local/state/facet"; echo off > "$HOME/.local/state/facet/wallpaper"
+mkdir -p "$HOME/.local/state/facet"; echo farsun > "$HOME/.local/state/facet/wallpaper"
 Q="qs -p /usr/share/vertex/quickshell/facet/shell.qml"
 L=/tmp/nout/steps.log
 # 3.2: as niri-startup does on a real PC, before anything else. Without it the phone link's service
@@ -126,7 +126,7 @@ $Q ipc call launcher open >> $L 2>&1; shot settings-then-start 2; $Q ipc call la
 step "accent colour (3.1.0)"; echo ember > "$HOME/.local/state/facet/accent"; sleep 2
 $Q ipc call settings page look >> $L 2>&1; shot settings-accent-ember 3; $Q ipc call settings close >> $L 2>&1
 $Q ipc call launcher open >> $L 2>&1; shot start-menu-ember 2; $Q ipc call launcher close >> $L 2>&1
-echo vertex > "$HOME/.local/state/facet/accent"; sleep 2
+echo farsun > "$HOME/.local/state/facet/accent"; sleep 2
 step "taskbar page"
 $Q ipc call settings page taskbar >> $L 2>&1; shot settings-taskbar 3; $Q ipc call settings close >> $L 2>&1
 step "notifications"; $Q ipc call notify open >> $L 2>&1; shot notifications 2; $Q ipc call notify close >> $L 2>&1
@@ -142,7 +142,7 @@ notify-send -a YouTube -i "$pic" -A watch=Watch -A later=Later "Building a cabin
 shot notifications-rise 2; $Q ipc call notify close >> $L 2>&1
 step "answer a message from its card (2.7)"
 if command -v dbus-monitor > /dev/null; then dbus-monitor --session "interface='org.freedesktop.Notifications',member='NotificationReplied'"; else busctl --user monitor org.freedesktop.Notifications; fi > /tmp/nout/replied.log 2>&1 & replied=$!
-notify-send -a Alloy -i "$pic" -A open=Open -A show="Show in Files" "Clip saved" "Last 30 seconds of Forza Horizon 5, in Videos, Clips" >> $L 2>&1 &
+notify-send -a Aphelion -i "$pic" -A open=Open -A show="Show in Files" "Clip saved" "Last 30 seconds of Forza Horizon 5, in Videos, Clips" >> $L 2>&1 &
 sleep 0.5; notify-send -a "KDE Connect" -h string:x-kde-display-appname:Messages -h string:x-kde-origin-name:Pixel -A inline-reply=Reply "Sam Keller" "Running ten minutes late. Can you save me a seat near the front?" >> $L 2>&1 &
 sleep 1; echo "NOTE-KEYBOARD $(niri msg --json layers 2>/dev/null | python3 -c 'import json,sys; print(" ".join(l["keyboard_interactivity"] for l in json.load(sys.stdin) if l["namespace"] == "vertex-notifications"))' 2>&1)" >> $L
 shot notifications-reply 1
@@ -311,11 +311,11 @@ grep -q "^Exec=steam -silent" "$HOME/.config/autostart/steam.desktop" && echo "S
 # Settings > Backup, with every real tool: save, change, restore
 facet-look accent ember >> $L 2>&1; facet-look bar clock left >> $L 2>&1
 /usr/libexec/facet/backup.py save > /tmp/nout/backup-save.json 2>> $L
-facet-look accent petrol >> $L 2>&1; facet-look bar clock right >> $L 2>&1; rm -f "$HOME/.config/autostart/steam.desktop"
+facet-look accent farsun >> $L 2>&1; facet-look bar clock right >> $L 2>&1; rm -f "$HOME/.config/autostart/steam.desktop"
 /usr/libexec/facet/backup.py restore "$(python3 -c 'import json; print(json.load(open("/tmp/nout/backup-save.json"))["path"])')" > /tmp/nout/backup-restore.json 2>> $L
 cat /tmp/nout/backup-save.json /tmp/nout/backup-restore.json >> $L
 [ "$(facet-look accent status)" = ember ] && facet-look bar status | grep -qx clock=left && [ -f "$HOME/.config/autostart/steam.desktop" ] && echo "BACKUP-OK" >> $L
-facet-look accent petrol >> $L 2>&1; facet-look bar clock center >> $L 2>&1; sleep 1
+facet-look accent farsun >> $L 2>&1; facet-look bar clock center >> $L 2>&1; sleep 1
 for pg in mouse startup backup; do $Q ipc call settings page $pg >> $L 2>&1; shot settings-$pg 3; done
 $Q ipc call settings close >> $L 2>&1
 step "emoji picker (4.2)"
@@ -476,7 +476,7 @@ bash -c 'sleep 12; :' SteamLaunch AppId=892970 & sleep 5; VERTEX_COMPOSITOR=niri
 for _ in $(seq 1 40); do sleep 1; /usr/libexec/facet/backup.py undo-list > /tmp/nout/undo.json 2>> $L; grep -q "Accent" /tmp/nout/undo.json && break; done
 cat /tmp/nout/undo.json >> $L
 /usr/libexec/facet/backup.py undo "$(python3 -c 'import json; print(json.load(open("/tmp/nout/undo.json"))[0]["id"])')" >> $L 2>&1
-[ "$(facet-look accent status)" = petrol ] && echo "CORE-UNDO-OK" >> $L
+[ "$(facet-look accent status)" = farsun ] && echo "CORE-UNDO-OK" >> $L
 step "the truck logbook, with a stand-in game (3.1)"
 $Q ipc call logbook open >> $L 2>&1; sleep 2; $Q ipc call logbook close >> $L 2>&1
 tg="$HOME/.local/share/Steam/steamapps/common/American Truck Simulator"; ta="$HOME/.local/share/Steam/steamapps/appmanifest_270880.acf"; mkdir -p "$tg/bin/linux_x64" "$HOME/.local/share/Steam/steamapps"
@@ -563,7 +563,7 @@ VERTEX_COMPOSITOR=niri facet-snip open >> $L 2>&1; echo "snip rc=$?" >> $L; shot
 
 step "notification history (3.3.0)"
 notify-send -a Steam "Download complete" "Forza Horizon 5 is ready to play" >> $L 2>&1
-notify-send -a Alloy "Update ready" "Alloy OS 3.3.0 is ready. Restart when you like." >> $L 2>&1
+notify-send -a Aphelion "Update ready" "Aphelion 3.3.0 is ready. Restart when you like." >> $L 2>&1
 sleep 8
 $Q ipc call calendar open >> $L 2>&1; shot notification-history 2; $Q ipc call calendar close >> $L 2>&1
 step "welcome and game bar (Alloy)"; for w in welcome gamebar; do $Q ipc call $w open >> $L 2>&1; shot $w 3; $Q ipc call $w close >> $L 2>&1; sleep 1; done
@@ -650,15 +650,15 @@ for th in light cream black pine; do facet-look theme $th >> $L 2>&1; sleep 2
     $Q ipc call deck open >> $L 2>&1; shot theme-$th 2; $Q ipc call deck close >> $L 2>&1; done
 for th in copper steel; do facet-look theme $th >> $L 2>&1; facet-files "$HOME" > /tmp/nout/files-$th.log 2>&1 & sleep 7; shot theme-$th 1; pkill -f quickshell/facet-files; sleep 1
     $Q ipc call launcher open >> $L 2>&1; shot theme-$th-start 2; $Q ipc call launcher tools >> $L 2>&1; shot theme-$th-tools 2; $Q ipc call launcher close >> $L 2>&1; done
-facet-wallpaper nighthaul; shot wall-nighthaul 3; facet-wallpaper on; shot wall-animated 5; facet-wallpaper alloy
+facet-wallpaper nighthaul; shot wall-nighthaul 3; facet-wallpaper on; shot wall-animated 5; facet-wallpaper farsun
 facet-look theme light; $Q ipc call launcher open >> $L 2>&1; shot theme-light-start 2; $Q ipc call launcher close >> $L 2>&1
 $Q ipc call settings page look >> $L 2>&1; shot theme-light-settings 3; $Q ipc call settings close >> $L 2>&1
 facet-files "$HOME" > /tmp/nout/files-light.log 2>&1 & sleep 5; shot theme-light-files 1; pkill -f quickshell/facet-files; sleep 1
 facet-look theme dark; facet-look bar size large; facet-look bar apps center; sleep 2; shot taskbar-large 1
 facet-look bar size small; facet-look bar search icon; sleep 2; shot taskbar-small 1
-rm -f "$HOME/.local/state/facet/taskbar-options"; facet-look theme alloy; [ "$(facet-look theme status)" = alloy ] && echo "THEMES-OK" >> $L; sleep 1
+rm -f "$HOME/.local/state/facet/taskbar-options"; facet-look theme farsun; [ "$(facet-look theme status)" = farsun ] && echo "THEMES-OK" >> $L; sleep 1
 mv /tmp/steam-kept "$ST"
-facet-look theme light; sleep 1; $Q ipc call bigscreen open >> $L 2>&1; shot big-screen-light 5; $Q ipc call bigscreen close >> $L 2>&1; facet-look theme alloy; sleep 1
+facet-look theme light; sleep 1; $Q ipc call bigscreen open >> $L 2>&1; shot big-screen-light 5; $Q ipc call bigscreen close >> $L 2>&1; facet-look theme farsun; sleep 1
 $Q ipc call bigscreen open >> $L 2>&1; shot gpu-big-screen 5; $Q ipc call bigscreen close >> $L 2>&1; sleep 1
 $Q ipc call report quick "" >> $L 2>&1; shot gpu-report-quick 2; $Q ipc call report close >> $L 2>&1
 # Night Drive's road needs a graphics chip (the first half of this test has none): is it really drawn?
@@ -679,7 +679,7 @@ $Q ipc call launcher open >> $L 2>&1; shot face-start 3; $Q ipc call launcher cl
 $Q ipc call lock lock >> $L 2>&1; shot face-lock 4; $Q ipc call lock close >> $L 2>&1; sleep 2
 
 step "sign-in screen"
-mkdir -p /tmp/gaccent; echo ember > /tmp/gaccent/greg; cp /var/lib/vertex/accent/root.face.jpg /tmp/gaccent/greg.face.jpg
+mkdir -p /tmp/gaccent; echo farsun > /tmp/gaccent/greg; cp /var/lib/vertex/accent/root.face.jpg /tmp/gaccent/greg.face.jpg
 VERTEX_GREETER_TEST=1 VERTEX_GREETER_PASSWD=/tmp/passwd-greg VERTEX_GREETER_STATE=/tmp/gstate \
     VERTEX_GREETER_ACCENTS=/tmp/gaccent qs -p /usr/share/vertex/greeter/greeter.qml > /tmp/nout/greeter.log 2>&1 &
 gpid=$!

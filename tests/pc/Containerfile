@@ -1,0 +1,8 @@
+# A copy of a system image with the tester inside. Never published.
+ARG IMG
+FROM ${IMG}
+COPY agent.sh /usr/libexec/alloy-vmtest
+COPY alloy-vmtest-user.service alloy-vmtest.service /usr/lib/systemd/system/
+RUN chmod 755 /usr/libexec/alloy-vmtest && systemctl enable alloy-vmtest-user.service alloy-vmtest.service && \
+    systemctl mask facet-firstboot.service uupd.timer facet-update-watch.timer && \
+    printf '[[registry]]\nlocation = "10.0.2.2:5000"\ninsecure = true\n' > /etc/containers/registries.conf.d/99-vmtest.conf

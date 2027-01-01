@@ -12,8 +12,9 @@
 # facet-look icons lines|crystal|status — 5.0: Alloy's app icons as bare lines (default)
 #   or 4.x's crystal tiles.
 # facet-look whole alloy — Alloy's whole look at once (theme, icons, background, accent).
-# facet-look upgrade — run at every start: Alloy's look once, for a PC that comes from Vertex;
-#   and what the old taskbar and corner styles left behind goes (2.5).
+# facet-look whole farsun — Aphelion's.
+# facet-look upgrade — run at every start: Aphelion's look once, for a PC that comes from Alloy
+#   or Vertex; and what the old taskbar and corner styles left behind goes (2.5).
 # facet-look frames — KDE's window frames (the safety net) get Alloy's own, if it's there.
 set -u
 source /usr/libexec/facet/common.sh
@@ -153,19 +154,24 @@ case "${1:-}:${2:-}" in
     whole:alloy)    wear alloy lines "$([ "$(head -c 8 "$FACET_STATE/wallpaper" 2>/dev/null | tr -cd a-z)" = own ] && echo own || echo alloy)"
                     apply_theme alloy          # other apps go light too, whatever they were
                     "$0" accent petrol ;;
-    # Alloy 0.0.1: a PC that comes from Vertex gets Alloy's look once (a photo of your own stays).
-    # What you had is kept in look-vertex.
+    whole:farsun)   wear farsun lines "$([ "$(head -c 8 "$FACET_STATE/wallpaper" 2>/dev/null | tr -cd a-z)" = own ] && echo own || echo farsun)"
+                    apply_theme farsun         # other apps go dark too, whatever they were
+                    "$0" accent farsun ;;
+    # Aphelion 0.0.1: a PC that comes from Alloy or Vertex gets Aphelion's look once (a photo of
+    # your own stays). What you had is kept: in look-vertex, where Vertex finds it again, or in
+    # look-before (from Alloy).
     upgrade:)
-        [ -f "$FACET_STATE/look-alloy" ] && { tidy; exit 0; }
+        [ -f "$FACET_STATE/look-aphelion" ] && { tidy; exit 0; }
         mkdir -p "$FACET_STATE"
         exec 8> "$FACET_STATE/look-alloy.lock"; flock -w 15 8 2>/dev/null     # one at a time
-        [ -f "$FACET_STATE/look-alloy" ] && exit 0
+        [ -f "$FACET_STATE/look-aphelion" ] && exit 0
+        kept=look-vertex; [ -f "$FACET_STATE/look-alloy" ] && kept=look-before
         for k in theme corner-style taskbar-style icon-style wallpaper accent; do
             printf '%s=%s\n' "$k" "$(head -c 32 "$FACET_STATE/$k" 2>/dev/null | tr -cd a-z0-9)"
-        done > "$FACET_STATE/look-vertex"
+        done > "$FACET_STATE/$kept"
         tidy
-        touch "$FACET_STATE/look-alloy"         # first, so a problem below can't change your look again later
-        "$0" whole alloy ;;
+        touch "$FACET_STATE/look-alloy" "$FACET_STATE/look-aphelion"      # first, so a problem below can't change your look again later
+        "$0" whole farsun ;;
     frames:)        frames ;;
-    *) echo "usage: facet-look accent NAME|status | facet-look theme NAME|status | facet-look bar KEY VALUE | facet-look snap KEY VALUE | facet-look icons lines|crystal | facet-look whole alloy | facet-look upgrade | facet-look frames" >&2; exit 2 ;;
+    *) echo "usage: facet-look accent NAME|status | facet-look theme NAME|status | facet-look bar KEY VALUE | facet-look snap KEY VALUE | facet-look icons lines|crystal | facet-look whole farsun|alloy | facet-look upgrade | facet-look frames" >&2; exit 2 ;;
 esac

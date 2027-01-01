@@ -118,7 +118,7 @@ moving_to() {
     sr="$(staged_root)"; [ -n "$sr" ] || return 0
     r="$(tr -d '[:space:]' < "$sr/usr/share/facet/image-ref" 2>/dev/null)"
     [ "${r%:*}" = "$(tr -d '[:space:]' < "$SHARE/image-ref" 2>/dev/null | sed 's/:[^:/]*$//')" ] && return 0
-    case "$r" in */alloy-os:*) echo Alloy ;; */facet-os:*) echo Vertex ;; esac
+    case "$r" in */alloy-os:*) echo Alloy ;; */aphelion-os:*) echo Aphelion ;; */facet-os:*) echo Vertex ;; esac
 }
 
 status() {

@@ -50,7 +50,7 @@ check "gives up after 3 crashes" '[ "$(cat $T/qsruns)" = 3 ] && [ $rc = 1 ]'
 check "restores Plasma panel after crashes" 'grep -q "loadTemplate" "$LOG"'
 check "warns the user" 'grep -q "^notify-send" "$LOG"'
 check "welcome tour only on first start" '[ "$(grep -c "qs start welcome=1" $LOG)" = 1 ] && [ "$(grep -c "qs start welcome=0" $LOG)" = 2 ]'
-check "first login set dark look + wallpaper" 'grep -q "plasma-apply-colorscheme BreezeDark" "$LOG" && grep -q "AlloyMetal" "$LOG" && grep -q "^kscreen-doctor\|facet-display" "$LOG"'
+check "first login set dark look + wallpaper" 'grep -q "plasma-apply-colorscheme BreezeDark" "$LOG" && grep -q "AphelionFarSun" "$LOG" && grep -q "^kscreen-doctor\|facet-display" "$LOG"'
 check "first login set keyboard shortcuts" 'grep -q "Meta+Space" "$LOG" && grep -q "ModifierOnlyShortcuts" "$LOG"'
 : > "$LOG"; rm -f "$T/qsruns"
 QS_RC=0 timeout 30 facet-session; rc=$?
@@ -107,7 +107,7 @@ cp "$T/busctl.bak" "$FAKE/busctl"
 
 echo "files look (1.3.4)"
 : > "$LOG"; facet-files-look apply
-check "Light colours with a light theme, icons and tidy Files window" 'grep -q "plasma-apply-colorscheme BreezeLight" "$LOG" && grep -q "Theme Facet" "$LOG" && grep -q "MenuBar Disabled" "$LOG"'
+check "Dark colours, icons and tidy Files window" 'grep -q "plasma-apply-colorscheme FacetGlass" "$LOG" && grep -q "Theme Facet" "$LOG" && grep -q "MenuBar Disabled" "$LOG"'
 : > "$LOG"; facet-files-look undo
 check "undo goes back to Breeze" 'grep -q "plasma-apply-colorscheme BreezeDark" "$LOG" && grep -q "Theme breeze-dark" "$LOG"'
 facet-files-look nonsense 2>/dev/null; check "unknown option refused" '[ $? = 2 ]'
@@ -125,15 +125,15 @@ check "the icon theme is not forced back on" '! grep -q "^kwriteconfig6.*Icons -
 echo "lock screen background (2.0.1)"
 mk kreadconfig6 'case "$*" in *"--key Image"*) echo "${LOCK_IMG:-}";; *) echo "${ICON_THEME:-Facet}";; esac'
 rm -f "$ST/lockbg-v2"; : > "$LOG"; LOCK_IMG="file:///usr/share/wallpapers/FacetSignIn/" /usr/libexec/facet/firstlogin >/dev/null 2>&1
-check "1.x lock picture swapped for Alloy Night" 'grep -q "kscreenlockerrc.*--key Image file:///usr/share/wallpapers/AlloyNight/" "$LOG" && [ -f "$ST/lockbg-v2" ]'
+check "1.x lock picture swapped for Far Sun" 'grep -q "kscreenlockerrc.*--key Image file:///usr/share/wallpapers/AphelionFarSun/" "$LOG" && [ -f "$ST/lockbg-v2" ]'
 rm -f "$ST/lockbg-v2"; : > "$LOG"; LOCK_IMG="file:///home/me/cat.jpg" /usr/libexec/facet/firstlogin >/dev/null 2>&1
-check "your own lock picture is kept" '! grep -q "AlloyNight" "$LOG"'
+check "your own lock picture is kept" '! grep -q "AphelionFarSun" "$LOG"'
 : > "$LOG"; LOCK_IMG="file:///usr/share/wallpapers/FacetSignIn/" /usr/libexec/facet/firstlogin >/dev/null 2>&1
-check "only once" '! grep -q "AlloyNight" "$LOG"'
+check "only once" '! grep -q "AphelionFarSun" "$LOG"'
 rm -f "$ST/lockbg-v3"; : > "$LOG"; LOCK_IMG="file:///usr/share/wallpapers/VertexRidgeline/" /usr/libexec/facet/firstlogin >/dev/null 2>&1
-check "3.7.0: removed Ridgeline lock picture swapped for Alloy Night" 'grep -q "kscreenlockerrc.*--key Image file:///usr/share/wallpapers/AlloyNight/" "$LOG" && [ -f "$ST/lockbg-v3" ]'
+check "3.7.0: removed Ridgeline lock picture swapped for Far Sun" 'grep -q "kscreenlockerrc.*--key Image file:///usr/share/wallpapers/AphelionFarSun/" "$LOG" && [ -f "$ST/lockbg-v3" ]'
 rm -f "$ST/lockbg-v3"; : > "$LOG"; LOCK_IMG="file:///home/me/cat.jpg" /usr/libexec/facet/firstlogin >/dev/null 2>&1
-check "3.7.0: your own lock picture still kept" '! grep -q "AlloyNight" "$LOG"'
+check "3.7.0: your own lock picture still kept" '! grep -q "AphelionFarSun" "$LOG"'
 
 echo "window frames (2.0.2)"
 mkdir -p "$T/prismroot/usr/lib64/qt6/plugins/org.kde.kdecoration3"; : > "$T/prismroot/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.vertex.prism.so"
@@ -143,7 +143,7 @@ check "Alloy Prism frame" 'grep -q "kwinrc --group org.kde.kdecoration2 --key li
 check "plugin missing: stays on Breeze" '! grep -q "org.vertex.prism" "$LOG"'
 
 echo "one taskbar, one shape (Alloy 2.5)"
-echo gem > "$ST/corner-style"; touch "$ST/round-corners"; echo dock > "$ST/taskbar-style"; touch "$ST/look-alloy"; facet-look upgrade
+echo gem > "$ST/corner-style"; touch "$ST/round-corners"; echo dock > "$ST/taskbar-style"; touch "$ST/look-alloy" "$ST/look-aphelion"; facet-look upgrade
 check "what the old styles left behind goes" '[ ! -e "$ST/corner-style" ] && [ ! -e "$ST/round-corners" ] && [ ! -e "$ST/taskbar-style" ]'
 facet-look corners gem >/dev/null 2>&1; r1=$?; facet-look taskbar dock >/dev/null 2>&1; r2=$?
 check "the old styles are refused" '[ $r1 = 2 ] && [ $r2 = 2 ]'
@@ -256,7 +256,7 @@ check "Background tile off: a still picture, the metal" 'grep -q "evaluateScript
 check "Background tile on: animated again" 'grep -q "evaluateScript.*org.facet.aurora" "$LOG" && [ ! -f "$ST/wallpaper-still" ]'
 
 rm -f "$ST/lockbg-v4"; : > "$LOG"; LOCK_IMG="file:///usr/share/wallpapers/VertexShore/" /usr/libexec/facet/firstlogin >/dev/null 2>&1
-check "1.3: a drawn lock picture swapped for Alloy Night" 'grep -q "kscreenlockerrc.*--key Image file:///usr/share/wallpapers/AlloyNight/" "$LOG" && [ -f "$ST/lockbg-v4" ]'
+check "1.3: a drawn lock picture swapped for Far Sun" 'grep -q "kscreenlockerrc.*--key Image file:///usr/share/wallpapers/AphelionFarSun/" "$LOG" && [ -f "$ST/lockbg-v4" ]'
 echo "wallpaper set (1.3)"
 : > "$LOG"; facet-wallpaper ocean
 check "KDE: a named picture is applied" 'grep -q "evaluateScript.*org.kde.image.*AlloyOcean" "$LOG" && [ "$(facet-wallpaper current)" = ocean ] && [ "$(facet-wallpaper status)" = off ]'

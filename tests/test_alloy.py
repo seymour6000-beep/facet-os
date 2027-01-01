@@ -77,13 +77,28 @@ class Look(unittest.TestCase):
             r = look(d, "upgrade")
             self.assertEqual(r.returncode, 0, r.stderr)
             got = {k: open(d + "/facet/" + k).read().strip() for k in ("theme", "accent", "wallpaper")}
-            self.assertEqual(got, {"theme": "alloy", "accent": "petrol", "wallpaper": "own"})
+            self.assertEqual(got, {"theme": "farsun", "accent": "farsun", "wallpaper": "own"})
             self.assertFalse(os.path.exists(d + "/facet/taskbar-style"))
             self.assertIn("accent=ember", open(d + "/facet/look-vertex").read())
             # only once: what you pick afterwards stays
             look(d, "theme", "night")
             look(d, "upgrade")
             self.assertEqual(open(d + "/facet/theme").read().strip(), "night")
+
+    def test_coming_from_alloy(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(d + "/facet")
+            for k, v in (("theme", "night"), ("accent", "ember"), ("icon-style", "crystal"), ("wallpaper", "nighthaul"), ("look-alloy", ""), ("look-vertex", "accent=rose")):
+                open(d + "/facet/" + k, "w").write(v + "\n")
+            self.assertEqual(look(d, "upgrade").returncode, 0)
+            got = {k: open(d + "/facet/" + k).read().strip() for k in ("theme", "accent", "wallpaper", "icon-style")}
+            self.assertEqual(got, {"theme": "farsun", "accent": "farsun", "wallpaper": "farsun", "icon-style": "lines"})
+            before = open(d + "/facet/look-before").read()
+            for l in ("theme=night", "accent=ember", "wallpaper=nighthaul"):
+                self.assertIn(l, before)
+            self.assertIn("accent=rose", open(d + "/facet/look-vertex").read())      # Vertex's own is still there for going back to Vertex
+            look(d, "accent", "gold"); look(d, "upgrade")
+            self.assertEqual(open(d + "/facet/accent").read().strip(), "gold")       # only once
 
 
 class SignIn(unittest.TestCase):

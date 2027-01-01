@@ -140,7 +140,7 @@ class Switch(unittest.TestCase):
         if ALLOY:
             kept = dict(l.strip().split("=") for l in open(st + "/look-vertex"))
             self.assertEqual(kept, look)
-            self.assertEqual(open(st + "/theme").read().strip(), "alloy")
+            self.assertEqual(open(st + "/theme").read().strip(), "farsun")
         else:
             self.assertEqual({k: open(st + "/" + k).read().strip() for k in look}, look)
             self.assertFalse(os.path.exists(st + "/look-alloy")); self.assertFalse(os.path.exists(st + "/look-vertex"))
