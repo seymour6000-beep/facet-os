@@ -211,6 +211,7 @@ PanelWindow {
         id: levers
         visible: deck.sheet
         deck: deck
+        pageTall: detail.implicitHeight
         width: parent.width
         height: parent.height - Theme.barHeight - Theme.gap
     }

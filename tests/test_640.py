@@ -17,7 +17,7 @@ def read(*p):
 
 class Mark(unittest.TestCase):
     def test_same_mark_in_the_icon_and_the_browser(self):
-        """Aphelion's orbit, star and planet. (The boot screen still has Alloy's mark: a later round.)"""
+        """Aphelion's orbit, star and planet."""
         qml = read("system_files/usr/share/vertex/quickshell/facet/FacetLogo.qml")
         self.assertIn("ctx.arc(93, 50, 8, 0, 2 * Math.PI)", qml)
         pics = [read("system_files", f) for f in ("usr/share/icons/hicolor/scalable/apps/facet.svg", "usr/share/vertex/browser/logo.svg")]
@@ -31,7 +31,10 @@ class Boot(unittest.TestCase):
         s = read("system_files/usr/share/plymouth/themes/facet/facet.script")
         names = set(re.findall(r'"([\w-]+\.png)"', s))
         self.assertIn('pic("mark-" + i + ".png")', s)
+        self.assertIn('Image("line-" + i + ".png")', s)
         names |= {"mark-%d.png" % i for i in range(int(re.search(r"FRAMES = (\d+)", s).group(1)))}
+        names |= {"line-%d.png" % i for i in range(int(re.search(r"SLICES = (\d+)", s).group(1)))}
+        names -= {"mark-.png", "line-.png"}
         self.assertGreater(len(names), 40)
         for n in names:
             self.assertTrue(os.path.getsize(os.path.join(PLY, n)) > 100, n)

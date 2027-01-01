@@ -89,7 +89,7 @@ class Look(unittest.TestCase):
 class SignIn(unittest.TestCase):
     def test_the_greeter_gets_every_part_it_draws_with(self):
         line = next(l for l in read("build_files/build.sh").splitlines() if "SignInView Osk" in l)
-        for part in ("Theme", "SlantBox", "Grain", "FacetLogo", "Icon", "Osk", "Prism"):
+        for part in ("Theme", "SlantBox", "Grain", "FacetLogo", "Icon", "Osk", "Prism", "LightLine", "FacePic"):
             self.assertIn(part, line)
         for w in re.search(r"for w in (AphelionFarSun AlloyMetal [^;]*);", read("build_files/build.sh")).group(1).split():
             self.assertTrue(os.path.isdir(os.path.join(SYS, "usr/share/wallpapers", w)), w)
@@ -176,7 +176,7 @@ class Own(unittest.TestCase):
     def test_every_app_gets_the_shapes(self):
         b = read("build_files/build.sh")
         self.assertIn("{Shapes.js,grain.frag.qsb} /usr/share/vertex/quickshell/facet/{SlantBox,MenuStrip,Grain}.qml", b)
-        self.assertIn("facet/{Shapes.js,grain.frag.qsb,mark.png,boot-back.png,boot-block.png} /usr/share/vertex/greeter/", b)
+        self.assertIn("facet/{Shapes.js,grain.frag.qsb,mark.png,boot-back.png} /usr/share/vertex/greeter/", b)
 
     def test_apps_start_from_the_left(self):
         self.assertIn('apps: ["left", "center", "right"]', read(QML + "Theme.qml"))
@@ -241,7 +241,7 @@ class Brushed(unittest.TestCase):
         b = read("build_files/build.sh")
         for line in ("{Shapes.js,grain.frag.qsb} /usr/share/vertex/quickshell/facet/{SlantBox,MenuStrip,Grain}.qml",
                      "{Shapes.js,grain.frag.qsb,SlantBox.qml,Grain.qml} /usr/share/vertex/browser/",
-                     "{Shapes.js,grain.frag.qsb,mark.png,boot-back.png,boot-block.png} /usr/share/vertex/greeter/", "SlantBox Grain Curtain; do"):
+                     "{Shapes.js,grain.frag.qsb,mark.png,boot-back.png} /usr/share/vertex/greeter/", "SlantBox Grain Curtain LightLine; do"):
             self.assertIn(line, b)
 
     def test_copper_and_steel(self):

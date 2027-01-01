@@ -7,6 +7,9 @@ Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-change
 - A new system, built on Alloy 3.5 and keeping what it does. New name, new logo, and a new look called Far Sun: dark water, a tiny sun and ice blue.
 - One line of light runs along the top of the taskbar and curves up over the clock in the middle.
 - Start lifts that line up the screen, with your games, your apps and your recent files under it.
+- Starting up, signing in and the desktop are one scene now. The line of light lights up along the horizon while the PC starts and the planet goes round its star. On the sign-in screen the line curves up over your picture, and after the right password it sinks down to be your taskbar.
+- Quick controls: the line goes up around them. Keys that light up, thin sliders, and what's playing.
+- Your profile picture is on the sign-in screen too when your desktop loads while the PC starts. It was missing there.
 - Settings, About says what it's built on: Fedora. It still said Bazzite.
 
 ## 3.5.0 — January 1, 2027

@@ -12,7 +12,7 @@ Rectangle {
     SlantBox {
         visible: b.plate
         anchors.fill: parent
-         slant: Math.round(height * 0.5)
+         slant: Math.round(height * Theme.leanBy)
         // 1.1: brushed metal, or your accent in metal
         readonly property bool plain: !b.primary && !b.danger
         color: plain ? (m.containsMouse ? Theme.plateHover : Theme.plateLight) : b.fill

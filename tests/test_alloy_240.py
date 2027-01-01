@@ -56,17 +56,19 @@ class Taskbar(unittest.TestCase):
 
 
 class TheWayIn(unittest.TestCase):
-    def test_the_same_pictures(self):
-        for a, b in (("back.png", "boot-back.png"), ("block.png", "boot-block.png")):
-            from PIL import Image
-            self.assertEqual(Image.open(PLY + a).convert("RGBA").tobytes(), Image.open(QS + b).convert("RGBA").tobytes(), a)
+    def test_the_same_picture(self):
+        from PIL import Image
+        self.assertEqual(Image.open(PLY + "back.png").convert("RGB").tobytes(), Image.open(QS + "boot-back.png").convert("RGB").tobytes())
 
     def test_the_same_places(self):
+        """the start-up screen and the curtain: the horizon, the mark, the name and the words"""
         s, c = read(PLY + "facet.script"), read(QS + "Curtain.qml")
-        for there, here in (("TOP + 754 * S", "curtain.top0 + 754 * curtain.s"), ("TOP + 290 * S", "curtain.top0 + 290 * curtain.s"),
-                            ("TOP + 518 * S", "curtain.top0 + 518 * curtain.s"), ("TOP + 813 * S", "curtain.top0 + 813 * curtain.s"), ("606 * S", "606 +"), ("646 * S", "-646 -")):
+        for there, here in (("H / 2 + 0.055 * back.image.GetHeight()", "height / 2 + 0.055 * 720 * k"), ("LINE - 400 * S", "curtain.line0 - 400 * curtain.s"),
+                            ("LINE - 186 * S", "curtain.line0 - 186 * curtain.s")):
             self.assertIn(there, s)
             self.assertIn(here, c)
+        self.assertIn("height * 0.555", read(QS + "SignInView.qml"))       # and the sign-in screen's line
+        self.assertIn("round(H * .555)", read(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools/renders/farsun.py")))
 
     def test_nothing_global_is_used_twice(self):
         """in the start-up script a name set inside a function is the same one everywhere"""
@@ -78,7 +80,7 @@ class TheWayIn(unittest.TestCase):
     def test_the_curtain_ends_as_the_taskbar(self):
         c = read(QS + "Curtain.qml")
         self.assertIn("bar: Theme.barHeight + Theme.gap", c)
-        self.assertIn("edge: lift * (height - bar)", c)
+        self.assertIn("edge: line0 + lift * (height - bar - line0)", c)
 
     def test_a_locked_screen_stays_covered(self):
         e = read(SF + "share/vertex/greeter/early.qml")

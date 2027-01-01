@@ -1,6 +1,6 @@
 [Plymouth Theme]
-Name=Alloy
-Description=Alloy OS boot splash
+Name=Aphelion
+Description=Aphelion boot splash
 ModuleName=script
 
 [script]

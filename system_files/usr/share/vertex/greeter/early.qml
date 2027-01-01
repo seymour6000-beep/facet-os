@@ -16,6 +16,10 @@ ShellRoot {
     readonly property string run: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/facet"
     readonly property string person: Quickshell.env("ALLOY_NAME") || ""
     property string version: ""
+    // your profile picture, if you have one (the same file as Ui.qml has)
+    readonly property string faceFile: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/alloy/face.jpg"
+    property string face: ""
+    FileView { path: root.faceFile; printErrors: false; onLoaded: root.face = "file://" + root.faceFile }
     property var weather: null
     property bool busy: false
     property bool failed: false
@@ -117,6 +121,7 @@ ShellRoot {
                 anchors.fill: parent
                 main: surf.screen === Quickshell.screens[0]
                 userName: root.person
+                face: root.face
                 clock24: Theme.clock24
                 busy: root.busy || root.open
                 failed: root.failed
