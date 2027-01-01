@@ -150,12 +150,12 @@ while :; do
     facet_log "shell exited with code $rc (failure $fails of $MAX_FAILS)"
     if [ "$fails" -ge "$MAX_FAILS" ] && [ "$NIRI" = 1 ]; then
         # No Plasma to fall back to inside a Niri session: keep trying, more slowly.
-        facet_notify "Alloy shell restarting" "The taskbar stopped; trying again. Sign out and pick \"Alloy (KDE)\" if it keeps happening."
+        facet_notify "Aphelion shell restarting" "The taskbar stopped; trying again. Sign out and pick \"Aphelion (KDE)\" if it keeps happening."
         fails=0; sleep 10; continue
     fi
     if [ "$fails" -ge "$MAX_FAILS" ]; then
         facet-plasma-panel show
-        facet_notify "Alloy shell stopped" "Plasma's panel is back. Run 'facet-session --facet' to try again."
+        facet_notify "Aphelion shell stopped" "Plasma's panel is back. Run 'facet-session --facet' to try again."
         exit 1
     fi
     sleep 2

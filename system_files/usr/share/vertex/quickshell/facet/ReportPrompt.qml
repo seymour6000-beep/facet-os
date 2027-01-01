@@ -65,7 +65,7 @@ PanelWindow {
                     spacing: 2
                     Text {
                         Layout.fillWidth: true
-                        text: "Alloy hit a problem — report it?"
+                        text: "Aphelion hit a problem — report it?"
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 17

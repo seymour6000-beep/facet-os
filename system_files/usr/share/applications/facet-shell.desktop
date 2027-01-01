@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Alloy Shell
+Name=Aphelion Shell
 GenericName=Desktop shell
-Comment=Turn the Alloy desktop back on (after using Classic Plasma)
+Comment=Turn the Aphelion desktop back on (after using Classic Plasma)
 Exec=facet-session --facet
 Icon=facet
 Categories=Settings;DesktopSettings;

@@ -49,7 +49,7 @@ ColumnLayout {
         return l.slice(0, 6).concat(apps).filter(a => sec.edit.open.indexOf(a.id) < 0).slice(0, 10);
     }
 
-    SectionNote { visible: !Core.on; text: "Scenes need Alloy Core, which isn't running. Turn it on in This PC, Alloy Core." }
+    SectionNote { visible: !Core.on; text: "Scenes need Core, which isn't running. Turn it on in This PC, Core." }
 
     // ── the gears ──
     SettingRow {
@@ -90,8 +90,8 @@ ColumnLayout {
                     required property string modelData
                     readonly property bool on: sec.edit !== null && sec.edit.icon === modelData
                     width: 58; height: 46
-                    SlantBox { anchors.fill: parent; slant: 18; round: 7; metal: false; color: ic.on ? Theme.accentOnDark : icArea.containsMouse ? Theme.plateHover : Theme.plateLight; color2: ic.on ? Qt.darker(Theme.accentOnDark, 1.25) : Theme.plateLight2 }
-                    Icon { anchors.centerIn: parent; facet: ic.modelData; size: 23; tint: ic.on ? "#ffffff" : Theme.text }
+                    SlantBox { anchors.fill: parent; round: 12; metal: false; color: ic.on ? Theme.litTop : Theme.over(icArea.containsMouse ? 0.14 : 0.065); color2: ic.on ? Theme.litBottom : color; edge: ic.on ? "transparent" : Theme.over(0.13) }
+                    Icon { anchors.centerIn: parent; facet: ic.modelData; size: 23; tint: ic.on ? Theme.litInk : Theme.text }
                     MouseArea { id: icArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sec.put("icon", ic.modelData) }
                 }
             }

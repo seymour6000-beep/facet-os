@@ -8,9 +8,10 @@ SlantBox {
     property string tip: ""
     signal toggled(bool checked)
 
-    implicitWidth: row.implicitWidth + 42
+    implicitWidth: row.implicitWidth + 28
     implicitHeight: 34
-    color: checked ? Theme.picked : (m.containsMouse ? Theme.pressed : Theme.hover)
+    round: 10
+    color: checked ? Theme.here : (m.containsMouse ? Theme.pressed : Theme.hover)
 
     Row {
         id: row
@@ -18,9 +19,10 @@ SlantBox {
         spacing: 8
         SlantBox {
             anchors.verticalCenter: parent.verticalCenter
-            width: 14
+            width: 10
             height: 10
-            color: t.checked ? Theme.accent : Theme.faint
+            round: 5
+            color: t.checked ? Theme.accentMid : Theme.faint
         }
         Text {
             text: t.text

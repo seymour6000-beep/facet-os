@@ -25,7 +25,7 @@ FloatingWindow {
     readonly property bool failed: loaded && player.error !== MediaPlayer.NoError
     readonly property string currentName: current.substring(current.lastIndexOf("/") + 1)
 
-    title: loaded ? currentName + " — Alloy Player" : "Alloy Player"
+    title: loaded ? currentName + " — Player" : "Player"
     implicitWidth: 1280
     implicitHeight: 760
     color: "#0b0f11"
@@ -184,7 +184,7 @@ FloatingWindow {
                 anchors.fill: parent
                 gradient: Gradient {
                     GradientStop { position: 0; color: Theme.deepTop }
-                    GradientStop { position: 1; color: "#12181c" }
+                    GradientStop { position: 1; color: Theme.deepBottom }
                 }
             }
 
@@ -213,9 +213,11 @@ FloatingWindow {
                         required property var modelData
                         readonly property bool here: win.libRoot === modelData.path
                         anchors.verticalCenter: parent.verticalCenter
-                        width: tabRow.implicitWidth + 56
+                        width: tabRow.implicitWidth + 36
                         height: 36
-                        color: here ? Theme.accentMid : (tabMouse.containsMouse ? Theme.hover : "transparent")
+                        round: 11
+                        metal: false
+                        color: here ? Theme.hereDark : (tabMouse.containsMouse ? Theme.hover : "transparent")
                         Row {
                             id: tabRow
                             anchors.centerIn: parent
@@ -479,7 +481,7 @@ FloatingWindow {
             spacing: 12
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "Alloy Player can't play this file"
+                text: "Player can't play this file"
                 color: Theme.text
                 font.family: Theme.font
                 font.pixelSize: 19

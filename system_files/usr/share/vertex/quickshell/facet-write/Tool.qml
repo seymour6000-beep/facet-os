@@ -16,8 +16,9 @@ SlantBox {
 
     implicitWidth: 36
     implicitHeight: 36
-    slant: 12
-    color: m.pressed ? Theme.pressed : (active ? Theme.picked : (m.containsMouse ? Theme.hover : "transparent"))
+    round: 10
+    metal: false
+    color: m.pressed ? Theme.pressed : (active ? Theme.here : (m.containsMouse ? Theme.hover : "transparent"))
 
     Icon {
         anchors.centerIn: parent

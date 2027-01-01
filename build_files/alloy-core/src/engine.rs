@@ -45,7 +45,7 @@ const PARTS: &[(&str, &str, &str)] = &[
     ("drives", "Drives", "USB sticks and other drives"),
     ("mail", "Mail", "New email"),
     ("weather", "Weather", "Forecast and storm warnings"),
-    ("updates", "Updates", "New versions of Alloy, and the check after one"),
+    ("updates", "Updates", "New versions of Aphelion, and the check after one"),
     ("games", "Games", "Rules, settings per game and save backups"),
     ("guard", "Guard", "Watches the other parts, and looks for problems"),
 ];
@@ -286,7 +286,7 @@ impl Engine {
             let waits = q && (kids.iter().any(|c| c.quiet) || self.jobs.iter().any(|j| j.part == *id && j.quiet && j.part != "look"));
             let st = if !bad.is_empty() { "trouble" } else if kids.iter().any(|c| c.state == Up::Restarting) { "restarting" } else if waits { "waiting" } else { "ok" };
             let detail = match st {
-                "trouble" => format!("Not working: {}. Alloy keeps trying.", bad.join(", ")),
+                "trouble" => format!("Not working: {}. Aphelion keeps trying.", bad.join(", ")),
                 "restarting" => "Starting again…".into(),
                 "waiting" if *id == "weather" => "Storm warnings only, while you play".into(),
                 "waiting" if *id == "guard" => "Watching. Looking for problems waits for your game".into(),
@@ -539,11 +539,11 @@ impl Engine {
         self.version = v.clone();
         let _ = write_whole(&core_state().join("check.json"), &self.check.to_string());
         self.dirty = true;
-        if bad.is_empty() { if updated { self.say(format!("Alloy {v} is in, and everything works")); } return; }
+        if bad.is_empty() { if updated { self.say(format!("Aphelion {v} is in, and everything works")); } return; }
         let what = bad.join(" and ");
         self.say(format!("After the update to {v}, this stopped working: {what}"));
         std::thread::spawn(move || {
-            let (_, a) = run(&["notify-send", "-a", "Alloy", "-i", "dialog-warning", "-u", "critical", "-A", "back=Go back", "-A", "keep=Keep it", "--",
+            let (_, a) = run(&["notify-send", "-a", "Aphelion", "-i", "dialog-warning", "-u", "critical", "-A", "back=Go back", "-A", "keep=Keep it", "--",
                 &format!("Something stopped working after the update to {v}"), &format!("Not working: {what}. You can go back to the version you had.")], 3600);
             if a == "back" { run(&["qs", "-p", "/usr/share/vertex/quickshell/facet/shell.qml", "ipc", "call", "settings", "page", "updates"], 10); }
         });
@@ -688,10 +688,10 @@ impl Engine {
                 let bad: Vec<String> = st["parts"].as_array().unwrap().iter().filter(|p| p["state"] == "trouble").map(|p| p["name"].as_str().unwrap_or("").to_string()).collect();
                 let v = self.version.clone();
                 std::thread::spawn(move || {
-                    let mut t = format!("Your PC is on, with Alloy {v}. ");
+                    let mut t = format!("Your PC is on, with Aphelion {v}. ");
                     t += &if bad.is_empty() { "No problems.".to_string() } else { format!("Needs a look: {}.", bad.join(", ")) };
                     if let Some(g) = playing { t += &format!(" Playing {g}."); }
-                    if let Some(s) = ask(&["facet-update", "status"], 60)["staged"].as_str().filter(|s| !s.is_empty()) { t += &format!(" Alloy {s} is ready to install."); }
+                    if let Some(s) = ask(&["facet-update", "status"], 60)["staged"].as_str().filter(|s| !s.is_empty()) { t += &format!(" Aphelion {s} is ready to install."); }
                     let _ = tx.send(Msg::Reply(id, json!({"ok": true, "text": t})));
                 });
             }
@@ -707,8 +707,8 @@ impl Engine {
                     } else {
                         let a = ask(&["facet-update", "available"], 90);
                         match (a["ok"] == json!(true), a["newer"] == json!(true)) {
-                            (true, true) => format!("Alloy {} is out. Press the button again within 2 minutes to get it.", a["version"].as_str().unwrap_or("")),
-                            (true, false) => "Alloy is up to date.".into(),
+                            (true, true) => format!("Aphelion {} is out. Press the button again within 2 minutes to get it.", a["version"].as_str().unwrap_or("")),
+                            (true, false) => "Aphelion is up to date.".into(),
                             _ => "Couldn't reach the update server. Try again later.".into(),
                         }
                     };

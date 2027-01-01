@@ -261,10 +261,10 @@ FloatingWindow {
         Layout.fillWidth: true
         implicitHeight: 42
         color: "transparent"
-        SlantBox { visible: si.on || sm.containsMouse; anchors.fill: parent; flatLeft: true; color: si.on ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.10) }
-        Icon { x: 24; anchors.verticalCenter: parent.verticalCenter; facet: si.facet; size: 21; ownInk: si.on ? "#ffffff" : Theme.plateText }
-        Text { x: 58; anchors.verticalCenter: parent.verticalCenter; text: si.label; color: si.on ? "#ffffff" : Theme.plateText; font.family: Theme.font; font.pixelSize: 18; font.weight: si.on ? Font.DemiBold : Font.Normal }
-        Rectangle { visible: si.badge > 0; anchors.right: parent.right; anchors.rightMargin: 34; anchors.verticalCenter: parent.verticalCenter; width: Math.max(20, bt.implicitWidth + 12); height: 20; radius: 10; color: Theme.accent; Text { id: bt; anchors.centerIn: parent; text: si.badge; color: "#ffffff"; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold } }
+        SlantBox { visible: si.on || sm.containsMouse; anchors.fill: parent; anchors.leftMargin: 12; round: 11; metal: false; color: si.on ? Theme.hereDark : Qt.rgba(1, 1, 1, 0.07) }
+        Icon { x: 24; anchors.verticalCenter: parent.verticalCenter; facet: si.facet; size: 21; ownInk: Theme.plateText }
+        Text { x: 58; anchors.verticalCenter: parent.verticalCenter; text: si.label; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 18; font.weight: si.on ? Font.DemiBold : Font.Normal }
+        Rectangle { visible: si.badge > 0; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; width: Math.max(20, bt.implicitWidth + 12); height: 20; radius: 10; color: Theme.glow; Text { id: bt; anchors.centerIn: parent; text: si.badge; color: "#04202c"; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold } }
         MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: si.hit() }
     }
 
@@ -275,14 +275,14 @@ FloatingWindow {
         // ── sidebar ──
         Rectangle {
             Layout.fillHeight: true
-            Layout.preferredWidth: 300
+            Layout.preferredWidth: 272
             color: "transparent"
-            SlantBox { anchors.fill: parent; flatLeft: true; slant: 52; color: Theme.glassDeep; color2: Theme.glassDeep2 }
+            SlantBox { anchors.fill: parent; round: 0; metal: false; color: Theme.glassDeep; color2: Theme.glassDeep2 }
             Flickable {
                 anchors.fill: parent
                 anchors.topMargin: 18
                 anchors.bottomMargin: 8
-                anchors.rightMargin: 56
+                anchors.rightMargin: 12
                 contentHeight: side.implicitHeight
                 clip: true
                 ColumnLayout {
@@ -427,7 +427,7 @@ FloatingWindow {
                                 FButton { visible: win.news.length > 0 && !win.jobs.all; text: win.news.length === 1 ? "Update 1 app" : "Update " + win.news.length + " apps"; primary: true; onClicked: win.updateAll() }
                                 Text { visible: win.jobs.all !== undefined; text: win.jobs.all ? win.jobs.all.step + "… " + win.jobs.all.pct + "%" : ""; color: Theme.accentLight; font.family: Theme.font; font.pixelSize: 15 }
                             }
-                            Text { Layout.fillWidth: true; text: "Apps from the Store. They also update by themselves. Steam, Chrome and Alloy's own apps may not be in this list."; wrapMode: Text.Wrap; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14 }
+                            Text { Layout.fillWidth: true; text: "Apps from the Store. They also update by themselves. Steam, Chrome and Aphelion's own apps may not be in this list."; wrapMode: Text.Wrap; color: Theme.faint; font.family: Theme.font; font.pixelSize: 14 }
                             Repeater {
                                 model: win.page === "installed" ? win.mine : []
                                 delegate: Rectangle {

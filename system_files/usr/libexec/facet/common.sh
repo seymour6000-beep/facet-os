@@ -24,5 +24,5 @@ facet_plasma_script() {
 }
 
 facet_notify() {
-    command -v notify-send >/dev/null && notify-send -a "Alloy" -i facet "$1" "${2:-}" || true
+    command -v notify-send >/dev/null && notify-send -a "Aphelion" -i facet "$1" "${2:-}" || true
 }

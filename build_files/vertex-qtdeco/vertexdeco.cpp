@@ -1,9 +1,8 @@
-// Alloy Prism window frame for Qt apps on Niri (Alloy OS 3.0).
+// Aphelion's window frame for Qt apps on Niri (from Alloy OS 3.0's).
 //
-// Alloy's own frame: the window's name on a dark slanted tab at the top left, with
-// three slanted plates beside it (put away, fill the screen, close). There is no bar
-// across the top: the rest of that strip is see-through, and still drags the window.
-// A maximised window gets the metal all the way across.
+// A bar along the top with round corners: the app's icon and the window's name at the left, and
+// at the right put away, fill the screen and close. A thin line of light along the top edge says
+// which window you're in. On Alloy's own themes the bar is brushed metal.
 //
 // Niri has no "minimise": the minimise button asks Niri to move the window to
 // Alloy's hidden workspace (never shown; the taskbar brings it back), see
@@ -28,7 +27,6 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPointer>
-#include <QPolygonF>
 #include <QProcess>
 #include <QTimer>
 #include <QWindow>
@@ -40,9 +38,8 @@ namespace Alloy
 constexpr int TitleHeight = 44;
 constexpr int Side = 1;
 constexpr int Grab = 6;           // invisible resize strip around the frame
-constexpr int ButtonW = 46;       // from one plate to the next
-constexpr int Slant = 24;         // how far the tab's end leans (the taskbar's angle)
-constexpr int TabMax = 460;
+constexpr int ButtonW = 46;       // from one button to the next
+constexpr int Round = 14;         // the corners (Niri rounds the ones at the bottom: config.kdl)
 
 // 3.1.0: the coloured edges follow Settings > Look & feel > Accent colour
 // (~/.local/state/facet/accent), read when the window opens.
@@ -122,11 +119,11 @@ static Edge accentEdges()
         {QStringLiteral("denim"), {QColor(0x9e, 0xb7, 0xd1), QColor(0x8d, 0x9c, 0xaf)}},
         {QStringLiteral("steel"), {QColor(0xb8, 0xc4, 0xd2), QColor(0x9c, 0xa6, 0xb2)}},
     };
-    return edges.value(name, Edge{QColor(0x8f, 0xcb, 0xd7), QColor(0x8f, 0xcb, 0xd7)});
+    return edges.value(name, Edge{QColor(0xa5, 0xec, 0xf8), QColor(0xa5, 0xec, 0xf8)});
 }
 // Alloy: the frame is the theme's metal: light on Alloy, Light and Cream, dark on the others
 // (1.1: tab, strip and plate are what each theme in Theme.qml has as plateTop/plateBottom, metalTop/metalBottom, band)
-struct Metal { QColor ink, inkInactive, text, textInactive, line; bool light; QColor tabTop, tabBottom, stripTop, stripBottom, plateTop, plateBottom; };
+struct Metal { QColor ink, inkInactive, text, textInactive, line; bool light; QColor tabTop, tabBottom, stripTop, stripBottom, plateTop, plateBottom; bool plain = false; };
 static Metal metalNow()
 {
     const QString t = readWord(QStringLiteral("theme"));
@@ -140,8 +137,8 @@ static Metal metalNow()
                 QColor(0x66, 0x74, 0x7f), QColor(0x41, 0x4c, 0x55)};
     if (t.isEmpty() || t == QLatin1String("farsun"))
         return {QColor(0x0a, 0x24, 0x31), QColor(0x06, 0x18, 0x1f), QColor(0xea, 0xf8, 0xfb), QColor(0x71, 0x99, 0xa4), QColor(0x8c, 0xe0, 0xf2, 40), false,
-                QColor(0x0d, 0x2c, 0x39), QColor(0x04, 0x14, 0x1b), QColor(0x12, 0x39, 0x4a), QColor(0x0a, 0x24, 0x31),
-                QColor(0x12, 0x39, 0x4a), QColor(0x0d, 0x2c, 0x39)};
+                QColor(0x0d, 0x2c, 0x39), QColor(0x04, 0x14, 0x1b), QColor(0x0c, 0x2b, 0x39), QColor(0x09, 0x21, 0x2c),
+                QColor(0x12, 0x39, 0x4a), QColor(0x0d, 0x2c, 0x39), true};
     const bool light = t == QLatin1String("alloy") || t == QLatin1String("light") || t == QLatin1String("cream");
     if (light)
         return {QColor(0xe3, 0xe7, 0xea), QColor(0xee, 0xf1, 0xf3), QColor(0x1c, 0x23, 0x28), QColor(0x4f, 0x5c, 0x64), QColor(0x1c, 0x2b, 0x35, 48), true,
@@ -239,23 +236,41 @@ protected:
         p.fillRect(QRectF(0, 0, device->width(), device->height()), Qt::transparent);
         p.setCompositionMode(QPainter::CompositionMode_SourceOver);
 
-        // what's under the app, and the strip across the top when it fills the screen
+        // what's under the app, then the bar
         p.fillRect(QRectF(x0, yt, x1 - x0, y1 - yt), m_metal.ink);
-        if (maxed) {
-            QLinearGradient strip(0, y0, 0, yt);
-            strip.setColorAt(0, m_metal.stripTop);
-            strip.setColorAt(1, m_metal.stripBottom);
-            p.fillRect(QRectF(x0, y0, x1 - x0, TitleHeight), strip);
-            brush(p, QRectF(x0, y0, x1 - x0, TitleHeight), y0);
-        }
+        const QPainterPath bar = barPath(x0, y0, x1, yt, maxed ? 0 : Round);
+        QLinearGradient strip(0, y0, 0, yt);
+        strip.setColorAt(0, active ? m_metal.stripTop : m_metal.ink);
+        strip.setColorAt(1, active ? m_metal.stripBottom : m_metal.inkInactive);
+        p.fillPath(bar, strip);
+        if (!m_metal.plain)
+            brush(p, bar, y0, active ? 1 : 0.5);
 
-        // the tab
-        const qreal tabW = tabWidth();
-        QLinearGradient dark(0, y0, 0, yt);
-        dark.setColorAt(0, active ? m_metal.tabTop : m_metal.tabTop.lighter(150));
-        dark.setColorAt(1, active ? m_metal.tabBottom : m_metal.tabTop.lighter(115));
-        p.fillPath(plate(x0, tabW, y0, true), dark);
-        brush(p, plate(x0, tabW, y0, true), y0, 0.6);
+        // a thin line round the window, and the light along the top of the one you're in
+        if (!maxed) {
+            QColor rim = m_edge.first;
+            rim.setAlpha(active ? 74 : 38);
+            p.setPen(QPen(m_metal.light ? m_metal.line : rim, 1));
+            p.setBrush(Qt::NoBrush);
+            QPainterPath line;
+            line.moveTo(x0 + 0.5, y1);
+            line.lineTo(x0 + 0.5, y0 + Round);
+            line.quadTo(x0 + 0.5, y0 + 0.5, x0 + Round, y0 + 0.5);
+            line.lineTo(x1 - Round, y0 + 0.5);
+            line.quadTo(x1 - 0.5, y0 + 0.5, x1 - 0.5, y0 + Round);
+            line.lineTo(x1 - 0.5, y1);
+            p.drawPath(line);
+        }
+        if (active) {
+            const qreal in = maxed ? 0 : Round + 4;
+            QLinearGradient light(x0 + in, 0, x1 - in, 0);
+            QColor mid = m_metal.light ? QColor(0xff, 0xff, 0xff) : m_edge.first.lighter(108), far = m_edge.first;
+            far.setAlpha(0);
+            light.setColorAt(0, far);
+            light.setColorAt(0.5, mid);
+            light.setColorAt(1, far);
+            p.fillRect(QRectF(x0 + in, y0, x1 - x0 - 2 * in, 1.6), light);
+        }
 
         for (int t = Minimize; t <= Close; ++t)
             paintButton(p, Btn(t), active);
@@ -265,12 +280,18 @@ protected:
         const QIcon icon = window()->icon();
         if (!icon.isNull()) {
             const qreal is = 20;
+            if (m_metal.light) {      // our icons are white and ice blue: a dark plate under them on light metal
+                QPainterPath under;
+                under.addRoundedRect(QRectF(tx - 4, y0 + (TitleHeight - is) / 2.0 - 4, is + 8, is + 8), 8, 8);
+                p.fillPath(under, m_metal.tabBottom);
+                tx += 2;
+            }
             icon.paint(&p, QRectF(tx, y0 + (TitleHeight - is) / 2.0, is, is).toRect());
             tx += is + 11;
         }
         p.setFont(titleFont());
-        p.setPen(active ? QColor(0xf4, 0xf6, 0xf7) : QColor(0xd5, 0xdc, 0xe0));
-        const QRectF textRect(tx, y0, qMax<qreal>(0, x0 + tabW - Slant - 10 - tx), TitleHeight);
+        p.setPen(active ? m_metal.text : m_metal.textInactive);
+        const QRectF textRect(tx, y0, qMax<qreal>(0, buttonRect(Minimize).left() - 14 - tx), TitleHeight);
         p.drawText(textRect, Qt::AlignVCenter | Qt::AlignLeft | Qt::TextSingleLine,
                    QFontMetricsF(titleFont()).elidedText(window()->title(), Qt::ElideRight, textRect.width()));
     }
@@ -364,12 +385,6 @@ private:
         p.fillPath(shape, QBrush(grainStrip()));
         p.restore();
     }
-    static void brush(QPainter &p, const QRectF &r, qreal top, qreal how = 1)
-    {
-        QPainterPath path;
-        path.addRect(r);
-        brush(p, path, top, how);
-    }
     bool isMaximized() const { return window()->windowStates() & (Qt::WindowMaximized | Qt::WindowFullScreen); }
 
     QRectF frameRect() const
@@ -391,28 +406,24 @@ private:
         f.setWeight(QFont::DemiBold);
         return f;
     }
-    // as wide as the name needs, leaving room for the plates on a narrow window
-    qreal tabWidth() const
+    // the bar, with the two corners at the top round
+    static QPainterPath barPath(qreal x0, qreal y0, qreal x1, qreal y1, qreal r)
     {
-        const qreal want = 16 + (window()->icon().isNull() ? 0 : 31) + QFontMetricsF(titleFont()).horizontalAdvance(window()->title()) + 14 + Slant;
-        const qreal room = frameRect().width() - 3 * ButtonW - Slant;
-        return qMax<qreal>(60, qMin(qMin<qreal>(want, TabMax), room));
-    }
-    // a slanted plate `w` wide in all, from x at its foot; `flat` keeps its left side straight
-    static QPainterPath plate(qreal x, qreal w, qreal y, bool flat)
-    {
-        QPolygonF q;
-        q << QPointF(flat ? x : x + Slant, y) << QPointF(x + w, y) << QPointF(x + w - Slant, y + TitleHeight) << QPointF(x, y + TitleHeight);
         QPainterPath path;
-        path.addPolygon(q);
+        path.moveTo(x0, y1);
+        path.lineTo(x0, y0 + r);
+        path.quadTo(x0, y0, x0 + r, y0);
+        path.lineTo(x1 - r, y0);
+        path.quadTo(x1, y0, x1, y0 + r);
+        path.lineTo(x1, y1);
         path.closeSubpath();
         return path;
     }
-    // where a plate starts, at its foot
-    qreal plateX(Btn t) const { return frameRect().left() + tabWidth() - Slant + 3 + (t - Minimize) * ButtonW; }
+    // the buttons, from the right: close is in the corner
     QRectF buttonRect(Btn t) const
     {
-        return QRectF(plateX(t) + Slant / 2.0, frameRect().top(), ButtonW, TitleHeight);
+        const QRectF fr = frameRect();
+        return QRectF(fr.right() + 1 - (Close - t + 1) * ButtonW - 4, fr.top(), ButtonW, TitleHeight);
     }
     Btn buttonAt(const QPointF &pt) const
     {
@@ -462,47 +473,39 @@ private:
         const bool hov = m_hover == t;
         const bool prs = m_pressed == t;
         p.save();
-        QColor top = m_metal.plateTop, bottom = m_metal.plateBottom;
-        if (hov) {
-            top = t == Close ? QColor(0xb8, 0x44, 0x33) : top.lighter(m_metal.light ? 106 : 122);
-            bottom = t == Close ? QColor(0x8f, 0x2f, 0x22) : bottom.lighter(m_metal.light ? 112 : 122);
+        // under the pointer: a round plate
+        if (hov || prs) {
+            QColor under = t == Close ? QColor(0xc0, 0x39, 0x2b) : m_metal.light ? QColor(0x1c, 0x2b, 0x35, 34) : QColor(255, 255, 255, 30);
+            if (prs)
+                under = t == Close ? under.darker(118) : QColor(under.red(), under.green(), under.blue(), under.alpha() + 22);
+            QPainterPath shape;
+            shape.addRoundedRect(g.adjusted(3, 6, -3, -6), 10, 10);
+            p.fillPath(shape, under);
         }
-        if (prs) {
-            top = top.darker(115);
-            bottom = bottom.darker(115);
-        }
-        QLinearGradient bg(0, g.top(), 0, g.top() + TitleHeight);
-        bg.setColorAt(0, top);
-        bg.setColorAt(1, bottom);
-        const QPainterPath shape = plate(plateX(t), ButtonW + Slant - 3, g.top(), false);
-        p.fillPath(shape, bg);
-        brush(p, shape, g.top());
         QColor ink = active ? m_metal.text : m_metal.textInactive;
         if (t == Close && hov)
             ink = Qt::white;
-        QPen pen(ink, 2.6);
-        pen.setCapStyle(Qt::FlatCap);
-        pen.setJoinStyle(Qt::MiterJoin);
+        QPen pen(ink, 1.7);
+        pen.setCapStyle(Qt::RoundCap);
+        pen.setJoinStyle(Qt::RoundJoin);
         p.setPen(pen);
         p.setBrush(Qt::NoBrush);
-        const QPointF c = g.center();
+        const QPointF c(qRound(g.center().x()) + 0.5, qRound(g.center().y()) + 0.5);
         const qreal s = 5;
         switch (t) {
         case Minimize:
-            p.setPen(Qt::NoPen);
-            p.setBrush(ink);
-            p.drawPolygon(QPolygonF() << QPointF(c.x() - s, c.y() + 2) << QPointF(c.x() + s + 2, c.y() + 2) << QPointF(c.x() + s, c.y() + 6) << QPointF(c.x() - s, c.y() + 6));
+            p.drawLine(QPointF(c.x() - s, c.y()), QPointF(c.x() + s, c.y()));
             break;
         case Maximize:
-            p.setPen(Qt::NoPen);
-            p.setBrush(ink);
             if (isMaximized()) {      // a smaller sheet in front of another
-                p.drawPolygon(QPolygonF() << QPointF(c.x() - s, c.y() - 1) << QPointF(c.x() + 2, c.y() - 1) << QPointF(c.x() + 2, c.y() + 3) << QPointF(c.x(), c.y() + 6) << QPointF(c.x() - s, c.y() + 6));
-                p.drawPolygon(QPolygonF() << QPointF(c.x() - 1, c.y() - s) << QPointF(c.x() + s + 1, c.y() - s) << QPointF(c.x() + s + 1, c.y() + 2) << QPointF(c.x() + 4, c.y() + 2)
-                                          << QPointF(c.x() + 4, c.y() - 3) << QPointF(c.x() - 1, c.y() - 3));
+                p.drawRoundedRect(QRectF(c.x() - s, c.y() - s + 3, 7, 7), 1.5, 1.5);
+                QPainterPath back;
+                back.moveTo(c.x() - s + 3, c.y() - s);
+                back.lineTo(c.x() + s, c.y() - s);
+                back.lineTo(c.x() + s, c.y() + s - 3);
+                p.drawPath(back);
             } else {
-                p.drawPolygon(QPolygonF() << QPointF(c.x() - s + 2, c.y() - s) << QPointF(c.x() + s + 1, c.y() - s) << QPointF(c.x() + s + 1, c.y() + 2) << QPointF(c.x() + s - 2, c.y() + 6)
-                                          << QPointF(c.x() - s - 1, c.y() + 6) << QPointF(c.x() - s - 1, c.y() - s + 3));
+                p.drawRoundedRect(QRectF(c.x() - s, c.y() - s, 2 * s, 2 * s), 1.5, 1.5);
             }
             break;
         case Close:

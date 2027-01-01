@@ -6,6 +6,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SF = os.path.join(HERE, "system_files")
 ALLOY = os.path.exists(os.path.join(HERE, "tests/test_alloy.py"))
 ME, OTHER, ACT = ("Alloy", "Vertex", "vertex") if ALLOY else ("Vertex", "Alloy", "alloy")
+SAYS = "Aphelion" if ALLOY else ME          # what people read
 REPO = {"Vertex": "x.io/me/facet-os", "Alloy": "x.io/me/alloy-os"}
 MINE, THEIRS = ("1.0.0", "6.5.0") if ALLOY else ("6.4.0", "1.0.0")
 
@@ -71,7 +72,7 @@ class Switch(unittest.TestCase):
 
     def test_failed_download_changes_nothing(self):
         r = self.helper(ACT, BOOTC_SAYS="error: something odd")
-        self.assertFalse(r["ok"]); self.assertIn("still on " + ME, r["message"])
+        self.assertFalse(r["ok"]); self.assertIn("still on " + SAYS, r["message"])
         self.assertIn("free space", self.helper(ACT, BOOTC_SAYS="No space left on device")["message"])
         self.assertIn("internet", self.helper(ACT, BOOTC_SAYS="failed to connect")["message"])
 
@@ -92,7 +93,7 @@ class Switch(unittest.TestCase):
         self.assertIn("notes of " + REPO[OTHER], self.run_(SF + "/usr/bin/facet-update", "whatsnew", THEIRS))
 
     def test_stay(self):
-        self.assertIn("staying on " + ME, self.helper("stay")["message"])
+        self.assertIn("staying on " + SAYS, self.helper("stay")["message"])
         self.assertEqual(self.log().strip(), "rpm-ostree cleanup --pending")
 
     def test_ordinary_updates_as_before(self):

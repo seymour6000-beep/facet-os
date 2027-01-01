@@ -86,7 +86,7 @@ def db_open():
     if not os.path.exists(ini):
         # Qt's LocalStorage keeps this beside each database and checks the version.
         with open(ini, "w") as f:
-            f.write("[General]\nName=%s\nVersion=%s\nDescription=Alloy Browser\nEstimatedSize=100000000\nDriver=QSQLITE\n"
+            f.write("[General]\nName=%s\nVersion=%s\nDescription=Browser\nEstimatedSize=100000000\nDriver=QSQLITE\n"
                     % (DB_NAME, DB_VERSION))
     con = sqlite3.connect(path, timeout=15)
     for s in SCHEMA:
@@ -733,7 +733,7 @@ def keyring_save(store):
     if not shutil.which("secret-tool"):
         return False
     try:
-        p = subprocess.run(["secret-tool", "store", "--label", "Alloy Browser saved passwords"] + KEYRING_ATTRS,
+        p = subprocess.run(["secret-tool", "store", "--label", "Browser saved passwords"] + KEYRING_ATTRS,
                            input=json.dumps(store, separators=(",", ":")), text=True, capture_output=True, timeout=40)
     except (OSError, subprocess.SubprocessError):
         return False

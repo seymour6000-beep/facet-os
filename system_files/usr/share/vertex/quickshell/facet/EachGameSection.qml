@@ -51,7 +51,7 @@ ColumnLayout {
     function size(b) { return b >= 1e6 ? (b / 1e6).toFixed(b >= 1e7 ? 0 : 1) + " MB" : Math.max(1, Math.round(b / 1000)) + " KB"; }
     function when(t) { var d = new Date(t * 1000); return Qt.formatDate(d, "MMMM d") + " at " + Qt.formatTime(d, Theme.timeFormat); }
 
-    SectionNote { visible: !Core.on; text: "This needs Alloy Core, which isn't running. Turn it on in This PC, Alloy Core." }
+    SectionNote { visible: !Core.on; text: "This needs Core, which isn't running. Turn it on in This PC, Core." }
 
     ColumnLayout {
         Layout.fillWidth: true
@@ -138,14 +138,14 @@ ColumnLayout {
         SectionHeading { text: "Saves" }
         SettingRow {
             title: sec.copies.length === 0 ? "No copies yet" : sec.copies.length === 1 ? "1 copy kept" : sec.copies.length + " copies kept"
-            detail: "Alloy makes one when you close the game, if anything changed."
+            detail: "Aphelion makes one when you close the game, if anything changed."
             action: sec.busy ? "Working…" : "Copy now"
             onActivated: {
                 if (sec.busy) return;
                 sec.busy = true; sec.said = "";
                 Core.ask({ do: "saves-copy", game: sec.game.id }, r => {
                     sec.busy = false; sec.bad = !r.ok;
-                    sec.said = !r.ok ? r.error : r.new ? "Copied." : r.found ? "Nothing has changed since the last copy." : "Alloy can't find where this game keeps its saves.";
+                    sec.said = !r.ok ? r.error : r.new ? "Copied." : r.found ? "Nothing has changed since the last copy." : "Aphelion can't find where this game keeps its saves.";
                     if (sec.game) sec.loadCopies();
                 });
             }

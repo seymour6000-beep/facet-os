@@ -158,7 +158,7 @@ Item {
             Text {
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: "Your PC may ask once to let Alloy Browser open Chrome's key in KDE Wallet. That's how the passwords and sign-ins are unlocked."
+                text: "Your PC may ask once to let the browser open Chrome's key in KDE Wallet. That's how the passwords and sign-ins are unlocked."
                 color: Theme.faint; font.family: Theme.font; font.pixelSize: 14
             }
         }

@@ -85,6 +85,6 @@ ColumnLayout {
     SectionNote {
         text: Quickshell.env("VERTEX_COMPOSITOR") === "niri"
             ? "Changes work straight away."
-            : "These work on Alloy's new desktop. On KDE, use KDE's keyboard settings."
+            : "These work on Aphelion's new desktop. On KDE, use KDE's keyboard settings."
     }
 }

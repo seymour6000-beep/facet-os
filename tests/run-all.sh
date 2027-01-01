@@ -88,3 +88,4 @@ echo "== Alloy 3.4 (your Ford)"; python3 -W ignore tests/test_alloy_340.py 2>&1 
 echo "== Alloy 3.5 (your picture)"; python3 -W ignore tests/test_alloy_350.py 2>&1 | tail -1
 echo "== Alloy 3.2 (the Time machine)"; python3 -W ignore tests/test_alloy_320.py 2>&1 | tail -1
 echo "== Alloy 3.6 (lighter)"; python3 -W ignore tests/test_alloy_360.py 2>&1 | tail -1
+echo "== the names (tools/rename.py)"; python3 tools/rename.py --check && echo OK

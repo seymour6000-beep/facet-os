@@ -312,7 +312,7 @@ int main(int argc, char **argv)
     // These two decide where your browsing data is kept: they stay as they were in Vertex, so
     // nothing is lost when a PC moves to Alloy.
     QGuiApplication::setApplicationName("Vertex Browser");
-    QGuiApplication::setApplicationDisplayName("Alloy Browser");
+    QGuiApplication::setApplicationDisplayName("Browser");
     QGuiApplication::setOrganizationName("Vertex");
     QGuiApplication::setDesktopFileName("vertex-browser");
 

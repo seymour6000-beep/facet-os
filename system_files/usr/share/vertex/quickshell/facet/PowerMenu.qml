@@ -295,14 +295,17 @@ PanelWindow {
                         scale: bm.pressed ? 0.97 : 1
                         Behavior on scale { NumberAnimation { duration: 90 } }
 
-                        // Alloy: slanted plates; Shut down is the dark one
+                        // the one you're on is lit
                         SlantBox {
                             anchors.fill: parent
                             anchors.leftMargin: 2
                             anchors.rightMargin: 2
-                            slant: 28
-                            round: 10
-                            color: bm.containsMouse || big.sel ? Theme.accent : big.isHold ? Theme.plateTop : Theme.over(0.09)
+                            round: 15
+                            metal: false
+                            readonly property bool lit: bm.containsMouse || big.sel
+                            color: lit ? Theme.litTop : Theme.over(0.075)
+                            color2: lit ? Theme.litBottom : color
+                            edge: lit ? "transparent" : Theme.over(0.13)
                         }
                         // Hold progress: fills from the bottom while Shut down is held
                         Item {
@@ -317,8 +320,8 @@ PanelWindow {
                                 height: parent.height * pm.holdProgress
                                 radius: Theme.cornerR(14)
                                 gradient: Gradient {
-                                    GradientStop { position: 0; color: Theme.accent }
-                                    GradientStop { position: 1; color: Theme.accent2 }
+                                    GradientStop { position: 0; color: Theme.accentMid }
+                                    GradientStop { position: 1; color: Theme.accent }
                                 }
                                 opacity: 0.85
                             }
@@ -333,15 +336,14 @@ PanelWindow {
                                 names: big.modelData.icons
                                 facet: big.modelData.facet
                                 size: 24
-                                tint: (big.isHold || big.sel || bm.containsMouse) ? "#ffffff" : Theme.text
+                                tint: big.sel || bm.containsMouse ? Theme.litInk : Theme.text
                             }
                             Text {
                                 width: parent.width - (22)
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.horizontalCenterOffset: -5        // the plate leans: its lower half is further left
                                 horizontalAlignment: Text.AlignHCenter
                                 text: big.modelData.label
-                                color: (big.isHold || big.sel || bm.containsMouse) ? "#ffffff" : Theme.text
+                                color: big.sel || bm.containsMouse ? Theme.litInk : Theme.text
                                 font.family: Theme.font
                                 font.pixelSize: 15
                                 font.weight: Font.DemiBold

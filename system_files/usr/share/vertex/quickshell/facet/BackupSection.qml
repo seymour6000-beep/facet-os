@@ -99,7 +99,7 @@ ColumnLayout {
     }
 
     SectionHeading { text: "Your backups" }
-    SectionNote { visible: sec.backups.length === 0; text: "None yet. Alloy looks in Documents, Downloads, the desktop and on USB sticks." }
+    SectionNote { visible: sec.backups.length === 0; text: "None yet. Aphelion looks in Documents, Downloads, the desktop and on USB sticks." }
     Repeater {
         model: sec.backups
         delegate: SettingRow {
@@ -107,7 +107,7 @@ ColumnLayout {
             readonly property bool sure: sec.ask === modelData.path
             title: modelData.name
             detail: sure ? "This changes your settings to the ones in this backup. The ones you have now are saved first."
-                : [sec.when(modelData.made), modelData.where, modelData.version !== "" ? "Alloy " + modelData.version : ""].filter(x => x !== "").join(" · ")
+                : [sec.when(modelData.made), modelData.where, modelData.version !== "" ? "Aphelion " + modelData.version : ""].filter(x => x !== "").join(" · ")
             action: sec.working === modelData.path ? "Restoring…" : sure ? "Yes, restore" : "Restore"
             onActivated: { if (sure) sec.start(["restore", modelData.path], modelData.path); else if (sec.working === "") sec.ask = modelData.path; }
         }

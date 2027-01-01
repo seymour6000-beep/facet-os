@@ -1,11 +1,8 @@
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 
-// Alloy's window: its name on a dark slanted tab at the top left with the close plate
-// beside it, and no bar across the top. Used for the
-// shell's own windows (Settings, Updates, the phone…). App windows get the same from
-// vertexdeco (KDE apps) and AppFrame.qml (Alloy's apps).
+// The shell's own windows (Updates, your reports…): one rounded sheet, with its icon and name at
+// the top left and × at the right. App windows get the same from vertexdeco.cpp.
 Item {
     id: frame
     property string title: ""
@@ -14,9 +11,10 @@ Item {
     property bool closable: true
     property color paper: Theme.glassPage
     readonly property alias glassArea: area        // for the window's BackgroundEffect.blurRegion
-    Region { id: area; item: holder; topRightRadius: 12; bottomLeftRadius: 12; bottomRightRadius: 12 }
+    Region { id: area; x: frame.x; y: frame.y; width: frame.width; height: frame.height; topLeftRadius: 16; topRightRadius: 16; bottomLeftRadius: 16; bottomRightRadius: 16 }
     property bool metal: true              // the page is brushed too (lightly: you read on it)
-    readonly property int tabH: 46
+    readonly property int tabH: 54
+    readonly property int round: 18
     default property alias content: holder.data
     property alias body: holder
     signal closed()
@@ -31,52 +29,34 @@ Item {
     transform: Translate { y: frame.drop }
 
     Repeater {      // a soft shadow
-        model: 9
+        model: 8
         Rectangle {
             required property int index
-            readonly property int d: 2 + index * 5
-            x: -d; y: frame.tabH - d
-            width: frame.width + d * 2; height: frame.height - frame.tabH + d * 2
-            radius: d
+            readonly property int d: 3 + index * 5
+            x: -d; y: 8 - d
+            width: frame.width + d * 2; height: frame.height + d * 2
+            radius: frame.round + d
             color: "transparent"                 // only around it: the window is glass
             border.width: d
-            border.color: Qt.rgba(0.05, 0.09, 0.12, 0.024)
+            border.color: Qt.rgba(0, 0.03, 0.05, 0.030)
         }
     }
-    SlantBox {
-        id: tab
-        width: name.x + name.implicitWidth + 28 + slant
+    Rectangle { anchors.fill: parent; radius: frame.round; color: frame.paper; border.width: 1; border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.9) : Theme.lit(0.26) }
+    Item {
+        width: parent.width
         height: frame.tabH
-        flatLeft: true
-        color: Theme.plateTop
-        color2: Theme.plateBottom
-        Icon { x: 20; anchors.verticalCenter: parent.verticalCenter; facet: frame.facet; size: 22; ownInk: Theme.plateText; visible: frame.facet !== "" }
-        Text { id: name; x: frame.facet !== "" ? 54 : 22; anchors.verticalCenter: parent.verticalCenter; text: frame.title; textFormat: Text.PlainText; color: Theme.plateText; font.family: Theme.font; font.pixelSize: 19; font.weight: Font.DemiBold }
-    }
-    SlantBox {
-        visible: frame.closable
-        x: tab.width - slant + 4
-        width: 48 + slant
-        height: frame.tabH
-        color: closeHit.containsMouse ? "#a63a2b" : Theme.bandTab
-        Icon { anchors.centerIn: parent; facet: "close"; size: 15; tint: closeHit.containsMouse ? "#ffffff" : Theme.text }
-        MouseArea { id: closeHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: frame.closed() }
-    }
-    Shape {
-        y: frame.tabH
-        width: frame.width
-        height: frame.height - frame.tabH
-        antialiasing: true
-        preferredRendererType: Shape.CurveRenderer
-        ShapePath {
-            strokeWidth: Theme.glass ? 2 : 0
-            strokeColor: Theme.glass ? Theme.glint : "transparent"
-            fillColor: frame.paper
-            PathSvg {
-                readonly property real w: frame.width
-                readonly property real h: frame.height - frame.tabH
-                path: "M0 0H" + (w - 12) + "Q" + w + " 0 " + w + " 12V" + (h - 12) + "Q" + w + " " + h + " " + (w - 12) + " " + h + "H12Q0 " + h + " 0 " + (h - 12) + "Z"
-            }
+        Icon { x: 22; anchors.verticalCenter: parent.verticalCenter; facet: frame.facet; size: 21; visible: frame.facet !== "" }
+        Text { x: frame.facet !== "" ? 56 : 24; anchors.verticalCenter: parent.verticalCenter; text: frame.title; textFormat: Text.PlainText; color: Theme.text; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold }
+        Item {
+            visible: frame.closable
+            anchors.right: parent.right
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            width: 44
+            height: 36
+            Rectangle { anchors.fill: parent; radius: 10; color: "#c0392b"; visible: closeHit.containsMouse }
+            Icon { anchors.centerIn: parent; facet: "close"; size: 14; tint: closeHit.containsMouse ? "#ffffff" : Theme.dim }
+            MouseArea { id: closeHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: frame.closed() }
         }
     }
     Item { id: holder; y: frame.tabH; width: frame.width; height: frame.height - frame.tabH }

@@ -209,6 +209,9 @@ Singleton {
     readonly property color litTop: light ? accent : Qt.lighter(accentLight, 1.02)
     readonly property color litBottom: light ? Qt.darker(accent, 1.15) : accentMid
     readonly property color litInk: light ? "#ffffff" : "#04202c"
+    // the place you're at, in a list or a row of tabs: a wash of your colour. `hereDark` is for dark sheets
+    readonly property color here: acc(light ? 0.16 : 0.36)
+    readonly property color hereDark: Qt.rgba(accentMid.r, accentMid.g, accentMid.b, 0.26)
     // on the glass that's dark in every theme (Start): always the light one
     readonly property color glow: hexMix(pal.light, pal.light2, accentWave)
     function glows(a) { return Qt.rgba(glow.r, glow.g, glow.b, a); }
@@ -272,12 +275,13 @@ Singleton {
     readonly property color rail: light ? "#fbfcfd" : "#8f9da5"         // a polished metal edge
     readonly property color rail2: light ? "#93a0a7" : "#3a464d"
     readonly property color glint: Qt.rgba(1, 1, 1, light ? 0.95 : 0.30)
-    readonly property real gloss: !glass ? 0 : light ? 0.20 : 0.10      // soft bands of light across a sheet
+    readonly property real gloss: !glass || plain ? 0 : light ? 0.20 : 0.10      // soft bands of light across a sheet
     // 1.1: how strongly the metal is brushed (Grain.qml) and its bands of light, for a plate
     // of this colour: the darker it is, the less it takes
     function shine(c) { return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; }
-    function grainOn(c) { return 0.028 + 0.062 * shine(c); }      // 2.0: satin: finer than 1.x, so words sit on it easily
-    function sheenOn(c) { var y = shine(c); return 0.05 + 0.5 * y * (1 - y); }      // (nearly white metal can't get any lighter)
+    readonly property bool plain: themeName === "farsun" || onPicture      // Far Sun isn't metal: no brushing, no bands of light
+    function grainOn(c) { return plain ? 0 : 0.028 + 0.062 * shine(c); }      // 2.0: satin: finer than 1.x, so words sit on it easily
+    function sheenOn(c) { var y = shine(c); return plain ? 0 : 0.05 + 0.5 * y * (1 - y); }      // (nearly white metal can't get any lighter)
     readonly property color grainInk: look.ink || "#0a1216"
     readonly property real grain: grainOn(metalMid)
     readonly property real sheen: sheenOn(metalMid)

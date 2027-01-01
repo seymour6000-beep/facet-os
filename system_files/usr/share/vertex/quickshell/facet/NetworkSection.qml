@@ -266,7 +266,7 @@ ColumnLayout {
         readonly property bool own: !Ui.settingsOpen && Quickshell.env("VERTEX_COMPOSITOR") === "niri"
         id: more
         text: own || Quickshell.env("VERTEX_COMPOSITOR") !== "niri" ? "Network settings…" : "More network options…"
-        color: Theme.accent
+        color: Theme.accentLight
         font.family: Theme.font
         font.pixelSize: 14
         MouseArea {

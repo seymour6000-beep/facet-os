@@ -47,7 +47,7 @@ ColumnLayout {
     }
 
     SectionHeading { text: "Go back" }
-    SectionNote { text: Core.on ? "Alloy remembers your settings each time you change them. Pick a change to go back to just before it." : "Alloy Core isn't running, so new changes aren't being remembered." }
+    SectionNote { text: Core.on ? "Aphelion remembers your settings each time you change them. Pick a change to go back to just before it." : "Core isn't running, so new changes aren't being remembered." }
     SectionNote { visible: sec.points.length === 0 && Core.on; text: "Nothing to go back to yet." }
     Repeater {
         model: sec.all ? sec.points : sec.points.slice(0, 4)

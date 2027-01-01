@@ -217,7 +217,7 @@ check "comes back even if the session doesn't restart it" 'grep -q "systemd-run 
 check "leaves the on-purpose note before stopping it (3.9.4, #35)" 'grep -B1 "kill -TERM \"\$pid\"" "$SF/usr/libexec/facet/auto-restart" | grep -q "shell-reload"'
 check "note cleared when it had to start the session itself" '[ ! -f "$ST/shell-reload" ]'
 check "user services reloaded" 'grep -q "systemctl --user daemon-reload" "$LOG"'
-check "says it's installed, no restart needed" 'grep -q "notify-send.*Alloy OS 1.8.1 is installed No restart needed" "$LOG"'
+check "says it's installed, no restart needed" 'grep -q "notify-send.*Aphelion 1.8.1 is installed No restart needed" "$LOG"'
 : > "$LOG"; bash "$AR"
 check "only once per update" '! grep -q notify-send "$LOG"'
 rm -f "$FAKE/pgrep" "$FAKE/systemd-run" "$FAKE/systemctl" "$FAKE/facet-update" "$FACET_RUN_DIR/live.json"; unset FACET_RUN_DIR FACET_RELOAD_WAIT

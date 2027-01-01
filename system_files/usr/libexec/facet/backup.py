@@ -166,7 +166,7 @@ def version():
         return ""
 
 
-def save(folder, title="Alloy settings"):
+def save(folder, title="Aphelion settings"):
     os.makedirs(folder, exist_ok=True)
     now = time.time()
     base = "%s %s" % (title, time.strftime("%Y-%m-%d %H-%M", time.localtime(now)))
@@ -306,11 +306,11 @@ def read_backup(path):
         names = {i.filename: i for i in z.infolist()}
         info = names.get("settings.json")
         if info is None or info.file_size > MAX_JSON:
-            raise ValueError("not an Alloy backup")
+            raise ValueError("not an Aphelion backup")
         with z.open(info) as f:
             data = json.loads(f.read(MAX_JSON + 1).decode("utf-8"))
         if not isinstance(data, dict) or data.get("format") != 1 or not isinstance(data.get("settings"), dict):
-            raise ValueError("not an Alloy backup")
+            raise ValueError("not an Aphelion backup")
         pic = next(("background." + e for e in PICTURES if "background." + e in names
                     and names["background." + e].file_size <= MAX_PICTURE), "")
         return data, pic
@@ -359,7 +359,7 @@ def restore(path, keep=True):
     try:
         data, pic = read_backup(path)
     except DAMAGED:
-        fail("That file isn't an Alloy backup, or it's damaged. Nothing was changed.")
+        fail("That file isn't an Aphelion backup, or it's damaged. Nothing was changed.")
     s = data["settings"]
     try:
         undo = save(os.path.join(documents(), FOLDER), "Before restoring") if keep else ""

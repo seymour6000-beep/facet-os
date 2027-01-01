@@ -19,7 +19,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: detail !== "" ? 66 : 48
     color: "transparent"
-    SlantBox { visible: row.on || row.lit || m.containsMouse; anchors.fill: parent; anchors.leftMargin: 8; anchors.topMargin: 2; anchors.bottomMargin: 2; flatLeft: true; loose: true; color: row.lit ? Theme.accentLight : row.on ? Theme.picked : Theme.over(0.05) }
+    SlantBox { visible: row.on || row.lit || m.containsMouse; anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; round: 11; metal: false; anchors.topMargin: 2; anchors.bottomMargin: 2; flatLeft: true; loose: true; color: row.lit ? Theme.accentLight : row.on ? Theme.here : Theme.over(0.05) }
 
     Icon {
         id: ic

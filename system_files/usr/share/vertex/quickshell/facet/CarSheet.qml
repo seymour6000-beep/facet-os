@@ -28,21 +28,21 @@ Item {
 
     GlassPlate {
         id: tank
-        x: cs.base; width: 880; height: cs.height
+        x: cs.base; width: 640; height: cs.height
         shadow: false
         kind: cs.full !== null && cs.full <= 15 ? "copper" : "dark"
         Words { x: tank.west(110) + 50; y: 34; text: cs.full !== null ? Math.round(cs.full) + "%" : "Fuel"; font.pixelSize: 156 }
         Words { x: tank.west(262) + 50; y: 232; width: 470; text: cs.c.fuel !== null || cs.full === null ? "Gas in the tank" : "Charge in the battery"; color: "#dfe7ea"; font.weight: Font.Medium }
         Words { x: tank.west(380) + 50; y: 340; width: 470; text: Car.rangeOf(cs.c); font.pixelSize: 78 }
         Words { visible: cs.c.range !== null; x: tank.west(450) + 50; y: 432; width: 470; text: "until it's empty"; color: "#dfe7ea"; font.weight: Font.Medium }
-        SlantBox { x: tank.west(540) + 40; y: 522; width: 470; height: 30; slant: 16; round: 5; metal: false; color: Qt.rgba(1, 1, 1, 0.2) }
-        SlantBox { visible: cs.full > 0; x: tank.west(540) + 40; y: 522; width: Math.max(26, 470 * Math.min(100, cs.full || 0) / 100); height: 30; slant: 16; round: 5; metal: false; color: "#ffffff" }
+        SlantBox { x: 50; y: 526; width: 540; height: 20; round: 10; metal: false; color: Qt.rgba(1, 1, 1, 0.2) }
+        SlantBox { visible: cs.full > 0; x: 50; y: 526; width: Math.max(26, 540 * Math.min(100, cs.full || 0) / 100); height: 20; round: 10; metal: false; color: Theme.glow; color2: Theme.accentMid }
     }
 
     // ── from above, nose to the right ──
     Item {
         id: above
-        x: cs.base + 950; width: 900; height: cs.height
+        x: cs.base + 690; width: 900; height: cs.height
         Canvas {
             id: pic
             anchors.centerIn: parent
@@ -101,7 +101,7 @@ Item {
 
     GlassPlate {
         id: rest
-        x: cs.base + 1810; width: 900; height: cs.height
+        x: cs.base + 1640; width: 700; height: cs.height
         shadow: false
         kind: "dark"
         Repeater {
@@ -112,10 +112,10 @@ Item {
                 required property int index
                 readonly property real step: Math.min(92, (cs.height - 50) / Math.max(1, cs.facts.length))
                 y: 25 + index * step; height: step - 8
-                x: rest.west(y + height) + 24; width: 546
-                SlantBox { anchors.fill: parent; slant: Math.round(height * Theme.leanBy); round: 8; metal: false; color: line.modelData.bad ? "#a4552e" : Qt.rgba(1, 1, 1, 0.09) }
-                Words { x: 62; anchors.verticalCenter: parent.verticalCenter; text: line.modelData.n; font.pixelSize: 30; font.weight: Font.Medium; color: line.modelData.bad ? "#ffe9dc" : "#dfe7ea" }
-                Words { anchors.right: parent.right; anchors.rightMargin: 58; anchors.verticalCenter: parent.verticalCenter; text: line.modelData.v; font.pixelSize: 34 }
+                x: rest.west(y + height) + 24; width: 652
+                SlantBox { anchors.fill: parent; round: 14; metal: false; color: line.modelData.bad ? Qt.rgba(0.95, 0.66, 0.32, 0.22) : Qt.rgba(1, 1, 1, 0.055) }
+                Words { x: 26; anchors.verticalCenter: parent.verticalCenter; text: line.modelData.n; font.pixelSize: 30; font.weight: Font.Medium; color: line.modelData.bad ? "#ffe9dc" : "#dfe7ea" }
+                Words { anchors.right: parent.right; anchors.rightMargin: 26; anchors.verticalCenter: parent.verticalCenter; text: line.modelData.v; font.pixelSize: 34 }
             }
         }
     }

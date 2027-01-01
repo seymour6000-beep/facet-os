@@ -73,7 +73,7 @@ PanelWindow {
                     required property int index
                     width: 24
                     height: 20
-                    color: face.level * face.steps > index + 0.25 ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.16)
+                    color: face.level * face.steps > index + 0.25 ? Theme.accentMid : Qt.rgba(1, 1, 1, 0.16)
                 }
             }
         }

@@ -7,9 +7,10 @@ import "Shapes.js" as Shapes
 Image {
     property string name: ""
     property int size: 18
+    property color ink: Theme.text
     width: size
     height: size
-    source: !name ? "" : Shapes.has(name) ? Shapes.svg(name, Theme.text.toString(), Theme.pal.light, 1) : Theme.icon(name)
+    source: !name ? "" : Shapes.has(name) ? Shapes.svg(name, ink.toString(), ink === Theme.text ? Theme.pal.light : ink.toString(), 1) : Theme.icon(name)
     sourceSize: Qt.size(size * 2, size * 2)
     fillMode: Image.PreserveAspectFit
     smooth: true

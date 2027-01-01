@@ -31,7 +31,7 @@ FloatingWindow {
 
     readonly property bool hasAccount: accounts.length > 0
 
-    title: composing ? "New message — Alloy Mail" : (current ? current.subject + " — Alloy Mail" : "Alloy Mail")
+    title: composing ? "New message — Mail" : (current ? current.subject + " — Mail" : "Mail")
     implicitWidth: 1500
     implicitHeight: 900
     color: "transparent"
@@ -180,7 +180,7 @@ FloatingWindow {
         call(["send", account], req, function (r) {
             win.sending = false;
             win.status = r.message || "";
-            if (!win.visible) Quickshell.execDetached(["notify-send", "-a", "Alloy Mail", "-i", r.ok ? "mail-sent" : "dialog-warning", "--", r.ok ? "Your message was sent" : "Your message wasn't sent", r.ok ? subjectField.text : r.message || ""]);
+            if (!win.visible) Quickshell.execDetached(["notify-send", "-a", "Mail", "-i", r.ok ? "mail-sent" : "dialog-warning", "--", r.ok ? "Your message was sent" : "Your message wasn't sent", r.ok ? subjectField.text : r.message || ""]);
             if (r.ok) { win.composing = false; if (win.folder === "[Gmail]/Sent Mail") openFolder(win.folder); }
         });
     }
@@ -224,7 +224,7 @@ FloatingWindow {
                     spacing: 12
                     Icon { facet: "mail"; size: 30 }
                     Text {
-                        text: win.hasAccount ? "Add a Gmail account" : "Welcome to Alloy Mail"
+                        text: win.hasAccount ? "Add a Gmail account" : "Welcome to Mail"
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 22
@@ -234,7 +234,7 @@ FloatingWindow {
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    text: "Alloy Mail uses a Google app password: a 16-letter password just for Alloy Mail, so it never sees your real Google password. "
+                    text: "Mail uses a Google app password: a 16-letter password just for Mail, so it never sees your real Google password. "
                           + "Make one on Google's page (2-Step Verification must be on), then paste it here. Outlook and Hotmail are coming in a later update."
                     color: Theme.dim
                     font.family: Theme.font
@@ -312,9 +312,11 @@ FloatingWindow {
                         }
                         implicitWidth: 170
                         implicitHeight: 42
-                        color: Theme.accent
+                        metal: false
+                        color: Theme.litTop
+                        color2: Theme.litBottom
                         opacity: busy ? 0.6 : 1
-                        Text { anchors.centerIn: parent; text: "Add account"; color: "white"; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
+                        Text { anchors.centerIn: parent; text: "Add account"; color: Theme.litInk; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: addBtn.go() }
                     }
                 }
@@ -327,12 +329,12 @@ FloatingWindow {
         anchors.fill: parent
         visible: win.hasAccount && !win.adding
 
-        // ---- folders, on Alloy's dark sheet (2.0) ----
+        // ---- folders, on a dark sheet (2.0) ----
         SlantBox {
-            width: 306
+            width: 256
             height: parent.height
-            slant: 46
-            flatLeft: true
+            round: 0
+            metal: false
             color: Theme.glassDeep
             color2: Theme.glassDeep2
         }
@@ -358,14 +360,15 @@ FloatingWindow {
             SlantBox {
                 width: rail.width
                 height: 48
-                flatLeft: true
-                loose: true
-                color: Theme.accentOnDark
+                round: 14
+                metal: false
+                color: Theme.glow
+                color2: Theme.accentMid
                 Row {
                     anchors.centerIn: parent
                     spacing: 8
-                    Icon { facet: "compose"; size: 18; tint: "#ffffff"; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: "New message"; color: "white"; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                    Icon { facet: "compose"; size: 18; tint: "#04202c"; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "New message"; color: "#04202c"; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.compose("", "", "", "") }
             }
@@ -379,7 +382,9 @@ FloatingWindow {
                     readonly property bool here: win.folder === modelData.id
                     width: rail.width
                     height: 42
-                    color: here ? Qt.rgba(1, 1, 1, 0.17) : (fMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                    round: 11
+                    metal: false
+                    color: here ? Theme.hereDark : (fMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
                     Text {
                         x: 16
                         anchors.verticalCenter: parent.verticalCenter
@@ -452,7 +457,7 @@ FloatingWindow {
         Item {
             id: listPane
             anchors.left: rail.right
-            anchors.leftMargin: 84
+            anchors.leftMargin: 36
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             width: Math.max(420, Math.min(560, parent.width * 0.3))
@@ -782,12 +787,14 @@ FloatingWindow {
                         implicitWidth: 130
                         implicitHeight: 44
                         opacity: win.sending ? 0.6 : 1
-                        color: Theme.accent
+                        metal: false
+                        color: Theme.litTop
+                        color2: Theme.litBottom
                         Row {
                             anchors.centerIn: parent
                             spacing: 8
-                            Icon { facet: "send"; size: 18; tint: "#ffffff"; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: "Send"; color: "white"; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                            Icon { facet: "send"; size: 18; tint: Theme.litInk; anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: "Send"; color: Theme.litInk; font.family: Theme.font; font.pixelSize: 17; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: !win.sending; onClicked: win.send() }
                     }

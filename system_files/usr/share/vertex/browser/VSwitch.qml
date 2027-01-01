@@ -1,18 +1,18 @@
 import QtQuick
 
-// On/off switch on the slant, like the shell's.
+// On/off switch like the shell's.
 Item {
     id: s
     property bool checked: false
     signal toggled(bool value)
-    implicitWidth: 56
+    implicitWidth: 46
     implicitHeight: 24
-    SlantBox { anchors.fill: parent; color: s.checked ? Theme.accentMid : Qt.rgba(1, 1, 1, 0.16) }
-    SlantBox {
-        width: 24; height: 16
-        y: 4
-        x: s.checked ? s.width - width - 6 : 6
-        color: "#ffffff"
+    Rectangle { anchors.fill: parent; radius: height / 2; color: s.checked ? Theme.accentMid : Theme.over(0.16) }
+    Rectangle {
+        width: 18; height: 18; radius: 9
+        y: 3
+        x: s.checked ? s.width - width - 3 : 3
+        color: s.checked ? "#ffffff" : Theme.dim
         Behavior on x { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
     }
     MouseArea {

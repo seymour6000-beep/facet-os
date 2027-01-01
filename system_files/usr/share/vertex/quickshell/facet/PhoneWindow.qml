@@ -22,7 +22,7 @@ PanelWindow {
     readonly property int sw: win.screen ? win.screen.width : 1920
     readonly property int sh: win.screen ? win.screen.height : 1080
     // drawn for a big screen, and made smaller to fit any other
-    readonly property int fullW: iphone ? 1400 : 1900
+    readonly property int fullW: iphone ? 1400 : 1600
     readonly property int fullH: iphone ? 320 : 900
     readonly property real fit: Math.min(1, (sw - 60) / fullW, (sh - Theme.barHeight - 60) / fullH)
     readonly property int edge: 44                       // room for the shadows
@@ -158,11 +158,11 @@ PanelWindow {
                 readonly property int d: 3 + index * 6
                 x: -d; y: -d + 8
                 width: pl.width + d * 2; height: pl.height + d * 2
-                slant: pl.slant; loose: true; round: 12 + d; metal: false
+                slant: pl.slant; loose: true; round: 18 + d; metal: false
                 color: Qt.rgba(0.02, 0.05, 0.07, 0.036)
             }
         }
-        SlantBox { anchors.fill: parent; slant: pl.slant; round: 12; metal: false; color: pl.high; color2: pl.low; edge: pl.rim }
+        SlantBox { anchors.fill: parent; slant: pl.slant; round: 18; metal: false; color: pl.high; color2: pl.low; edge: pl.rim }
     }
     component Key: Item {
         id: ky
@@ -171,22 +171,23 @@ PanelWindow {
         property bool main: false
         property bool dark: false
         signal clicked()
-        width: keyRow.width + 48
+        width: keyRow.width + 38
         height: 46
         opacity: enabled ? 1 : 0.45
         SlantBox {
             anchors.fill: parent
-            slant: 17
-            round: 7
-            color: ky.main ? (keyArea.containsMouse ? Qt.lighter(Theme.accentOnDark, 1.12) : Theme.accentOnDark) : ky.dark ? Qt.rgba(1, 1, 1, keyArea.containsMouse ? 0.22 : 0.12) : keyArea.containsMouse ? Qt.lighter(Theme.plateLight, 1.06) : Theme.plateLight
-            color2: ky.main ? Qt.darker(Theme.accentOnDark, 1.25) : ky.dark ? color : Theme.plateLight2
+            round: 12
+            metal: false
+            edge: ky.main ? "transparent" : ky.dark ? Qt.rgba(1, 1, 1, 0.13) : Theme.over(0.13)
+            color: ky.main ? (keyArea.containsMouse ? Qt.lighter(Theme.glow, 1.06) : Theme.glow) : ky.dark ? Qt.rgba(1, 1, 1, keyArea.containsMouse ? 0.17 : 0.08) : Theme.over(keyArea.containsMouse ? 0.15 : 0.08)
+            color2: ky.main ? Theme.accentMid : color
         }
         Row {
             id: keyRow
             anchors.centerIn: parent
             spacing: 10
-            Icon { visible: ky.icon !== ""; facet: ky.icon; size: 20; anchors.verticalCenter: parent.verticalCenter; tint: ky.main || ky.dark ? "#ffffff" : Theme.text }
-            Words { visible: ky.text !== ""; text: ky.text; font.pixelSize: 17; anchors.verticalCenter: parent.verticalCenter; color: ky.main || ky.dark ? "#ffffff" : Theme.text }
+            Icon { visible: ky.icon !== ""; facet: ky.icon; size: 20; anchors.verticalCenter: parent.verticalCenter; tint: ky.main ? "#04202c" : ky.dark ? "#ffffff" : Theme.text }
+            Words { visible: ky.text !== ""; text: ky.text; font.pixelSize: 17; anchors.verticalCenter: parent.verticalCenter; color: ky.main ? "#04202c" : ky.dark ? "#ffffff" : Theme.text }
         }
         Accessible.role: Accessible.Button
         Accessible.name: ky.text
@@ -199,12 +200,12 @@ PanelWindow {
         signal clicked()
         height: 104
         opacity: enabled ? 1 : 0.45
-        SlantBox { anchors.fill: parent; slant: 40; round: 9; color: tileArea.containsMouse ? Qt.lighter(Theme.plateLight, 1.06) : Theme.plateLight; color2: Theme.plateLight2 }
+        SlantBox { anchors.fill: parent; round: 16; metal: false; color: Theme.over(tileArea.containsMouse ? 0.14 : 0.07); edge: Theme.over(0.13) }
         Column {
             anchors.centerIn: parent
             spacing: 6
             Icon { facet: tl.icon; size: 27; anchors.horizontalCenter: parent.horizontalCenter; tint: Theme.text }
-            Words { text: tl.text; font.pixelSize: 17; anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, tl.width - 56) }
+            Words { text: tl.text; font.pixelSize: 17; anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, tl.width - 20) }
         }
         Accessible.role: Accessible.Button
         Accessible.name: tl.text
@@ -217,12 +218,12 @@ PanelWindow {
         property real slant: height * Theme.leanBy
         readonly property bool soft: GraphicsInfo.api === GraphicsInfo.Software
         readonly property bool ok: img.status === Image.Ready
-        SlantBox { anchors.fill: parent; slant: pc.slant; round: 9; metal: false; color: Theme.over(0.10) }
-        SlantBox { id: cut; anchors.fill: parent; slant: pc.slant; round: 9; metal: false; color: "#ffffff"; visible: false; layer.enabled: !pc.soft }
+        SlantBox { anchors.fill: parent; slant: pc.slant; round: 14; metal: false; color: Theme.over(0.10) }
+        SlantBox { id: cut; anchors.fill: parent; slant: pc.slant; round: 14; metal: false; color: "#ffffff"; visible: false; layer.enabled: !pc.soft }
         Image {
             id: img
             anchors.centerIn: parent
-            width: pc.soft ? pc.width - pc.slant : pc.width
+            width: pc.width
             height: pc.height
             source: pc.file === "" ? "" : pc.file.indexOf("file:") === 0 ? pc.file : "file://" + pc.file.split("/").map(encodeURIComponent).join("/")
             sourceSize.width: 760
@@ -239,8 +240,8 @@ PanelWindow {
         property string name
         property string icon                 // an app's instead of a letter
         readonly property var pair: win.tone(name)
-        width: 67; height: 56
-        SlantBox { anchors.fill: parent; slant: 17; round: 7; color: fc.icon !== "" ? "#5c6972" : fc.pair[0]; color2: fc.icon !== "" ? "#414c53" : fc.pair[1] }
+        width: 56; height: 56
+        SlantBox { anchors.fill: parent; round: 18; metal: false; color: fc.icon !== "" ? Theme.hereDark : fc.pair[0]; color2: fc.icon !== "" ? color : fc.pair[1] }
         Words { visible: fc.icon === ""; anchors.centerIn: parent; text: win.letter(fc.name); color: "#ffffff"; font.pixelSize: 30; font.weight: Font.Bold }
         Icon { visible: fc.icon !== ""; anchors.centerIn: parent; facet: fc.icon || "chat"; size: 26; tint: "#ffffff" }
     }
@@ -273,21 +274,17 @@ PanelWindow {
         // ── the phone itself ──
         Plate {
             id: phonePlate
-            x: win.iphone ? 0 : 300
-            width: 560
+            x: 0
+            width: 520
             height: 320
-            high: Theme.metalTop
-            low: Theme.metalBottom
-            Grain { anchors.fill: parent; slantLeft: phonePlate.slant; slantRight: phonePlate.slant; strength: Theme.grain * 0.7; sheen: Theme.sheen * 0.5 }
             Column {
-                x: phonePlate.west(0) + 20
+                x: 30
                 y: 30
-                width: phonePlate.width - phonePlate.slant - 24
+                width: phonePlate.width - 60
                 spacing: 6
                 Words { width: parent.width; text: win.ph.name || "Phone"; font.pixelSize: 38; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 24 }
-                Small { x: -26; width: parent.width; text: !win.there ? "Not nearby right now" : win.ph.charging ? "Connected, charging" : "Connected" }
+                Small { width: parent.width; text: !win.there ? "Not nearby right now" : win.ph.charging ? "Connected, charging" : "Connected" }
                 Row {
-                    x: -50
                     height: 34
                     spacing: 12
                     visible: win.there
@@ -295,8 +292,8 @@ PanelWindow {
                         visible: win.ph.battery >= 0
                         width: 50; height: 22
                         anchors.verticalCenter: parent.verticalCenter
-                        SlantBox { anchors.fill: parent; slant: 7; round: 3; metal: false; color: Theme.over(0.18) }
-                        SlantBox { width: Math.max(12, parent.width * win.ph.battery / 100); height: parent.height; slant: 7; round: 3; metal: false; color: win.ph.battery <= 15 && !win.ph.charging ? "#b9532c" : Theme.accentOnDark }
+                        SlantBox { anchors.fill: parent; round: 7; metal: false; color: Theme.over(0.18) }
+                        SlantBox { width: Math.max(12, parent.width * win.ph.battery / 100); height: parent.height; round: 7; metal: false; color: win.ph.battery <= 15 && !win.ph.charging ? "#b9532c" : Theme.accentMid }
                     }
                     Words { visible: win.ph.battery >= 0; text: win.ph.battery + "%"; font.pixelSize: 18; anchors.verticalCenter: parent.verticalCenter }
                     Small { visible: win.net !== ""; text: win.net; anchors.verticalCenter: parent.verticalCenter }
@@ -310,8 +307,9 @@ PanelWindow {
                 }
             }
             Row {
-                x: phonePlate.west(238) + 24
-                y: 238
+                x: 30
+                y: 244
+                spacing: 12
                 Key { text: "Send a file"; icon: "send"; main: true; enabled: win.there; onClicked: win.act("send-pick") }
                 Key { text: "Ring it"; icon: "sound"; enabled: win.there; onClicked: win.act("ring", "Ringing your phone") }
             }
@@ -322,15 +320,15 @@ PanelWindow {
             id: photosPlate
             visible: !win.iphone
             turn: 1
-            x: 720
-            width: 1180
+            x: 538
+            width: 1062
             height: 320
-            Words { x: photosPlate.west(24) + 28; y: 24; text: "New photos"; font.pixelSize: 22 }
+            Words { x: 28; y: 26; text: "New photos"; font.pixelSize: 22 }
             Row {
                 anchors.right: parent.right
-                anchors.rightMargin: 34
-                y: 14
-                spacing: 2
+                anchors.rightMargin: 20
+                y: 16
+                spacing: 8
                 Key { visible: win.pics.length > 4; icon: "next"; text: ""; onClicked: win.page = (win.page + 1) * 4 >= win.pics.length ? 0 : win.page + 1; Accessible.name: "More photos" }
                 Key { text: "See all"; enabled: win.there; onClicked: win.act("photos", "Opening your phone's photos") }
                 Key { icon: "close"; text: ""; onClicked: win.shut(); Accessible.name: "Close" }
@@ -341,15 +339,14 @@ PanelWindow {
                     id: shot
                     required property var modelData
                     required property int index
-                    x: photosPlate.west(74) - 120 + 26 + index * 249
-                    y: 74
-                    width: 338
-                    height: 218
-                    slant: 120
+                    x: 28 + index * 255
+                    y: 78
+                    width: 241
+                    height: 216
                     file: modelData
                     HoverHandler { id: overShot }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Ui.run(["xdg-open", shot.modelData]) }
-                    Key { visible: overShot.hovered; x: 18; y: parent.height - 56; text: "Keep"; icon: "save"; main: true; onClicked: { Phone.act(["keep", shot.modelData]); win.tell("Kept in Pictures, From phone"); } }
+                    Key { visible: overShot.hovered; x: 10; y: parent.height - 56; text: "Keep"; icon: "save"; main: true; onClicked: { Phone.act(["keep", shot.modelData]); win.tell("Kept in Pictures, From phone"); } }
                 }
             }
             Column {
@@ -373,7 +370,7 @@ PanelWindow {
             visible: !win.iphone
             turn: 2
             y: 338
-            width: 1036
+            width: 860
             height: 562
             high: Theme.glassDeep
             low: Theme.glassDeep2
@@ -383,17 +380,18 @@ PanelWindow {
 
             Row {
                 visible: win.open === ""
-                x: talkPlate.west(36) + 18
-                y: 14
+                x: 20
+                y: 16
+                spacing: 8
                 Key { dark: true; main: win.tab === "messages"; text: "Messages"; onClicked: win.tab = "messages" }
                 Key { dark: true; main: win.tab === "notes"; text: "Notifications" + (win.notes.length > 0 ? " · " + win.notes.length : ""); onClicked: win.tab = "notes" }
             }
-            Key { visible: win.open === "" && win.there; dark: true; x: talkPlate.east(36) - width - 18; y: 14; text: "New message"; icon: "compose"; onClicked: win.act("texts") }
+            Key { visible: win.open === "" && win.there; dark: true; x: talkPlate.width - width - 20; y: 16; text: "New message"; icon: "compose"; onClicked: win.act("texts") }
             Row {
                 visible: win.open !== ""
-                x: talkPlate.west(36) + 18
-                y: 14
-                spacing: 12
+                x: 20
+                y: 16
+                spacing: 14
                 Key { dark: true; icon: "back"; text: ""; onClicked: win.back(); Accessible.name: "Back" }
                 Words { text: win.talk.name; font.pixelSize: 24; color: win.ink; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 640) }
             }
@@ -416,14 +414,14 @@ PanelWindow {
                     width: chatList.width
                     height: 84
                     Item {
-                        x: talkPlate.west(chat.at) + 2
-                        width: talkPlate.width - talkPlate.slant - 4
+                        x: 12
+                        width: talkPlate.width - 24
                         height: parent.height
-                        SlantBox { visible: chatArea.containsMouse || chat.modelData.unread || keys.pick === chat.index; edge: keys.pick === chat.index ? Theme.pal.light : "transparent"; x: 4; width: parent.width - 8; height: 80; y: 2; slant: 44; round: 9; metal: false; color: Qt.rgba(1, 1, 1, chatArea.containsMouse ? 0.17 : 0.10) }
-                        Face { x: 46; y: 14; name: chat.modelData.name }
-                        Words { x: 134; y: 15; width: parent.width - 260; text: chat.modelData.name; font.pixelSize: 21; color: win.ink }
-                        Small { x: 128; y: 43; width: parent.width - 190; text: (chat.modelData.mine ? "You: " : "") + chat.modelData.text; font.pixelSize: 18; font.weight: chat.modelData.unread ? Font.DemiBold : Font.Medium; color: chat.modelData.unread ? win.ink : win.soft }
-                        Small { anchors.right: parent.right; anchors.rightMargin: 34; y: 17; text: win.when(chat.modelData.time); font.pixelSize: 16; color: win.soft }
+                        SlantBox { visible: chatArea.containsMouse || chat.modelData.unread || keys.pick === chat.index; edge: keys.pick === chat.index ? Theme.pal.light : "transparent"; x: 4; width: parent.width - 8; height: 80; y: 2; round: 14; metal: false; color: Qt.rgba(1, 1, 1, chatArea.containsMouse ? 0.17 : 0.10) }
+                        Face { x: 16; y: 14; name: chat.modelData.name }
+                        Words { x: 90; y: 15; width: parent.width - 220; text: chat.modelData.name; font.pixelSize: 21; color: win.ink }
+                        Small { x: 90; y: 43; width: parent.width - 150; text: (chat.modelData.mine ? "You: " : "") + chat.modelData.text; font.pixelSize: 18; font.weight: chat.modelData.unread ? Font.DemiBold : Font.Medium; color: chat.modelData.unread ? win.ink : win.soft }
+                        Small { anchors.right: parent.right; anchors.rightMargin: 20; y: 17; text: win.when(chat.modelData.time); font.pixelSize: 16; color: win.soft }
                         MouseArea { id: chatArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.openTalk(chat.modelData.id) }
                     }
                 }
@@ -446,20 +444,21 @@ PanelWindow {
                     width: noteList.width
                     height: 84
                     Item {
-                        x: talkPlate.west(noteRow.at) + 2
-                        width: talkPlate.width - talkPlate.slant - 4
+                        x: 12
+                        width: talkPlate.width - 24
                         height: parent.height
                         HoverHandler { id: overNote }
-                        SlantBox { visible: overNote.hovered || noteRow.picked; x: 4; width: parent.width - 8; height: 80; y: 2; slant: 44; round: 9; metal: false; color: Qt.rgba(1, 1, 1, noteRow.picked ? 0.17 : 0.10) }
-                        Face { x: 46; y: 14; icon: win.appFacet(noteRow.modelData.app) }
-                        Words { x: 134; y: 15; width: parent.width - 330; text: noteRow.modelData.title || noteRow.modelData.app; font.pixelSize: 21; color: win.ink }
-                        Small { x: 128; y: 43; width: parent.width - 330; text: noteRow.modelData.text.replace(/\s+/g, " "); font.pixelSize: 18; color: win.soft }
-                        Small { visible: !overNote.hovered; anchors.right: parent.right; anchors.rightMargin: 34; y: 17; width: Math.min(implicitWidth, 150); text: noteRow.modelData.app; font.pixelSize: 16; color: win.soft }
+                        SlantBox { visible: overNote.hovered || noteRow.picked; x: 4; width: parent.width - 8; height: 80; y: 2; round: 14; metal: false; color: Qt.rgba(1, 1, 1, noteRow.picked ? 0.17 : 0.10) }
+                        Face { x: 16; y: 14; icon: win.appFacet(noteRow.modelData.app) }
+                        Words { x: 90; y: 15; width: parent.width - 290; text: noteRow.modelData.title || noteRow.modelData.app; font.pixelSize: 21; color: win.ink }
+                        Small { x: 90; y: 43; width: parent.width - 290; text: noteRow.modelData.text.replace(/\s+/g, " "); font.pixelSize: 18; color: win.soft }
+                        Small { visible: !overNote.hovered; anchors.right: parent.right; anchors.rightMargin: 20; y: 17; width: Math.min(implicitWidth, 150); text: noteRow.modelData.app; font.pixelSize: 16; color: win.soft }
                         Row {
                             visible: overNote.hovered
                             anchors.right: parent.right
-                            anchors.rightMargin: 28
+                            anchors.rightMargin: 16
                             y: 18
+                            spacing: 8
                             Key { visible: noteRow.modelData.answer; dark: true; text: "Reply"; onClicked: { win.note = noteRow.modelData; box.forceActiveFocus(); } }
                             Key { visible: noteRow.modelData.close; dark: true; icon: "close"; text: ""; onClicked: win.ask({ c: "clear", id: noteRow.modelData.id }); Accessible.name: "Clear it" }
                         }
@@ -468,9 +467,9 @@ PanelWindow {
             }
             Small {
                 visible: win.open === "" && (win.tab === "messages" ? win.chats.length === 0 : win.notes.length === 0)
-                x: talkPlate.slant / 2 + 40
+                x: 40
                 y: 230
-                width: talkPlate.width - talkPlate.slant - 80
+                width: talkPlate.width - 80
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 elide: Text.ElideNone
@@ -505,11 +504,11 @@ PanelWindow {
                     Item {
                         id: bubble
                         y: over.visible ? 22 : 0
-                        x: line.mine ? talkPlate.east(line.at) - width - 34 : talkPlate.west(line.at) + 34
-                        width: Math.min(560, bubbleText.implicitWidth + 54)
+                        x: line.mine ? talkPlate.width - width - 26 : 26
+                        width: Math.min(560, bubbleText.implicitWidth + 40)
                         height: bubbleText.height + 24
-                        SlantBox { anchors.fill: parent; slant: 14; round: 9; metal: false; color: line.mine ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.14); color2: line.mine ? Qt.darker(Theme.accentOnDark, 1.18) : color; opacity: line.modelData.state === "sending" ? 0.65 : 1 }
-                        Small { id: bubbleText; x: 27; y: 12; width: bubble.width - 52; wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: 18; color: "#ffffff"; text: line.modelData.text !== "" ? line.modelData.text : line.modelData.pics > 0 ? "Picture (open it on your phone)" : " " }
+                        SlantBox { anchors.fill: parent; round: 16; metal: false; color: line.mine ? Theme.accentOnDark : Qt.rgba(1, 1, 1, 0.10); color2: color; opacity: line.modelData.state === "sending" ? 0.65 : 1 }
+                        Small { id: bubbleText; x: 20; y: 12; width: bubble.width - 40; wrapMode: Text.Wrap; elide: Text.ElideNone; font.pixelSize: 18; color: "#ffffff"; text: line.modelData.text !== "" ? line.modelData.text : line.modelData.pics > 0 ? "Picture (open it on your phone)" : " " }
                     }
                     Small {
                         id: under
@@ -538,9 +537,9 @@ PanelWindow {
                 readonly property string toKey: to ? to.kind + " " + to.id : ""
                 onToKeyChanged: box.text = ""
                 visible: win.there && to !== null
-                x: talkPlate.west(y + 25) + 26
+                x: 20
                 y: talkPlate.height - 74
-                width: talkPlate.width - talkPlate.slant - 52
+                width: talkPlate.width - 40
                 height: 50
                 function send() {
                     var t = box.text.trim(), who = to;
@@ -549,11 +548,11 @@ PanelWindow {
                     box.text = "";
                     if (win.open === "") { box.focus = false; keys.forceActiveFocus(); if (who.kind === "say") win.openTalk(who.id); }
                 }
-                SlantBox { anchors.fill: parent; slant: 18; round: 7; metal: false; color: Qt.rgba(1, 1, 1, box.activeFocus ? 0.16 : 0.10); edge: box.activeFocus ? Theme.pal.light : Qt.rgba(1, 1, 1, 0.24) }
+                SlantBox { anchors.fill: parent; round: 14; metal: false; color: Qt.rgba(1, 1, 1, box.activeFocus ? 0.16 : 0.10); edge: box.activeFocus ? Theme.pal.light : Qt.rgba(1, 1, 1, 0.24) }
                 TextInput {
                     id: box
                     anchors.fill: parent
-                    anchors.leftMargin: 34
+                    anchors.leftMargin: 20
                     anchors.rightMargin: 74 + (toWhom.visible ? toWhom.width + 14 : 0)
                     verticalAlignment: TextInput.AlignVCenter
                     clip: true
@@ -574,7 +573,7 @@ PanelWindow {
                 MouseArea {
                     id: sendArea
                     anchors.right: parent.right
-                    anchors.rightMargin: 18
+                    anchors.rightMargin: 8
                     width: 48
                     height: parent.height
                     enabled: box.text.trim() !== ""
@@ -591,31 +590,30 @@ PanelWindow {
             id: songPlate
             visible: !win.iphone
             turn: 3
-            x: 936
+            x: 878
             y: 338
-            width: 830
+            width: 722
             height: 210
-            high: "#d98a5f"
-            low: "#a0522d"
-            rim: Qt.rgba(1, 1, 1, 0.4)
+            high: Theme.glassDeep
+            low: Theme.glassDeep2
+            rim: Theme.glint
             readonly property bool any: win.there && win.song.title !== ""
             Pic {
                 visible: songPlate.any && win.song.art !== "" && ok
-                x: 4
-                y: 4
-                width: 330
-                height: 202
-                slant: 112
+                x: 18
+                y: 18
+                width: 174
+                height: 174
                 file: songPlate.any ? win.song.art : ""
             }
-            SlantBox { visible: !songPlate.any || win.song.art === ""; x: 4; y: 4; width: 280; height: 202; slant: 112; round: 9; metal: false; color: Qt.rgba(0, 0, 0, 0.16) }
-            Icon { visible: !songPlate.any || win.song.art === ""; x: 116; y: 77; facet: "music"; size: 56; tint: "#ffffff"; opacity: songPlate.any ? 1 : 0.7 }
-            Words { x: 344; y: 40; width: 400; text: songPlate.any ? win.song.title : "Nothing playing"; font.pixelSize: 26; color: "#ffffff" }
-            Small { x: 326; y: 78; width: 400; color: "#ffe9dc"; text: songPlate.any ? (win.song.artist !== "" ? win.song.artist + ", " : "") + "on your phone" : "Music on your phone shows here" }
+            SlantBox { visible: !songPlate.any || win.song.art === ""; x: 18; y: 18; width: 174; height: 174; round: 14; metal: false; color: Theme.hereDark }
+            Icon { visible: !songPlate.any || win.song.art === ""; x: 77; y: 77; facet: "music"; size: 56; tint: "#ffffff"; opacity: songPlate.any ? 1 : 0.7 }
+            Words { x: 220; y: 36; width: 470; text: songPlate.any ? win.song.title : "Nothing playing"; font.pixelSize: 26; color: "#ffffff" }
+            Small { x: 220; y: 74; width: 470; color: "#a5cbd5"; text: songPlate.any ? (win.song.artist !== "" ? win.song.artist + ", " : "") + "on your phone" : "Music on your phone shows here" }
             Row {
                 visible: songPlate.any
-                x: 292
-                y: 128
+                x: 204
+                y: 124
                 Repeater {
                     model: [["back", "Previous", "Song before"], [win.song.playing ? "pause" : "play", "PlayPause", win.song.playing ? "Pause" : "Play"], ["next", "Next", "Next song"]]
                     MouseArea {
@@ -638,15 +636,15 @@ PanelWindow {
         Plate {
             id: toolsPlate
             turn: 4
-            x: win.iphone ? 402 : 748
+            x: win.iphone ? 538 : 878
             y: win.iphone ? 0 : 566
-            width: win.iphone ? 998 : 900
+            width: win.iphone ? 862 : 722
             height: win.iphone ? 320 : 334
             Row {
                 id: tools
-                x: toolsPlate.west(82) - 4
-                y: 28
-                spacing: Theme.leanBy > 0 ? -10 : 8
+                x: 24
+                y: win.iphone ? 62 : 24
+                spacing: 10
                 readonly property var list: (win.iphone ? [] : [["Phone files", "folder", "browse", "Opening your phone's files"]])
                     .concat([["Clipboard", "clipboard", "clipboard", "Clipboard sent"]])
                     .concat(win.others.length > 0 ? [[win.others[0].name, "phone", "switch", ""]] : [])
@@ -655,7 +653,7 @@ PanelWindow {
                     model: tools.list
                     Tile {
                         required property var modelData
-                        width: (toolsPlate.width - toolsPlate.slant - 24 + 10 * (tools.list.length - 1)) / tools.list.length
+                        width: (toolsPlate.width - 48 - 10 * (tools.list.length - 1)) / tools.list.length
                         text: modelData[0]
                         icon: modelData[1]
                         enabled: win.there || modelData[2] === "settings" || modelData[2] === "switch"
@@ -670,11 +668,11 @@ PanelWindow {
             Key { visible: win.iphone; icon: "close"; text: ""; x: parent.width - width - 14; y: 8; onClicked: win.shut(); Accessible.name: "Close" }
             Item {
                 id: dropSpot
-                x: toolsPlate.west(228) - 38
-                y: 152
-                width: toolsPlate.width - toolsPlate.slant + 58 - 20
-                height: toolsPlate.height - y - 26
-                SlantBox { anchors.fill: parent; slant: Math.round(parent.height * Theme.leanBy); round: 10; metal: false; color: dropper.containsDrag ? Theme.picked : dropArea.containsMouse && win.there ? Theme.over(0.09) : Theme.over(0.04); edge: dropper.containsDrag ? Theme.accent : Theme.over(0.28) }
+                x: 24
+                y: win.iphone ? 182 : 144
+                width: toolsPlate.width - 48
+                height: toolsPlate.height - y - 24
+                SlantBox { anchors.fill: parent; round: 16; metal: false; color: dropper.containsDrag ? Theme.picked : dropArea.containsMouse && win.there ? Theme.over(0.09) : Theme.over(0.04); edge: dropper.containsDrag ? Theme.accent : Theme.over(0.28) }
                 Small {
                     anchors.centerIn: parent
                     width: parent.width - 130

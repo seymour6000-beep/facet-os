@@ -39,11 +39,11 @@ fn main() {
     let code = match a[..] {
         ["run"] => { engine::block(); engine::Engine::new().run() }
         ["ping"] => if ask(r#"{"do":"ping"}"#, 5).is_some() { 0 } else { 1 },
-        ["ask", q] => match ask(q, 1200) { Some(l) => { println!("{l}"); 0 } None => { println!(r#"{{"ok": false, "error": "Alloy Core isn't running."}}"#); 1 } },
+        ["ask", q] => match ask(q, 1200) { Some(l) => { println!("{l}"); 0 } None => { println!(r#"{{"ok": false, "error": "Core isn't running."}}"#); 1 } },
         ["phone", w @ ("check" | "update" | "sleep")] => {
             if w == "update" { to_phones("One moment…"); }
             let r = ask(&serde_json::json!({"do": "phone", "what": w}).to_string(), 3700).and_then(|l| serde_json::from_str::<serde_json::Value>(&l).ok()).unwrap_or_default();
-            to_phones(r["text"].as_str().unwrap_or("Alloy Core isn't running on the PC right now."));
+            to_phones(r["text"].as_str().unwrap_or("Core isn't running on the PC right now."));
             0
         }
         _ => { eprintln!("usage: alloy-core run | ping | ask JSON | phone check|update|sleep"); 2 }

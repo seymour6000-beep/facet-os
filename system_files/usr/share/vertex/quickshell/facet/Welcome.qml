@@ -26,14 +26,14 @@ PanelWindow {
     onVisibleChanged: if (visible) { page = 0; keys.forceActiveFocus(); }
 
     readonly property var pages: [
-        { art: "logo", title: "Welcome to Alloy",
+        { art: "logo", title: "Welcome to Aphelion",
           body: "Here's a one-minute look around. The arrow keys turn the pages, and you can open this again in Settings, About." },
         { art: "bar", title: "The taskbar",
-          body: "Your open apps are along the bottom, each with its name. Point at one to see its windows. The Alloy mark at the left opens Start. The clock and the weather stand in the middle; click them for more. The song that's playing, sound and the power button are at the right. Settings, Taskbar can move the clock and your apps to either side." },
+          body: "Your apps are along the bottom, with a small light under the ones that are open. Point at one to see its windows. The Aphelion mark at the left opens Start. The clock and the weather stand in the middle; click them for more. The song that's playing, sound and the power button are at the right. Settings, Taskbar can move the clock and your apps to either side." },
         { art: "start", title: "Start",
-          body: "Press the Windows key or click the Alloy mark. Your apps are sorted by what they're for, with your recent files and games beside them. Start typing to find anything; Enter opens the first one." },
+          body: "Press the Windows key or click the Aphelion mark. Your apps are sorted by what they're for, with your recent files and games beside them. Start typing to find anything; Enter opens the first one." },
         { art: "deck", title: "Quick controls",
-          body: "Click the sound and internet icons at the bottom right. The levers set the sound, the microphone and the screen. Choose Internet to pick your Wi-Fi network and type its password." },
+          body: "Click the sound and internet icons at the bottom right. The sliders set the sound and the screen's brightness. Choose Internet to pick your Wi-Fi network and type its password." },
         { art: "games", title: "Your games",
           body: "Open Steam and sign in: most Windows games just run. Super+Shift+G opens the games screen, made for a controller, with your clips and screenshots. Alt+F10 saves the last moments of a game once Save clips is on in Settings, Gaming." },
         { art: "screen", title: "Your screens",
@@ -41,7 +41,7 @@ PanelWindow {
         { art: "strip", title: "Your desktop",
           body: "What's on your desktop is in a strip along the top. Right-click for more. Super+D shows the desktop and brings your windows back, and the + on the taskbar opens another desktop." },
         { art: "windows", title: "Windows and pictures",
-          body: "A window's name and buttons are on the tab at its top left. Drag a window to a side, a corner or the top of the screen to snap it there, or press Super+Z for the layouts. Print Screen or Super+Shift+S takes a picture of any part of it." },
+          body: "A window's name is at its top left and its buttons are at the right. Drag a window to a side, a corner or the top of the screen to snap it there, or press Super+Z for the layouts. Print Screen or Super+Shift+S takes a picture of any part of it." },
         { art: "keys", title: "Quick keys",
           body: "Super+. opens the emoji picker. Super+V shows what you copied before. Super+E opens Files, where you can drag things between windows and undo with Ctrl+Z." },
         { art: "safe", title: "Safe from the start",
@@ -49,7 +49,7 @@ PanelWindow {
         { art: "bar", title: "Your other system is still there",
           body: "If Windows is on this PC, click the power button at the bottom right and choose Restart into Windows. You can also pick it from your PC's boot menu." },
         { art: "logo", title: "That's it",
-          body: "Updates download on their own, and a note tells you when one is ready. If something's wrong, right-click the Alloy mark, choose Report a problem and say what happened in a line." }
+          body: "Updates download on their own, and a note tells you when one is ready. If something's wrong, right-click the Aphelion mark, choose Report a problem and say what happened in a line." }
     ]
     readonly property var cur: pages[page]
 
@@ -83,101 +83,120 @@ PanelWindow {
         anchors.centerIn: parent
         readonly property bool side: width > 820          // the picture beside the words
 
-        Rectangle { anchors.fill: parent; radius: 12; topLeftRadius: 0; bottomLeftRadius: 0; color: Theme.paper }
-        // the dark plate the picture is on
-        SlantBox {
+        Rectangle {
+            anchors.fill: parent
+            radius: Theme.cornerR(22)
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.sheetTop }
+                GradientStop { position: 1; color: Theme.sheetBottom }
+            }
+            border.width: 1
+            border.color: Theme.lit(0.28)
+        }
+        // the well the picture is in
+        Rectangle {
             id: plate
-            width: card.side ? Math.round(card.width * 0.56) : card.width
-            height: card.side ? card.height : Math.round(card.height * 0.42)
-            slant: card.side ? 120 : 0
-            flatLeft: true
-            flatRight: !card.side
-            color: Theme.plateTop
-            color2: Theme.plateBottom
+            x: 14; y: 14
+            width: (card.side ? Math.round(card.width * 0.54) : card.width) - 28
+            height: (card.side ? card.height : Math.round(card.height * 0.42)) - 28
+            radius: Theme.cornerR(14)
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.deepTop }
+                GradientStop { position: 1; color: Theme.deepBottom }
+            }
         }
 
         Image {
             source: "mark.png"
             mipmap: true
             visible: tour.cur.art === "logo"
-            x: (plate.width - plate.slant / 2 - width) / 2
-            anchors.verticalCenter: plate.verticalCenter
+            anchors.centerIn: plate
             width: 266
             height: 199
         }
 
-        // a small desktop, with the part being talked about in colour
+        // a small desktop, with the part being talked about lit
         Item {
             id: mini
             visible: tour.cur.art !== "logo"
             readonly property string art: tour.cur.art
-            width: Math.min(plate.width - plate.slant - 70, 460)
-            height: Math.round(width * 0.62)
-            x: 40
-            anchors.verticalCenter: plate.verticalCenter
-            readonly property color on: Theme.accentMid
+            width: Math.min(plate.width - 56, (plate.height - 40) / 0.6, 500)
+            height: Math.round(width * 0.6)
+            anchors.centerIn: plate
+            readonly property color on: Theme.glow
+            readonly property color off: Qt.rgba(1, 1, 1, 0.2)
+            readonly property color glass: "#e60b2733"
             readonly property string picture: ({ safe: "shield-ok", screen: "display" })[art] || "keyboard"
-            readonly property color off: "#aab4ba"
+            readonly property real bar: 30
+            readonly property real line: height - bar       // where the line of light is
             Rectangle {
                 anchors.fill: parent
                 gradient: Gradient {
-                    GradientStop { position: 0; color: "#eef1f3" }
-                    GradientStop { position: 1; color: "#c4ccd2" }
+                    GradientStop { position: 0; color: "#04121b" }
+                    GradientStop { position: 0.5; color: "#14506a" }
+                    GradientStop { position: 0.51; color: "#06222f" }
+                    GradientStop { position: 1; color: "#020d13" }
                 }
             }
-            // the strip along the top
+            Rectangle { x: parent.width * 0.72; y: parent.height * 0.5 - 24; width: 14; height: 14; radius: 7; color: "#eafcff" }
+            // what's on the desktop, along the top
             Row {
-                x: 14; y: 12; spacing: -3
-                Repeater { model: 4; delegate: SlantBox { required property int index; width: 62; height: 18; color: mini.art === "strip" ? mini.on : "#ffffff" } }
+                x: 16; y: 14; spacing: 8
+                Repeater { model: 4; delegate: Rectangle { required property int index; width: 54; height: 16; radius: 5; color: mini.art === "strip" ? mini.on : mini.off } }
             }
-            // a window with its tab
-            Item {
+            // a window: its name at the left, its buttons at the right
+            Rectangle {
                 visible: ["windows", "screen", "keys", "bar", "safe"].indexOf(mini.art) >= 0
-                x: 70; y: 52; width: parent.width - 150; height: parent.height - 110
-                SlantBox { width: 110; height: 18; flatLeft: true; color: mini.art === "windows" ? mini.on : "#36424a" }
-                SlantBox { x: 104; width: 30; height: 18; color: mini.art === "windows" ? mini.on : mini.off }
-                Rectangle {
-                    y: 18; width: parent.width; height: parent.height - 18; color: "#ffffff"
-                    Icon {
-                        anchors.centerIn: parent
-                        visible: mini.art !== "windows" && mini.art !== "bar"
-                        facet: mini.picture
-                        size: 84
-                        ownInk: Theme.deepTop
-                    }
-                }
-            }
-            // Start
-            SlantBox {
-                visible: mini.art === "start"
-                y: 0; width: 210; height: parent.height - 30; slant: 60; flatLeft: true
-                color: Theme.deepTop; color2: Theme.deepBottom
-                Column {
-                    x: 16; y: 20; spacing: 10
-                    Repeater {
-                        model: 4
-                        delegate: Row {
-                            required property int index
-                            spacing: 8
-                            Repeater { model: 3; delegate: SlantBox { required property int index; width: 34; height: 22; color: mini.on } }
-                        }
-                    }
-                }
-            }
-            // Quick controls
-            SlantBox {
-                visible: mini.art === "deck"
-                x: parent.width - width; y: 30; width: 220; height: parent.height - 60; slant: 70; flatRight: true
-                color: Theme.deepTop; color2: Theme.deepBottom
+                x: 64; y: 46; width: parent.width - 128; height: mini.line - 66
+                radius: 9
+                color: mini.glass
+                border.width: 1
+                border.color: Theme.lit(0.35)
+                Rectangle { x: 12; y: 9; width: 74; height: 7; radius: 3.5; color: mini.art === "windows" ? mini.on : mini.off }
                 Row {
-                    x: 66; y: 26; spacing: 16
+                    anchors.right: parent.right; anchors.rightMargin: 12; y: 8; spacing: 7
+                    Repeater { model: 3; delegate: Rectangle { required property int index; width: 9; height: 9; radius: 4.5; color: mini.art === "windows" ? mini.on : mini.off } }
+                }
+                Icon {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: 8
+                    visible: mini.art !== "windows" && mini.art !== "bar"
+                    facet: mini.picture
+                    size: 84
+                    ownInk: mini.on
+                }
+            }
+            // Start and quick controls: a panel that stands on the line
+            Rectangle {
+                id: pane
+                visible: mini.art === "start" || mini.art === "deck"
+                readonly property bool start: mini.art === "start"
+                x: start ? 12 : parent.width - width - 12
+                y: start ? 26 : 66
+                width: start ? parent.width * 0.62 : 170
+                height: mini.line - y
+                topLeftRadius: 12; topRightRadius: 12
+                color: mini.glass
+                border.width: 2
+                border.color: mini.on
+                Grid {
+                    visible: pane.start
+                    anchors.centerIn: parent
+                    columns: 5; spacing: 12
+                    Repeater { model: 15; delegate: Rectangle { required property int index; width: 34; height: 34; radius: 9; color: index === 0 ? mini.on : mini.off } }
+                }
+                Column {
+                    visible: !pane.start
+                    anchors.centerIn: parent
+                    spacing: 14
+                    Row { spacing: 8; Repeater { model: 3; delegate: Rectangle { required property int index; width: 40; height: 30; radius: 8; color: index === 0 ? mini.on : mini.off } } }
                     Repeater {
-                        model: [0.7, 0.45, 0.85]
+                        model: [0.7, 0.45]
                         delegate: Rectangle {
                             id: lev
                             required property real modelData
-                            width: 26; height: mini.height - 116; color: Qt.rgba(1, 1, 1, 0.14)
-                            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: parent.height * lev.modelData; color: mini.on }
+                            width: 136; height: 8; radius: 4; color: mini.off
+                            Rectangle { width: parent.width * lev.modelData; height: 8; radius: 4; color: mini.on }
                         }
                     }
                 }
@@ -186,32 +205,33 @@ PanelWindow {
             Item {
                 visible: mini.art === "games"
                 anchors.fill: parent
-                Rectangle { anchors.fill: parent; color: Theme.deepTop }
-                SlantBox { y: parent.height - 78; width: parent.width * 0.55; height: 62; flatLeft: true; color: mini.on }
-                Column {
-                    x: parent.width * 0.62; y: 18; spacing: 8
-                    Repeater { model: 5; delegate: Rectangle { required property int index; width: mini.width * 0.34; height: (mini.height - 68) / 5; color: index === 0 ? mini.on : "#e4e8eb" } }
+                Rectangle { anchors.fill: parent; color: "#8c020d13" }
+                Row {
+                    x: 22; anchors.verticalCenter: parent.verticalCenter; spacing: 12
+                    Repeater { model: 4; delegate: Rectangle { required property int index; anchors.bottom: parent.bottom; width: (mini.width - 80) / 4; height: width * (index === 0 ? 1.5 : 1.25); radius: 9; color: index === 0 ? mini.on : mini.off } }
                 }
             }
             // the taskbar
             Item {
                 visible: mini.art !== "games"
-                y: parent.height - 24; width: parent.width; height: 24
-                Rectangle { anchors.fill: parent; color: "#232d33" }
-                Rectangle { width: parent.width; height: 2; color: "#c3ced4" }
-                SlantBox { y: 2; width: 58; height: 22; flatLeft: true; round: 0; metal: false; color: mini.art === "start" ? mini.on : Theme.accentOnDark; FacetLogo { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 12; ink: "#ffffff" } }
+                y: mini.line; width: parent.width; height: mini.bar
+                Rectangle { anchors.fill: parent; color: "#03131b" }
+                Rectangle { width: parent.width; height: 2; color: mini.on; visible: !pane.visible }
+                Rectangle { visible: pane.visible; width: pane.x + 1; height: 2; color: mini.on }
+                Rectangle { visible: pane.visible; x: pane.x + pane.width - 1; width: parent.width - x; height: 2; color: mini.on }
+                FacetLogo { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 17; ink: mini.art === "start" ? mini.on : "#ffffff" }
                 Row {
-                    x: 60; y: 4; spacing: -4
-                    Repeater { model: 3; delegate: SlantBox { required property int index; width: 52; height: 18; metal: false; color: mini.art === "bar" ? (index === 0 ? mini.on : Theme.pal.light) : index === 0 ? "#e6ebed" : "#46535b" } }
+                    x: 48; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                    Repeater { model: 4; delegate: Rectangle { required property int index; width: 16; height: 16; radius: 5; color: mini.art === "bar" ? mini.on : mini.off } }
                 }
-                BlockMini { x: (parent.width - width) / 2 + 40; y: -8; width: 92; height: 32; crown: "#f1f4f5"; foot: "#bac3c9" }
-                SlantBox { x: parent.width - width - 6; y: 5; width: 60; height: 15; metal: false; color: mini.art === "deck" ? mini.on : "#46535b" }
+                Rectangle { anchors.centerIn: parent; width: 54; height: 9; radius: 4.5; color: mini.art === "bar" ? "#ffffff" : mini.off }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; x: parent.width - width - 14; width: 52; height: 7; radius: 3.5; color: mini.art === "deck" ? mini.on : mini.off }
             }
         }
 
         ColumnLayout {
-            x: card.side ? plate.width + 10 : 32
-            y: card.side ? 56 : plate.height + 24
+            x: card.side ? plate.width + 52 : 32
+            y: card.side ? 56 : plate.height + 38
             width: card.width - x - 44
             height: card.height - y - 32
             spacing: 18
@@ -237,22 +257,24 @@ PanelWindow {
             }
             // where you are
             Row {
-                spacing: -2
+                spacing: 6
                 Repeater {
                     model: tour.pages.length
-                    delegate: SlantBox {
+                    delegate: Rectangle {
                         required property int index
-                        width: 26
-                        height: 10
-                        color: index <= tour.page ? Theme.accentMid : Theme.pressed
+                        width: index === tour.page ? 24 : 8
+                        height: 8
+                        radius: 4
+                        color: index === tour.page ? Theme.accentMid : Theme.over(0.2)
+                        Behavior on width { NumberAnimation { duration: Theme.motionFast } }
                     }
                 }
             }
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 4
+                spacing: 10
                 FButton {
-                    text: tour.page === 0 ? "Look around" : (tour.page === tour.pages.length - 1 ? "Start using Alloy" : "Next")
+                    text: tour.page === 0 ? "Look around" : (tour.page === tour.pages.length - 1 ? "Start using Aphelion" : "Next")
                     primary: true
                     onClicked: tour.next()
                 }

@@ -178,7 +178,7 @@ FocusScope {
                         anchors.right: parent.right
                         anchors.rightMargin: 18
                         anchors.verticalCenter: parent.verticalCenter
-                        color: row.modelData.checked ? Theme.accent : Theme.faint
+                        color: row.modelData.checked ? Theme.accentLight : Theme.faint
                         font.family: Theme.font
                         font.pixelSize: row.modelData.sub ? 16 : 11
                     }

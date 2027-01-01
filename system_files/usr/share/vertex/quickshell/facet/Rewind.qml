@@ -21,7 +21,7 @@ Singleton {
     function look() { if (!proc.running) proc.running = true; }
     function ask() {
         Core.ask({ do: "points", games: recent.map(r => r.appid) }, r => {
-            if (!r.ok) { rw.said = r.error || "Alloy Core isn't answering."; rw.bad = true; rw.ready = true; return; }
+            if (!r.ok) { rw.said = r.error || "Core isn't answering."; rw.bad = true; rw.ready = true; return; }
             rw.on = r.on;
             rw.playing = r.playing || "";
             var order = rw.recent.map(x => x.appid);

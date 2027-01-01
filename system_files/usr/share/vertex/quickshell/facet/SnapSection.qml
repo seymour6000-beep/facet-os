@@ -44,7 +44,7 @@ ColumnLayout {
     }
     SettingRow {
         title: "Layouts from the maximise button"
-        detail: "Rest the pointer on it for a moment. In Alloy's own apps and others with the slanted buttons; Chrome and Steam draw their own, so use Super+Z there."
+        detail: "Rest the pointer on it for a moment. In Aphelion's own apps and others with the same buttons; Chrome and Steam draw their own, so use Super+Z there."
         switchable: true
         checked: sec.pick("hover", "on") === "on"
         onToggled: on => sec.set("hover", on ? "on" : "off")

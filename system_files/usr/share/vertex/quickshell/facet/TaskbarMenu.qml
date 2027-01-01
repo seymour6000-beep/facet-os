@@ -79,6 +79,7 @@ PanelWindow {
 
     // Alloy: our own menus are slanted plates (MenuStrip.qml)
     readonly property bool plates: !tray
+    Binding { target: Ui; property: "menuTiles"; value: win.plates }
     function hop(d) {        // left and right a plate, up and down a row
         if (!plates) return false;
         var n = strip.items.length, at = strip.items.indexOf(rows[current]);

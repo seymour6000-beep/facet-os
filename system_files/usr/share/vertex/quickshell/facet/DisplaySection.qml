@@ -158,7 +158,7 @@ ColumnLayout {
     Text {
         visible: !Ui.settingsOpen || Quickshell.env("VERTEX_COMPOSITOR") !== "niri"     // (it's this page)
         text: "Display settings…"
-        color: Theme.accent
+        color: Theme.accentLight
         font.family: Theme.font
         font.pixelSize: 14
         MouseArea {

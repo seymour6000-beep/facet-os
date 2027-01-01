@@ -71,18 +71,18 @@ Item {
                 }
             }
             SlantBox { anchors.fill: parent; y: 3; color: Qt.rgba(0.08, 0.12, 0.15, 0.14); anchors.topMargin: 5; anchors.bottomMargin: -5; anchors.leftMargin: -3; anchors.rightMargin: 3 }
-            SlantBox { anchors.fill: parent; color: plate.lit ? Theme.accent : plate.ticked ? Theme.picked : Theme.sheetTop; color2: plate.lit ? Qt.darker(Theme.accent, 1.2) : plate.ticked ? Theme.picked : Theme.sheetBottom }
+            SlantBox { anchors.fill: parent; color: plate.lit ? Theme.litTop : plate.ticked ? Theme.picked : Theme.sheetTop; edge: plate.lit ? "transparent" : Theme.lit(0.16); round: 15; metal: false; color2: plate.lit ? Theme.litBottom : plate.ticked ? Theme.picked : Theme.sheetBottom }
             Column {
                 anchors.centerIn: parent
                 spacing: 7
                 opacity: plate.off ? 0.4 : 1
-                Icon { anchors.horizontalCenter: parent.horizontalCenter; facet: plate.modelData.facet || "apps"; size: 28; tint: plate.lit ? "#ffffff" : "transparent" }
+                Icon { anchors.horizontalCenter: parent.horizontalCenter; facet: plate.modelData.facet || "apps"; size: 28; tint: plate.lit ? Theme.litInk : "transparent" }
                 Text {
                     width: strip.pitch - 34
                     horizontalAlignment: Text.AlignHCenter
                     text: (plate.modelData.label || "").replace("…", "")
                     textFormat: Text.PlainText
-                    color: plate.lit ? "#ffffff" : Theme.text
+                    color: plate.lit ? Theme.litInk : Theme.text
                     font.family: Theme.font
                     font.pixelSize: 16
                     font.weight: Font.Medium
@@ -92,7 +92,7 @@ Item {
                     elide: Text.ElideRight
                 }
             }
-            Icon { visible: plate.ticked; x: strip.slant + 8; y: 8; facet: "check"; size: 14; tint: plate.lit ? "#ffffff" : Theme.accentLight }
+            Icon { visible: plate.ticked; x: strip.slant + 8; y: 8; facet: "check"; size: 14; tint: plate.lit ? Theme.litInk : Theme.accentLight }
             MouseArea {
                 id: hit
                 anchors.fill: parent

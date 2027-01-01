@@ -248,7 +248,7 @@ PanelWindow {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: modelData.pop >= 20 ? modelData.pop + "%" : " "
-                            color: Theme.accent
+                            color: Theme.accentLight
                             font.family: Theme.font
                             font.pixelSize: 11
                         }
@@ -330,7 +330,7 @@ PanelWindow {
             Text {
                 Layout.alignment: Qt.AlignRight
                 text: "Weather settings"
-                color: setMouse.containsMouse ? Theme.text : Theme.accent
+                color: setMouse.containsMouse ? Theme.text : Theme.accentLight
                 font.family: Theme.font
                 font.pixelSize: 14
                 MouseArea {

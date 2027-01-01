@@ -100,7 +100,7 @@ Item {
         height: 30
         icon: bar.editing ? "search" : bar.internal || !bar.tab || bar.tab.page === "newtab" ? "" : bar.tab.secure ? "lock" : "shield-warn"
         iconSize: 15
-        tip: !bar.tab ? "" : bar.internal ? "An Alloy Browser page" : bar.tab.secure ? "Connection is secure" : "Not secure: things you type here could be seen by others"
+        tip: !bar.tab ? "" : bar.internal ? "A page of the browser" : bar.tab.secure ? "Connection is secure" : "Not secure: things you type here could be seen by others"
         onClicked: bar.win.siteMenu(siteBtn)
         Image {
             visible: !bar.editing && (bar.internal || (bar.tab && bar.tab.page === "newtab"))
@@ -295,7 +295,7 @@ Item {
                             var d = r.modelData;
                             if (d.kind === "search") return esc(d.text) + "<font color='" + Theme.faint + "'>  —  " + esc(bar.engineName) + " search</font>";
                             if (d.kind === "go") return esc(d.text);
-                            return esc(d.title || Store.prettyUrl(d.url)) + "<font color='" + Theme.accent + "'>  —  " + esc(Store.prettyUrl(d.url)) + "</font>";
+                            return esc(d.title || Store.prettyUrl(d.url)) + "<font color='" + Theme.accentLight + "'>  —  " + esc(Store.prettyUrl(d.url)) + "</font>";
                         }
                     }
                     MouseArea {

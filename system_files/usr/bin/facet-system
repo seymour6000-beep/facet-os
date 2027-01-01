@@ -676,7 +676,7 @@ def cmd_printers(args):
         if r.returncode in (126, 127):              # the password window was closed
             return out({"ok": False, "error": ""})
         if r.returncode:
-            return out({"ok": False, "error": "That printer didn't answer in a way Alloy understands. It may need its own driver: try Older printers."})
+            return out({"ok": False, "error": "That printer didn't answer in a way Aphelion understands. It may need its own driver: try Older printers."})
         if not printers()["printers"][1:]:          # the only one is the one you want to use
             run(["lpoptions", "-d", name])
         return out({"ok": True, "error": ""})
@@ -698,7 +698,7 @@ def cmd_printers(args):
         if args[0] == "test":
             for page in ("/usr/share/cups/data/testprint", "/usr/share/cups/data/default-testpage.pdf"):
                 if os.path.exists(page):
-                    return run(["lp", "-d", name, "-t", "Alloy test page", page])[0]
+                    return run(["lp", "-d", name, "-t", "Aphelion test page", page])[0]
             return 1
         if args[0] == "remove":
             if run(["lpadmin", "-x", name], timeout=60)[0] == 0:

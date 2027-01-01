@@ -271,7 +271,7 @@ Item {
             }
             Text {
                 width: parent.width
-                text: (NotifyPics.app(card.n) || "Alloy") + (NotifyPics.from(card.n) ? ", from " + NotifyPics.from(card.n) : "")
+                text: (NotifyPics.app(card.n) || "Aphelion") + (NotifyPics.from(card.n) ? ", from " + NotifyPics.from(card.n) : "")
                 textFormat: Text.PlainText
                 color: Theme.plateDim
                 font.family: Theme.font

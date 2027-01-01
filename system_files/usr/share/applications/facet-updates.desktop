@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Alloy Updates
+Name=Updates
 GenericName=System updates
 Comment=See what's new, check for updates and install them
 Exec=qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call updates open

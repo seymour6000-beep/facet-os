@@ -34,7 +34,7 @@ FloatingWindow {
     readonly property string currentName: { listRev; return viewing ? (photos.get(index, "fileName") || "") : ""; }
     property string shownPath: ""           // the picture you opened, to stay on it when others come and go
 
-    title: viewing ? currentName + " — Alloy Photos" : "Alloy Photos"
+    title: viewing ? currentName + " — Photos" : "Photos"
     implicitWidth: 1400
     implicitHeight: 860
     color: "#12181c"
@@ -237,7 +237,9 @@ FloatingWindow {
                     readonly property bool here: win.placeRoot === modelData.path
                     width: side.width
                     height: 40
-                    color: here ? Theme.accentMid : (placeMouse.containsMouse ? Theme.hover : "transparent")
+                    round: 11
+                    metal: false
+                    color: here ? Theme.hereDark : (placeMouse.containsMouse ? Theme.hover : "transparent")
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
                         x: 14
@@ -497,7 +499,7 @@ FloatingWindow {
             Text {
                 anchors.centerIn: parent
                 visible: picture.status === Image.Error
-                text: "Alloy Photos can't open this picture"
+                text: "Photos can't open this picture"
                 color: Theme.dim
                 font.family: Theme.font
                 font.pixelSize: 17

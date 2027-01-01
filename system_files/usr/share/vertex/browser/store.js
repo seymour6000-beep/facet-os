@@ -30,7 +30,7 @@ var DEFAULT_ENGINES = [
 
 function db() {
     if (_db) return _db;
-    _db = Sql.LocalStorage.openDatabaseSync("VertexBrowser", "1", "Alloy Browser", 100000000);
+    _db = Sql.LocalStorage.openDatabaseSync("VertexBrowser", "1", "Browser", 100000000);
     _db.transaction(function (tx) {
         for (var i = 0; i < SCHEMA.length; i++) tx.executeSql(SCHEMA[i]);
         var roots = [[1, "Bookmarks bar"], [2, "Other bookmarks"], [3, "Mobile bookmarks"]];

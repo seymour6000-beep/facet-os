@@ -79,7 +79,7 @@ PanelWindow {
         { id: "files",        label: "Files & search",   facet: "files",           group: "pc",       blurb: "Fast file search" },
         { id: "time",         label: "Date & time",      facet: "clock",           group: "pc",       blurb: "24-hour clock and time zone" },
         { id: "access",       label: "Accessibility",    facet: "eye",             group: "pc",       blurb: "Bigger text and a bigger pointer" },
-        { id: "core",         label: "Alloy Core",      facet: "chip",            group: "pc",       blurb: "The engine behind Alloy, part by part" },
+        { id: "core",         label: "Core",      facet: "chip",            group: "pc",       blurb: "The engine behind Aphelion, part by part" },
         { id: "about",        label: "About",            facet: "display",         group: "pc",       blurb: "This PC, bug reports and the tour" }
     ]
     // 4.0: words the search at the top of the list finds each page by
@@ -850,7 +850,7 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         visible: Quickshell.env("VERTEX_COMPOSITOR") !== "niri"
-                        text: "These work on Alloy's new desktop. On KDE, use KDE's power settings."
+                        text: "These work on Aphelion's new desktop. On KDE, use KDE's power settings."
                         color: Theme.faint
                         font.family: Theme.font
                         font.pixelSize: 14
@@ -882,7 +882,7 @@ PanelWindow {
                     SectionHeading { text: "Chrome" }
                     SettingRow {
                         title: "Faster first start"
-                        detail: "After you sign in, Alloy quietly reads Chrome's files into memory so the first time you open it is quicker."
+                        detail: "After you sign in, Aphelion quietly reads Chrome's files into memory so the first time you open it is quicker."
                         switchable: true
                         checked: win.cfg.warm !== "off"
                         onToggled: on => win.set("warm", on ? "on" : "off")
@@ -1206,7 +1206,7 @@ PanelWindow {
                             required property var modelData
                             title: modelData.full !== modelData.name ? modelData.full + " (" + modelData.name + ")" : modelData.name
                             detail: win.confirmRemove === modelData.name
-                                ? "Remove " + modelData.name + "? Alloy only does it if the account holds nothing of its own, and keeps a backup."
+                                ? "Remove " + modelData.name + "? Aphelion only does it if the account holds nothing of its own, and keeps a backup."
                                 : (modelData.signed_in ? "Another account on this PC (signed in right now)." : "Another account on this PC.")
                             action: win.confirmRemove === modelData.name ? "Yes, remove" : "Remove"
                             onActivated: {
@@ -1236,12 +1236,12 @@ PanelWindow {
                     SettingRow {
                         title: Ui.osLabel()
                         detail: Updates.ready ? Ui.osLabel(Updates.stagedVersion) + " is ready. Restart your PC to install it." : "Check for updates, see what's new, or go back a version."
-                        action: "Open Alloy Updates"
+                        action: "Open Updates"
                         onActivated: Ui.openUpdates()
                     }
                     SettingRow {
                         title: "Install updates automatically"
-                        detail: "Alloy looks every few minutes and downloads quietly. A pop-up tells you when it's ready."
+                        detail: "Aphelion looks every few minutes and downloads quietly. A pop-up tells you when it's ready."
                         switchable: true
                         checked: Updates.autoOn
                         onToggled: on => Updates.act(on ? "auto-on" : "auto-off")
@@ -1265,7 +1265,7 @@ PanelWindow {
                     AboutSection { Layout.fillWidth: true; shown: win.visible && Ui.settingsPage === "about" }
                     SettingRow {
                         title: "Report a problem"
-                        detail: "Say what went wrong in a line. Also under a right-click on the Alloy button."
+                        detail: "Say what went wrong in a line. Also under a right-click on the Aphelion button."
                         action: "Report"
                         onActivated: Ui.reportProblem()
                     }
@@ -1283,7 +1283,7 @@ PanelWindow {
                     SettingRow {
                         visible: Quickshell.env("VERTEX_COMPOSITOR") !== "niri"
                         title: "Classic Plasma desktop"
-                        detail: "Turns Alloy off for this account (run facet-session --facet to come back)."
+                        detail: "Turns Aphelion off for this account (run facet-session --facet to come back)."
                         action: "Switch"
                         onActivated: { Ui.settingsOpen = false; Ui.run(["facet-session", "--classic"]); }
                     }

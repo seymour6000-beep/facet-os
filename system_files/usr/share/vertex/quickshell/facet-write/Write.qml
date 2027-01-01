@@ -52,7 +52,7 @@ FloatingWindow {
     readonly property var swatches: ["#1a1a1a", "#5f6368", "#d93025", "#e8710a", "#f9ab00", "#188038", "#1a73e8", "#5b8cff", "#8b5cf6", "#a142f4", "#c2185b", "#ffffff"]
     readonly property var marks: ["#fff176", "#aed581", "#81d4fa", "#ce93d8", "#ffab91", "#ffffff"]
 
-    title: (modified ? "• " : "") + fileName + " — Alloy Write"
+    title: (modified ? "• " : "") + fileName + " — Write"
     implicitWidth: 1400
     implicitHeight: 920
     color: Theme.glassRoom
@@ -115,7 +115,7 @@ FloatingWindow {
     }
     // Alloy's own Open and Save windows (5.1; KDE's if they can't open)
     function pickFile(args, done) {
-        var p = pickComp.createObject(win, { command: ["/usr/libexec/facet/pick.py", "--title", "Alloy Write"].concat(args), done: done });
+        var p = pickComp.createObject(win, { command: ["/usr/libexec/facet/pick.py", "--title", "Write"].concat(args), done: done });
         p.running = true;
     }
 
@@ -898,7 +898,7 @@ FloatingWindow {
                         Text {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
-                            text: win.recovery ? "Alloy Write kept a copy of " + (win.recovery.path ? win.recovery.path.substring(win.recovery.path.lastIndexOf("/") + 1) : "an untitled document")
+                            text: win.recovery ? "Write kept a copy of " + (win.recovery.path ? win.recovery.path.substring(win.recovery.path.lastIndexOf("/") + 1) : "an untitled document")
                                   + " from " + Qt.formatDateTime(new Date(win.recovery.time * 1000), "ddd " + Theme.timeFormat) + " that wasn't saved." : ""
                             color: Theme.dim; font.family: Theme.font; font.pixelSize: 15
                         }

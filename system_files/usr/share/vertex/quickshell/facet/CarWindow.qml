@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-// 3.4: your truck, on a metal sheet that rises from the taskbar: the tank, its tires from above,
+// 3.4: your truck, on a sheet that rises from the taskbar: the tank, its tires from above,
 // and the rest in a list (CarSheet.qml). Before it's linked, the sheet says how. Car.qml knows it all.
 PanelWindow {
     id: win
@@ -15,7 +15,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     readonly property int foot: Theme.barHeight2 + 8       // the clock stands higher than the rest of the taskbar
-    readonly property int fullW: 2980
+    readonly property int fullW: 2472
     readonly property int fullH: 830
     readonly property real fit: Math.min(1, (width - 40) / fullW, (height - foot - 40) / fullH)
     readonly property bool setup: Car.known && (!Car.linked || Car.signin)
@@ -35,19 +35,19 @@ PanelWindow {
         signal go()
         width: 1010; height: 84
         function take() { inp.forceActiveFocus(); }
-        SlantBox { anchors.fill: parent; slant: 30; round: 8; metal: false; color: "#ffffff"; edge: inp.activeFocus ? Theme.accentLight : "#8a989f" }
+        SlantBox { anchors.fill: parent; round: 16; metal: false; color: Theme.over(0.07); edge: inp.activeFocus ? Theme.accentLight : Theme.over(0.22) }
         TextInput {
             id: inp
-            anchors.fill: parent; anchors.leftMargin: 56; anchors.rightMargin: 50
+            anchors.fill: parent; anchors.leftMargin: 30; anchors.rightMargin: 30
             verticalAlignment: TextInput.AlignVCenter
-            color: "#12191d"; selectionColor: Theme.accent; font.family: Theme.font; font.pixelSize: 30; clip: true; selectByMouse: true
+            color: Theme.text; selectionColor: Theme.accent; font.family: Theme.font; font.pixelSize: 30; clip: true; selectByMouse: true
             maximumLength: 300
             echoMode: box.hidden ? TextInput.Password : TextInput.Normal
             Keys.onEscapePressed: Car.open = false
             Keys.onTabPressed: if (box.next) box.next.take()
             onAccepted: if (box.next && box.next.text === "") box.next.take(); else box.go()
             Accessible.name: box.hint
-            Text { visible: inp.text === ""; anchors.verticalCenter: parent.verticalCenter; text: box.hint; color: "#6b777d"; font: inp.font }
+            Text { visible: inp.text === ""; anchors.verticalCenter: parent.verticalCenter; text: box.hint; color: Theme.dim; font: inp.font }
         }
     }
 
@@ -63,16 +63,16 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height - win.foot - height + win.rise
         MouseArea { anchors.fill: parent }
-        GlassPlate { id: sheet; anchors.fill: parent; kind: "metal" }
+        GlassPlate { id: sheet; anchors.fill: parent; kind: "sheet" }
 
-        Words { id: title; x: sheet.west(40) + 70; y: 36; text: win.setup ? (Car.signin ? "Sign in to Ford again" : "Your truck, straight from Ford") : Car.it ? Car.it.name : "Your truck"; font.pixelSize: 66 }
+        Words { id: title; x: 66; y: 36; text: win.setup ? (Car.signin ? "Sign in to Ford again" : "Your truck, straight from Ford") : Car.it ? Car.it.name : "Your truck"; font.pixelSize: 66 }
         Small {
-            x: sheet.west(130) + 70; y: 118; width: 1900; font.pixelSize: 28
-            text: win.setup ? "Fuel, range, locks and tires. Alloy can only look: locking and starting stay in FordPass." : Car.it ? Car.says(Car.it) + Car.heard(Car.it) + (Car.error !== "" ? ". " + Car.error : "") : Car.error !== "" ? Car.error : "Asking Ford"
+            x: 66; y: 118; width: 1900; font.pixelSize: 28
+            text: win.setup ? "Fuel, range, locks and tires. Aphelion can only look: locking and starting stay in FordPass." : Car.it ? Car.says(Car.it) + Car.heard(Car.it) + (Car.error !== "" ? ". " + Car.error : "") : Car.error !== "" ? Car.error : "Asking Ford"
         }
         SlantKey {
             visible: Car.linked && !win.setup
-            anchors.right: parent.right; anchors.rightMargin: 90; y: 46; height: 72
+            anchors.right: parent.right; anchors.rightMargin: 66; y: 46; height: 72
             text: sure.running ? "Yes, unlink my truck" : "Unlink"
             onClicked: { if (!sure.running) { sure.restart(); return; } sure.stop(); Car.unlink(); }
             Timer { id: sure; interval: 4000 }
@@ -85,7 +85,7 @@ PanelWindow {
             anchors.fill: parent
             GlassPlate {
                 id: how
-                x: sheet.west(200 + height) + 66; y: 200; width: 1560; height: 590
+                x: 66; y: 200; width: 1240; height: 590
                 shadow: false
                 kind: "dark"
                 Repeater {
@@ -102,24 +102,24 @@ PanelWindow {
                     }
                 }
                 Row {
-                    x: how.west(540) + 30; y: 484
-                    spacing: -4
+                    x: how.west(540) + 24; y: 484
+                    spacing: 14
                     SlantKey { height: 68; main: true; icon: "external"; text: "Open Ford's page"; onClicked: { Car.open = false; Ui.run(["xdg-open", "https://developer.ford.com/developer-na"]); } }
                     SlantKey { height: 68; dark: true; icon: copied.running ? "check" : "copy"; text: copied.running ? "Copied" : "Copy the address"; onClicked: { Quickshell.clipboardText = Car.back; copied.restart(); } Timer { id: copied; interval: 2500 } }
                 }
             }
             Item {
-                x: how.x + 1330; y: 200; width: 1240; height: 590
-                Words { x: 262; y: 24; text: Car.linking ? Car.step : Car.same ? "Alloy still has yours" : "Then type them here"; font.pixelSize: 46 }
-                Box { id: idBox; x: 176; y: 108; hint: Car.same ? "Client ID, if it changed" : "Client ID"; text: Car.draftId; onTextChanged: Car.draftId = text; next: secretBox; onGo: if (ready.enabled) Car.link() }
-                Box { id: secretBox; x: 120; y: 210; hint: Car.same ? "Secret, if it changed" : "Secret"; hidden: true; text: Car.draftSecret; onTextChanged: Car.draftSecret = text; next: idBox; onGo: if (ready.enabled) Car.link() }
+                x: how.x + 1290; y: 200; width: 1050; height: 590
+                Words { x: 4; y: 24; text: Car.linking ? Car.step : Car.same ? "Aphelion still has yours" : "Then type them here"; font.pixelSize: 46 }
+                Box { id: idBox; x: 0; y: 108; hint: Car.same ? "Client ID, if it changed" : "Client ID"; text: Car.draftId; onTextChanged: Car.draftId = text; next: secretBox; onGo: if (ready.enabled) Car.link() }
+                Box { id: secretBox; x: 0; y: 210; hint: Car.same ? "Secret, if it changed" : "Secret"; hidden: true; text: Car.draftSecret; onTextChanged: Car.draftSecret = text; next: idBox; onGo: if (ready.enabled) Car.link() }
                 Row {
-                    x: 64; y: 320
-                    spacing: -4
+                    x: 0; y: 320
+                    spacing: 14
                     SlantKey { id: ready; visible: !Car.linking; height: 76; main: true; icon: "lock"; text: "Sign in with Ford"; enabled: Car.same || Car.draftId.trim().length >= 8 && Car.draftSecret.trim().length >= 8; onClicked: Car.link() }
                     SlantKey { visible: Car.linking; height: 76; text: "Stop"; onClicked: Car.stopLinking() }
                 }
-                Small { x: 30; y: 424; width: 1080; wrapMode: Text.WordWrap; maximumLineCount: 3; text: Car.trouble !== "" ? Car.trouble : "Your Ford password is typed on Ford's own page. The key Ford gives stays on this PC, and Alloy never keeps where your truck is."; color: Car.trouble !== "" ? Theme.bad : Theme.dim }
+                Small { x: 4; y: 424; width: 1030; wrapMode: Text.WordWrap; maximumLineCount: 3; text: Car.trouble !== "" ? Car.trouble : "Your Ford password is typed on Ford's own page. The key Ford gives stays on this PC, and Aphelion never keeps where your truck is."; color: Car.trouble !== "" ? Theme.bad : Theme.dim }
             }
         }
     }

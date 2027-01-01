@@ -28,7 +28,7 @@ Singleton {
 
     // ask({do: "games"}, r => …): the answer is an object with `ok`, and `error` when it didn't work
     function ask(q, then) {
-        if (!sock.connected) { if (then) then({ ok: false, error: "Alloy Core isn't running." }); return; }
+        if (!sock.connected) { if (then) then({ ok: false, error: "Core isn't running." }); return; }
         lastId += 1;
         q.id = lastId;
         if (then) waiting[lastId] = then;
@@ -49,7 +49,7 @@ Singleton {
         st = null;
         var w = waiting;
         waiting = ({});
-        for (var k in w) w[k]({ ok: false, error: "Alloy Core stopped before it answered." });
+        for (var k in w) w[k]({ ok: false, error: "Core stopped before it answered." });
     }
 
     Socket {

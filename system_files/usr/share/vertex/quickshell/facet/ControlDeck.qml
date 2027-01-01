@@ -782,7 +782,7 @@ PanelWindow {
                         facet: "logout"
                         icons: ["preferences-desktop-symbolic", "preferences-desktop"]
                         label: deck.confirm === "classic" ? "Click again to switch" : "Classic Plasma desktop"
-                        value: deck.confirm === "classic" ? "" : "Turns Alloy off"
+                        value: deck.confirm === "classic" ? "" : "Turns Aphelion off"
                         onClicked: {
                             if (deck.confirm !== "classic") {
                                 deck.confirm = "classic";

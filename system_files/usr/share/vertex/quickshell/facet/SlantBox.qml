@@ -9,6 +9,7 @@ Item {
     property color color: Theme.card
     property color color2: color             // the bottom, for a metal plate
     property real slant: Math.round(height * Theme.leanBy)
+    readonly property real lean: Theme.leanBy > 0 ? slant : 0        // Aphelion: every plate stands upright, whatever it asks for
     property bool flatLeft: false
     property bool flatRight: false
     property color edge: "transparent"
@@ -26,7 +27,7 @@ Item {
     property real round: height > 220 ? (Theme.leanBy > 0 ? 0 : 14) : Theme.leanBy > 0 ? Math.min(8, height * 0.16) : Math.min(12, height * 0.24)
     readonly property bool upright: Theme.leanBy === 0      // Aphelion: every corner is round, unless round is 0
     readonly property string outline: {
-        var l = flatLeft ? 0 : slant, r = width - (flatRight ? 0 : slant), h = height;
+        var l = flatLeft ? 0 : lean, r = width - (flatRight ? 0 : lean), h = height;
         var p = [[l, 0, flatLeft && !loose && !upright], [width, 0, flatRight && !loose && !upright], [r, h, flatRight && !loose && !upright], [0, h, flatLeft && !loose && !upright]], out = "";
         for (var i = 0; i < 4; i++) {
             var a = p[(i + 3) % 4], c = p[i], b = p[(i + 1) % 4];
@@ -66,6 +67,6 @@ Item {
     Loader {
         anchors.fill: parent
         active: box.metal && !box.soft && box.height >= 220
-        sourceComponent: Grain { strength: Theme.grainOn(box.color) * box.brushing; sheen: Theme.sheenOn(box.color) * box.brushing; slantLeft: box.flatLeft ? 0 : box.slant; slantRight: box.flatRight ? 0 : box.slant }
+        sourceComponent: Grain { strength: Theme.grainOn(box.color) * box.brushing; sheen: Theme.sheenOn(box.color) * box.brushing; slantLeft: box.flatLeft ? 0 : box.lean; slantRight: box.flatRight ? 0 : box.lean }
     }
 }

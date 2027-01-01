@@ -156,6 +156,7 @@ Singleton {
     // (a count, so one opening while another is still up is noticed too)
     readonly property int takesOver: [launcherOpen, deckOpen, powerOpen, weatherOpen, calendarOpen, menuOpen && menuY < 0, reportQuick].filter(x => x).length
     onTakesOverChanged: if (takesOver > 0) settingsOpen = false
+    property bool menuTiles: false          // the open menu is tiles, and the line stays where it is (TaskbarMenu.qml)
     property bool clipboardOpen: false      // (these two open themselves: ClipboardPanel.qml, EmojiPanel.qml)
     property bool emojiOpen: false
 

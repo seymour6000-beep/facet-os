@@ -2,7 +2,7 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
-  <vendor>Alloy OS</vendor>
+  <vendor>Aphelion</vendor>
   <!-- 3.0: "Restart into Windows" on the sign-in screen. Anyone at the PC can
        already restart it; this only picks Windows for that one restart. The
        helper takes no input and does nothing else. -->

@@ -212,8 +212,8 @@ ColumnLayout {
                 readonly property bool on: Eq.on && Eq.st.use === modelData.id
                 width: chipText.implicitWidth + 44
                 height: 38
-                SlantBox { anchors.fill: parent; slant: 14; color: chip.on ? Theme.accent : chipMouse.containsMouse ? Theme.plateHover : Theme.plateLight; color2: chip.on ? Qt.darker(Theme.accent, 1.2) : Theme.plateLight2 }
-                Text { id: chipText; anchors.centerIn: parent; text: chip.modelData.name; textFormat: Text.PlainText; color: chip.on ? "white" : Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+                SlantBox { anchors.fill: parent; metal: false; color: chip.on ? Theme.litTop : Theme.over(chipMouse.containsMouse ? 0.14 : 0.065); color2: chip.on ? Theme.litBottom : color; edge: chip.on ? "transparent" : Theme.over(0.13) }
+                Text { id: chipText; anchors.centerIn: parent; text: chip.modelData.name; textFormat: Text.PlainText; color: chip.on ? Theme.litInk : Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
                 MouseArea { id: chipMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { sec.held = -1; Eq.send({ use: chip.modelData.id }); } }
             }
         }
@@ -282,7 +282,7 @@ ColumnLayout {
             }
             FButton { text: "Remove"; onClicked: Eq.send({ phones: false }) }
         }
-        Words { visible: phonesCard.mine === null; text: "Pick your model and Alloy evens out its sound. It knows about 6,000 headphones and headsets." }
+        Words { visible: phonesCard.mine === null; text: "Pick your model and Aphelion evens out its sound. It knows about 6,000 headphones and headsets." }
         RowLayout {
             Layout.fillWidth: true
             spacing: 10

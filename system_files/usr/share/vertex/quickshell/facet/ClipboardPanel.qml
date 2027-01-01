@@ -106,7 +106,7 @@ PanelWindow {
             Text {
                 visible: win.items.length > 0
                 text: "Clear all"
-                color: clearMouse.containsMouse ? Theme.text : Theme.accent
+                color: clearMouse.containsMouse ? Theme.text : Theme.accentLight
                 font.family: Theme.font
                 font.pixelSize: 14
                 MouseArea {

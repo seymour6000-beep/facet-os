@@ -153,7 +153,7 @@ def core():
     if run(["systemctl", "--user", "cat", "alloy-core.service"])[0] != 0:
         return None
     if run(["systemctl", "--user", "is-active", "alloy-core.service"])[1] != "active":
-        return fix("Alloy Core stopped. Save copies, scenes and rules need it", "Start it")
+        return fix("Core stopped. Save copies, scenes and rules need it", "Start it")
     return ok("Running")
 
 
@@ -185,10 +185,10 @@ def updates():
     except ValueError:
         return None
     if d.get("staged"):
-        return look("Alloy %s is waiting for a restart" % d["staged"], "Restart", "restart")
+        return look("Aphelion %s is waiting for a restart" % d["staged"], "Restart", "restart")
     if d.get("busy"):
         return ok("One is on its way")
-    return ok("On Alloy %s" % d.get("booted", "") + ("" if d.get("auto") else ". They don't install by themselves")) if d.get("booted") else None
+    return ok("On Aphelion %s" % d.get("booted", "") + ("" if d.get("auto") else ". They don't install by themselves")) if d.get("booted") else None
 
 
 def firewall():
@@ -220,7 +220,7 @@ def rest():
 
 
 CHECKS = [("sound", "Sound", sound), ("internet", "Internet", internet), ("graphics", "Graphics card", graphics), ("storage", "Storage", storage),
-          ("drives", "Drive health", drives), ("memory", "Memory", memory), ("updates", "Updates", updates), ("core", "Alloy Core", core),
+          ("drives", "Drive health", drives), ("memory", "Memory", memory), ("updates", "Updates", updates), ("core", "Core", core),
           ("programs", "Background programs", programs), ("notify", "Notifications", quiet), ("firewall", "Firewall", firewall), ("clock", "Clock", clock), ("rest", "Last restart", rest)]
 
 

@@ -9,7 +9,7 @@ Item {
     property real slant: Math.round(height * Theme.leanBy)
     property real shade: 0
     readonly property bool soft: GraphicsInfo.api === GraphicsInfo.Software
-    SlantBox { id: cut; anchors.fill: parent; slant: pc.slant; round: 11; metal: false; color: "#ffffff"; visible: false; layer.enabled: !pc.soft }
+    SlantBox { id: cut; anchors.fill: parent; slant: pc.slant; round: 15; metal: false; color: "#ffffff"; visible: false; layer.enabled: !pc.soft }
     Item {
         id: inside
         anchors.centerIn: parent

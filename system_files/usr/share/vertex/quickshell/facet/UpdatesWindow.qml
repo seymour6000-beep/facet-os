@@ -84,7 +84,7 @@ PanelWindow {
             anchors.margins: 28
             spacing: 16
 
-            // Status: the progress chevron, then the version and what's happening.
+            // Status: the mark, then the version and what's happening.
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 22
@@ -93,16 +93,12 @@ PanelWindow {
                     id: tile
                     implicitWidth: 108
                     implicitHeight: 108
-                    // How much of the chevron is lit: the download's progress, a
+                    // How much of the mark is lit: the download's progress, a
                     // moving band while the size isn't known yet, all of it when ready.
                     property real sweep: 0
                     readonly property bool sweeping: win.visible && win.downloadingNow && !win.progressKnown
                     readonly property real fill: win.progressKnown ? Updates.progress
                                                : Updates.ready ? 1 : 0
-                    function chevron(w, h) {       // the slanted bar of the Alloy mark
-                        return [Qt.point(w * 0.22, h * 0.76), Qt.point(w * 0.52, h * 0.24), Qt.point(w * 0.78, h * 0.24), Qt.point(w * 0.48, h * 0.76), Qt.point(w * 0.22, h * 0.76)];
-                    }
-
                     NumberAnimation on sweep {
                         from: 0
                         to: 1
@@ -111,24 +107,9 @@ PanelWindow {
                         running: tile.sweeping
                     }
 
-                    Shape {
-                        anchors.fill: parent
-                        antialiasing: true
-                        preferredRendererType: Shape.CurveRenderer
-                        ShapePath {
-                            strokeWidth: 1.5
-                            strokeColor: Updates.ready ? Qt.rgba(0.2, 0.83, 0.6, 0.5) : Theme.edgeLit
-                            fillColor: Theme.field
-                            PathSvg { path: win.boxPath(tile.width, tile.height) }
-                        }
-                        // the empty chevron
-                        ShapePath {
-                            strokeWidth: 1
-                            strokeColor: Theme.over(0.14)
-                            fillColor: Theme.over(0.07)
-                            PathPolyline { path: tile.chevron(tile.width, tile.height) }
-                        }
-                    }
+                    Rectangle { anchors.fill: parent; radius: 22; color: Theme.over(0.05); border.width: 1; border.color: Updates.ready ? Qt.rgba(0.2, 0.83, 0.6, 0.5) : Theme.over(0.13) }
+                    // the mark; while something downloads it's dim, and lights up from the left
+                    FacetLogo { anchors.centerIn: parent; width: 82; height: 82; colored: !Theme.light; ink: Theme.accent; opacity: win.downloadingNow || Updates.ready ? 0.22 : 1 }
                     // the lit part, filling left to right
                     Item {
                         id: litClip
@@ -137,23 +118,8 @@ PanelWindow {
                         x: tile.sweeping ? tile.sweep * (tile.width * 1.35) - tile.width * 0.35 : 0
                         width: tile.sweeping ? tile.width * 0.35 : tile.width * tile.fill
                         Behavior on width { enabled: win.progressKnown; NumberAnimation { duration: Theme.motionNormal } }
-                        Shape {
-                            x: -litClip.x
-                            width: tile.width
-                            height: tile.height
-                            antialiasing: true
-                            preferredRendererType: Shape.CurveRenderer
-                            ShapePath {
-                                strokeWidth: 0
-                                strokeColor: "transparent"
-                                fillGradient: LinearGradient {
-                                    x1: 0; y1: 0; x2: tile.width; y2: 0
-                                    GradientStop { position: 0; color: Updates.ready ? Theme.good : Theme.accent }
-                                    GradientStop { position: 1; color: Updates.ready ? Theme.good : Theme.accent2 }
-                                }
-                                PathPolyline { path: tile.chevron(tile.width, tile.height) }
-                            }
-                        }
+                        visible: win.downloadingNow || Updates.ready
+                        FacetLogo { x: (tile.width - width) / 2 - litClip.x; y: (tile.height - height) / 2; width: 82; height: 82; colored: !Theme.light; ink: Theme.accent }
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -195,7 +161,7 @@ PanelWindow {
                         }
                         Text {
                             text: win.shownVersion
-                            color: Theme.accent
+                            color: Theme.accentLight
                             font.family: Theme.font
                             font.pixelSize: 30
                             font.weight: Font.Bold
@@ -208,7 +174,7 @@ PanelWindow {
                             : Updates.busy ? "Downloading the update in the background…"
                             : Updates.ready ? "Restart your PC to install it. Your apps and files won't change."
                             : Updates.canDownload ? "Download it now. It installs the next time you restart your PC."
-                            : Updates.autoOn ? "Alloy looks for updates every few minutes and downloads them for you." : "Automatic updates are off. Press Check for updates to look for one."
+                            : Updates.autoOn ? "Aphelion looks for updates every few minutes and downloads them for you." : "Automatic updates are off. Press Check for updates to look for one."
                         color: Updates.messageIsError ? Theme.bad : Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 16
@@ -255,7 +221,7 @@ PanelWindow {
                     visible: Updates.moving !== ""
                     implicitHeight: 40
                     enabled2: !Updates.working
-                    text: "Stay on Alloy"
+                    text: "Stay on Aphelion"
                     onClicked: Updates.act("stay")
                 }
                 FButton {
@@ -395,7 +361,7 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: "Alloy looks for new versions every few minutes and downloads them for you. A pop-up tells you when one is ready to install."
+                        text: "Aphelion looks for new versions every few minutes and downloads them for you. A pop-up tells you when one is ready to install."
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 15
@@ -415,7 +381,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     text: win.confirmRollback ? "Click again to confirm. Your PC goes back to the previous version when you next restart (you'll need your password)."
                                               : "Problem with this version? Go back to the previous one"
-                    color: win.confirmRollback ? Theme.warn : Theme.accent
+                    color: win.confirmRollback ? Theme.warn : Theme.accentLight
                     font.family: Theme.font
                     font.pixelSize: 15
                     wrapMode: Text.WordWrap

@@ -1,12 +1,9 @@
 import QtQuick
-import QtQuick.Shapes
 
-// Alloy: a flat sheet that slides up out of the taskbar: calendar, weather, power,
-// clipboard…
-// With another taskbar style or corner style it is the plain Glass panel, `gap`
-// above the taskbar, as before 5.0.
-//   Put its bottom at `barTop` (LiftCard knows the gap), inside a window as wide as
-//   the screen, so the line's colours match up.
+// A panel the taskbar's line of light goes around (LinePanel.qml): calendar, weather, power,
+// clipboard, menus… `liftable: false` makes it a plain Glass panel by itself.
+//   Put its bottom at `barTop` (LiftCard knows the gap), inside a window as big as the screen:
+//   it draws the whole line, and the taskbar lets go of its own (Taskbar.qml, `away`).
 Item {
     id: card
     property bool strong: true
@@ -24,33 +21,26 @@ Item {
     GlassShape {
         id: area
         on: card.lifted && card.visible && card.rise === 1
-        left: card.x - (lift.onLeft ? 0 : lift.lean)
-        top: card.y
-        w: card.width + lift.lean
-        h: card.height
-        slant: lift.lean
-        flatRight: !lift.onLeft
-        flatLeft: lift.onLeft
+        left: card.x + 6
+        top: card.y + 6
+        w: card.width - 12
+        h: card.height - 6
+        slant: 0
     }
 
-    // the shape: `foot` is where the line starts to climb, `topCut` the cut top corners
-    readonly property real foot: 0
-    readonly property real topCut: 0
     readonly property real screenW: parent ? parent.width : 3440
     // the panel rises out of the line, then what's in it fades in
     property real rise: 1
-    readonly property real peak: Math.round((height - foot - 2) * (1 - rise))
-    function lineT(px) { return Math.max(0, Math.min(1, (card.x + px) / Math.max(1, screenW))); }
 
     onRevealedChanged: if (revealed) { if (lifted) riseAnim.restart(); else fadeAnim.restart(); }
     NumberAnimation { id: fadeAnim; target: holder; property: "opacity"; from: Theme.reduceMotion ? 1 : 0; to: 1; duration: Theme.motionFast; easing.type: Easing.OutCubic }
     ParallelAnimation {
         id: riseAnim
-        NumberAnimation { target: card; property: "rise"; from: Theme.reduceMotion ? 1 : 0.15; to: 1; duration: Theme.reduceMotion ? 0 : 280; easing.type: Easing.OutQuint }
+        NumberAnimation { target: card; property: "rise"; from: Theme.reduceMotion ? 1 : 0.1; to: 1; duration: Theme.reduceMotion ? 0 : 280; easing.type: Easing.OutQuint }
         SequentialAnimation {
             PropertyAction { target: holder; property: "opacity"; value: Theme.reduceMotion ? 1 : 0 }
             PauseAnimation { duration: Theme.reduceMotion ? 0 : 60 }
-            ParallelAnimation {      // what's in it follows along the slant
+            ParallelAnimation {      // what's in it follows
                 NumberAnimation { target: holder; property: "opacity"; to: 1; duration: Theme.motionFast }
                 NumberAnimation { target: follow; property: "y"; from: Theme.reduceMotion ? 0 : 50; to: 0; duration: Theme.reduceMotion ? 0 : 240; easing.type: Easing.OutQuint }
             }
@@ -66,52 +56,18 @@ Item {
         radius: card.radius
     }
 
-    Item {
-        id: lift
+    LinePanel {
         visible: card.lifted
-        anchors.fill: parent
-        readonly property real w: width
-        readonly property real h: height
-        readonly property real y0: card.peak
-
-        // Alloy: a flat sheet that slides up out of the taskbar, its left side leaning
-        // like the taskbar's ends
-        readonly property real lean: Math.min(96, h * 0.2)
-        readonly property bool onLeft: card.x < 160          // at the left end of the screen its right side leans
-        Repeater {      // 2.0: a soft shadow
-            model: 6
-            SlantBox {
-                required property int index
-                readonly property int d: 3 + index * 5
-                x: (lift.onLeft ? 0 : -lift.lean) - d
-                y: lift.y0 - d + 8
-                width: lift.w + lift.lean + d * 2
-                height: lift.h - y
-                slant: lift.lean
-                round: 14 + d
-                feet: true
-                loose: true
-                flatRight: !lift.onLeft
-                flatLeft: lift.onLeft
-                color: Qt.rgba(0.04, 0.07, 0.09, 0.03)
-            }
-        }
-        SlantBox {
-            x: lift.onLeft ? 0 : -lift.lean
-            y: lift.y0
-            width: lift.w + lift.lean
-            height: lift.h - lift.y0
-            slant: lift.lean
-            flatRight: !lift.onLeft
-            flatLeft: lift.onLeft
-            round: 14
-            feet: true
-            loose: !lift.onLeft || card.x > 4
-            brushing: 0                  // (you read on it)
-            edge: Theme.glass ? Theme.glint : "transparent"
-            color: Theme.thin(Theme.sheetTop, 0.90)
-            color2: Theme.thin(Theme.light ? Qt.darker(Theme.sheetTop, 1.05) : Theme.sheetBottom, 0.90)
-        }
+        x: -card.x
+        y: card.height
+        width: card.screenW
+        x0: card.x
+        x1: card.x + card.width
+        tall: card.height
+        corner: 26
+        up: card.rise
+        fill: Theme.thin(Theme.sheetTop, 0.90)
+        fill2: Theme.thin(Theme.light ? Qt.darker(Theme.sheetTop, 1.05) : Theme.sheetBottom, 0.92)
     }
 
     Item { id: holder; anchors.fill: parent; transform: Translate { id: follow; x: -y * Theme.leanBy } }

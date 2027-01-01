@@ -11,23 +11,25 @@ Item {
     property int fontSize: 13
     signal clicked()
 
-    implicitWidth: row.implicitWidth + 52
+    implicitWidth: row.implicitWidth + 36
     implicitHeight: 36
     opacity: on ? 1 : 0.45
 
     SlantBox {
         anchors.fill: parent
-        color: b.primary ? (ma.pressed ? Qt.darker(Theme.accent, 1.15) : ma.containsMouse ? Qt.lighter(Theme.accent, 1.25) : Theme.accent)
-             : ma.containsMouse && b.danger ? "#a63a2b" : Qt.rgba(1, 1, 1, ma.pressed ? 0.24 : ma.containsMouse ? 0.18 : 0.10)
+        round: 11
+        metal: false
+        color: b.primary ? (ma.pressed ? Theme.litBottom : Theme.litTop) : ma.containsMouse && b.danger ? "#a63a2b" : Theme.over(ma.pressed ? 0.22 : ma.containsMouse ? 0.16 : 0.08)
+        color2: b.primary ? (ma.containsMouse && !ma.pressed ? Theme.litTop : Theme.litBottom) : color
     }
     Row {
         id: row
         anchors.centerIn: parent
         spacing: 8
-        VIcon { name: b.icon; size: 16; visible: b.icon !== ""; anchors.verticalCenter: parent.verticalCenter }
+        VIcon { name: b.icon; size: 16; ink: b.primary ? Theme.litInk : Theme.text; visible: b.icon !== ""; anchors.verticalCenter: parent.verticalCenter }
         Text {
             text: b.text
-            color: Theme.text
+            color: b.primary ? Theme.litInk : Theme.text
             font.family: Theme.font
             font.pixelSize: b.fontSize
             font.weight: Font.DemiBold

@@ -406,11 +406,12 @@ Scope {
                                     anchors.fill: parent
                                     slant: 26
                                     round: 10
-                                    color: tile.on ? Theme.accentOnDark : Theme.plateLight
-                                    color2: tile.on ? Qt.darker(Theme.accentOnDark, 1.3) : Theme.plateLight2
+                                    metal: false
+                                    color: tile.on ? Theme.litTop : Theme.over(0.065)
+                                    color2: tile.on ? Theme.litBottom : color
                                     edge: tile.on ? "transparent" : Theme.over(0.14)
                                 }
-                                Icon { anchors.horizontalCenter: parent.horizontalCenter; y: 20; names: tile.modelData.icons; size: 46; ownInk: tile.on ? "#ffffff" : "transparent"; opacity: tile.modelData.away ? 0.6 : 1 }
+                                Icon { anchors.horizontalCenter: parent.horizontalCenter; y: 20; names: tile.modelData.icons; size: 46; ownInk: tile.on ? Theme.litInk : "transparent"; opacity: tile.modelData.away ? 0.6 : 1 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     y: 80
@@ -419,7 +420,7 @@ Scope {
                                     text: tile.modelData.title
                                     textFormat: Text.PlainText
                                     elide: Text.ElideRight
-                                    color: tile.on ? "#ffffff" : Theme.text
+                                    color: tile.on ? Theme.litInk : Theme.text
                                     font.family: Theme.font
                                     font.pixelSize: 16
                                     font.weight: Font.DemiBold

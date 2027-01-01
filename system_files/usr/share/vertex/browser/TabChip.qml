@@ -17,18 +17,22 @@ Item {
     height: 38
     Behavior on x { enabled: !dragArea.moved; NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
 
-    // Alloy: every tab is a plate on the taskbar's slant
+    // every tab is a small plate; the one you're on is lit along the bottom
     SlantBox {
         id: plate
-        width: parent.width + slant - 5
+        width: parent.width - 5
+        round: 11
+        metal: false
         height: parent.height
-        color: chip.active ? (chip.win.isPrivate ? Theme.barPrivate : Theme.accent) : (dragArea.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
+        color: chip.active ? (chip.win.isPrivate ? Theme.barPrivate : "#17495a") : (dragArea.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
     }
+
+    Rectangle { visible: chip.active; x: 14; y: parent.height - 3; width: plate.width - 28; height: 2; radius: 1; color: Theme.accentMid }
 
     Item {
         id: iconBox
         width: 16; height: 16
-        x: chip.compact ? (plate.width - 16) / 2 : 30
+        x: chip.compact ? (plate.width - 16) / 2 : 14
         anchors.verticalCenter: parent.verticalCenter
         Favicon {
             anchors.fill: parent
@@ -114,7 +118,7 @@ Item {
         id: closeBtn
         visible: !chip.compact && (chip.active || dragArea.containsMouse || hovered)
         anchors.right: parent.right
-        anchors.rightMargin: 2
+        anchors.rightMargin: 9
         anchors.verticalCenter: parent.verticalCenter
         width: 24; height: 24
         icon: "close"

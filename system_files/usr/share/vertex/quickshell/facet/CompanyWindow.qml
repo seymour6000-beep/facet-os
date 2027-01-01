@@ -14,7 +14,7 @@ PanelWindow {
     WlrLayershell.namespace: "facet-company"
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    readonly property int fullW: 2874
+    readonly property int fullW: 2704
     readonly property int fullH: 960
     readonly property real fit: Math.min(1, (width - 60) / fullW, (height - Theme.barHeight - 60) / fullH)
     readonly property var it: Company.it
@@ -42,25 +42,25 @@ PanelWindow {
 
         GlassPlate {
             id: face
-            width: 1500; height: 960
+            width: 1240; height: 960
             kind: "picture"
             SlantPic { anchors.fill: parent; anchors.margins: 3; shade: 0.97; source: Theme.wallpaperFile("firstlight", 1920, 1080) }
-            Small { x: face.west(y + 20) + 40; y: 236; text: win.it ? "Your company, " + win.it.year : "Software Inc." }
-            Words { x: face.west(y + 40) + 40; y: 284; width: 940; text: win.it ? win.it.name : Company.on ? "Nothing to show yet" : "Your company here"; font.pixelSize: 76; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 40; font.weight: Font.Bold }
-            Words { visible: win.it !== null; x: face.west(y + 60) + 40; y: 414; width: 960; text: win.it ? Company.money(win.it.money) : ""; font.pixelSize: 112; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 60; font.weight: Font.Bold; color: win.it && win.it.money < 0 ? "#ff9d6b" : Theme.pal.light }
+            Small { x: face.west(y + 20) + 64; y: 236; text: win.it ? "Your company, " + win.it.year : "Software Inc." }
+            Words { x: face.west(y + 40) + 64; y: 284; width: 940; text: win.it ? win.it.name : Company.on ? "Nothing to show yet" : "Your company here"; font.pixelSize: 76; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 40; font.weight: Font.Bold }
+            Words { visible: win.it !== null; x: face.west(y + 60) + 64; y: 414; width: 960; text: win.it ? Company.money(win.it.money) : ""; font.pixelSize: 112; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 60; font.weight: Font.Bold; color: win.it && win.it.money < 0 ? "#ff9d6b" : Theme.pal.light }
             Repeater {
                 model: win.it ? [win.it.up === null ? "" : (win.it.up < 0 ? "Down " : "Up ") + Company.money(Math.abs(win.it.up)) + " in the last month", Company.many(win.it.people) + (win.it.people === 1 ? " person" : " people") + (win.it.teams > 0 ? " in " + win.it.teams + (win.it.teams === 1 ? " team" : " teams") : ""),
                     win.it.making.length === 0 ? "Nothing being built" : win.it.making.length === 1 ? "1 product being built" : win.it.making.length + " products being built"].filter(s => s !== "")
                     : !Company.book ? [] : !Company.here ? ["Software Inc. isn't installed on this PC."]
-                    : Company.book.stopped ? ["The add-on doesn't fit this version of the game.", "Your game is fine. An Alloy update can fix it."]
+                    : Company.book.stopped ? ["The add-on doesn't fit this version of the game.", "Your game is fine. An Aphelion update can fix it."]
                     : Company.on ? ["In the game, open Options, then Mods,", "and switch on \"Alloy company page\". Just once.", "Then play a month, and your company is here."]
                     : ["Money, staff and products, here on your desktop.", "It adds one small mod to the game's folder.", "It only reads. Nothing in your game changes."]
-                Words { required property string modelData; required property int index; x: face.west(y + 20) + 40; y: (win.it ? 588 : 430) + index * 62; width: 1000; text: modelData; font.weight: Font.Medium }
+                Words { required property string modelData; required property int index; x: face.west(y + 20) + 64; y: (win.it ? 588 : 430) + index * 62; width: 1000; text: modelData; font.weight: Font.Medium }
             }
-            Words { visible: Company.error !== ""; x: face.west(y + 20) + 40; y: 770; width: 900; text: Company.error; font.pixelSize: 26; color: "#ff9d6b" }
+            Words { visible: Company.error !== ""; x: face.west(y + 20) + 64; y: 770; width: 900; text: Company.error; font.pixelSize: 26; color: "#ff9d6b" }
             Row {
-                x: face.west(y + 32) + 40; y: 826
-                spacing: -4
+                x: face.west(y + 32) + 64; y: 826
+                spacing: 14
                 SlantKey { height: 66; visible: Company.here && !Company.on; enabled: !Company.busy; main: true; icon: "check"; text: "Turn it on"; onClicked: Company.turn(true) }
                 SlantKey { height: 66; visible: Company.here && Company.on; main: true; icon: "play"; text: "Play"; onClicked: Company.start() }
                 SlantKey { height: 66; dark: true; visible: Company.here; icon: "restart"; text: "Time machine"; onClicked: { Company.open = false; Rewind.open = true; } }
@@ -69,8 +69,8 @@ PanelWindow {
         }
         GlassPlate {
             id: sum
-            x: 1292; width: 1582; height: 420
-            kind: "metal"
+            x: 1264; width: 1440; height: 440
+            kind: "sheet"
             Words { x: sum.west(60) + 60; y: 34; width: 900; text: win.months.length > 1 ? "Money, last " + win.months.length + " months" : "Money, month by month"; font.pixelSize: 44; font.weight: Font.Bold; color: Theme.text }
             Small { visible: win.months.length < 2; anchors.centerIn: parent; text: "It fills in as you play"; color: Theme.dim }
             Repeater {
@@ -79,16 +79,16 @@ PanelWindow {
                     required property real modelData
                     required property int index
                     height: Math.max(10, 250 * Math.abs(modelData) / win.most)
-                    slant: Math.round(Theme.leanBy * height)
-                    x: 80 + index * 104; y: 384 - height; width: 66 + slant
-                    round: 5; metal: false
-                    color: modelData < 0 ? "#b3432b" : index === win.months.length - 1 ? "#d98a5f" : Theme.accentOnDark
+                    x: 64 + index * 110; y: 400 - height; width: 78
+                    round: 12; metal: false
+                    color2: index === win.months.length - 1 && modelData >= 0 ? Theme.accentMid : color
+                    color: modelData < 0 ? "#b3432b" : index === win.months.length - 1 ? Theme.glow : Theme.hereDark
                 }
             }
         }
         GlassPlate {
             id: all
-            x: 996; y: 440; width: 1642; height: 520
+            x: 1264; y: 464; width: 1440; height: 496
             kind: "dark"
             Words { visible: win.list.length === 0; anchors.centerIn: parent; text: "Your products will be listed here"; color: Theme.plateDim; font.weight: Font.Medium }
             ListView {
@@ -104,10 +104,10 @@ PanelWindow {
                     required property var modelData
                     width: rows.width; height: 108
                     readonly property real into: all.west(26 + y - rows.contentY + height)
-                    SlantBox { id: back; x: row.into + 24; width: 1290; height: parent.height; slant: Math.round(height * Theme.leanBy); round: 9; metal: false; color: Qt.rgba(1, 1, 1, 0.09) }
-                    Words { x: back.x + 80; width: 620; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.name }
+                    SlantBox { id: back; x: row.into + 24; width: parent.width - 48; height: parent.height; round: 16; metal: false; color: Qt.rgba(1, 1, 1, 0.055) }
+                    Words { x: back.x + 36; width: 620; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.name }
                     Small { x: back.x + 720; anchors.verticalCenter: parent.verticalCenter; visible: row.modelData.making !== true && row.modelData.price > 0; text: row.modelData.price ? Company.money(row.modelData.price) + " each" : "" }
-                    Words { x: back.x + back.width - 80 - width; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.making ? "being built" : Company.many(row.modelData.users) + (row.modelData.users === 1 ? " user" : " users"); color: row.modelData.making ? "#f0a37a" : Theme.pal.light }
+                    Words { x: back.x + back.width - 36 - width; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.making ? "being built" : Company.many(row.modelData.users) + (row.modelData.users === 1 ? " user" : " users"); color: row.modelData.making ? "#f2c078" : Theme.pal.light }
                 }
             }
         }

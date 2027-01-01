@@ -96,7 +96,7 @@ case "$choice" in
     on) ;;
     picture|own)
         # KDE's own background is set by facet-media through Plasma
-        [ "${VERTEX_COMPOSITOR:-}" = niri ] || { echo "facet-wallpaper: your own picture needs Alloy on Niri" >&2; exit 1; }
+        [ "${VERTEX_COMPOSITOR:-}" = niri ] || { echo "facet-wallpaper: your own picture needs Aphelion on Niri" >&2; exit 1; }
         if [ "$choice" = picture ]; then
             keep_picture "${2:-}" || { echo "facet-wallpaper: can't use that picture" >&2; exit 1; }
             choice=own

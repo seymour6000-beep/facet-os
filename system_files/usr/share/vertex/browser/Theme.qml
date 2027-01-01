@@ -2,28 +2,28 @@ pragma Singleton
 
 import QtQuick
 
-// Alloy 2 look for Alloy Browser: the shell's Theme tokens without Quickshell
+// Aphelion's look for Alloy Browser: the shell's Theme tokens without Quickshell
 // (the browser runs on its own Qt WebEngine host, see build_files/vertex-browser).
 QtObject {
     // 4.3: names the shell's glass uses. The browser itself stays dark on every theme.
     readonly property bool light: false
     readonly property string themeName: "dark"
-    readonly property color win: "#263138"
+    readonly property color win: "#0a2735"
     function over(a) { return Qt.rgba(1, 1, 1, a); }
     function shade(a) { return Qt.rgba(0, 0, 0, a); }
-    readonly property color panel: Qt.rgba(0.149, 0.192, 0.220, 1)
-    readonly property color panelStrong: Qt.rgba(0.129, 0.165, 0.188, 1)
+    readonly property color panel: Qt.rgba(0.039, 0.133, 0.176, 1)
+    readonly property color panelStrong: Qt.rgba(0.028, 0.100, 0.137, 1)
     readonly property color edge: Qt.rgba(1, 1, 1, 0.11)
     readonly property color hover: Qt.rgba(1, 1, 1, 0.08)
     readonly property color pressed: Qt.rgba(1, 1, 1, 0.14)
     readonly property color field: Qt.rgba(1, 1, 1, 0.06)
-    readonly property color text: "#eef1f3"
-    readonly property color dim: "#b3bec4"
-    readonly property color faint: "#87949b"
+    readonly property color text: "#eaf8fb"
+    readonly property color dim: "#a5cbd5"
+    readonly property color faint: "#7199a4"
     readonly property color good: "#34d399"
     readonly property color warn: "#fbbf24"
     readonly property color bad: "#f87171"
-    readonly property color ink: "#0c1114"
+    readonly property color ink: "#021016"
     // 3.1.0: accent colour from Settings > Look & feel (vertex-browser passes it
     // in VERTEX_ACCENT when the browser opens). Same names as the shell's Theme.
     readonly property var accents: ({
@@ -103,11 +103,11 @@ QtObject {
     readonly property color edgeLit: lit(0.55)
 
     // Browser surfaces: the tab strip sits on ink, the toolbar and active tab share one navy.
-    readonly property color frame: "#161c20"
-    readonly property color bar: "#263138"
+    readonly property color frame: "#04141b"
+    readonly property color bar: "#0d2c39"
     readonly property color barPrivate: "#1a1233"
     readonly property color card: Qt.rgba(1, 1, 1, 0.07)       // (SlantBox, from the shell)
-    readonly property color page: "#1c2328"
+    readonly property color page: "#061a24"
 
     readonly property string font: "Barlow"
     readonly property string mono: "JetBrains Mono"
@@ -122,12 +122,16 @@ QtObject {
     readonly property color grainInk: "#0a1216"
     function grainOn(c) { return 0.055 + 0.17 * (0.3 * c.r + 0.59 * c.g + 0.11 * c.b); }
     function sheenOn(c) { return 0.075 + 0.24 * (0.3 * c.r + 0.59 * c.g + 0.11 * c.b); }
-    readonly property real leanBy: 0.55      // Prism, from the shell
+    readonly property real leanBy: 0         // upright, from the shell
+    readonly property bool plain: true       // no brushing, no bands of light
+    readonly property color litTop: Qt.lighter(accentLight, 1.02)
+    readonly property color litBottom: accentMid
+    readonly property color litInk: "#04202c"
     readonly property int motionFast: reduceMotion ? 0 : 120
     readonly property int motionNormal: reduceMotion ? 0 : 220
     readonly property int motionSlow: reduceMotion ? 0 : 460
 
     readonly property string iconDir: Host.env("VERTEX_ICON_DIR") || "/usr/share/facet/icons"
-    readonly property string wallpaper: Host.env("VERTEX_RIDGELINE") || "/usr/share/wallpapers/AlloyBladesNight/contents/images/3440x1440.jpg"
+    readonly property string wallpaper: Host.env("VERTEX_RIDGELINE") || "/usr/share/wallpapers/AphelionFarSun/contents/images/3440x1440.jpg"
     function icon(name) { return "file://" + iconDir + "/" + name + ".svg"; }
 }

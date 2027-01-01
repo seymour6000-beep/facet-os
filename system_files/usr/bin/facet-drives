@@ -60,7 +60,7 @@ def plan(devs):
         if d.get("type") != "part":
             continue
         if disk_of(d) in system_disks:
-            why = "Alloy's own drive"
+            why = "Aphelion's own drive"
         elif d.get("rm") in (True, "1", 1) or d.get("hotplug") in (True, "1", 1):
             why = "removable"
         elif (d.get("parttype") or "").lower() in SKIP_PARTTYPES:
@@ -138,7 +138,7 @@ def mount_all():
     for dev, how in results:
         print(f"facet-drives: {dev}: {how}")
     if tip:
-        subprocess.run(["notify-send", "-a", "Alloy", "-i", "drive-harddisk",
+        subprocess.run(["notify-send", "-a", "Aphelion", "-i", "drive-harddisk",
                         "Some Windows drives are read-only",
                         "Windows left them locked (Fast Startup). In Windows: Control Panel > Power Options > "
                         "Choose what the power buttons do > untick \"Turn on fast startup\"."], check=False)

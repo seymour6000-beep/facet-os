@@ -28,7 +28,7 @@ PageShell {
                 title: "Default browser"
                 sub: sp.isDefault ? "Links you click in other apps open here." : "Links from other apps open in another browser."
                 VButton {
-                    text: sp.isDefault ? "It's the default" : "Make Alloy Browser the default"
+                    text: sp.isDefault ? "It's the default" : "Make it the default"
                     primary: !sp.isDefault
                     on: !sp.isDefault
                     onClicked: sp.win.browser.call(["make-default"], "", function (r) { sp.isDefault = !!r.isDefault; })
@@ -48,7 +48,7 @@ PageShell {
                 }
             }
             SettingRow {
-                title: "When Alloy Browser starts"
+                title: "When the browser starts"
                 sub: sp.startup === "continue" ? "Your tabs from last time come back (they load when you go to them)." : "A new tab, every time."
                 Row {
                     spacing: 6
@@ -63,7 +63,7 @@ PageShell {
             }
             SettingRow {
                 title: "Bring bookmarks from Chrome"
-                sub: "Every time Alloy Browser opens, your Chrome bookmarks come across by themselves. Your own Alloy bookmarks stay as they are."
+                sub: "Every time the browser opens, your Chrome bookmarks come across by themselves. Your own Aphelion bookmarks stay as they are."
                 VSwitch { checked: sp.chromeBookmarks; onToggled: v => { sp.chromeBookmarks = v; Store.setSetting("chromeBookmarks", v); if (v && sp.win) sp.win.browser.syncBookmarks(); } }
             }
             SettingRow {
@@ -79,7 +79,7 @@ PageShell {
             }
             SettingRow {
                 title: "Passwords"
-                sub: "Saved in your PC's keyring. Alloy offers to save new ones when you sign in."
+                sub: "Saved in your PC's keyring. Aphelion offers to save new ones when you sign in."
                 VButton { text: "Manage passwords"; icon: "key"; onClicked: sp.win.openPage("passwords") }
             }
 
@@ -176,7 +176,7 @@ PageShell {
         Text { visible: sp.tab && sp.tab.page !== "extensions"; topPadding: 34; bottomPadding: 8; text: "About"; color: Theme.faint; font.family: Theme.font; font.pixelSize: 12; font.weight: Font.DemiBold }
         Text {
             visible: sp.tab && sp.tab.page !== "extensions"
-            text: "Alloy Browser " + (sp.win ? sp.win.browser.version : "") + "  ·  Chromium " + sp.chromium + " (Qt WebEngine)"
+            text: "Browser " + (sp.win ? sp.win.browser.version : "") + "  ·  Chromium " + sp.chromium + " (Qt WebEngine)"
             color: Theme.dim; font.family: Theme.font; font.pixelSize: 15
         }
     }

@@ -14,7 +14,7 @@ Item {
     readonly property bool on: Live.on && width / Math.max(1, height) > 1.2 && rows.length > 0
     readonly property bool awake: Live.on && !hold && visible
     readonly property int gap: 16
-    readonly property int plateW: 900
+    readonly property int plateW: 760
     readonly property var tall: ({ weather: 230, game: 262, music: 200, pc: 200, phone: 230, scene: 150, car: 150 })
 
     // what there is to show right now
@@ -26,7 +26,7 @@ Item {
     readonly property real top0: Math.max(44, (height - Theme.barHeight2 - total * s) / 2)
     function offsetOf(i) { var t = 0; for (var k = 0; k < i; k++) t += tall[rows[k]] + gap; return t; }
     // a plate's left end, in the rail's own (unscaled) pixels, for one that's `at` down and `h` tall
-    function xOf(at, h) { return Live.side === "left" ? 40 + (total - at - h) * 0.55 : width / s - 46 - at * 0.55 - plateW; }
+    function xOf(at, h) { return Live.side === "left" ? 46 : width / s - 46 - plateW; }
     // is this place on the desktop under a plate? (new icons are put somewhere else)
     function covers(x, y, w, h) {
         if (!on) return false;
@@ -90,8 +90,8 @@ Item {
         property real v: 0
         property color tone: Theme.pal.light
         height: 14
-        SlantBox { anchors.fill: parent; slant: 8; round: 3; metal: false; color: Qt.rgba(1, 1, 1, 0.18) }
-        SlantBox { visible: mt.v > 0.01; width: Math.max(14, parent.width * Math.min(1, mt.v)); height: parent.height; slant: 8; round: 3; metal: false; color: mt.tone; Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 500; easing.type: Easing.OutCubic } } }
+        SlantBox { anchors.fill: parent; round: 6; metal: false; color: Qt.rgba(1, 1, 1, 0.18) }
+        SlantBox { visible: mt.v > 0.01; width: Math.max(14, parent.width * Math.min(1, mt.v)); height: parent.height; round: 6; metal: false; color: mt.tone; Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 500; easing.type: Easing.OutCubic } } }
     }
     component Tap: Item {
         id: tp
@@ -99,7 +99,7 @@ Item {
         property string says
         signal clicked()
         width: 52; height: 46
-        SlantBox { anchors.fill: parent; slant: 20; round: 7; metal: false; color: Qt.rgba(1, 1, 1, tapArea.containsMouse ? 0.28 : 0.14) }
+        SlantBox { anchors.fill: parent; round: 14; metal: false; color: Qt.rgba(1, 1, 1, tapArea.containsMouse ? 0.28 : 0.14) }
         Icon { anchors.centerIn: parent; facet: tp.icon; size: 21; tint: "#ffffff" }
         Accessible.role: Accessible.Button
         Accessible.name: tp.says
@@ -122,7 +122,7 @@ Item {
                 width: rail.plateW
                 height: rail.tall[modelData] || 200
                 z: grab.drag.active ? 5 : 0
-                x: rail.xOf(y, height)                 // it follows the slant while you drag it too
+                x: rail.xOf(y, height)                 
                 Binding on y { when: !grab.drag.active; value: row.at; restoreMode: Binding.RestoreNone }
                 Behavior on y { enabled: !grab.drag.active && !Theme.reduceMotion; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                 MouseArea {
@@ -163,13 +163,13 @@ Item {
         id: pWeather
         GlassPlate {
             id: we
-            kind: "metal"
+            kind: "sheet"
             readonly property var d: Weather.has ? Weather.data : null
             function tap() { Ui.weatherRight = rail.width / 2; Ui.flyoutScreen = rail.screen; Ui.toggleWeather(); }
             Icon { x: we.west(74) + 26; y: 40; facet: we.d ? "weather-" + we.d.current.icon : ""; size: 68; tint: Weather.has ? Weather.tintOf(we.d.current.icon) : Theme.text }
             Words { id: deg; x: we.west(74) + 116; y: 22; text: we.d ? we.d.current.temp + "°" : ""; font.pixelSize: 88; font.weight: Font.Bold; color: Theme.text }
             Words { x: deg.x + deg.width + 34; y: 44; width: 380; text: we.d ? we.d.current.word : ""; font.pixelSize: 29; color: Theme.text }
-            Small { x: deg.x + deg.width + 14; y: 84; width: 380; text: we.d ? "High " + we.d.high + "°, low " + we.d.low + "°" : ""; color: Theme.dim }
+            Small { x: deg.x + deg.width + 34; y: 84; width: 380; text: we.d ? "High " + we.d.high + "°, low " + we.d.low + "°" : ""; color: Theme.dim }
             Small { x: we.west(178) + 40; y: 162; width: 640; text: Weather.storm ? Weather.storm.title : we.d ? we.d.place : ""; color: Weather.storm ? Theme.bad : Theme.dim; font.weight: Weather.storm ? Font.DemiBold : Font.Medium }
         }
     }
@@ -183,7 +183,7 @@ Item {
             SlantPic { anchors.fill: parent; anchors.margins: 3; shade: 0.88; source: { var f = ga.g ? ga.g.hero || ga.g.poster || "" : ""; return f === "" ? Theme.wallpaperFile("nighthaul", 1920, 1080) : f.indexOf("://") > 0 ? f : "file://" + f.split("/").map(encodeURIComponent).join("/"); } }
             Words { x: ga.west(136) + 40; y: 108; width: 660; text: ga.g ? ga.g.name : ""; font.pixelSize: 42; font.weight: Font.Bold }
             SlantKey { id: playKey; x: ga.west(212) + 40; y: 180; main: true; icon: "play"; text: "Play"; onClicked: ga.play() }
-            SlantKey { id: bookKey; x: playKey.x + playKey.width - 6; y: 180; visible: ga.g !== null && Truck.isTruck(ga.g.appid); dark: true; icon: "truck"; text: "Logbook"; onClicked: Truck.open = true }
+            SlantKey { id: bookKey; x: playKey.x + playKey.width + 12; y: 180; visible: ga.g !== null && Truck.isTruck(ga.g.appid); dark: true; icon: "truck"; text: "Logbook"; onClicked: Truck.open = true }
             Small { x: (bookKey.visible ? bookKey.x + bookKey.width : playKey.x + playKey.width) + 16; y: 194; text: ga.g ? ga.g.when : ""; color: "#ffffff" }
         }
     }
@@ -191,17 +191,17 @@ Item {
         id: pMusic
         GlassPlate {
             id: mu
-            kind: "copper"
+            kind: "dark"
             readonly property var p: rail.player
             readonly property string art: p ? String(p.trackArtUrl || "") : ""
             function tap() { if (p && p.canTogglePlaying) p.togglePlaying(); }
-            SlantPic { visible: mu.art !== ""; x: 3; y: 3; width: 330; height: mu.height - 6; slant: Math.round(height * Theme.leanBy); source: mu.art }
-            SlantBox { visible: mu.art === ""; x: 3; y: 3; width: 330; height: mu.height - 6; slant: Math.round(height * Theme.leanBy); round: 11; metal: false; color: Qt.rgba(0.2, 0.07, 0.02, 0.28) }
-            Icon { visible: mu.art === ""; x: 140; anchors.verticalCenter: parent.verticalCenter; facet: "music"; size: 60; tint: Qt.rgba(1, 1, 1, 0.7) }
-            Words { x: 384; y: 28; width: 420; text: mu.p ? String(mu.p.trackTitle || "") : ""; font.pixelSize: 34; font.weight: Font.Bold }
-            Small { x: 360; y: 74; width: 420; text: mu.p ? String(mu.p.trackArtist || mu.p.identity || "") : ""; color: "#ffe9dc" }
+            SlantPic { visible: mu.art !== ""; x: 16; y: 16; width: mu.height - 32; height: width; source: mu.art }
+            SlantBox { visible: mu.art === ""; x: 16; y: 16; width: mu.height - 32; height: width; round: 14; metal: false; color: Theme.hereDark }
+            Icon { visible: mu.art === ""; x: mu.height / 2 - 30; anchors.verticalCenter: parent.verticalCenter; facet: "music"; size: 60; tint: Qt.rgba(1, 1, 1, 0.7) }
+            Words { x: mu.height + 14; y: 28; width: mu.width - x - 30; text: mu.p ? String(mu.p.trackTitle || "") : ""; font.pixelSize: 34; font.weight: Font.Bold }
+            Small { x: mu.height + 14; y: 74; width: mu.width - x - 30; text: mu.p ? String(mu.p.trackArtist || mu.p.identity || "") : ""; color: "#a5cbd5" }
             Row {
-                x: 316; y: 128
+                x: mu.height; y: 128
                 spacing: 2
                 Tap { icon: "back"; says: "The one before"; enabled: mu.p !== null && mu.p.canGoPrevious; opacity: enabled ? 1 : 0.4; onClicked: mu.p.previous() }
                 Tap { width: 74; icon: mu.p && mu.p.isPlaying ? "pause" : "play"; says: mu.p && mu.p.isPlaying ? "Pause" : "Play"; onClicked: mu.tap() }
@@ -227,8 +227,8 @@ Item {
                     y: 24 + index * 80
                     width: 660; height: 66
                     Words { text: hl.l[0] }
-                    Words { anchors.right: parent.right; text: (hl.l[1] !== null && hl.l[1] !== undefined ? hl.l[1] + "°   " : "") + Math.round(hl.l[2]) + "%"; color: hl.hot ? "#ff9d6b" : "#ffffff" }
-                    Bar { y: 40; width: parent.width; v: hl.l[2] / 100; tone: hl.hot ? "#e8743b" : hl.index === 1 ? "#e08e5f" : Theme.pal.light }
+                    Words { anchors.right: parent.right; text: (hl.l[1] !== null && hl.l[1] !== undefined ? hl.l[1] + "°   " : "") + Math.round(hl.l[2]) + "%"; color: hl.hot ? "#f2c078" : "#ffffff" }
+                    Bar { y: 40; width: parent.width; v: hl.l[2] / 100; tone: hl.hot ? "#e8743b" : Theme.pal.light }
                 }
             }
         }
@@ -260,8 +260,8 @@ Item {
             Words { x: ca.west(52) + 146; y: 22; width: 420; text: ca.c ? ca.c.name : ""; font.pixelSize: 36; font.weight: Font.Bold }
             Words { anchors.right: parent.right; anchors.rightMargin: 60; y: 22; visible: ca.full >= 0; text: Math.round(ca.full) + "%"; font.pixelSize: 36; font.weight: Font.Bold }
             Small { x: ca.west(84) + 146; y: 68; width: 560; text: ca.c ? Car.says(ca.c) : "" }
-            SlantBox { visible: ca.full >= 0; x: ca.west(124) + 140; y: 114; width: 590; height: 12; slant: 7; round: 3; metal: false; color: Qt.rgba(1, 1, 1, 0.2) }
-            SlantBox { visible: ca.full > 0; x: ca.west(124) + 140; y: 114; width: Math.max(14, 590 * Math.min(100, ca.full) / 100); height: 12; slant: 7; round: 3; metal: false; color: "#ffffff" }
+            SlantBox { visible: ca.full >= 0; x: ca.west(124) + 140; y: 114; width: 590; height: 12; round: 6; metal: false; color: Qt.rgba(1, 1, 1, 0.2) }
+            SlantBox { visible: ca.full > 0; x: ca.west(124) + 140; y: 114; width: Math.max(14, 590 * Math.min(100, ca.full) / 100); height: 12; round: 6; metal: false; color: "#ffffff" }
         }
     }
     Component {

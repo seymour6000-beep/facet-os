@@ -34,7 +34,7 @@ Window {
     minimumHeight: 420
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: (tab ? tab.title + " — " : "") + (isPrivate ? "Alloy Browser (private)" : "Alloy Browser")
+    title: (tab ? tab.title + " — " : "") + (isPrivate ? "Browser (private)" : "Browser")
 
     onClosing: browser.windowClosed(bw)
     onCurrentChanged: tabShown()
@@ -232,7 +232,7 @@ Window {
             { text: "Settings", icon: "settings", action: function () { openPage("settings"); } }
         ];
         menuItem.zoomValue = tab ? tab.zoom : 1;
-        menuItem.open(items, isPrivate ? "Alloy Browser · private" : "Alloy Browser", p.x, p.y);
+        menuItem.open(items, isPrivate ? "Browser · private" : "Browser", p.x, p.y);
     }
     function bookmarksSubmenu() {
         var list = [
@@ -249,13 +249,13 @@ Window {
         var host = Store.hostOf(tab.url);
         var logins = Store.loginsFor(tab.url);
         var items = [
-            { text: tab.page !== "" ? "This is an Alloy Browser page" : tab.secure ? "Connection is secure" : "Connection is not secure", icon: tab.secure ? "lock" : "shield-warn", on: false },
+            { text: tab.page !== "" ? "This is a page of the browser" : tab.secure ? "Connection is secure" : "Connection is not secure", icon: tab.secure ? "lock" : "shield-warn", on: false },
             { sep: true },
             { text: "Copy address", icon: "copy", action: function () { Host.copy(tab.url); } }
         ];
         if (logins.length) items.push({ text: "Saved passwords (" + logins.length + ")", icon: "key", action: function () { offerSignIn(tab, true); } });
         if (tab.page === "") items.push({ text: "Reload without cache", icon: "restart", shortcut: "Ctrl+Shift+R", action: function () { tab.reload(true); } });
-        menuItem.open(items, host || "Alloy Browser", p.x, p.y);
+        menuItem.open(items, host || "Browser", p.x, p.y);
     }
     function pageMenu(t, req) {
         var p = t.mapToItem(contentItem, req.position.x, req.position.y);

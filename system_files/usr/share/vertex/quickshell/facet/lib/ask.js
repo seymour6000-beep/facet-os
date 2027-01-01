@@ -125,7 +125,7 @@ function aboutCar(t, w) {
     function is(re) { return new RegExp("^(?:" + re.replace(/IT/g, it) + ")$").test(t); }
     var full = c.fuel !== null ? c.fuel : c.charge, far = c.range !== null ? many(c.range) + " " + c.rangeUnit : "";
     if (is("(?:is|are) IT (?:locked|unlocked)") || is("did i lock IT")) return c.locked === null ? null : step("lock", "The " + c.name + " is " + (c.locked ? "locked" : "unlocked"), c.locked ? "" : "Lock it with FordPass or your key", null);
-    if (is("(?:lock|unlock|start|open) IT")) return step("lock", "Alloy can only look at the " + c.name, "FordPass or your key does that", null);
+    if (is("(?:lock|unlock|start|open) IT")) return step("lock", "Aphelion can only look at the " + c.name, "FordPass or your key does that", null);
     if (is("how much (?:gas|fuel|charge)(?: is| do i have| does IT have)?(?: left)?(?: in IT)?(?: left)?") || is("(?:do i|does IT) need (?:gas|fuel)") || is("how full is IT") || is("how far can (?:IT|i) (?:go|drive)(?: in IT)?") || is("IT(?:'s)? (?:gas|fuel|range|battery)") || is("(?:gas|fuel) level"))
         return full === null ? null : step("wheel", Math.round(full) + "%" + (far ? ", about " + far : ""), full <= 15 ? "Fill it up soon" : (c.fuel !== null ? "In the " + c.name + "'s tank" : "In the " + c.name + "'s battery"), null);
     if (is("(?:how are |are |check |what's |what are )?(?:IT(?:'s)? |the |my )?tires?(?: pressures?)?(?: ok| okay| low| fine)?(?: on IT)?") && /tire/.test(t)) {

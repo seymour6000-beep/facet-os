@@ -70,7 +70,7 @@ FloatingWindow {
     readonly property int selCount: Object.keys(selected).length
     readonly property var places: FileInfo.places
 
-    title: folderName + " — Alloy Files"
+    title: folderName + " — Files"
     implicitWidth: 1440
     implicitHeight: 900
     color: "transparent"
@@ -455,7 +455,8 @@ FloatingWindow {
             Row {
                 id: crumbs
                 x: Math.min(0, parent.width - width)
-                spacing: -27
+                leftPadding: 10
+                spacing: 2
                 Repeater {
                     model: {
                         if (win.results) return [{ label: "Found “" + win.query + "” in " + win.folderName, path: "" }];
@@ -466,17 +467,17 @@ FloatingWindow {
                         required property var modelData
                         required property int index
                         readonly property bool here: modelData.path === win.path || modelData.path === ""
-                        width: ct.width + 78
+                        width: ct.width + 36
                         height: 58
-                        SlantBox { anchors.fill: parent; flatLeft: crumb.index === 0; color: crumb.here ? Theme.accent : cm.containsMouse ? Theme.plateHover : Theme.bandTab }
+                        SlantBox { anchors.fill: parent; anchors.topMargin: 10; anchors.bottomMargin: 10; round: 11; metal: false; color: crumb.here ? Theme.here : cm.containsMouse ? Theme.over(0.08) : "transparent" }
+                        Icon { visible: crumb.index > 0; x: -6; anchors.verticalCenter: parent.verticalCenter; facet: "chevron-right"; size: 10; tint: Theme.dim }
                         Text {
                             id: ct
                             anchors.centerIn: parent
-                            anchors.horizontalCenterOffset: crumb.index === 0 ? -8 : 0
                             width: Math.min(implicitWidth, 260)
                             text: crumb.modelData.label
                             textFormat: Text.PlainText
-                            color: crumb.here ? "#ffffff" : Theme.text
+                            color: Theme.text
                             font.family: Theme.font
                             font.pixelSize: 19
                             font.weight: Font.DemiBold
@@ -497,7 +498,7 @@ FloatingWindow {
                 width: 230
                 height: 40
                 anchors.verticalCenter: parent.verticalCenter
-                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: searchField.activeFocus ? Theme.accent : Theme.faint }
+                Rectangle { anchors.fill: parent; radius: 11; color: Theme.over(0.065); border.width: 1; border.color: searchField.activeFocus ? Theme.acc(0.7) : Theme.edge }
                 Icon { x: 4; anchors.verticalCenter: parent.verticalCenter; facet: "search"; size: 17; tint: Theme.dim }
                 TextInput {
                     id: searchField
@@ -841,8 +842,8 @@ FloatingWindow {
                             required property var modelData
                             width: doText.implicitWidth + 56
                             height: 46
-                            SlantBox { anchors.fill: parent; color: doHit.containsMouse ? (doIt.modelData.main ? Qt.lighter(Theme.accentOnDark, 1.15) : "#5a6a73") : doIt.modelData.main ? Theme.accentOnDark : "#435159" }
-                            Text { id: doText; anchors.centerIn: parent; text: doIt.modelData.label; color: "#ffffff"; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold }
+                            SlantBox { anchors.fill: parent; metal: false; color: doIt.modelData.main ? (doHit.containsMouse ? Qt.lighter(Theme.glow, 1.06) : Theme.glow) : Qt.rgba(1, 1, 1, doHit.containsMouse ? 0.20 : 0.11); color2: doIt.modelData.main ? Theme.accentMid : color }
+                            Text { id: doText; anchors.centerIn: parent; text: doIt.modelData.label; color: doIt.modelData.main ? "#04202c" : "#ffffff"; font.family: Theme.font; font.pixelSize: 18; font.weight: Font.DemiBold }
                             MouseArea { id: doHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { doIt.modelData.act(); if (win.dialog === "") keys.forceActiveFocus(); } }
                         }
                     }

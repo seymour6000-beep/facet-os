@@ -180,7 +180,7 @@ class TaskbarAndSettings(unittest.TestCase):
 class Write(unittest.TestCase):
     def test_start_menu_entry(self):
         d = read("system_files/usr/share/applications/facet-write.desktop")
-        self.assertIn("Name=Alloy Write", d)
+        self.assertIn("Name=Write", d)
         self.assertNotIn("WordPad", d.split("Keywords=")[0])     # not Microsoft's name as ours
         kw = d.split("Keywords=")[1].splitlines()[0].lower().split(";")
         for k in ("wordpad", "write", "word"):

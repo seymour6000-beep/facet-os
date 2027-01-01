@@ -76,7 +76,7 @@ PanelWindow {
         readonly property bool both: lifted && notes.visible          // Alloy: the calendar with your notifications beside it
         width: both ? 780 : 360
         height: body.implicitHeight + 40
-        x: lifted ? (Ui.calendarMid < 0 || Ui.calendarMid - width / 2 < 60 ? 0 : Math.min(win.width - width, Ui.calendarMid - width / 2)) : Math.max(Theme.gap, Math.min(win.width - width - (lifted ? 34 : Theme.gap), (Ui.calendarRight > 0 ? Ui.calendarRight : win.width) - width + 8))
+        x: lifted ? (Ui.calendarMid < 0 || Ui.calendarMid - width / 2 < 60 ? 34 : Math.min(win.width - width - 34, Ui.calendarMid - width / 2)) : Math.max(Theme.gap, Math.min(win.width - width - (lifted ? 34 : Theme.gap), (Ui.calendarRight > 0 ? Ui.calendarRight : win.width) - width + 8))
         y: win.height - Theme.barHeight - Theme.gap - height - gap
 
         MouseArea {
@@ -128,7 +128,7 @@ PanelWindow {
                 Text {
                     visible: win.shift !== 0
                     text: "Today"
-                    color: todayMouse.containsMouse ? Theme.text : Theme.accent
+                    color: todayMouse.containsMouse ? Theme.text : Theme.accentLight
                     font.family: Theme.font
                     font.pixelSize: 14
                     rightPadding: 8
@@ -191,15 +191,14 @@ PanelWindow {
                             radius: Theme.cornerR(10)
                             visible: modelData.isToday
                             gradient: Gradient {
-                                orientation: Gradient.Horizontal
-                                GradientStop { position: 0; color: Theme.accent }
-                                GradientStop { position: 1; color: Theme.accent2 }
+                                GradientStop { position: 0; color: Theme.litTop }
+                                GradientStop { position: 1; color: Theme.litBottom }
                             }
                         }
                         Text {
                             anchors.centerIn: parent
                             text: modelData.day
-                            color: modelData.isToday ? "#ffffff" : (modelData.inMonth ? Theme.text : Theme.faint)
+                            color: modelData.isToday ? Theme.litInk : (modelData.inMonth ? Theme.text : Theme.faint)
                             opacity: modelData.inMonth ? 1 : 0.55
                             font.family: Theme.font
                             font.pixelSize: 15
@@ -247,7 +246,7 @@ PanelWindow {
             Text {
                 visible: Ui.notifyHistory.length > 0
                 text: "Clear all"
-                color: clearMouse.containsMouse ? Theme.text : Theme.accent
+                color: clearMouse.containsMouse ? Theme.text : Theme.accentLight
                 font.family: Theme.font
                 font.pixelSize: 14
                 MouseArea {

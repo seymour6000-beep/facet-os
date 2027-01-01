@@ -272,7 +272,7 @@ PanelWindow {
                 x0: block.x
                 x1: block.x + block.width
                 rise: block.rise
-                away: bar.given || Ui.settingsOpen || (Ui.deckOpen && !Theme.tablet && bar.width >= 1100 && (!bar.screen || bar.screen.height >= 800))      // (quick controls too: Levers.qml)
+                away: Ui.settingsOpen || (Ui.liftOpen && !Ui.menuTiles)      // what's open has the line: Start, quick controls, Settings, or a panel (LiftCard.qml)
             }
         }
         // Right-click on an empty part of the taskbar .

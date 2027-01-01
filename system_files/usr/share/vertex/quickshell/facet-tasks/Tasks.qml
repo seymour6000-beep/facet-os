@@ -176,10 +176,10 @@ FloatingWindow {
     }
     SlantBox {        // the graphs' dark side
         visible: win.beside
-        width: 420
+        width: 374
         height: parent.height
-        flatLeft: true
-        slant: 64
+        round: 0
+        metal: false
         color: Theme.glassDeep
         color2: Theme.glassDeep2
     }
@@ -189,7 +189,7 @@ FloatingWindow {
         anchors.fill: parent
         anchors.margins: 20
         rowSpacing: 14
-        columnSpacing: win.beside ? 84 : 24
+        columnSpacing: win.beside ? 44 : 24
         columns: win.beside ? 2 : 1
 
         GridLayout {
@@ -275,11 +275,11 @@ FloatingWindow {
                     id: tab
                     required property var modelData
                     readonly property bool on: win.show === modelData.id && win.query === ""
-                    implicitWidth: tabText.implicitWidth + 60
+                    implicitWidth: tabText.implicitWidth + 40
                     implicitHeight: 36
                     color: "transparent"
-                    SlantBox { anchors.fill: parent; color: tab.on ? Theme.accent : tabMouse.containsMouse ? Theme.plateHover : Theme.band }
-                    Text { id: tabText; anchors.centerIn: parent; text: tab.modelData.label; color: tab.on ? "#ffffff" : Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: tab.on ? Font.DemiBold : Font.Normal }
+                    SlantBox { anchors.fill: parent; metal: false; color: tab.on ? Theme.litTop : tabMouse.containsMouse ? Theme.over(0.13) : Theme.over(0.065); color2: tab.on ? Theme.litBottom : color; edge: tab.on ? "transparent" : Theme.over(0.13) }
+                    Text { id: tabText; anchors.centerIn: parent; text: tab.modelData.label; color: tab.on ? Theme.litInk : Theme.text; font.family: Theme.font; font.pixelSize: 15; font.weight: tab.on ? Font.DemiBold : Font.Normal }
                     MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { search.text = ""; win.show = tab.modelData.id; keys.forceActiveFocus(); } }
                 }
             }
@@ -434,7 +434,7 @@ FloatingWindow {
         }
         Text {
             Layout.fillWidth: true
-            text: win.toast !== "" ? win.toast : win.show === "all" && win.query === "" ? "Parts of Alloy and the system can't be ended here." : "The list holds still while you point at it."
+            text: win.toast !== "" ? win.toast : win.show === "all" && win.query === "" ? "Parts of Aphelion and the system can't be ended here." : "The list holds still while you point at it."
             textFormat: Text.PlainText
             color: win.toast !== "" ? Theme.accentLight : Theme.faint
             font.family: Theme.font

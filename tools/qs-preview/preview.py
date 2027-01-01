@@ -192,18 +192,18 @@ class Env(QObject):
     @Slot(result="QVariant")
     def apps(self):
         if os.environ.get("VP_APPS") == "real":      # what's on a new PC (from the build's own screenshot)
-            real = {"Game": "Lutris Night-Drive Steam", "AudioVideo;Player": "Alloy-Player BandBox",
-                    "Graphics;Office": "Alloy-Photos Alloy-Write Kate KDebugSettings KWrite", "Network": "Alloy-Browser Alloy-Mail KDE-Connect-Indicator KRDC Krfb Web-Apps",
-                    "System": "Alloy-Updates Alloy-Welcome Ark Bazaar Bazzite-Portal Bold-Brew Btrfs-Assistant Cardwire Discourse Disks Documentation Filelight Files Firewall "
+            real = {"Game": "Lutris Night-Drive Steam", "AudioVideo;Player": "Player BandBox",
+                    "Graphics;Office": "Photos Write Kate KDebugSettings KWrite", "Network": "Browser Mail KDE-Connect-Indicator KRDC Krfb Web-Apps",
+                    "System": "Updates Welcome Ark Bazaar Bazzite-Portal Bold-Brew Btrfs-Assistant Cardwire Discourse Disks Documentation Filelight Files Firewall "
                               "Force-Restart-Waydroid Help-Center Input-Remapper Journald-Browser KFind Konsole NVIDIA-X-Server-Settings ROM-Properties-Page Store System-Updater Task-Manager Waydroid"}
-            icons = {"Alloy-Player": "multimedia-video-player", "BandBox": "facet-bandbox", "Alloy-Photos": "image-viewer", "Alloy-Write": "accessories-text-editor", "Alloy-Browser": "vertex-browser",
-                     "Alloy-Mail": "internet-mail", "Files": "system-file-manager", "Konsole": "utilities-terminal", "Store": "software-store", "Task-Manager": "utilities-system-monitor", "Steam": "steam", "Alloy-Updates": "system-software-update", "Night-Drive": "vertex-drive"}
+            icons = {"Player": "multimedia-video-player", "BandBox": "facet-bandbox", "Photos": "image-viewer", "Write": "accessories-text-editor", "Browser": "vertex-browser",
+                     "Mail": "internet-mail", "Files": "system-file-manager", "Konsole": "utilities-terminal", "Store": "software-store", "Task-Manager": "utilities-system-monitor", "Steam": "steam", "Updates": "system-software-update", "Night-Drive": "vertex-drive"}
             return [{"id": n, "name": n.replace("-", " "), "icon": icons.get(n, "applications-games-app" if c == "Game" else n.lower()), "genericName": "", "comment": "", "keywords": [],
                      "execString": n, "noDisplay": False, "categories": c.split(";")} for c, l in real.items() for n in l.split()]
         rows = [("google-chrome", "Google Chrome", "internet-web-browser"), ("steam", "Steam", "applications-games-app"), ("vertex-files", "Files", "system-file-manager"),
-                ("org.gnome.Ptyxis", "Terminal", "utilities-terminal"), ("facet-mail", "Alloy Mail", "internet-mail"), ("facet-photos", "Alloy Photos", "image-viewer"),
-                ("facet-player", "Alloy Player", "multimedia-video-player"), ("facet-write", "Alloy Write", "accessories-text-editor"), ("facet-bandbox", "BandBox", "facet-bandbox"),
-                ("vertex-browser", "Alloy Browser", "vertex-browser"), ("org.kde.kcalc", "KCalc", "accessories-calculator"), ("org.kde.ark", "Ark", "utilities-file-archiver"),
+                ("org.gnome.Ptyxis", "Terminal", "utilities-terminal"), ("facet-mail", "Mail", "internet-mail"), ("facet-photos", "Photos", "image-viewer"),
+                ("facet-player", "Player", "multimedia-video-player"), ("facet-write", "Write", "accessories-text-editor"), ("facet-bandbox", "BandBox", "facet-bandbox"),
+                ("vertex-browser", "Browser", "vertex-browser"), ("org.kde.kcalc", "KCalc", "accessories-calculator"), ("org.kde.ark", "Ark", "utilities-file-archiver"),
                 ("discord", "Discord", "internet-mail"), ("lutris", "Lutris", "applications-games-app"), ("org.kde.okular", "Okular", "document-viewer"),
                 ("org.kde.spectacle", "Spectacle", "accessories-screenshot"), ("missioncenter", "Mission Center", "utilities-system-monitor"), ("kdeconnect", "KDE Connect", "kdeconnect"),
                 ("weather", "Weather", "weather-app"), ("clocks", "Clocks", "preferences-system-time"), ("printers", "Printers", "printer-app")]
@@ -289,7 +289,7 @@ def fixtures(tmp):
     canned["facet-system mouse"] = {"speed": 20, "scroll": 150, "left": False}
     canned["facet-system startup"] = {
         "apps": [{"id": "discord.desktop", "name": "Discord", "icon": "discord", "on": False}, {"id": "steam.desktop", "name": "Steam", "icon": "applications-games-app", "on": True}],
-        "more": [{"id": n.lower() + ".desktop", "name": n, "icon": ""} for n in ("BandBox", "Lutris", "Mission Center", "OBS Studio", "Spotify", "Alloy Mail")]}
+        "more": [{"id": n.lower() + ".desktop", "name": n, "icon": ""} for n in ("BandBox", "Lutris", "Mission Center", "OBS Studio", "Spotify", "Mail")]}
     canned["/usr/libexec/facet/backup.py places"] = [{"id": "/home/greg/Documents/Vertex backups", "name": "Documents"}, {"id": "/run/media/greg/GREG USB/Vertex backups", "name": "GREG USB"}]
     canned["/usr/libexec/facet/backup.py list"] = [
         {"path": "/a", "name": "Alloy settings 2026-12-24 01-10", "where": "GREG USB", "made": now, "version": "4.2.0"},

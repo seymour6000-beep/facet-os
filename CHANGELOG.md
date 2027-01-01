@@ -13,6 +13,11 @@ Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-change
 - Notifications stand upright, with the line of light along the top running out with their time.
 - The games screen: the game you're on fills the sky, and all your games stand in a row under the line.
 - Switches and sliders are round, and what's picked is lit.
+- Windows have a new frame: one clean bar with the name at the left and the buttons at the right, round corners at the top, and a thread of light along the window you're in.
+- Every app has the new look: Files, Player, Photos, Write, Mail, the Store, the Task Manager, BandBox and the browser.
+- The Logbook, My truck, your company, the PC doctor, the Time machine, scenes, your phone, the weather, the calendar and the power menu stand upright, in dark glass.
+- The apps have plain names now: Player, Photos, Write, Mail and Browser, with no first name.
+- The welcome tour shows this desktop, not the old one.
 - Your profile picture is on the sign-in screen too when your desktop loads while the PC starts. It was missing there.
 - Settings, About says what it's built on: Fedora. It still said Bazzite.
 

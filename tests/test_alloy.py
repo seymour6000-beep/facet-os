@@ -181,9 +181,9 @@ class Own(unittest.TestCase):
     def test_apps_start_from_the_left(self):
         self.assertIn('apps: ["left", "center", "right"]', read(QML + "Theme.qml"))
 
-    def test_window_tab_on_the_left(self):
+    def test_window_buttons_at_the_right(self):
         d = read("build_files/vertex-qtdeco/vertexdeco.cpp")
-        self.assertIn("frameRect().left() + tabWidth()", d)
+        self.assertIn("fr.right() + 1 - (Close - t + 1) * ButtonW", d)
 
 
 class Alerts(unittest.TestCase):
@@ -206,7 +206,7 @@ class Motion(unittest.TestCase):
         self.assertIn("vec4 close_color(vec3 coords_geo, vec3 size_geo)", sh[1])
         for s in sh:
             self.assertEqual(s.count("{"), s.count("}"))
-            self.assertIn("0.55 * px.y", s)
+            self.assertIn("float along = size_geo.y - px.y;", s)
 
     def test_reduce_motion_reaches_app_windows(self):
         import subprocess, tempfile, shutil

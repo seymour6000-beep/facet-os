@@ -50,7 +50,7 @@ clean() {
 
 system_info() {
     echo "## About this PC"
-    echo "- Alloy OS: $(cat "$SHARE/version" 2>/dev/null || echo unknown)"
+    echo "- Aphelion: $(cat "$SHARE/version" 2>/dev/null || echo unknown)"
     local img
     img="$(rpm-ostree status --json --booted 2>/dev/null | python3 -c 'import json,sys
 try:
@@ -87,7 +87,7 @@ write_report() {
         system_info
         echo
         if [ -n "$crash" ]; then
-            echo "## Alloy's last crash"
+            echo "## Aphelion's last crash"
             echo '```'
             printf '%s\n' "$crash"
             echo '```'
@@ -98,7 +98,7 @@ write_report() {
         printf '%s\n' "$logs" | tail -n 80
         echo '```'
         echo
-        echo "_Sent from Alloy OS. Personal details were removed automatically._"
+        echo "_Sent from Aphelion. Personal details were removed automatically._"
     } | clean > "$f"
     printf '%s\n' "$f"
 }
@@ -136,7 +136,7 @@ ask() {
     # The Facet shell shows a small "Report it?" card; if the shell itself is
     # down, a plain notification points to the control deck instead.
     if ! qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call report ask "$f" "$title" >/dev/null 2>&1; then
-        notify-send -a "Alloy OS" -i dialog-warning "Alloy hit a problem" \
+        notify-send -a "Aphelion" -i dialog-warning "Aphelion hit a problem" \
             "$title. To report it: control deck → More → Report a problem." >/dev/null 2>&1 || true
     fi
 }
@@ -173,9 +173,9 @@ detect() {
     if grep -q "\[facet\] shell exited with code" <<<"$logs"; then
         key="shell-crash"
         if fresh "$key"; then
-            ask "$(write_report "$key" "The Alloy desktop crashed" \
-                "The Alloy shell (taskbar, menus) stopped unexpectedly and was restarted." \
-                "$(grep -E "facet|quickshell|qs\b|qml|^ *#[0-9]+ +0x" <<<"$logs" | grep -v "^ *Module ")")" "The Alloy desktop crashed"
+            ask "$(write_report "$key" "The Aphelion desktop crashed" \
+                "The Aphelion shell (taskbar, menus) stopped unexpectedly and was restarted." \
+                "$(grep -E "facet|quickshell|qs\b|qml|^ *#[0-9]+ +0x" <<<"$logs" | grep -v "^ *Module ")")" "The Aphelion desktop crashed"
             found=1
         fi
     fi
@@ -185,9 +185,9 @@ detect() {
     if [ -n "$line" ]; then
         key="qml-$(grep -oE '[A-Za-z]+\.qml:[0-9]+' <<<"$line" | head -1)"
         if fresh "$key"; then
-            ask "$(write_report "$key" "Alloy desktop error in ${key#qml-}" \
-                "Alloy's desktop reported an error (it may have kept working)." \
-                "$(grep -E "quickshell/facet/" <<<"$logs")")" "Alloy desktop error"
+            ask "$(write_report "$key" "Aphelion desktop error in ${key#qml-}" \
+                "Aphelion's desktop reported an error (it may have kept working)." \
+                "$(grep -E "quickshell/facet/" <<<"$logs")")" "Aphelion desktop error"
             found=1
         fi
     fi
@@ -199,7 +199,7 @@ detect() {
         key="wallpaper"
         if fresh "$key"; then
             ask "$(write_report "$key" "Animated background didn't load" \
-                "The animated background failed to load, so Alloy switched to the still picture." \
+                "The animated background failed to load, so Aphelion switched to the still picture." \
                 "$(grep -E "org\.facet\.aurora|plasmashell" <<<"$logs")")" "Animated background didn't load"
         fi
     fi
@@ -331,7 +331,7 @@ case "${1:-}" in
         # connected: straight there (4.1)
         r="$(printf '%s' "${3:-}" | clean | "$REPORTS_PY" send "$(printf '%s' "${2:-Problem report}" | clean)" 2>/dev/null)"
         case "$r" in *'"ok": true'*)
-            notify-send -a "Alloy OS" -i dialog-ok "Report sent" "See how it's going in Your reports." >/dev/null 2>&1 || true
+            notify-send -a "Aphelion" -i dialog-ok "Report sent" "See how it's going in Your reports." >/dev/null 2>&1 || true
             exit 0 ;;
         esac
         u="$(FACET_REPORT_BODY="${3:-}" url "${2:-Problem report}")"

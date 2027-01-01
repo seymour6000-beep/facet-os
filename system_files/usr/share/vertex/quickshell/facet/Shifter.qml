@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// 3.0: the shifter (Greg picked it from mock-ups). A gear gate in brushed metal: every gear
+// 3.0: the shifter (Greg picked it from mock-ups). A gear gate: every gear
 // is a scene, the middle is neutral. Drag the knob through the gate, click a gear, press its
 // number, or use the arrows and Enter; a controller works too. Super+S.
 PanelWindow {
@@ -28,9 +28,9 @@ PanelWindow {
     readonly property int midY: 450
     readonly property int reachY: 220                    // how far a gear is from the middle
     readonly property real gap: 246
-    readonly property real west: 647 - gap * (cols - 1) / 2
+    readonly property real west: 500 - gap * (cols - 1) / 2
     readonly property int middle: Math.floor((cols - 1) / 2 + 0.5)
-    function across(c, y) { return west + gap * c + (midY - y) * 0.55; }
+    function across(c, y) { return west + gap * c; }
     function hasGear(c, up) { return c >= 0 && c * 2 + (up ? 0 : 1) < shown; }
     readonly property string gate: {
         var p = "", m = midY;
@@ -151,14 +151,14 @@ PanelWindow {
         // ── the gear gate ──
         GlassPlate {
             id: metal
-            width: 1300; height: 900
-            kind: "metal"
+            width: 1000; height: 900
+            kind: "sheet"
             Shape {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
-                ShapePath { strokeColor: Theme.light ? "#ffffff" : "#6b7a83"; strokeWidth: 66; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: win.gate } }
-                ShapePath { strokeColor: Theme.light ? "#8d999f" : "#2a343a"; strokeWidth: 60; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: win.gate } }
-                ShapePath { strokeColor: Theme.light ? "#12191d" : "#07090b"; strokeWidth: 52; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: win.gate } }
+                ShapePath { strokeColor: Theme.light ? "#ffffff" : "#2f5a6b"; strokeWidth: 66; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: win.gate } }
+                ShapePath { strokeColor: Theme.light ? "#8d999f" : "#0e2c38"; strokeWidth: 60; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: win.gate } }
+                ShapePath { strokeColor: Theme.light ? "#12191d" : "#020a0e"; strokeWidth: 52; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: win.gate } }
             }
             Repeater {
                 model: win.shown
@@ -195,7 +195,7 @@ PanelWindow {
                 Words { x: win.gap * win.middle + 20 - width / 2; anchors.verticalCenter: parent.verticalCenter; text: "N"; font.pixelSize: 30; font.weight: Font.Bold; color: win.pick === -1 ? Theme.pal.light : "#7d8a92" }
                 MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onContainsMouseChanged: if (containsMouse && !win.landed && !grip.pressed) win.pick = -1; onClicked: win.shiftTo(-1) }
             }
-            // the knob, in copper
+            // the knob
             Item {
                 id: knob
                 x: win.across(win.knobC, win.knobY)
@@ -203,11 +203,11 @@ PanelWindow {
                 Repeater { model: 9; Rectangle { required property int index; readonly property int d: 162 + (9 - index) * 9; x: -d / 2; y: 16 - d / 2; width: d; height: d; radius: d / 2; color: Qt.rgba(0, 0, 0, 0.05) } }
                 Rectangle {
                     x: -77; y: -77; width: 154; height: 154; radius: 77
-                    border.color: "#f3c3a5"; border.width: 3
+                    border.color: "#ffffff"; border.width: 3
                     scale: grip.pressed ? 0.95 : 1
                     Behavior on scale { NumberAnimation { duration: 90 } }
-                    gradient: Gradient { GradientStop { position: 0; color: grip.containsMouse ? "#f0ad87" : "#e9a27a" } GradientStop { position: 1; color: "#8f4622" } }
-                    Icon { anchors.centerIn: parent; facet: win.at >= 0 && win.gears[win.at] ? win.gears[win.at].icon : "shifter"; size: 60; tint: "#ffffff" }
+                    gradient: Gradient { GradientStop { position: 0; color: grip.containsMouse ? "#ffffff" : Theme.glow } GradientStop { position: 1; color: Theme.accentMid } }
+                    Icon { anchors.centerIn: parent; facet: win.at >= 0 && win.gears[win.at] ? win.gears[win.at].icon : "shifter"; size: 60; tint: "#04202c" }
                 }
                 MouseArea {
                     id: grip
@@ -219,7 +219,7 @@ PanelWindow {
                         if (!pressed) return;
                         var p = mapToItem(metal, e.x, e.y);
                         // where that is in the gate: which channel, and how far along it
-                        var c = (p.x - (win.midY - p.y) * 0.55 - win.west) / win.gap, near = Math.round(win.knobC);
+                        var c = (p.x - win.west) / win.gap, near = Math.round(win.knobC);
                         if (Math.abs(win.knobY - win.midY) > 24) {              // in a channel: it only goes up and down
                             win.knobC = near;
                             win.knobY = win.limit(near, p.y);
@@ -242,7 +242,7 @@ PanelWindow {
         // ── the scene you're looking at ──
         GlassPlate {
             id: face
-            x: 850; width: 1420; height: 900
+            x: 1024; width: 1246; height: 900
             kind: "picture"
             SlantPic {
                 anchors.fill: parent
@@ -263,7 +263,7 @@ PanelWindow {
                 y: 346
                 font.weight: Font.Medium
                 color: win.landed ? Theme.pal.light : "#dfe7ea"
-                text: Scenes.error !== "" ? Scenes.error : !Scenes.ready ? "Scenes need Alloy Core, which isn't running." : win.choosing ? "Which one?" : win.landed ? (win.scene ? "Setting it up" : "Putting everything back")
+                text: Scenes.error !== "" ? Scenes.error : !Scenes.ready ? "Scenes need Core, which isn't running." : win.choosing ? "Which one?" : win.landed ? (win.scene ? "Setting it up" : "Putting everything back")
                     : win.scene ? (win.pick === win.at ? "On now" : "Everything goes back when you leave it") : win.blank ? "Set up the PC the way you want it, and keep it as a gear." : "Your usual settings."
             }
             Column {
@@ -288,7 +288,7 @@ PanelWindow {
             Row {
                 y: 788
                 x: face.west(y + 30) + 60
-                spacing: -4
+                spacing: 14
                 visible: win.choosing
                 Repeater {
                     model: win.choosing ? Scenes.gamesOf(win.scene) : []
@@ -299,7 +299,7 @@ PanelWindow {
             Row {
                 y: 788
                 x: face.west(y + 30) + 60
-                spacing: -4
+                spacing: 14
                 visible: !win.landed && !win.choosing && Scenes.ready
                 SlantKey {
                     main: true

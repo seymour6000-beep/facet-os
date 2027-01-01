@@ -8,7 +8,7 @@ Item {
     default property alias control: holder.data
     width: parent ? parent.width : 600
     height: Math.max(72, col.implicitHeight + 30) + 8
-    Rectangle { width: parent.width; height: parent.height - 8; radius: 10; color: Theme.bar; border.width: 1; border.color: Theme.edge }      // 2.0: each on a card
+    Rectangle { width: parent.width; height: parent.height - 8; radius: 14; color: Theme.over(0.05); border.width: 1; border.color: Theme.edge }      // 2.0: each on a card
     Column {
         id: col
         x: 20

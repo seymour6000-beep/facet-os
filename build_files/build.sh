@@ -376,7 +376,7 @@ systemctl enable greetd.service
 ln -sf /usr/lib/systemd/system/greetd.service /etc/systemd/system/display-manager.service
 # Only "Alloy" and "Alloy (KDE)" are offered; KDE's own entry is renamed.
 if [ -f /usr/share/wayland-sessions/plasma.desktop ]; then
-    sed -i 's/^Name=.*/Name=Alloy (KDE)/' /usr/share/wayland-sessions/plasma.desktop
+    sed -i 's/^Name=.*/Name=Aphelion (KDE)/' /usr/share/wayland-sessions/plasma.desktop
 fi
 # 6.0: Alloy Core. Not enabled: niri-startup starts it (KDE keeps the timers).
 chmod 0755 /usr/bin/facet-core /usr/libexec/facet/core-fallback /usr/libexec/facet/eq.py /usr/libexec/facet/gear.py /usr/libexec/facet/tablet.py
