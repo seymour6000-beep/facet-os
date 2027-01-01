@@ -52,7 +52,7 @@ for (const s of ["steam", "ka", "kate", "budget 2026", "budget notes.txt", "note
 // the house and the car aren't Alloy's to do anything about
 for (const s of ["kitchen on", "turn off all the lights", "lights to 40", "lock the door", "unlock the front door", "heat to 20", "is my truck locked", "how much gas do i have", "dim the bedroom"]) leaves(s);
 // 3.4: … unless it's linked to Ford: then it can look
-const truck = world({ car: { name: "Maverick", fuel: 68.4, charge: null, range: 410, rangeUnit: "km", odometer: 8214, odometerUnit: "km", locked: true, tires: [{ name: "Front left", pressure: "241 kPa", low: false }, { name: "Rear left", pressure: "198 kPa", low: true }] } });
+const truck = world({ car: { name: "Maverick", fuel: 68.4, charge: null, range: 410, rangeUnit: "km", odometer: 8214, odometerUnit: "km", locked: true, tires: [{ name: "Front left", pressure: "35 psi", low: false }, { name: "Rear left", pressure: "29 psi", low: true }] } });
 const knows = (said, title) => { const r = ask(said, truck); if (!r || r.length !== 1 || r[0].title !== title || r[0].act) { bad++; console.log("TRUCK", JSON.stringify(said), JSON.stringify(r)); } };
 for (const s of ["is my truck locked?", "is the maverick locked", "did I lock the truck"]) knows(s, "The Maverick is locked");
 for (const s of ["how much gas is in the truck", "how much gas do I have left", "do I need gas", "truck range", "how far can I drive", "maverick fuel"]) knows(s, "68%, about 410 km");

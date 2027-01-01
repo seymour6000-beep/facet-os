@@ -223,7 +223,7 @@ def car_of(raw, name):
             continue
         should = p.get("wheelPlacardFront", p.get("wheelPlacardRear")) if p else None
         soft = kpa is not None and isinstance(should, (int, float)) and not isinstance(should, bool) and kpa < should * 0.75
-        tires.append({"at": at, "name": n, "pressure": "" if kpa is None else "%d psi" % round(kpa * 0.1450377) if miles else "%d kPa" % round(kpa), "low": soft or any(w in s for w in ("LOW", "ALERT", "WARN", "CRITICAL"))})
+        tires.append({"at": at, "name": n, "pressure": "" if kpa is None else "%d psi" % round(kpa * 0.1450377), "low": soft or any(w in s for w in ("LOW", "ALERT", "WARN", "CRITICAL"))})
     # the doors: all of them together if it says so, otherwise one by one
     locks = [(x.get("vehicleDoor"), says(x)) for x in all_("doorLockStatus")]
     whole = [s for d, s in locks if d == "ALL_DOORS" and s in ("LOCKED", "UNLOCKED")]

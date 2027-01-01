@@ -138,7 +138,7 @@ class Ford(unittest.TestCase):
         d = until(lambda d: d["ok"])
         c = d["car"]
         self.assertEqual((c["name"], c["fuel"], c["range"], c["rangeUnit"], c["odometer"], c["locked"], c["doorsOpen"], c["windowsOpen"], c["running"], c["oil"], c["battery"], c["outside"]), ("Maverick", 68.4, 410, "km", 8214, True, False, False, False, 87.0, 82.0, -3))
-        self.assertEqual([(t["name"], t["pressure"], t["low"]) for t in c["tires"]][:2], [("Front left", "240 kPa", False), ("Front right", "241 kPa", False)])
+        self.assertEqual([(t["name"], t["pressure"], t["low"]) for t in c["tires"]][:2], [("Front left", "35 psi", False), ("Front right", "35 psi", False)])
         for private in ("3FTT", "45.8", "64.2", "pretend-client", "access-", "refresh-"):
             self.assertNotIn(private, json.dumps(d))
             self.assertNotIn(private, open(self.t + "/.local/state/facet/car.json").read())
@@ -222,14 +222,14 @@ class Ford(unittest.TestCase):
         n = m.Notices()                                 # (also after a restart)
         n.look(car(fuel=13), T)
         n.look(car(fuel=90), T)
-        n.look(car(tires=[{"at": "rearLeft", "name": "Rear left", "pressure": "198 kPa", "low": True}]), T)
+        n.look(car(tires=[{"at": "rearLeft", "name": "Rear left", "pressure": "29 psi", "low": True}]), T)
         for s in (0, 300, 700, 900):
             n.look(car(locked=False), T + s)
         n.look(car(), T + 1000)
         n.look(car(locked=False, running=True), T + 1100)
         n.look(car(locked=False), T + 90000)            # (old news)
         n.look(car(fuel=9), T)
-        self.assertEqual(open(self.t + "/notes").read().splitlines(), ["The Maverick needs gas|14% left, about 85 km", "A tire is low on the Maverick|Rear left, 198 kPa", "The Maverick is unlocked|Lock it with FordPass or your key", "The Maverick needs gas|9% left, about 410 km"])
+        self.assertEqual(open(self.t + "/notes").read().splitlines(), ["The Maverick needs gas|14% left, about 85 km", "A tire is low on the Maverick|Rear left, 29 psi", "The Maverick is unlocked|Lock it with FordPass or your key", "The Maverick needs gas|9% left, about 410 km"])
 
 
 class Wired(unittest.TestCase):

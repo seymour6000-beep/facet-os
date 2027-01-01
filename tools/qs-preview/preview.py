@@ -380,7 +380,7 @@ def fixtures(tmp):
     _c = os.environ.get("VP_CAR")
     canned["/usr/libexec/facet/ford.py live"] = json.dumps({"t": "car", "linked": _c != "none", "ok": _c not in ("none", "again"), "error": "Sign in to Ford again." if _c == "again" else "", "signin": _c == "again", "car": None if _c == "none" else {
         "id": "ford", "name": "Maverick", "fuel": 11 if _c == "low" else 68, "charge": None, "range": 62 if _c == "low" else 410, "rangeUnit": "km", "odometer": 8214, "odometerUnit": "km", "locked": _c != "low", "doorsOpen": _c == "low", "opened": "The tailgate" if _c == "low" else "", "windowsOpen": False, "running": False,
-        "tires": [{"at": a, "name": n, "pressure": "%d kPa" % p, "low": p < 210} for a, n, p in (("frontLeft", "Front left", 241), ("frontRight", "Front right", 240), ("rearLeft", "Rear left", 198 if _c == "low" else 238), ("rearRight", "Rear right", 239))], "oil": 87, "battery": 82, "outside": -3, "at": int(now * 1000)}}) + "\n"
+        "tires": [{"at": a, "name": n, "pressure": "%d psi" % p, "low": p < 30} for a, n, p in (("frontLeft", "Front left", 35), ("frontRight", "Front right", 35), ("rearLeft", "Rear left", 28 if _c == "low" else 34), ("rearRight", "Rear right", 35))], "oil": 87, "battery": 82, "outside": -3, "at": int(now * 1000)}}) + "\n"
     # 3.3: the PC doctor (VP_DOCTOR: ok), your company (VP_COMPANY: off, on, none)
     def _ch(i, n, s, says, fix="", page=""):
         return {"id": i, "name": n, "state": s, "says": says, "fix": fix, "page": page}
