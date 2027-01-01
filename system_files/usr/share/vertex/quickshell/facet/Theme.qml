@@ -24,6 +24,12 @@ Singleton {
                   paper: "#2b333a", band: "#3f4a53", bandTab: "#4c5862", picked: "#4a5a66", seam: "#1b2126", sheetTop: "#4a5660", sheetBottom: "#2b343b", deepTop: "#273038", deepBottom: "#10151a" },
         dark:  { label: "Navy",  blurb: "Deep navy", light: false, panel: [0.07, 0.09, 0.16, 0.80], strong: [0.05, 0.07, 0.12, 0.94], win: "#0d1222", win2: "#080a14", solid: "#06080d", text: "#eef2ff", dim: "#9aa6c4", faint: "#64708f" },
         black: { label: "Black", blurb: "Pure black, easiest at night", light: false, panel: [0.0, 0.0, 0.0, 0.82], strong: [0.012, 0.012, 0.016, 0.96], win: "#050506", win2: "#000000", solid: "#000000", text: "#f4f5f7", dim: "#a2a6b0", faint: "#6c707a" },
+        one: { label: "One", blurb: "", light: false, panel: [0.11, 0.115, 0.125, 1], strong: [0.09, 0.095, 0.105, 1], win: "#1d1f23", win2: "#141619", solid: "#141619", text: "#f4f2ef", dim: "#b9b5af", faint: "#8b8883",
+               ink: "#0a0a0b", metalTop: "#4b4d52", metalBottom: "#292b2f", plateTop: "#1c1d20", plateBottom: "#0b0c0d", plateLight: "#3d3f44", plateLight2: "#2a2c30", plateHover: "#54565c", paper: "#1b1d20", band: "#26282c", bandTab: "#33363b", picked: "#4a382d", seam: "#0c0d0e", sheetTop: "#303237", sheetBottom: "#1c1e21", deepTop: "#1a1b1e", deepBottom: "#0c0d0f" },
+        two: { label: "Two", blurb: "", light: true, panel: [0.96, 0.955, 0.945, 1], strong: [0.975, 0.97, 0.96, 1], win: "#faf9f6", win2: "#efece6", solid: "#f3f1ec", text: "#22201d", dim: "#5b5650", faint: "#7c766e",
+               ink: "#2a2018", metalTop: "#fdfcfa", metalBottom: "#d9d4cb", plateTop: "#3a3733", plateBottom: "#1d1b19", plateLight: "#f6f3ee", plateLight2: "#ddd8cf", plateHover: "#ffffff", paper: "#fbfaf7", band: "#ebe7e0", bandTab: "#f7f5f1", picked: "#e6ddd0", seam: "#b5aea3", sheetTop: "#ffffff", sheetBottom: "#eae6df", deepTop: "#4a4640", deepBottom: "#2b2825" },
+        three: { label: "Three", blurb: "", light: false, panel: [0.03, 0.18, 0.21, 1], strong: [0.02, 0.14, 0.17, 1], win: "#0a333b", win2: "#06252b", solid: "#062329", text: "#effafa", dim: "#a9cdd1", faint: "#7aa5aa",
+               ink: "#03181c", metalTop: "#2f7d8a", metalBottom: "#154e59", plateTop: "#0a3a43", plateBottom: "#04181c", plateLight: "#1d5d68", plateLight2: "#0f424b", plateHover: "#2a7582", paper: "#0a2e35", band: "#0e3c45", bandTab: "#165260", picked: "#1f6673", seam: "#021013", sheetTop: "#11505b", sheetBottom: "#08323a", deepTop: "#08363f", deepBottom: "#031a1f" },
         slate: { label: "Slate", blurb: "Neutral grey, no blue in it", light: false, panel: [0.14, 0.15, 0.165, 0.84], strong: [0.115, 0.122, 0.135, 0.95], win: "#202227", win2: "#17181c", solid: "#121316", text: "#f1f2f4", dim: "#abb0ba", faint: "#7a808c" },
         plum:  { label: "Plum",  blurb: "Warm, dark purple", light: false, panel: [0.13, 0.07, 0.16, 0.82], strong: [0.10, 0.05, 0.125, 0.95], win: "#20112a", win2: "#130919", solid: "#0f0714", text: "#f8efff", dim: "#bda6cb", faint: "#866f95" },
         pine:  { label: "Pine",  blurb: "Deep forest green", light: false, panel: [0.045, 0.12, 0.105, 0.82], strong: [0.03, 0.085, 0.075, 0.95], win: "#0d211d", win2: "#071411", solid: "#050f0d", text: "#ecfaf4", dim: "#9abdb1", faint: "#66877c" },
@@ -31,7 +37,7 @@ Singleton {
         light: { label: "Light", blurb: "Bright frosted glass", light: true, panel: [0.955, 0.965, 0.99, 0.94], strong: [0.95, 0.96, 0.985, 0.97], win: "#f4f6fc", win2: "#e6eaf5", solid: "#ffffff", text: "#141a2c", dim: "#48526e", faint: "#737d98" },
         cream: { label: "Cream", blurb: "Bright and warm, like paper", light: true, panel: [0.98, 0.955, 0.915, 0.95], strong: [0.975, 0.95, 0.905, 0.97], win: "#fbf6ec", win2: "#f0e6d5", solid: "#fffaf0", text: "#2b2118", dim: "#64543f", faint: "#8d7b66" }
     })
-    readonly property var themeOrder: ["alloy", "night", "copper", "steel", "dark", "black", "slate", "plum", "pine", "cocoa", "light", "cream"]
+    readonly property var themeOrder: ["one", "two", "three", "alloy", "night", "copper", "steel", "dark", "black", "slate", "plum", "pine", "cocoa", "light", "cream"]
     property string themeName: "alloy"
     // pictures fill these whole screens (lock, sign-in, Big screen, photos, videos), so the
     // writing on them stays white whatever theme you picked
@@ -72,6 +78,7 @@ Singleton {
     // 3.6.0: the sign-in screen shows the accent of the account it's signing in to
     property string accentOverride: ""
     readonly property var accents: ({
+        cop: { label: "C", a: "#b9683c", b: "#b9683c", light: "#eab08c", light2: "#eab08c", mid: "#cf8a60", deep: "#4f2812", deep2: "#4f2812" },
         petrol:    { label: "Petrol", a: "#0b6878", b: "#0b6878", light: "#8fcbd7", light2: "#8fcbd7", mid: "#3a93a3", deep: "#0a4a56", deep2: "#0a4a56" },
         vertex:    { label: "Violet", a: "#5b8cff", b: "#8b5cf6", light: "#8fb0ff", light2: "#a48dfb", mid: "#6d95ff", deep: "#2a3a8f", deep2: "#2d1b6b" },
         ocean:     { label: "Ocean", a: "#22b8cf", b: "#3b82f6", light: "#7dd3fc", light2: "#93c5fd", mid: "#38bdf8", deep: "#0e4a5c", deep2: "#1e3a8a" },
@@ -131,7 +138,7 @@ Singleton {
         denim:     { label: "Denim", a: "#4f7cac", b: "#2f4b6e", light: "#9eb7d1", light2: "#8d9caf", mid: "#5c7fa6", deep: "#213451", deep2: "#17243d" },
         steel:     { label: "Steel", a: "#7d93ad", b: "#4b5d73", light: "#b8c4d2", light2: "#9ca6b2", mid: "#7f92a8", deep: "#2f3b51", deep2: "#1f2a3f" }
     })
-    readonly property var accentOrder: ["petrol", "vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite", "sky", "lagoon", "mint", "forest", "lime", "citrus", "sunset", "coral", "ruby", "crimson", "cherry", "magenta", "orchid", "lavender", "indigo", "cobalt", "arctic", "teal", "jade", "copper", "amber", "bronze", "sand", "peach", "bubblegum", "neon", "cyber", "volcano", "midnight", "silver", "candycane", "evergreen", "holly", "frost", "aqua", "seafoam", "pistachio", "olive", "mustard", "honey", "tangerine", "rust", "maple", "wine", "plum", "grape", "flamingo", "cotton", "denim", "steel"]
+    readonly property var accentOrder: ["cop", "petrol", "vertex", "ocean", "aurora", "ember", "rose", "gold", "graphite", "sky", "lagoon", "mint", "forest", "lime", "citrus", "sunset", "coral", "ruby", "crimson", "cherry", "magenta", "orchid", "lavender", "indigo", "cobalt", "arctic", "teal", "jade", "copper", "amber", "bronze", "sand", "peach", "bubblegum", "neon", "cyber", "volcano", "midnight", "silver", "candycane", "evergreen", "holly", "frost", "aqua", "seafoam", "pistachio", "olive", "mustard", "honey", "tangerine", "rust", "maple", "wine", "plum", "grape", "flamingo", "cotton", "denim", "steel"]
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/facet"
     // 3.5.0: Settings > Date & time > 24-hour clock
     property bool clock24: false

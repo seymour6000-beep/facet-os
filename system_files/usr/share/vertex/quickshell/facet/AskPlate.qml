@@ -12,11 +12,11 @@ Item {
     readonly property bool single: rows.length === 1
     height: visible ? (single ? 132 : 64 + rows.length * 50) : 0
     visible: Ask.any
-    SlantBox { anchors.fill: parent; slant: Math.round(height * 0.55); round: 11; metal: false; color: pl.did || !Ask.acts ? (pl.solid ? "#2c383f" : Qt.rgba(1, 1, 1, 0.13)) : "#d98a5f"; color2: pl.did || !Ask.acts ? color : "#a4552e"; edge: pl.on && !pl.did ? "#ffffff" : "transparent" }
+    SlantBox { anchors.fill: parent; slant: Math.round(height * Theme.leanBy); round: 11; metal: false; color: pl.did || !Ask.acts ? (pl.solid ? "#2c383f" : Qt.rgba(1, 1, 1, 0.13)) : "#d98a5f"; color2: pl.did || !Ask.acts ? color : "#a4552e"; edge: pl.on && !pl.did ? "#ffffff" : "transparent" }
     MouseArea { anchors.fill: parent; enabled: Ask.acts && !pl.did; hoverEnabled: true; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: pl.go() }
-    Icon { id: pic; x: pl.height * 0.55 + 16; anchors.verticalCenter: parent.verticalCenter; visible: pl.single; facet: pl.did ? "check" : pl.single ? pl.rows[0].icon : ""; size: 46; tint: "#ffffff" }
+    Icon { id: pic; x: pl.height * Theme.leanBy + 16; anchors.verticalCenter: parent.verticalCenter; visible: pl.single; facet: pl.did ? "check" : pl.single ? pl.rows[0].icon : ""; size: 46; tint: "#ffffff" }
     Column {
-        x: pl.single ? pic.x + 68 : pl.height * 0.55 + 14
+        x: pl.single ? pic.x + 68 : pl.height * Theme.leanBy + 14
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
         Repeater {

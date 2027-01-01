@@ -281,7 +281,7 @@ PanelWindow {
         Item {
             id: startIsland
             x: 0
-            width: startMark.width + 22 + Math.round(bar.barH * 0.55)
+            width: startMark.width + 22 + Math.round(bar.barH * Theme.leanBy)
             height: parent.height
 
             // The button is the whole plate, into the corner of the screen (2.5.1), not just the logo
@@ -294,7 +294,7 @@ PanelWindow {
                 containmentMask: QtObject {
                     function contains(p: point): bool {
                         var h = startArea.height;
-                        return p.x >= 0 && p.y >= 0 && p.y <= h && p.x <= startArea.width - Math.round(bar.barH * 0.55) * p.y / Math.max(1, h);
+                        return p.x >= 0 && p.y >= 0 && p.y <= h && p.x <= startArea.width - Math.round(bar.barH * Theme.leanBy) * p.y / Math.max(1, h);
                     }
                 }
                 onClicked: mouse => { if (mouse.button === Qt.RightButton) bar.menuAt(startMark, Menus.facet()); else Ui.toggleLauncher(); }

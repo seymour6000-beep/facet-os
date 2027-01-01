@@ -6,7 +6,7 @@ import QtQuick
 Item {
     id: glass
     property real startW: 128            // where Start's plate ends, at the top
-    readonly property real slant: Math.round(height * 0.55)
+    readonly property real slant: Math.round(height * Theme.leanBy)
     readonly property bool soft: GraphicsInfo.api === GraphicsInfo.Software
     property bool lit: false             // the pointer is on Start, or Start is open
 
