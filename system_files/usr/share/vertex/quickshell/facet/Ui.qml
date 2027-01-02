@@ -391,6 +391,12 @@ Singleton {
         target: "updates"
         function open(): void { ui.openUpdates(); }
         function close(): void { ui.updatesOpen = false; }
+        // 3.7: the card's own buttons
+        function press(what: string): void {
+            if (what === "download" || what === "check") Updates.act(what);
+            else if (what === "stop") Updates.stop();
+            else if (what === "skip") Updates.skip();
+        }
         // 1.7.1: an update that asks for a restart (from /usr/libexec/facet/auto-restart)
         function restartask(version: string): void { if (/^[0-9]+\.[0-9]+\.[0-9]+$/.test(version)) ui.restartAskVersion = version; }
         function restartcancel(): void { ui.restartAskVersion = ""; }

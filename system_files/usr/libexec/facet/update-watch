@@ -1,38 +1,14 @@
 #!/usr/bin/env bash
-# 1.6.5: look for a new OS update every 5 minutes (facet-update-watch.timer) and
-# download it straight away, so the "update ready" pop-up shows within minutes of
-# a release. Only the OS image; apps keep updating on the normal schedule.
-# Does nothing when automatic updates are off, or while another update runs.
+# Every 5 minutes (facet-update-watch.timer). First an update you already downloaded goes in, if it
+# needs no restart (it waits while a game runs). Then the engine asks the server for a new version.
+# 3.7: a new version is optional. It's only downloaded here if you switched on "Download new
+# versions by themselves"; otherwise it waits in Alloy Updates until you choose it.
 set -u
 export LC_ALL=C
-
-HELPER="${FACET_UPDATE_HELPER:-/usr/libexec/facet/update}"
-
-# 1.8.0: an update that's already downloaded (by you, by this watch or by the
-# daily automatic update) goes in right away if it needs no restart. Waits while
-# a game runs and tries again in 5 minutes.
-"$HELPER" live >/dev/null 2>&1 || true
-
-systemctl is-enabled --quiet uupd.timer 2>/dev/null || exit 0      # automatic updates off
-systemctl is-active --quiet uupd.service 2>/dev/null && exit 0     # the full update is running
-pgrep -f "bootc (upgrade|switch)|rpm-ostree (upgrade|rebase)" >/dev/null 2>&1 && exit 0
-
-# a downloaded switch between Vertex and Alloy waits for your restart: leave it be
-case "$("${FACET_UPDATE_CMD:-facet-update}" status 2>/dev/null)" in *'"moving": "Vertex"'*|*'"moving": "Alloy"'*) exit 0 ;; esac
-
-out="$(timeout 300 bootc upgrade --check 2>&1)" || exit 0                       # offline: try again in 5 min
-grep -qiE "no changes|no update" <<<"$out" && exit 0                # up to date
-
-# 3.4.0: you went back a version: don't download the one you left again; only
-# something newer (a different image) ends the hold.
-HOLD="${FACET_ROLLBACK_HOLD:-/var/lib/facet/rollback-hold}"
-if [ -s "$HOLD" ]; then
-    if grep -qF "$(head -n1 "$HOLD")" <<<"$out"; then
-        echo "update-watch: skipping the version you went back from"
-        exit 0
-    fi
-    rm -f "$HOLD"
-fi
-
-echo "update-watch: a new update is out, downloading it"
-exec "$HELPER" download
+HERE="$(dirname "$(readlink -f "$0")")"
+"${FACET_UPDATE_HELPER:-$HERE/update}" live >/dev/null 2>&1 || true
+out="$("${FACET_UPDATE_ENGINE:-$HERE/update-engine.py}" watch)" || { echo "update-watch: $out"; exit 0; }
+case "$out" in
+    *'"code": "downloaded"'*) "${FACET_UPDATE_HELPER:-$HERE/update}" live >/dev/null 2>&1 || true; echo "update-watch: $out" ;;
+esac
+exit 0

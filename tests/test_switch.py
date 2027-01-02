@@ -22,7 +22,7 @@ class Switch(unittest.TestCase):
                 f.write("[terminal]\nvt = 1\n" + ("" if d.startswith("/usr") else "# changed here\n"))
         self.env = dict(os.environ, PATH=self.bin + ":" + os.environ["PATH"], HOME=self.t + "/home", XDG_STATE_HOME=self.t + "/state",
                         FACET_ROOT=self.root, FACET_PROGRESS_DIR=self.t + "/run", FACET_FAKE_RPMOSTREE=self.t + "/dep.json", LOG=self.t + "/log", LABEL="1.0.0",
-                        FACET_LIVE_UPDATE=SF + "/usr/libexec/facet/live-update.py", FACET_FAKE_GAMING="0", FACET_FAKE_BUSY="0",
+                        FACET_LIVE_UPDATE=SF + "/usr/libexec/facet/live-update.py", FACET_FAKE_GAMING="0", FACET_FAKE_BUSY="0", FACET_RETRY_WAITS="0",
                         FACET_UPDATE_CMD=SF + "/usr/bin/facet-update", FACET_UPDATE_HELPER=SF + "/usr/libexec/facet/update")
         self.fake("pgrep", "exit 1"); self.fake("systemctl", '[ "$1" = is-enabled ]')
         self.fake("skopeo", '[ -n "$LABEL" ] && printf \'{"Labels":{"org.opencontainers.image.version":"%s"}}\' "$LABEL"')

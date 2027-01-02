@@ -21,7 +21,7 @@ Windows.
 |---|---|
 | **Taskbar** (bottom) | Left: Facet button (launcher), Google Chrome, Steam, Files, Terminal, Software, Settings, Overview — a dot means the app is running. Right: tray icons (Steam, Discord…), the status button (Wi-Fi, volume, battery — scroll on it to change volume), the clock and the **power button**. |
 | **Power menu** | Big buttons: Shut down, Restart, Sleep, Lock, Sign out, **Restart into Windows**. Shut down and restart count down 5 seconds with a Cancel button, so a misclick is harmless. Arrow keys + Enter work. |
-| **Facet Updates** | Your version and what's new, Check / Download / Restart to finish, update apps, automatic updates on or off, and going back to the previous version. A small "Facet OS X is ready" card pops up when an update has downloaded (never during a game). |
+| **Facet Updates** | Your version and what's new, Check / Download / Restart to finish, update apps, optional updates, and going back to the previous version. A small "Facet OS X is ready" card pops up when an update has downloaded (never during a game). |
 | **Bug reports** | If Facet spots a problem (the desktop crashing, a background job failing), it asks "Report it?". You see the report first — network names, addresses, your name and passwords are removed — and it opens as a pre-filled GitHub issue that you submit. Fixes ship as small updates. |
 | **Animated background** | The Facet aurora slowly drifts and glows; it stops while a game or any maximised window is open. Switch it off with the **Background** tile in the control deck. |
 | **Launcher** | Click the Vertex button or press **Meta+Space**. Type to search apps; **Enter** opens the top match, or searches Google in Chrome when nothing matches. Typing a web address opens it. |

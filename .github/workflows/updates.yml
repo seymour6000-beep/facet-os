@@ -1,0 +1,44 @@
+name: Alloy updates
+# 3.7: a whole update in a virtual PC, with a pretend newer version: found, offered, stopped, downloaded,
+# started, and back. tests/updates/which says which image. Publishes nothing.
+on:
+  push:
+    branches: ["alloy-3.*"]
+    paths: ["tests/updates/**", ".github/workflows/updates.yml"]
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: updates-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jlumbroso/free-disk-space@main
+        with: { tool-cache: true, large-packages: false, swap-storage: false }
+      - name: Get the image
+        run: |
+          sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick skopeo jq >/dev/null
+          sudo chmod 666 /dev/kvm; img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/alloy-os:$(cat tests/updates/which)"
+          sudo mkdir -p /mnt/reg; sudo podman run -d --name reg -v /mnt/reg:/var/lib/registry -p 5000:5000 docker.io/library/registry:2
+          cp base/tests/vm/alloy-vmtest-user.service tests/updates/
+          sudo podman build -q --build-arg IMG="$img" -t localhost:5000/alloy-vm:stable tests/updates
+          sudo podman build -q --build-arg IMG="$img" --build-arg V=3.99.0 --label org.opencontainers.image.version=3.99.0 -t localhost:5000/alloy-vm:next tests/updates
+          for t in stable next; do sudo podman push -q --tls-verify=false localhost:5000/alloy-vm:$t; done
+          sudo podman rmi $(sudo podman images -q --no-trunc | sort -u | grep -v "$(sudo podman inspect -f "{{.Image}}" reg)") -f >/dev/null 2>&1 || true; df -h / /mnt
+      - name: Install
+        run: bash base/tests/vm/install.sh stable /tmp/up.raw
+      - name: Put the newer version on the server, on a slower line
+        run: |
+          skopeo copy -q --src-tls-verify=false --dest-tls-verify=false docker://localhost:5000/alloy-vm:next docker://localhost:5000/alloy-vm:stable
+          sudo podman rm -f reg; sudo podman run -d --name reg -v /mnt/reg:/var/lib/registry -p 5002:5000 docker.io/library/registry:2
+          printf 'server { listen 5000; client_max_body_size 0; location / { proxy_pass http://127.0.0.1:5002; proxy_set_header Host $http_host; proxy_max_temp_file_size 0; limit_rate 8m; } }\n' > /tmp/slow.conf
+          sudo podman run -d --name slow --network host -v /tmp/slow.conf:/etc/nginx/conf.d/default.conf:ro docker.io/library/nginx:alpine; sleep 4
+          skopeo inspect --tls-verify=false docker://localhost:5000/alloy-vm:stable | jq -r '.Labels["org.opencontainers.image.version"]'
+      - name: Update it
+        run: python3 -u base/tests/vm/run.py /tmp/up.raw updates vmshots
+      - if: ${{ !cancelled() }}
+        run: for f in vmshots/*.jpg; do [ -f "$f" ] && { echo "#SHOT $(basename $f)"; base64 -w 3000 "$f" | sed 's/^/#D /'; echo "#ENDSHOT"; }; done; true

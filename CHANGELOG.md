@@ -2,6 +2,19 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 3.7.0 — January 2, 2027
+**Optional updates**
+- A new version of Alloy is now an optional update. It no longer downloads by itself: Updates shows it with its size and what's in it, and waits until you choose.
+- Press "Download and install", or "Skip this version" and Alloy won't bring that one up again. "Check for updates" brings it back.
+- Would you rather have it the old way? Switch on "Download new versions by themselves". Even then it waits while you play, and on a phone's hotspot.
+- Your apps still update once a day.
+
+**A new update engine**
+- One program now looks for and downloads new versions. It used to be three, and one of them didn't listen to the switch.
+- You see how much is downloaded, how fast, and how long it still takes. You can stop it, and it carries on from there next time.
+- When the connection drops, it tries again instead of giving up.
+- It checks that there's enough free space before it starts.
+
 ## 3.6.0 — January 1, 2027
 **Lighter**
 - Updates are much smaller. Alloy's base, over 4 GB, came again with every version; now it only comes when it has changed.

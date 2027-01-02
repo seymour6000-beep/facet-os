@@ -95,7 +95,7 @@ class Light(unittest.TestCase):
             self.assertFalse(os.path.exists(t + "/ran"))
 
     def test_restart_question(self):
-        """with nothing downloaded, it asks online twice an hour, not every 2 minutes"""
+        """with nothing downloaded there is nothing to ask (3.7)"""
         with tempfile.TemporaryDirectory() as t:
             os.mkdir(t + "/bin")
             with open(t + "/bin/facet-update", "w") as f:
@@ -108,9 +108,9 @@ class Light(unittest.TestCase):
             def go():
                 subprocess.run(["bash", "-c", s], env=env, capture_output=True, timeout=20)
                 return len(open(t + "/asked").readlines()) if os.path.exists(t + "/asked") else 0
-            self.assertEqual([go(), go(), go()], [1, 1, 1])
+            self.assertEqual([go(), go(), go()], [0, 0, 0])
             open(t + "/staged", "w").close()                  # something is waiting: every time
-            self.assertEqual([go(), go()], [2, 3])
+            self.assertEqual([go(), go()], [1, 2])
 
 
 if __name__ == "__main__":

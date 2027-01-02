@@ -180,7 +180,7 @@ cp "$FAKE/qs" "$T/qs.bak" 2>/dev/null
 ar() { # restart-wanted JSON, gaming exit code
     printf '#!/usr/bin/env bash\ncase "$1" in restart-wanted) echo %q;; gaming) exit %s;; download) echo "fu download" >> %q;; esac\n' "$1" "$2" "$LOG" > "$FAKE/facet-update"
     printf '#!/usr/bin/env bash\necho "qs $*" >> %q\n' "$LOG" > "$FAKE/qs"; chmod +x "$FAKE/facet-update" "$FAKE/qs"
-    : > "$LOG"; rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/facet/restart-asked"; bash "$AR"
+    : > "$LOG"; rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/facet/restart-asked"; FACET_STAGED=/dev/null bash "$AR"
 }
 ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": false}' 1
 check "staged + asked: countdown card" 'grep -q "qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call updates restartask 1.7.1" "$LOG"'
@@ -192,8 +192,6 @@ check "screen locked: waits (4.0)" '! grep -q restartask "$LOG"'
 rm -f "$T/xrd/facet/locked"
 ar '{"want": true, "stage": "staged", "version": "1.7.1", "snoozed": true}' 1
 check "Not now: waits" '! grep -q restartask "$LOG"'
-ar '{"want": true, "stage": "available", "version": "1.7.1", "snoozed": false}' 1
-check "available + asked: downloads it" 'grep -q "fu download" "$LOG" && ! grep -q restartask "$LOG"'
 ar '{"want": false, "stage": "staged", "version": "1.7.1", "snoozed": false}' 1
 check "not asked: nothing" '[ ! -s "$LOG" ]'
 
@@ -208,17 +206,17 @@ echo '{"version": "1.8.1", "time": 0}' > "$FACET_RUN_DIR/live.json"; touch -d "+
 rm -f "$ST/live-reloaded"
 : > "$LOG"; GAMING=0 bash "$AR"
 check "during a game: the taskbar is left alone" '! grep -q notify-send "$LOG" && kill -0 $SHELLPID'
-: > "$T/xrd/facet/locked"; : > "$LOG"; bash "$AR"
+: > "$T/xrd/facet/locked"; : > "$LOG"; FACET_STAGED=/dev/null bash "$AR"
 check "screen locked: the shell (and its lock screen) is left alone (4.0)" '! grep -q notify-send "$LOG" && kill -0 $SHELLPID'
 rm -f "$T/xrd/facet/locked"; if [ -n "$RD" ]; then export XDG_RUNTIME_DIR="$RD"; else unset XDG_RUNTIME_DIR; fi
-: > "$LOG"; bash "$AR"
+: > "$LOG"; FACET_STAGED=/dev/null bash "$AR"
 check "taskbar started again with the new files" '! kill -0 $SHELLPID 2>/dev/null'
 check "comes back even if the session doesn't restart it" 'grep -q "systemd-run --user --collect --setenv=FACET_RESTARTED=1 /usr/bin/facet-session" "$LOG"'
 check "leaves the on-purpose note before stopping it (3.9.4, #35)" 'grep -B1 "kill -TERM \"\$pid\"" "$SF/usr/libexec/facet/auto-restart" | grep -q "shell-reload"'
 check "note cleared when it had to start the session itself" '[ ! -f "$ST/shell-reload" ]'
 check "user services reloaded" 'grep -q "systemctl --user daemon-reload" "$LOG"'
 check "says it's installed, no restart needed" 'grep -q "notify-send.*Alloy OS 1.8.1 is installed No restart needed" "$LOG"'
-: > "$LOG"; bash "$AR"
+: > "$LOG"; FACET_STAGED=/dev/null bash "$AR"
 check "only once per update" '! grep -q notify-send "$LOG"'
 rm -f "$FAKE/pgrep" "$FAKE/systemd-run" "$FAKE/systemctl" "$FAKE/facet-update" "$FACET_RUN_DIR/live.json"; unset FACET_RUN_DIR FACET_RELOAD_WAIT
 rm -f "$FAKE/facet-update"; [ -f "$T/qs.bak" ] && cp "$T/qs.bak" "$FAKE/qs"

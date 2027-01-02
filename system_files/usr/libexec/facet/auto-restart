@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Alloy 1.7.1: when an update asks for it, download it, install it and restart.
+# Alloy 1.7.1: when a downloaded update asks for it, install it and restart.
 # Runs every 2 minutes (facet-auto-restart.timer). The restart itself always
 # shows a 1-minute countdown card with "Not now" first, and never during a game.
 set -u
@@ -46,28 +46,15 @@ live_reload() {
 }
 live_reload
 
-# 3.6: nothing downloaded and waiting: then there's only the question whether a new one wants a
-# restart, which goes online. Twice an hour is enough for that (facet-update-watch looks for and
-# downloads new updates every 5 minutes); it was every 2 minutes.
-if [ -z "${FACET_FAKE_RPMOSTREE:-}" ] && [ ! -e "${FACET_STAGED:-/run/ostree/staged-deployment}" ]; then
-    asked="$FACET_STATE/restart-asked"; t=0
-    [ -r "$asked" ] && read -r t < "$asked"
-    [[ "$t" =~ ^[0-9]+$ ]] || t=0
-    [ "$EPOCHSECONDS" -ge "$t" ] && [ $((EPOCHSECONDS - t)) -lt 1800 ] && exit 0
-    mkdir -p "$FACET_STATE"; echo "$EPOCHSECONDS" > "$asked"
-fi
+# 3.7: nothing downloaded and waiting: nothing to ask. (New versions are looked for, and downloaded
+# if you chose that, by the engine: facet-update-watch.)
+[ -n "${FACET_FAKE_RPMOSTREE:-}" ] || [ -e "${FACET_STAGED:-/run/ostree/staged-deployment}" ] || exit 0
 
 r="$(facet-update restart-wanted 2>/dev/null)" || exit 0
 get() { printf '%s' "$r" | python3 -I -c "import json,sys; print(json.load(sys.stdin).get(sys.argv[1], ''))" "$1"; }
 [ "$(get want)" = True ] || exit 0
 v="$(get version)"
 case "$(get stage)" in
-    available)
-        # you went back a version: facet-update-watch ends the wait when a newer one is out
-        [ -s "${FACET_ROLLBACK_HOLD:-/var/lib/facet/rollback-hold}" ] && exit 0
-        # fetch it now (no password needed for downloads), quietly in the background
-        pgrep -f "bootc (upgrade|switch)|rpm-ostree (upgrade|rebase)" >/dev/null 2>&1 && exit 0
-        facet-update download >/dev/null 2>&1 ;;
     staged)
         [ "$(get snoozed)" = True ] && exit 0
         facet-update gaming && exit 0                     # wait until the game ends

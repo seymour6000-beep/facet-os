@@ -616,7 +616,7 @@ class Release203(unittest.TestCase):
     def test_update_icon(self):
         tb = read(*self.Q, "Taskbar.qml")
         u = tb.split("id: updateBtn", 1)[1].split("id: statusBtn", 1)[0]
-        for w in ("Updates.ready", "Updates.canDownload", "Updates.busy", "Ui.openUpdates()", "Menus.update()", 'visible: state2 !== ""'):
+        for w in ("Updates.ready", "Updates.offered", "Updates.busy", "Ui.openUpdates()", "Menus.update()", 'visible: state2 !== ""'):
             self.assertIn(w, u)
         menus = read(*self.Q, "Menus.qml")
         self.assertIn("function update()", menus)

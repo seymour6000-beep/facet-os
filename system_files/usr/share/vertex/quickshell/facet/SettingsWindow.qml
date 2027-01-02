@@ -1270,13 +1270,13 @@ PanelWindow {
                     spacing: 10
                     SettingRow {
                         title: "Alloy OS " + Ui.version
-                        detail: Updates.ready ? "Alloy OS " + Updates.stagedVersion + " is ready. Restart your PC to install it." : "Check for updates, see what's new, or go back a version."
+                        detail: Updates.ready ? "Alloy OS " + Updates.stagedVersion + " is ready. Restart your PC to install it." : Updates.canDownload ? "Alloy OS " + Updates.availableVersion + " is out. It's optional." : "Check for updates, see what's new, or go back a version."
                         action: "Open Alloy Updates"
                         onActivated: Ui.openUpdates()
                     }
                     SettingRow {
-                        title: "Install updates automatically"
-                        detail: "Alloy looks every few minutes and downloads quietly. A pop-up tells you when it's ready."
+                        title: "Download new versions by themselves"
+                        detail: Updates.autoOn ? "On: a pop-up tells you when one is ready to install." : "Off: Alloy tells you about a new version and waits for you to choose it."
                         switchable: true
                         checked: Updates.autoOn
                         onToggled: on => Updates.act(on ? "auto-on" : "auto-off")

@@ -130,10 +130,7 @@ class RollbackHold(unittest.TestCase):
     def test_hold(self):
         a = read(SF, "usr/libexec/facet/update-admin")
         self.assertIn("rollback-hold", a)
-        w = read(SF, "usr/libexec/facet/update-watch")
-        self.assertIn("rollback-hold", w)
-        d = read(SF, "usr/lib/systemd/system/uupd.service.d/50-vertex-rollback-hold.conf")
-        self.assertIn("ExecCondition=", d)
+        self.assertIn("rollback-hold", read(SF, "usr/libexec/facet/update-engine.py"))         # 3.7: the one that downloads
 
 
 if __name__ == "__main__":

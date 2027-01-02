@@ -502,7 +502,7 @@ class BackToVertex(unittest.TestCase):
                 f.write("#!/bin/sh\n" + body + "\n")
             os.chmod(d + "/bin/" + n, 0o755)
         r = subprocess.run(["bash", os.path.join(ROOT, "system_files/usr/libexec/facet/update"), "vertex"], capture_output=True, text=True,
-                           env=dict(os.environ, PATH=d + "/bin:" + os.environ["PATH"], FACET_ROOT=d, FACET_PROGRESS_DIR=d + "/run"))
+                           env=dict(os.environ, PATH=d + "/bin:" + os.environ["PATH"], FACET_ROOT=d, FACET_PROGRESS_DIR=d + "/run", FACET_RETRY_WAITS="0"))
         with open(d + "/etc/greetd/config.toml") as f:
             return r.stdout, f.read(), open(d + "/log").read() if os.path.exists(d + "/log") else ""
 

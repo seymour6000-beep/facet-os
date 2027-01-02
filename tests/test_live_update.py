@@ -188,7 +188,7 @@ class Wiring(unittest.TestCase):
 
     def test_watch_and_restart_card_try_live_first(self):
         w = read(os.path.join(SF, "usr/libexec/facet/update-watch"))
-        self.assertLess(w.index('"$HELPER" live'), w.index("uupd.timer"))
+        self.assertLess(w.index('" live'), w.index('" watch'))
         a = read(os.path.join(SF, "usr/libexec/facet/auto-restart"))
         self.assertLess(a.index("facet-update live"), a.index("restartask"))
 

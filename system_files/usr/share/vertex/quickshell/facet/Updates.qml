@@ -5,17 +5,20 @@ import Quickshell
 import Quickshell.Io
 import "lib/logic.js" as Logic
 
-// Facet OS updates (through facet-update): what's installed, what's downloaded
-// and waiting for a restart, and the "update ready" pop-up.
+// Updates of Alloy (through facet-update): what's installed, what's out (3.7: optional, you choose),
+// what's downloaded and waiting for a restart, and the pop-up.
 Singleton {
     id: upd
 
     property string stagedVersion: ""     // downloaded, used after the next restart
-    property string availableVersion: ""  // on the update server (when checked)
+    property string availableVersion: ""  // a newer one is out (3.7: optional, until you choose it)
+    property real availableSize: 0        // what it takes to download it, in bytes (0 = not known)
+    property bool skipped: false          // you pressed "Skip this version" for it
+    property bool held: false             // it's the version you went back from
     property string moving: ""            // "Alloy" or "Vertex": what's downloaded is the other system
     readonly property string readyName: (moving || "Alloy") + " OS"
     property bool popup: false            // facet-update decides (once per version, not during games)
-    property bool autoOn: true
+    property bool autoOn: false           // download new versions by themselves
     property bool busy: false             // a download is running (ours or the automatic one)
     property bool working: false          // a button action is running
     property bool downloading: false      // our Download button is running (1.3.3)
@@ -28,6 +31,10 @@ Singleton {
 
     readonly property bool ready: stagedVersion !== ""
     readonly property bool canDownload: availableVersion !== "" && !ready
+    readonly property bool offered: canDownload && !skipped && !held     // worth an arrow on the taskbar
+    readonly property bool canStop: downloading && phase !== "install" && !stopping
+    property string phase: ""             // download, again (the connection dropped), install
+    property bool stopping: false
 
     function refresh() {
         if (!statusProc.running) statusProc.running = true;
@@ -38,16 +45,38 @@ Singleton {
     function act(action) {
         if (actProc.running) return;
         working = true;
+        stopping = false;
         downloading = action === "download" || action === "everything" || action === "vertex";
         progress = -1;
         progressText = "";
+        phase = "";
         message = action === "check" ? "Checking…"
-                : action === "download" || action === "everything" ? "Downloading… This can take a few minutes."
+                : action === "download" || action === "everything" ? "You can keep using your PC."
                 : action === "vertex" ? "Downloading Vertex… This can take a while: it's a whole system."
                 : action === "apps" ? "Updating apps…" : "One moment…";
         messageIsError = false;
         actProc.command = ["facet-update", action];
         actProc.running = true;
+    }
+    function stop() {
+        if (!canStop) return;
+        stopping = true;
+        message = "Stopping…";
+        Quickshell.execDetached(["facet-update", "stop"]);
+    }
+    function skip() {
+        if (availableVersion === "") return;
+        skipped = true;
+        popup = false;
+        message = "";
+        Quickshell.execDetached(["facet-update", "skip", availableVersion]);
+    }
+    function sizeText(n) {
+        return n <= 0 ? "" : n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(n / 1e6)) + " MB";
+    }
+    function timeText(s) {
+        return s < 0 ? "" : s < 50 ? "less than a minute left" : s < 90 ? "about a minute left" : s < 5400 ? "about " + Math.round(s / 60) + " minutes left"
+             : "about " + Math.round(s / 3600) + " hours left";
     }
     function later() {
         var v = stagedVersion !== "" ? stagedVersion : availableVersion;
@@ -71,33 +100,42 @@ Singleton {
         notesProc.running = true;
     }
 
-    // 1.3.3: read the newest progress line while downloading.
-    function readProgress(line) {
-        var r = Logic.parse(line, null);
+    // 3.7: the engine writes down what it's doing, once a second while it downloads, and the newest
+    // version when it has asked the server. The shell only reads; no program is started for it.
+    function readProgress(text) {
+        var r = Logic.parse(text, null);
         if (!r) return;
-        var done = -1;
-        if (r.bytesTotal > 0) {
-            done = r.bytes / r.bytesTotal;
-            progressText = Math.round(r.bytes / 1048576) + " of " + Math.round(r.bytesTotal / 1048576) + " MB";
-        } else if (r.stepsTotal > 0) {
-            done = r.steps / r.stepsTotal;
-            progressText = r.description || "";
-        }
-        if (done >= 0) progress = Math.max(0, Math.min(1, done));
-    }
-    Timer {
-        interval: 1000
-        repeat: true
-        running: upd.downloading && upd.working
-        onTriggered: if (!progProc.running) progProc.running = true
-    }
-    Process {
-        id: progProc
-        command: ["tail", "-n", "1", "/run/facet/update-progress.jsonl"]
-        stdout: StdioCollector {
-            onStreamFinished: upd.readProgress(this.text)
+        phase = r.phase || "";
+        if (phase === "again") {
+            progress = -1;
+            progressText = "The connection dropped. Trying again…";
+        } else if (r.total > 0) {
+            progress = Math.max(0, Math.min(1, r.done / r.total));
+            progressText = phase === "install" ? "Getting it ready to install"
+                : [Math.round(r.done / 1e6) + " of " + sizeText(r.total), r.speed > 0 ? sizeText(r.speed) + "/s" : "", timeText(r.left)].filter(x => x !== "").join("  ·  ");
         }
     }
+    FileView {
+        id: progressFile
+        path: "/run/facet/update-progress.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: upd.readProgress(text())
+        onLoadFailed: if (!upd.downloading) { upd.progress = -1; upd.progressText = ""; upd.phase = ""; }
+    }
+    FileView {
+        path: "/run/facet/update.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            var r = Logic.parse(text(), null);
+            if (r && r.downloading === true) progressFile.reload();
+            later1.restart();
+        }
+    }
+    Timer { id: later1; interval: 300; onTriggered: upd.refresh() }
 
     Process {
         id: statusProc
@@ -111,7 +149,10 @@ Singleton {
                 upd.autoOn = r.auto === true;
                 upd.busy = r.busy === true;
                 upd.popup = r.popup === true;
-                if (upd.ready) upd.availableVersion = "";
+                upd.availableVersion = r.available || "";
+                upd.availableSize = r.size || 0;
+                upd.skipped = r.skipped === true;
+                upd.held = r.held === true;
             }
         }
     }
@@ -120,10 +161,7 @@ Singleton {
         command: ["facet-update", "available"]
         stdout: StdioCollector {
             onStreamFinished: {
-                var r = Logic.parse(this.text, null);
-                if (!r || !r.ok) return;
-                upd.availableVersion = r.newer === true ? (r.version || "") : "";
-                if (r.popup === true && !upd.autoOn) upd.popup = true;
+                upd.refresh();
             }
         }
     }
@@ -137,8 +175,9 @@ Singleton {
                 upd.downloading = false;
                 upd.message = r.message || "";
                 upd.messageIsError = r.ok !== true;
+                upd.stopping = false;
+                upd.phase = "";
                 upd.refresh();
-                upd.checkServer();
             }
         }
     }
@@ -149,21 +188,13 @@ Singleton {
         }
     }
 
-    // Look for a downloaded update every 5 minutes (cheap, no internet needed);
-    // ask the server every 5 minutes when automatic updates are off (1.6.5; with
-    // them on, facet-update-watch.timer downloads new updates every 5 minutes).
+    // Once in a while anyway: "Later" runs out, a game ends.
     Timer {
         interval: 5 * 60 * 1000
         running: true
         repeat: true
         triggeredOnStart: false
         onTriggered: upd.refresh()
-    }
-    Timer {
-        interval: 5 * 60 * 1000
-        running: !upd.autoOn
-        repeat: true
-        onTriggered: upd.checkServer()
     }
     Timer {
         // First look shortly after sign-in.

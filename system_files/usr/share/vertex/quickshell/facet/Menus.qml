@@ -162,11 +162,11 @@ Singleton {
 
     // 2.0.3: the update icon on the taskbar
     function update() {
-        var m = [{ title: Updates.ready ? "Update ready" : "Update" }];
+        var m = [{ title: Updates.ready ? "Update ready" : Updates.canDownload ? "Optional update" : "Update" }];
         if (Updates.ready)
             m.push({ label: "Restart to finish…", action: () => Ui.powerAction("restart"), facet: "restart" });
         else if (Updates.canDownload && !Updates.busy)
-            m.push({ label: "Download now", action: () => Updates.act("download"), facet: "update" });
+            m.push({ label: "Download and install", action: () => Updates.act("download"), facet: "update" }, { label: "Skip this version", action: () => Updates.skip(), facet: "close" });
         m.push({ label: "What's new", action: () => { Ui.openUpdates(); Updates.showWhatsNew(); }, facet: "list-bullet" });
         m.push({ label: "Open Updates", action: () => Ui.openUpdates(), facet: "update" });
         if (Updates.ready || Updates.canDownload)
