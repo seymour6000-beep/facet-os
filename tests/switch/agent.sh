@@ -29,7 +29,7 @@ go() {       # go OTHER TURN: take the other system from Updates
     check "and nothing was taken" '[ -z "$(staged)" ]'
     ipc open; sleep 8; say "SHOT offers-$1"; sleep 8
     ipc press other; sleep 15; cat /run/facet/update-progress.json 2>/dev/null | each PROGRESS; say "SHOT going-to-$1"; sleep 5
-    for i in $(seq 1 600); do [ $((i % 40)) = 0 ] && cat /run/facet/update-progress.json 2>/dev/null | each PROGRESS; [ -n "$(staged)" ] && [ "$(jq -r .downloading /run/facet/update.json)" = false ] && break; sleep 3; done
+    for i in $(seq 1 600); do [ $i -gt 30 ] && [ -z "$(staged)" ] && [ "$(jq -r .downloading /run/facet/update.json)" != true ] && { journalctl -b --no-pager -n 400 | grep -iE "update-engine|bootc|facet" | tail -15 | each WHY; break; }; [ $((i % 40)) = 0 ] && cat /run/facet/update-progress.json 2>/dev/null | each PROGRESS; [ -n "$(staged)" ] && [ "$(jq -r .downloading /run/facet/update.json)" = false ] && break; sleep 3; done
     check "$1 is downloaded" '[ -n "$(staged)" ]'
     sleep 12; st | each STATUS; check "it says what waits" 'st | grep -q "\"moving\": \"'$1'\""'
     say "SHOT ready-$1"; sleep 8

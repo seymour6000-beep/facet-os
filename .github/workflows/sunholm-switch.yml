@@ -1,0 +1,46 @@
+name: Sunholm there and back
+# The switch test of sunholm-build.yml, for a build that's already on the server: its digest is in
+# tests/switch/go, and changing that starts this. Publishes nothing.
+on:
+  push:
+    branches: [sunholm]
+    paths: ["tests/switch/go"]
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: sunholm-switch
+  cancel-in-progress: true
+jobs:
+  switch:
+    permissions: { contents: read, packages: read }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jlumbroso/free-disk-space@main
+        with: { tool-cache: true, large-packages: false, swap-storage: false }
+      - name: Get the very build that waits for review
+        run: |
+          digest="$(cat tests/switch/go)"; own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"; echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          sudo podman pull -q "$own/sunholm-os@$digest"; sudo podman tag "$own/sunholm-os@$digest" localhost/sunholm:test
+          sudo rm -rf "$XDG_RUNTIME_DIR/containers"      # root's login, which skopeo can't read
+      - name: Put both on a server of our own
+        run: |
+          sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick skopeo jq >/dev/null
+          sudo chmod 666 /dev/kvm; own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          sudo mkdir -p /mnt/reg; sudo podman run -d --name reg -v /mnt/reg:/var/lib/registry -p 5000:5000 -p 80:5000 docker.io/library/registry:2
+          cp base/tests/vm/alloy-vmtest-user.service tests/updates/alloy-vmtest.service tests/switch/
+          git fetch -q --depth 60 origin alloy-sunholm-offer; mkdir -p tests/switch/files
+          git archive FETCH_HEAD $(git diff --name-only --diff-filter=d 5c313f539ddd0b397ef423ec1e69af20b66bc772 FETCH_HEAD -- system_files) | tar -x --strip-components=1 -C tests/switch/files; find tests/switch/files -type f
+          sudo podman build -q --build-arg IMG=localhost/sunholm:test --build-arg NAME=sunholm-os --label org.opencontainers.image.version="$(tr -d '[:space:]' < VERSION)" -t localhost:5000/sunholm-os:stable tests/switch
+          sudo podman build -q --pull=missing --build-arg IMG="$own/alloy-os:review" --build-arg NAME=alloy-os -t localhost:5000/alloy-os:stable tests/switch
+          for n in sunholm-os alloy-os; do sudo podman push -q --tls-verify=false localhost:5000/$n:stable; sudo skopeo inspect --tls-verify=false docker://localhost:5000/$n:stable | jq -r '.Labels["org.opencontainers.image.version"]'; done
+          sudo podman rmi $(sudo podman images -q --no-trunc | sort -u | grep -v "$(sudo podman inspect -f "{{.Image}}" reg)") -f >/dev/null 2>&1 || true; df -h / /mnt
+      - name: Install Alloy
+        run: sed -i 's#alloy-vm:#alloy-os:#g' base/tests/vm/install.sh; bash base/tests/vm/install.sh stable /tmp/up.raw
+      - name: Alloy, Sunholm, Alloy
+        run: python3 -u base/tests/vm/run.py /tmp/up.raw switch vmshots
+      - name: Pictures
+        if: ${{ !cancelled() }}
+        run: for f in vmshots/*.jpg; do [ -f "$f" ] && { echo "#SHOT $(basename $f)"; base64 -w 3000 "$f" | sed 's/^/#D /'; echo "#ENDSHOT"; }; done; true

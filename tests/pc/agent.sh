@@ -57,7 +57,7 @@ fi
 
 # ── on Sunholm ──
 [ $here = sunholm ] && ok "this is Sunholm" "$(. /etc/os-release; echo "$PRETTY_NAME")" || bad "this is Sunholm"
-is "its name on the network" bash -c 'hostname; [ "$(hostname)" = sunholm ]'
+is "its name when the network gives it none" bash -c '. /usr/lib/os-release; echo "$DEFAULT_HOSTNAME (now $(hostname))"; [ "$DEFAULT_HOSTNAME" = sunholm ]'
 pic desktop-first; q welcome close; sleep 2; pkill -u $U steam; sleep 3; pic desktop
 for k in theme accent wallpaper; do v="$(cat $ST/$k 2>/dev/null)"; [ "$v" = farsun ] && ok "Far Sun $k" || bad "Far Sun $k" "it is '$v'"; done
 if [ $stage = after ]; then

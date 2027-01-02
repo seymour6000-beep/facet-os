@@ -157,7 +157,7 @@ jobs:
         run: |
           sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick skopeo jq >/dev/null
           sudo chmod 666 /dev/kvm; own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
-          sudo mkdir -p /mnt/reg; sudo podman run -d --name reg -v /mnt/reg:/var/lib/registry -p 5000:5000 docker.io/library/registry:2
+          sudo mkdir -p /mnt/reg; sudo podman run -d --name reg -v /mnt/reg:/var/lib/registry -p 5000:5000 -p 80:5000 docker.io/library/registry:2
           cp base/tests/vm/alloy-vmtest-user.service tests/updates/alloy-vmtest.service tests/switch/
           git fetch -q --depth 60 origin alloy-sunholm-offer; mkdir -p tests/switch/files
           git archive FETCH_HEAD $(git diff --name-only --diff-filter=d 5c313f539ddd0b397ef423ec1e69af20b66bc772 FETCH_HEAD -- system_files) | tar -x --strip-components=1 -C tests/switch/files; find tests/switch/files -type f
