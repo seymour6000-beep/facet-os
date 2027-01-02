@@ -398,6 +398,7 @@ PanelWindow {
 
             // every row stands where the plate's edge is at its height
             ListView {
+                cacheBuffer: 0      // see Launcher.qml: rows made ahead, in the background, can take the desktop down
                 id: chatList
                 visible: win.open === "" && win.tab === "messages"
                 y: talkPlate.listTop
@@ -427,6 +428,7 @@ PanelWindow {
                 }
             }
             ListView {
+                cacheBuffer: 0      // see Launcher.qml: rows made ahead, in the background, can take the desktop down
                 id: noteList
                 visible: win.open === "" && win.tab === "notes"
                 y: talkPlate.listTop
@@ -481,6 +483,7 @@ PanelWindow {
 
             // a whole conversation, the newest at the bottom
             ListView {
+                cacheBuffer: 0      // see Launcher.qml: rows made ahead, in the background, can take the desktop down
                 id: talkList
                 visible: win.open !== ""
                 y: talkPlate.listTop

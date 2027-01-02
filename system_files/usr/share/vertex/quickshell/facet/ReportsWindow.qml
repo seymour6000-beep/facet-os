@@ -90,6 +90,7 @@ PanelWindow {
                 wrapMode: Text.WordWrap
             }
             ListView {
+                cacheBuffer: 0      // see Launcher.qml: rows made ahead, in the background, can take the desktop down
                 id: list
                 Layout.fillWidth: true
                 Layout.fillHeight: true

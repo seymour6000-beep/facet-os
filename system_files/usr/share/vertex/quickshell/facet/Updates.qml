@@ -180,7 +180,7 @@ Singleton {
                 upd.downloading = false;
                 upd.going = false;
                 upd.message = r.message || "";
-                upd.messageIsError = r.ok !== true;
+                upd.messageIsError = r.ok !== true && r.code !== "stopped";
                 upd.stopping = false;
                 upd.phase = "";
                 upd.refresh();

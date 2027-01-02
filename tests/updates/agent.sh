@@ -37,7 +37,18 @@ if [ -e /etc/vmtest-restarts ]; then                            # the desktop st
         as qs -p $SH ipc call launcher open >/dev/null 2>&1; sleep 3; as qs -p $SH ipc call launcher close >/dev/null 2>&1; sleep 2
         [ "$(pgrep -u $U -of "qs -p $SH")" = "$n" ] && say "RESTART $i fine ($n)" || say "RESTART $i gone ($n)"
     done
-    sleep 5; crashes; say "RESTARTS crashed $(ls -d /var/home/$U/.cache/quickshell/crashes/*/ 2>/dev/null | wc -l) of 30"; say DONE; systemctl poweroff; exit
+    sleep 5; crashes; say "RESTARTS crashed $(ls -d /var/home/$U/.cache/quickshell/crashes/*/ 2>/dev/null | wc -l) of 30"
+    # and the list of apps changing while Start opens, which is what happens at the first sign-in
+    A=/var/home/$U/.local/share/applications; as mkdir -p $A; c=0
+    for i in $(seq 1 80); do
+        as qs -p $SH ipc call launcher open >/dev/null 2>&1 &
+        for k in 1 2 3 4 5 6 7 8; do as bash -c "printf '[Desktop Entry]\nType=Application\nName=Pretend $i $k\nExec=true\nIcon=steam\n' > $A/pretend-$k.desktop"; sleep 0.0$((i % 9 + 1)); done
+        [ $((i % 2)) = 0 ] && as bash -c "rm -f $A/pretend-*.desktop"
+        sleep 0.7; as qs -p $SH ipc call launcher close >/dev/null 2>&1; sleep 0.3
+        m=$(ls -d /var/home/$U/.cache/quickshell/crashes/*/ 2>/dev/null | wc -l)
+        [ $m -gt $c ] && { c=$m; say "APPS crashed at $i"; [ $c -ge 2 ] && break; sleep 20; }
+    done
+    say "SHOT apps"; sleep 4; crashes; say "APPS crashed $c times in $i"; say DONE; systemctl poweroff; exit
 fi
 as qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call welcome close 2>&1 | each IPC; pkill -u $U -f steam; sleep 3
 case $turn in

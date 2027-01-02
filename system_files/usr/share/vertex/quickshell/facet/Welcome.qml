@@ -49,7 +49,7 @@ PanelWindow {
         { art: "bar", title: "Your other system is still there",
           body: "If Windows is on this PC, click the power button at the bottom right and choose Restart into Windows. You can also pick it from your PC's boot menu." },
         { art: "logo", title: "That's it",
-          body: "Updates download on their own, and a note tells you when one is ready. If something's wrong, right-click the Sunholm mark, choose Report a problem and say what happened in a line." }
+          body: "A note tells you when a new version of Sunholm is out, and you choose when to get it. If something's wrong, right-click the Sunholm mark, choose Report a problem and say what happened in a line." }
     ]
     readonly property var cur: pages[page]
 

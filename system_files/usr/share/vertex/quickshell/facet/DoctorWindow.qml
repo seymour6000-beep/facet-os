@@ -66,6 +66,7 @@ PanelWindow {
             x: 904; width: 1520; height: 940
             kind: "dark"
             ListView {
+                cacheBuffer: 0      // see Launcher.qml: rows made ahead, in the background, can take the desktop down
                 id: list
                 y: 34
                 width: parent.width

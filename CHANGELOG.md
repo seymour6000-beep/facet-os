@@ -40,6 +40,9 @@ Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-change
 - When the connection drops, it tries again instead of giving up.
 - It checks that there's enough free space before it starts.
 
+**Fixed**
+- The desktop could crash and start again when the list of apps changed just as Start opened, mostly right after the first sign-in.
+
 ## 3.6.0 — January 1, 2027
 **Lighter**
 - Updates are much smaller. Alloy's base, over 4 GB, came again with every version; now it only comes when it has changed.

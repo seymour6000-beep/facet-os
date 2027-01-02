@@ -91,6 +91,7 @@ PanelWindow {
         Words { visible: Rewind.ready && Rewind.games.length === 0; anchors.horizontalCenter: parent.horizontalCenter; y: 330; text: "Play a Steam game, and its saves are kept here." }
 
         ListView {
+            cacheBuffer: 0      // see Launcher.qml: rows made ahead, in the background, can take the desktop down
             id: lanes
             y: 230
             width: parent.width
@@ -117,6 +118,7 @@ PanelWindow {
 
                     // ── its copies ──
                     ListView {
+                        cacheBuffer: 0      // see Launcher.qml: rows made ahead, in the background, can take the desktop down
                         id: cells
                         x: 770
                         y: 20
@@ -127,7 +129,6 @@ PanelWindow {
                         layoutDirection: Qt.RightToLeft
                         snapMode: ListView.SnapToItem
                         boundsBehavior: Flickable.StopAtBounds
-                        cacheBuffer: 2000
                         spacing: 14
                         model: row.g.copies
                         currentIndex: win.lane === row.index ? row.g.copies.map(c => c.copy).indexOf(win.copy) : -1

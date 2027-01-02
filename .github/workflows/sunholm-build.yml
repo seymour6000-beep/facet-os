@@ -61,7 +61,7 @@ jobs:
           [ ! -f keys/cosign.pub ] || [ "$HAS_KEY" = true ] || { echo "::error::there is a public key but no secret one"; exit 1; }
           sudo podman tag localhost/sunholm:test "$own/sunholm-os:review"
           sudo podman push --digestfile /tmp/digest "$own/sunholm-os:review" "docker://$own/sunholm-os:review"
-          echo "digest=$(cat /tmp/digest)" >> "$GITHUB_OUTPUT"; skopeo logout ghcr.io >/dev/null 2>&1 || true
+          echo "digest=$(cat /tmp/digest)" >> "$GITHUB_OUTPUT"; sudo rm -rf "$XDG_RUNTIME_DIR/containers"      # (root's login, which skopeo can't read)
           skopeo inspect --no-creds "docker://$own/sunholm-os:review" > /tmp/new.json && echo "anyone can download it" || { echo "::warning::not public yet"; echo "${{ secrets.GITHUB_TOKEN }}" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin; skopeo inspect "docker://$own/sunholm-os:review" > /tmp/new.json; }
           jq -r '"version " + .Labels["org.opencontainers.image.version"] + "  digest " + .Digest' /tmp/new.json
           [ "$(jq -r '.Labels["org.opencontainers.image.version"]' /tmp/new.json)" = "$v" ]
@@ -91,6 +91,7 @@ jobs:
         run: |
           own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"; echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
           sudo podman pull -q "$own/sunholm-os@${{ needs.build.outputs.digest }}"; sudo podman tag "$own/sunholm-os@${{ needs.build.outputs.digest }}" localhost/sunholm:test
+          sudo rm -rf "$XDG_RUNTIME_DIR/containers"      # root's login, which skopeo can't read
       - name: Get the pretend PCs ready
         id: pcs
         if: ${{ !cancelled() && steps.make.outcome == 'success' }}
@@ -144,6 +145,7 @@ jobs:
         run: |
           own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"; echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
           sudo podman pull -q "$own/sunholm-os@${{ needs.build.outputs.digest }}"; sudo podman tag "$own/sunholm-os@${{ needs.build.outputs.digest }}" localhost/sunholm:test
+          sudo rm -rf "$XDG_RUNTIME_DIR/containers"      # root's login, which skopeo can't read
       - name: Put both on a server of our own
         run: |
           sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick skopeo jq >/dev/null
