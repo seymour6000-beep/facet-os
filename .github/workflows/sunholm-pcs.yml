@@ -1,0 +1,73 @@
+name: Sunholm on pretend PCs
+# The same tests as in sunholm-build.yml, for a build that's already on the server: its digest is in
+# tests/pc/go, and changing that starts this. Publishes nothing.
+on:
+  push:
+    branches: [sunholm]
+    paths: ["tests/pc/go"]
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: sunholm-pcs
+  cancel-in-progress: true
+jobs:
+  pcs:
+    permissions: { contents: read, packages: read }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jlumbroso/free-disk-space@main
+        with: { tool-cache: true, large-packages: false, swap-storage: false }
+      - name: Get the very build that waits for review
+        run: |
+          digest="$(cat tests/pc/go)"; own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"; echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          sudo podman pull -q "$own/sunholm-os@$digest"; sudo podman tag "$own/sunholm-os@$digest" localhost/sunholm:test
+          sudo rm -rf "$XDG_RUNTIME_DIR/containers"      # root's login, which skopeo can't read
+      - name: Get the pretend PCs ready
+        id: pcs
+        if: ${{ !cancelled() }}
+        run: |
+          sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick skopeo jq >/dev/null
+          sudo chmod 666 /dev/kvm; own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          sudo mkdir -p /mnt/reg; sudo podman run -d --name reg -v /mnt/reg:/var/lib/registry -p 5000:5000 docker.io/library/registry:2
+          for p in "new=localhost/sunholm:test" "old=$own/alloy-os:stable"; do
+            sudo podman build -q --pull=missing --build-arg IMG=${p#*=} -t localhost:5000/alloy-vm:${p%%=*} tests/pc
+            sudo podman push -q --tls-verify=false localhost:5000/alloy-vm:${p%%=*}
+            sudo podman rmi -f localhost:5000/alloy-vm:${p%%=*} "${p#*=}" >/dev/null 2>&1 || true
+          done
+          sudo podman rmi $(sudo podman images -q --no-trunc | sort -u | grep -v "$(sudo podman inspect -f "{{.Image}}" reg)") -f >/dev/null 2>&1 || true; df -h /
+      - name: A new PC
+        id: fresh
+        if: ${{ !cancelled() && steps.pcs.outcome == 'success' }}
+        run: r=0; { bash tests/pc/install.sh new /tmp/new.raw "--karg plymouth.ignore-serial-consoles" && python3 -u tests/pc/run.py /tmp/new.raw fresh vmshots; } || r=$?; rm -f /tmp/new.raw; exit $r
+      - name: A PC that has Alloy today
+        id: old
+        if: ${{ !cancelled() && steps.pcs.outcome == 'success' }}
+        run: bash tests/pc/install.sh old /tmp/up.raw && python3 -u tests/pc/run.py /tmp/up.raw update vmshots
+      - name: An optional update, start to finish
+        id: opt
+        # Alloy 3.7's own test (tests/updates) with Sunholm: found, offered, stopped, downloaded, started, and back
+        if: ${{ !cancelled() && steps.pcs.outcome == 'success' }}
+        run: |
+          rm -f /tmp/up.raw; cp base/tests/vm/alloy-vmtest-user.service tests/updates/; mkdir -p tests/updates/own; touch tests/updates/own/none
+          printf 'FROM localhost:5000/alloy-vm:new\nRUN systemctl unmask facet-update-watch.timer\n' > /tmp/again
+          sudo podman build -q --tls-verify=false -t localhost/again:test -f /tmp/again tests/updates
+          sudo podman build -q --build-arg PLAIN=1 --build-arg IMG=localhost/again:test -t localhost:5000/alloy-vm:stable tests/updates
+          sudo podman build -q --build-arg PLAIN=1 --build-arg IMG=localhost/again:test --build-arg V=3.99.0 --label org.opencontainers.image.version=3.99.0 -t localhost:5000/alloy-vm:next tests/updates
+          for t in stable next; do sudo podman push -q --tls-verify=false localhost:5000/alloy-vm:$t; done
+          sudo podman rmi $(sudo podman images -q --no-trunc | sort -u | grep -v "$(sudo podman inspect -f "{{.Image}}" reg)") -f >/dev/null 2>&1 || true; df -h / /mnt
+          bash base/tests/vm/install.sh stable /tmp/opt.raw
+          skopeo copy -q --src-tls-verify=false --dest-tls-verify=false docker://localhost:5000/alloy-vm:next docker://localhost:5000/alloy-vm:stable
+          sudo podman rm -f reg; sudo podman run -d --name reg -v /mnt/reg:/var/lib/registry -p 5002:5000 docker.io/library/registry:2
+          printf 'server { listen 5000; client_max_body_size 0; location / { proxy_pass http://127.0.0.1:5002; proxy_set_header Host $http_host; proxy_max_temp_file_size 0; limit_rate 8m; } }\n' > /tmp/slow.conf
+          sudo podman run -d --name slow --network host -v /tmp/slow.conf:/etc/nginx/conf.d/default.conf:ro docker.io/library/nginx:alpine; sleep 4
+          python3 -u base/tests/vm/run.py /tmp/opt.raw updates vmshots
+      - name: Pictures
+        if: ${{ !cancelled() }}
+        run: for f in vmshots/*.jpg; do [ -f "$f" ] && { echo "#SHOT $(basename $f)"; base64 -w 3000 "$f" | sed 's/^/#D /'; echo "#ENDSHOT"; }; done; true
+      - name: Every one of them really ran
+        if: always()
+        run: |
+          for o in "${{ steps.pcs.outcome }}" "${{ steps.fresh.outcome }}" "${{ steps.old.outcome }}" "${{ steps.opt.outcome }}"; do [ "$o" = success ] || { echo "::error::a test failed or was skipped ($o)"; exit 1; }; done

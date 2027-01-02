@@ -89,6 +89,13 @@ class Sister(unittest.TestCase):
             for l in w.splitlines():
                 if ("podman push" in l and "localhost" not in l) or ("skopeo copy" in l and "localhost" not in l):
                     self.assertTrue("sunholm-os" in l or "$n:" in l, l); self.assertNotIn("alloy-os", l); self.assertNotIn("facet-os", l)
+        for n in ("build", "pcs"):          # a step that waits for one in another job never runs, and the job is green
+            import yaml
+            for name, j in yaml.safe_load(text(ROOT + "/.github/workflows/sunholm-%s.yml" % n))["jobs"].items():
+                ids = [s.get("id") for s in j["steps"]]
+                for s in j["steps"]:
+                    for want in __import__("re").findall(r"steps\.(\w+)\.", str(s.get("if", "")) + s.get("run", "")):
+                        self.assertIn(want, ids, name)
         self.assertIn("facet-os/sunholm/CHANGELOG.md", text(ROOT + "/system_files/usr/bin/facet-update"))
 
 

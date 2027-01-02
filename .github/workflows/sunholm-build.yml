@@ -6,7 +6,7 @@ name: Build Sunholm
 on:
   push:
     branches: [sunholm]
-    paths: ["tests/release/build", ".github/workflows/sunholm-build.yml"]
+    paths: ["tests/release/build"]
 permissions:
   contents: read
   packages: write
@@ -94,7 +94,7 @@ jobs:
           sudo rm -rf "$XDG_RUNTIME_DIR/containers"      # root's login, which skopeo can't read
       - name: Get the pretend PCs ready
         id: pcs
-        if: ${{ !cancelled() && steps.make.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: |
           sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick skopeo jq >/dev/null
           sudo chmod 666 /dev/kvm; own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
@@ -106,12 +106,15 @@ jobs:
           done
           sudo podman rmi $(sudo podman images -q --no-trunc | sort -u | grep -v "$(sudo podman inspect -f "{{.Image}}" reg)") -f >/dev/null 2>&1 || true; df -h /
       - name: A new PC
+        id: fresh
         if: ${{ !cancelled() && steps.pcs.outcome == 'success' }}
         run: r=0; { bash tests/pc/install.sh new /tmp/new.raw "--karg plymouth.ignore-serial-consoles" && python3 -u tests/pc/run.py /tmp/new.raw fresh vmshots; } || r=$?; rm -f /tmp/new.raw; exit $r
       - name: A PC that has Alloy today
+        id: old
         if: ${{ !cancelled() && steps.pcs.outcome == 'success' }}
         run: bash tests/pc/install.sh old /tmp/up.raw && python3 -u tests/pc/run.py /tmp/up.raw update vmshots
       - name: An optional update, start to finish
+        id: opt
         # Alloy 3.7's own test (tests/updates) with Sunholm: found, offered, stopped, downloaded, started, and back
         if: ${{ !cancelled() && steps.pcs.outcome == 'success' }}
         run: |
@@ -131,6 +134,10 @@ jobs:
       - name: Pictures
         if: ${{ !cancelled() }}
         run: for f in vmshots/*.jpg; do [ -f "$f" ] && { echo "#SHOT $(basename $f)"; base64 -w 3000 "$f" | sed 's/^/#D /'; echo "#ENDSHOT"; }; done; true
+      - name: Every one of them really ran
+        if: always()
+        run: |
+          for o in "${{ steps.pcs.outcome }}" "${{ steps.fresh.outcome }}" "${{ steps.old.outcome }}" "${{ steps.opt.outcome }}"; do [ "$o" = success ] || { echo "::error::a test failed or was skipped ($o)"; exit 1; }; done
 
   switch:
     needs: build
