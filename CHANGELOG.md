@@ -2,6 +2,11 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
+## 3.7.1 — January 2, 2027
+**Sunholm, if you want to try it**
+- Updates has an "Optional" card for Sunholm, a system of its own built on Alloy, with its own look. It shows the size, and nothing downloads until you press "Switch to Sunholm".
+- Your files, apps and games stay. Make a backup first. Sunholm has the same card for Alloy, so you can come back the same way.
+
 ## 3.7.0 — January 2, 2027
 **Optional updates**
 - A new version of Alloy is now an optional update. It no longer downloads by itself: Updates shows it with its size and what's in it, and waits until you choose.
