@@ -238,7 +238,7 @@ protected:
 
         // what's under the app, then the bar
         p.fillRect(QRectF(x0, yt, x1 - x0, y1 - yt), m_metal.ink);
-        const QPainterPath bar = barPath(x0, y0, x1, yt, maxed ? 0 : Round);
+        const QPainterPath bar = barPath(x0, y0, x1, yt, maxed ? 0 : Round, m_cut);
         QLinearGradient strip(0, y0, 0, yt);
         strip.setColorAt(0, active ? m_metal.stripTop : m_metal.ink);
         strip.setColorAt(1, active ? m_metal.stripBottom : m_metal.inkInactive);
@@ -255,9 +255,15 @@ protected:
             QPainterPath line;
             line.moveTo(x0 + 0.5, y1);
             line.lineTo(x0 + 0.5, y0 + Round);
-            line.quadTo(x0 + 0.5, y0 + 0.5, x0 + Round, y0 + 0.5);
+            if (m_cut)
+                line.lineTo(x0 + Round, y0 + 0.5);
+            else
+                line.quadTo(x0 + 0.5, y0 + 0.5, x0 + Round, y0 + 0.5);
             line.lineTo(x1 - Round, y0 + 0.5);
-            line.quadTo(x1 - 0.5, y0 + 0.5, x1 - 0.5, y0 + Round);
+            if (m_cut)
+                line.lineTo(x1 - 0.5, y0 + Round);
+            else
+                line.quadTo(x1 - 0.5, y0 + 0.5, x1 - 0.5, y0 + Round);
             line.lineTo(x1 - 0.5, y1);
             p.drawPath(line);
         }
@@ -406,15 +412,21 @@ private:
         f.setWeight(QFont::DemiBold);
         return f;
     }
-    // the bar, with the two corners at the top round
-    static QPainterPath barPath(qreal x0, qreal y0, qreal x1, qreal y1, qreal r)
+    // the bar, with the two corners at the top round (or cut: Settings > Look > Corners)
+    static QPainterPath barPath(qreal x0, qreal y0, qreal x1, qreal y1, qreal r, bool cut)
     {
         QPainterPath path;
         path.moveTo(x0, y1);
         path.lineTo(x0, y0 + r);
-        path.quadTo(x0, y0, x0 + r, y0);
+        if (cut)
+            path.lineTo(x0 + r, y0);
+        else
+            path.quadTo(x0, y0, x0 + r, y0);
         path.lineTo(x1 - r, y0);
-        path.quadTo(x1, y0, x1, y0 + r);
+        if (cut)
+            path.lineTo(x1, y0 + r);
+        else
+            path.quadTo(x1, y0, x1, y0 + r);
         path.lineTo(x1, y1);
         path.closeSubpath();
         return path;
@@ -526,11 +538,13 @@ private:
         m_looked.start();
         m_edge = accentEdges();
         m_metal = metalNow();
+        m_cut = QFile::exists(stateDir() + QStringLiteral("/facet/corners-cut"));
     }
 
     QElapsedTimer m_looked;
     Edge m_edge;
     Metal m_metal;
+    bool m_cut = false;
     Btn m_hover = None;
     QTimer m_rest;
     QPointer<QWaylandInputDevice> m_dev;

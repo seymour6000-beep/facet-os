@@ -455,7 +455,7 @@ FloatingWindow {
         width: 440
         height: dlg.implicitHeight + 40
         strong: true
-        radius: 16
+        radius: Theme.soft(16)
         MouseArea { anchors.fill: parent }
         ColumnLayout {
             id: dlg

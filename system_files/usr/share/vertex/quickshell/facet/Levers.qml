@@ -23,7 +23,7 @@ Item {
     Behavior on tall { enabled: sheet.up === 1; NumberAnimation { duration: Theme.reduceMotion ? 0 : 220; easing.type: Easing.OutCubic } }
 
     readonly property alias glassArea: area                 // for the window's BackgroundEffect.blurRegion
-    GlassShape { id: area; on: sheet.visible && sheet.up === 1; left: sheet.x + sheet.x0 + 6; top: sheet.y + sheet.height - sheet.tall + 6; w: sheet.panelW - 12; h: sheet.tall - 6; slant: 0 }
+    GlassShape { id: area; on: sheet.visible && sheet.up === 1; left: sheet.x + sheet.x0 + 6; top: sheet.y + sheet.height - sheet.tall + 6; w: sheet.panelW - 12; h: sheet.tall - 6; slant: 0; cut: Theme.cutCorners ? 28 : 0 }
 
     readonly property alias up: panel.up                     // the line lifts, with the panel under it
     function enter() { panel.enter(); if (!dndProc.running) dndProc.running = true; }
@@ -100,7 +100,7 @@ Item {
                 anchors.margins: 6
                 width: 36
                 height: 42
-                Rectangle { anchors.fill: parent; radius: 10; visible: arrowHit.containsMouse; color: line.lit ? Qt.rgba(line.ink.r, line.ink.g, line.ink.b, 0.14) : Theme.over(0.10) }
+                Rectangle { anchors.fill: parent; radius: Theme.soft(10); visible: arrowHit.containsMouse; color: line.lit ? Qt.rgba(line.ink.r, line.ink.g, line.ink.b, 0.14) : Theme.over(0.10) }
                 Icon { anchors.centerIn: parent; facet: "chevron-right"; size: 15; tint: line.lit ? line.ink : Theme.dim }
                 MouseArea { id: arrowHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: line.more() }
             }

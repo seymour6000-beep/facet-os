@@ -784,7 +784,7 @@ FloatingWindow {
                 Layout.fillWidth: true
                 implicitHeight: 60
                 strong: true
-                radius: 16
+                radius: Theme.soft(16)
 
                 RowLayout {
                     anchors.fill: parent
@@ -845,7 +845,7 @@ FloatingWindow {
             Glass {
                 Layout.fillWidth: true
                 implicitHeight: 112
-                radius: 16
+                radius: Theme.soft(16)
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -1023,7 +1023,7 @@ FloatingWindow {
                 Glass {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 16
+                    radius: Theme.soft(16)
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1120,7 +1120,7 @@ FloatingWindow {
                 Glass {
                     Layout.preferredWidth: 400
                     Layout.fillHeight: true
-                    radius: 16
+                    radius: Theme.soft(16)
 
                     Flickable {
                         anchors.fill: parent
@@ -1239,7 +1239,7 @@ FloatingWindow {
                 Layout.fillWidth: true
                 implicitHeight: 150
                 visible: win.height >= 800
-                radius: 16
+                radius: Theme.soft(16)
                 LivePanel {
                     anchors.fill: parent
                     anchors.margins: 14
@@ -1341,7 +1341,7 @@ FloatingWindow {
             revealed: visible
             revealOrigin: Item.Top
             strong: true
-            radius: 14
+            radius: Theme.soft(14)
             x: win.menuX
             y: Math.min(win.menuY, root.height - height - 10)
             width: win.menuW

@@ -88,7 +88,7 @@ class Look(unittest.TestCase):
     def test_coming_from_alloy(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(d + "/facet")
-            for k, v in (("theme", "night"), ("accent", "ember"), ("icon-style", "crystal"), ("wallpaper", "nighthaul"), ("look-alloy", ""), ("look-vertex", "accent=rose")):
+            for k, v in (("theme", "night"), ("accent", "ember"), ("icon-style", "crystal"), ("wallpaper", "nighthaul"), ("look-alloy", ""), ("accent-animated", ""), ("look-vertex", "accent=rose")):
                 open(d + "/facet/" + k, "w").write(v + "\n")
             self.assertEqual(look(d, "upgrade").returncode, 0)
             got = {k: open(d + "/facet/" + k).read().strip() for k in ("theme", "accent", "wallpaper", "icon-style")}
@@ -97,7 +97,9 @@ class Look(unittest.TestCase):
             for l in ("theme=night", "accent=ember", "wallpaper=nighthaul"):
                 self.assertIn(l, before)
             self.assertIn("accent=rose", open(d + "/facet/look-vertex").read())      # Vertex's own is still there for going back to Vertex
-            look(d, "accent", "gold"); look(d, "upgrade")
+            self.assertEqual(look(d, "accent-animate", "status").stdout.strip(), "off")
+            look(d, "accent", "gold"); look(d, "accent-animate", "on"); look(d, "upgrade")
+            self.assertEqual(look(d, "accent-animate", "status").stdout.strip(), "on")
             self.assertEqual(open(d + "/facet/accent").read().strip(), "gold")       # only once
 
 
@@ -156,7 +158,7 @@ class LeftOut(unittest.TestCase):
         self.assertIn("Theme.edge", line)
         self.assertNotIn("Gradient", read(QML + "HaloStroke.qml"))
         self.assertFalse(os.path.exists(os.path.join(ROOT, QML, "BarGlass.qml")))
-        self.assertIn("readonly property bool accentAnimate: false", read(QML + "Theme.qml"))
+        self.assertIn("property bool accentAnimate: false", read(QML + "Theme.qml"))        # back in Sunholm, as a choice
         self.assertNotIn("glow", read("build_files/vertex-qtdeco/vertexdeco.cpp").lower())
 
 

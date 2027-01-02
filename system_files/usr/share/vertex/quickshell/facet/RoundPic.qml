@@ -6,7 +6,7 @@ import QtQuick.Effects
 Item {
     id: rp
     property string source: ""
-    property real radius: 14
+    property real radius: Theme.soft(14)
     property int wanted: 800
     readonly property bool soft: GraphicsInfo.api === GraphicsInfo.Software
     readonly property bool ok: img.status === Image.Ready

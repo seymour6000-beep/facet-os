@@ -498,7 +498,7 @@ FloatingWindow {
                 width: 230
                 height: 40
                 anchors.verticalCenter: parent.verticalCenter
-                Rectangle { anchors.fill: parent; radius: 11; color: Theme.over(0.065); border.width: 1; border.color: searchField.activeFocus ? Theme.acc(0.7) : Theme.edge }
+                Rectangle { anchors.fill: parent; radius: Theme.soft(11); color: Theme.over(0.065); border.width: 1; border.color: searchField.activeFocus ? Theme.acc(0.7) : Theme.edge }
                 Icon { x: 4; anchors.verticalCenter: parent.verticalCenter; facet: "search"; size: 17; tint: Theme.dim }
                 TextInput {
                     id: searchField
@@ -924,7 +924,7 @@ FloatingWindow {
         id: asker
         visible: win.dropAsk !== null
         strong: true
-        radius: 12
+        radius: Theme.soft(12)
         width: 250
         height: askCol.implicitHeight + 12
         x: win.dropAsk ? Math.max(8, Math.min(win.dropAsk.x, win.width - width - 8)) : 0
@@ -994,7 +994,7 @@ FloatingWindow {
         width: 440
         height: dlgCol.implicitHeight + 40
         strong: true
-        radius: 16
+        radius: Theme.soft(16)
         onVisibleChanged: if (visible && win.dialog !== "info") {
             nameField.text = win.dialog === "rename" ? win.dialogPath.substring(win.dialogPath.lastIndexOf("/") + 1) : "New folder";
             nameField.forceActiveFocus();

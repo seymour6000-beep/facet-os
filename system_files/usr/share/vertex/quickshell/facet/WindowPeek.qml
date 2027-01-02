@@ -37,7 +37,7 @@ BarPopup {
         width: row.implicitWidth + 20
         height: row.implicitHeight + 20
         strong: true
-        radius: 16
+        radius: Theme.soft(16)
 
         Row {
             id: row

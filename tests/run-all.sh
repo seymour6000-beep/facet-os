@@ -71,6 +71,7 @@ echo "== gaming (1.4.0)"; python3 -W ignore tests/test_gaming_140.py 2>&1 | tail
 echo "== start menu (2.0.0)"; python3 -W ignore tests/test_steam_recent.py 2>&1 | tail -1
 echo "== game mode bar (2.0.0)"; bash tests/test_gamebar.sh | tail -1
 echo "== Alloy";            python3 -W ignore tests/test_alloy.py 2>&1 | tail -1
+echo "== back from Vertex";   python3 -W ignore tests/test_sunholm_back.py 2>&1 | tail -1
 echo "== Alloy 1.4.1 (the review)"; python3 -W ignore tests/test_alloy_141.py 2>&1 | tail -1
 echo "== Alloy 2.0 (the refresh)"; python3 -W ignore tests/test_alloy_200.py 2>&1 | tail -1
 echo "== Alloy 2.1 (the equalizer)"; python3 -W ignore tests/test_alloy_210.py 2>&1 | tail -1

@@ -9,6 +9,8 @@ Item {
     property real x1: 0                  // to here
     property real rise: 0
     property bool away: false            // Start has the line
+    property alias slope: light.slope
+    property alias strength: light.strength
 
     Shape {
         anchors.fill: parent

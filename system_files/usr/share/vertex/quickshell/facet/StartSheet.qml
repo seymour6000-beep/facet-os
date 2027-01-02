@@ -247,9 +247,9 @@ Item {
                             gradient: Gradient { GradientStop { position: 0; color: "#00030b11" } GradientStop { position: 1; color: "#eb030b11" } }
                         }
                     }
-                    Rectangle { id: cut; anchors.fill: parent; radius: 14; visible: false; layer.enabled: true }
+                    Rectangle { id: cut; anchors.fill: parent; radius: Theme.soft(14); visible: false; layer.enabled: true }
                     MultiEffect { anchors.fill: parent; source: shot; maskEnabled: true; maskSource: cut; maskThresholdMin: 0.5; maskSpreadAtMin: 1; brightness: gameHit.containsMouse ? 0.06 : 0 }
-                    Rectangle { anchors.fill: parent; radius: 14; color: "transparent"; border.width: gameHit.containsMouse ? 2 : 1; border.color: gameHit.containsMouse ? Theme.accentMid : Theme.glows(0.24) }
+                    Rectangle { anchors.fill: parent; radius: Theme.soft(14); color: "transparent"; border.width: gameHit.containsMouse ? 2 : 1; border.color: gameHit.containsMouse ? Theme.accentMid : Theme.glows(0.24) }
                     Column {
                         x: Math.round(22 * sheet.u)
                         width: parent.width - x * 2

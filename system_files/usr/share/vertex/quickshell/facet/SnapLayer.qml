@@ -116,14 +116,14 @@ Scope {
                     scale: now || Theme.reduceMotion ? 1 : 0.97
                     Behavior on opacity { NumberAnimation { duration: 140 } }
                     Behavior on scale { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-                    radius: 14
+                    radius: Theme.soft(14)
                     border.width: 2
                     border.color: Theme.glows(0.85)
                     gradient: Gradient {
                         GradientStop { position: 0; color: Theme.glows(0.26) }
                         GradientStop { position: 1; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.42) }
                     }
-                    Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 12; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+                    Rectangle { anchors.fill: parent; anchors.margins: 2; radius: Theme.soft(12); color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
                 }
                 Item {
                     id: row
@@ -351,7 +351,7 @@ Scope {
                     MouseArea { anchors.fill: parent }
                     Rectangle {
                         anchors.fill: parent
-                        radius: 12
+                        radius: Theme.soft(12)
                         border.width: 2
                         border.color: Theme.glows(0.85)
                         gradient: Gradient {

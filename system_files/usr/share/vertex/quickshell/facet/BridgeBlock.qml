@@ -20,7 +20,8 @@ Item {
     readonly property alias weatherItem: weatherArea
 
     readonly property real lean: 84                      // one side of the curve (LightLine's slope)
-    readonly property real k: Math.min(1, barH / 80)     // small taskbars
+    property bool floats: false          // on a piece that floats: a little smaller, so it clears the edge
+    readonly property real k: Math.min(1, barH / 80) * (floats ? 0.88 : 1)     // small taskbars
     readonly property bool sky: !compact && Weather.enabled && Weather.has
     readonly property bool day: !compact && Theme.barOption("date") === "on"
     // one width whatever the time says, so it never jiggles
@@ -36,7 +37,7 @@ Item {
     Column {
         id: face
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round((block.height - height) / 2 + (block.rise > 4 ? 1 : 2))
+        y: Math.round((block.height - height) / 2 + (block.rise > 4 ? 1 : floats ? 0 : 2))
         spacing: Math.round(block.rise * 0.06) - 2
         Item {
             anchors.horizontalCenter: parent.horizontalCenter

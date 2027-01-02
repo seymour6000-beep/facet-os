@@ -41,7 +41,7 @@ Item {
             }
         }
     }
-    Rectangle { visible: pl.lit && key.visible; anchors.fill: key; radius: 14; color: "#0a3140" }
+    Rectangle { visible: pl.lit && key.visible; anchors.fill: key; radius: Theme.soft(14); color: "#0a3140" }
     SlantKey {
         id: key
         anchors.right: parent.right

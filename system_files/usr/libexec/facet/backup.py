@@ -48,7 +48,7 @@ SWITCHES = ("mouse", "search", "motion", "warm", "clips", "cliplen", "overlay", 
             "screenoff", "sleep", "drive", "nightmode", "nightwarm")
 # everything a damaged or made-up file can throw: one bad backup must not hide the good ones
 DAMAGED = (OSError, ValueError, OverflowError, RuntimeError, NotImplementedError, EOFError, zlib.error, zipfile.BadZipFile)
-LOOK = ("theme", "accent", "icons")
+LOOK = ("theme", "accent", "accent-animate", "corners", "icons")
 WORD = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
 
 
@@ -207,7 +207,7 @@ LABELS = {"look": "Theme & colours", "bar": "Taskbar", "snap": "Window snapping"
           "muted": "Notifications", "apps": "Default apps", "startup": "Startup apps", "weather": "Weather", "equalizer": "Equalizer", "corsair": "Corsair", "tablet": "Touch and tablet"}
 SWITCH_LABELS = {"mouse": "Mouse", "search": "File search", "motion": "Motion", "warm": "Startup apps", "screenoff": "Power & sleep",
                  "sleep": "Power & sleep", "drive": "Power & sleep", "nightmode": "Night light", "nightwarm": "Night light"}
-LOOK_LABELS = {"accent": "Accent colour", "icons": "Icons"}
+LOOK_LABELS = {"accent": "Accent colour", "accent-animate": "Animated accent colour", "corners": "Corners", "icons": "Icons"}
 
 
 def changed(a, b):
@@ -378,7 +378,7 @@ def restore(path, keep=True):
         v = look.get(k)
         v = FROM_VERTEX.get((k, v), v) if isinstance(v, str) else v
         if isinstance(v, str) and WORD.match(v) and v != "status":
-            do({"accent": "Accent colour", "icons": "Icons"}.get(k, "Theme & colours"), "facet-look", k, v)
+            do({"accent": "Accent colour", "accent-animate": "Animated accent colour", "corners": "Corners", "icons": "Icons"}.get(k, "Theme & colours"), "facet-look", k, v)
     for k, v in list(dig(s, "bar", dict).items())[:20]:
         if isinstance(k, str) and isinstance(v, str) and re.match(r"^[a-z]+$", k) and WORD.match(v):
             do("Taskbar choices", "facet-look", "bar", k, v)

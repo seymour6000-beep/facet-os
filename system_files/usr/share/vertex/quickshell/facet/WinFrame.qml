@@ -11,7 +11,7 @@ Item {
     property bool closable: true
     property color paper: Theme.glassPage
     readonly property alias glassArea: area        // for the window's BackgroundEffect.blurRegion
-    Region { id: area; x: frame.x; y: frame.y; width: frame.width; height: frame.height; topLeftRadius: 16; topRightRadius: 16; bottomLeftRadius: 16; bottomRightRadius: 16 }
+    Region { id: area; x: frame.x; y: frame.y; width: frame.width; height: frame.height; topLeftRadius: Theme.cutCorners ? 42 : 16; topRightRadius: Theme.cutCorners ? 2 : 16; bottomLeftRadius: Theme.cutCorners ? 2 : 16; bottomRightRadius: Theme.cutCorners ? 42 : 16 }
     property bool metal: true              // the page is brushed too (lightly: you read on it)
     readonly property int tabH: 54
     readonly property int round: 18
@@ -41,7 +41,8 @@ Item {
             border.color: Qt.rgba(0, 0.03, 0.05, 0.030)
         }
     }
-    Rectangle { anchors.fill: parent; radius: frame.round; color: frame.paper; border.width: 1; border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.9) : Theme.lit(0.26) }
+    Rectangle { visible: !Theme.cutCorners; anchors.fill: parent; radius: frame.round; color: frame.paper; border.width: 1; border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.9) : Theme.lit(0.26) }
+    SlantBox { visible: Theme.cutCorners; anchors.fill: parent; anchors.margins: 0.5; round: 24; metal: false; color: frame.paper; edge: Theme.light ? Qt.rgba(1, 1, 1, 0.9) : Theme.lit(0.26) }
     Item {
         width: parent.width
         height: frame.tabH
@@ -54,7 +55,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 44
             height: 36
-            Rectangle { anchors.fill: parent; radius: 10; color: "#c0392b"; visible: closeHit.containsMouse }
+            Rectangle { anchors.fill: parent; radius: Theme.soft(10); color: "#c0392b"; visible: closeHit.containsMouse }
             Icon { anchors.centerIn: parent; facet: "close"; size: 14; tint: closeHit.containsMouse ? "#ffffff" : Theme.dim }
             MouseArea { id: closeHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: frame.closed() }
         }

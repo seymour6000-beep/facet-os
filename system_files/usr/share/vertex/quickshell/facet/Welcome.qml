@@ -148,7 +148,7 @@ PanelWindow {
             Rectangle {
                 visible: ["windows", "screen", "keys", "bar", "safe"].indexOf(mini.art) >= 0
                 x: 64; y: 46; width: parent.width - 128; height: mini.line - 66
-                radius: 9
+                radius: Theme.soft(9)
                 color: mini.glass
                 border.width: 1
                 border.color: Theme.lit(0.35)
@@ -183,13 +183,13 @@ PanelWindow {
                     visible: pane.start
                     anchors.centerIn: parent
                     columns: 5; spacing: 12
-                    Repeater { model: 15; delegate: Rectangle { required property int index; width: 34; height: 34; radius: 9; color: index === 0 ? mini.on : mini.off } }
+                    Repeater { model: 15; delegate: Rectangle { required property int index; width: 34; height: 34; radius: Theme.soft(9); color: index === 0 ? mini.on : mini.off } }
                 }
                 Column {
                     visible: !pane.start
                     anchors.centerIn: parent
                     spacing: 14
-                    Row { spacing: 8; Repeater { model: 3; delegate: Rectangle { required property int index; width: 40; height: 30; radius: 8; color: index === 0 ? mini.on : mini.off } } }
+                    Row { spacing: 8; Repeater { model: 3; delegate: Rectangle { required property int index; width: 40; height: 30; radius: Theme.soft(8); color: index === 0 ? mini.on : mini.off } } }
                     Repeater {
                         model: [0.7, 0.45]
                         delegate: Rectangle {
@@ -208,7 +208,7 @@ PanelWindow {
                 Rectangle { anchors.fill: parent; color: "#8c020d13" }
                 Row {
                     x: 22; anchors.verticalCenter: parent.verticalCenter; spacing: 12
-                    Repeater { model: 4; delegate: Rectangle { required property int index; anchors.bottom: parent.bottom; width: (mini.width - 80) / 4; height: width * (index === 0 ? 1.5 : 1.25); radius: 9; color: index === 0 ? mini.on : mini.off } }
+                    Repeater { model: 4; delegate: Rectangle { required property int index; anchors.bottom: parent.bottom; width: (mini.width - 80) / 4; height: width * (index === 0 ? 1.5 : 1.25); radius: Theme.soft(9); color: index === 0 ? mini.on : mini.off } }
                 }
             }
             // the taskbar

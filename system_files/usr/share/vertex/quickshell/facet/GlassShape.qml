@@ -12,14 +12,25 @@ Region {
     property real w: 0
     property real h: 0
     property real slant: 0
+    property real cut: 0                 // the top corners cut off this far (Theme.cutCorners)
     property bool flatLeft: false
     property bool flatRight: false
     property Component piece: Component { Region {} }
-    readonly property string key: [on, left, top, w, h, slant, flatLeft, flatRight].join()
+    readonly property string key: [on, left, top, w, h, slant, flatLeft, flatRight, cut].join()
     onKeyChanged: Qt.callLater(rebuild)
     Component.onCompleted: rebuild()
     function rows() {
         if (!on || w < 1 || h < 1) return [];
+        if (cut > 0 && h > cut) {
+            var rowsUp = Math.ceil(cut / 4);
+            var steps = [];
+            for (var j = 0; j < rowsUp; j++) {
+                var at = Math.round(cut * j / rowsUp), to = Math.round(cut * (j + 1) / rowsUp), inn = Math.ceil(cut - at);
+                steps.push({ x: Math.round(left) + inn, y: Math.round(top) + at, width: Math.floor(w) - 2 * inn, height: to - at });
+            }
+            steps.push({ x: Math.round(left), y: Math.round(top) + Math.round(cut), width: Math.floor(w), height: Math.floor(h - Math.round(cut)) });
+            return steps;
+        }
         var n = flatLeft && flatRight || slant === 0 ? 1 : Math.max(1, Math.ceil(slant / 5)), out = [];
         for (var i = 0; i < n; i++) {
             var y0 = Math.round(h * i / n), y1 = Math.round(h * (i + 1) / n);

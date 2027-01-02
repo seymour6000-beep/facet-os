@@ -24,7 +24,7 @@ Rectangle {
     color: "transparent"
     radius: Theme.radius
     Rectangle {
-        visible: !glass.bare
+        visible: !glass.bare && !Theme.cutCorners
         anchors.fill: parent
         radius: Math.min(12, height / 4)
         border.width: 1
@@ -33,5 +33,15 @@ Rectangle {
             GradientStop { position: 0; color: Theme.light ? Theme.card : Theme.sheetTop }
             GradientStop { position: 1; color: Theme.light ? Theme.card : Theme.sheetBottom }
         }
+    }
+    SlantBox {
+        visible: !glass.bare && Theme.cutCorners
+        anchors.fill: parent
+        anchors.margins: 0.5
+        round: 20
+        metal: false
+        edge: Theme.edge
+        color: Theme.light ? Theme.card : Theme.sheetTop
+        color2: Theme.light ? Theme.card : Theme.sheetBottom
     }
 }

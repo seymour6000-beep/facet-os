@@ -21,7 +21,7 @@ Item {
         width: 44
         height: 44
         anchors.verticalCenter: parent.verticalCenter
-        Rectangle { anchors.fill: parent; radius: 10; color: Theme.over(0.10); visible: qs.canMute && muteHit.containsMouse }
+        Rectangle { anchors.fill: parent; radius: Theme.soft(10); color: Theme.over(0.10); visible: qs.canMute && muteHit.containsMouse }
         Icon { anchors.centerIn: parent; facet: qs.facet; size: 24 }
         MouseArea { id: muteHit; anchors.fill: parent; enabled: qs.canMute; hoverEnabled: true; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: qs.muteClicked() }
     }
@@ -94,7 +94,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 30
         height: 44
-        Rectangle { anchors.fill: parent; radius: 8; color: Theme.over(0.10); visible: moreHit.containsMouse }
+        Rectangle { anchors.fill: parent; radius: Theme.soft(8); color: Theme.over(0.10); visible: moreHit.containsMouse }
         Icon { anchors.centerIn: parent; facet: "chevron-right"; size: 15; tint: Theme.dim }
         MouseArea { id: moreHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: qs.opened() }
     }

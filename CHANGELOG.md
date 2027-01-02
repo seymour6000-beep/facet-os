@@ -18,6 +18,9 @@ Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-change
 - The Logbook, My truck, your company, the PC doctor, the Time machine, scenes, your phone, the weather, the calendar and the power menu stand upright, in dark glass.
 - The apps have plain names now: Player, Photos, Write, Mail and Browser, with no first name.
 - The welcome tour shows this desktop, not the old one.
+- **The animated accent colour is back**, from Vertex: Settings > Look > Theme & colours > Animate accent colour. A second tone travels slowly along the line of light, and glows and buttons drift with it. It works with every accent colour, holds still while a window fills the screen and with Reduce motion on, and stays off until you turn it on.
+- **Cut corners are back** as a choice: Settings > Look > Theme & colours > Corners. Round, or Cut: the line of light goes round panels at an angle, and buttons, cards and windows have cut corners.
+- **Vertex's taskbars are back**: Settings > Taskbar shows nine, each as a small picture. Line of light (the usual one), Vertex, Floating, Islands, Dock, Clear, Solid, Tinted and Glow. With the floating ones, panels stand by themselves with the light all the way around them.
 - A PC that comes from Alloy or Vertex gets Sunholm's look once, by itself. Your own photo stays as the background, and so do your taskbar choices and files.
 - Your profile picture is on the sign-in screen too when your desktop loads while the PC starts. It was missing there.
 - Settings, About says what it's built on: Fedora. It still said Bazzite.

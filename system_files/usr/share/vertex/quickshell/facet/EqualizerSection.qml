@@ -33,7 +33,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: Eq.ready
         implicitHeight: 432
-        radius: 10
+        radius: Theme.soft(10)
         clip: true
         gradient: Gradient {
             GradientStop { position: 0; color: Theme.deepTop }
@@ -233,7 +233,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: Eq.ready
         implicitHeight: inside.implicitHeight + 36
-        radius: 10
+        radius: Theme.soft(10)
         color: Theme.card
         border.width: 1
         border.color: Theme.edge

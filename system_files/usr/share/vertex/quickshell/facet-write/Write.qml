@@ -518,7 +518,7 @@ FloatingWindow {
             Layout.margins: 10
             Layout.bottomMargin: 0
             implicitHeight: 58
-            radius: 16
+            radius: Theme.soft(16)
             strong: true
 
             RowLayout {
@@ -656,7 +656,7 @@ FloatingWindow {
                 revealed: visible
                 revealOrigin: Item.Top
                 strong: true
-                radius: 16
+                radius: Theme.soft(16)
                 anchors.top: parent.top
                 anchors.topMargin: 8
                 anchors.horizontalCenter: parent.horizontalCenter

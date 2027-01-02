@@ -125,7 +125,7 @@ PanelWindow {
         strong: true
         revealed: win.visible
         revealOrigin: atPointer ? Item.TopLeft : Item.Bottom
-        radius: 16
+        radius: Theme.soft(16)
         width: 280
         height: list.implicitHeight + (lifted ? 34 : 16)
         // taskbar menus rise from the taskbar; the desktop menu (2.1.1) opens at the pointer

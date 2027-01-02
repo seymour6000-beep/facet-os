@@ -183,7 +183,7 @@ PanelWindow {
             width: snipRow.implicitWidth + 16
             height: 52
             strong: true
-            radius: 14
+            radius: Theme.soft(14)
             Row {
                 id: snipRow
                 anchors.centerIn: parent

@@ -17,7 +17,7 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + 28
-    radius: 10
+    radius: Theme.soft(10)
     color: Theme.card
     border.width: 1
     border.color: Theme.edge

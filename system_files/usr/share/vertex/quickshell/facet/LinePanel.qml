@@ -26,7 +26,7 @@ Item {
             y: -panel.rise - o
             width: panel.x1 - panel.x0 + 2 * o
             height: panel.rise + o
-            radius: panel.corner + o
+            radius: (panel.corner + o) * (Theme.cutCorners ? 1.5 : 1)
             color: "transparent"
             border.width: 7
             border.color: Qt.rgba(0, 0.02, 0.04, (0.13 - index * 0.024) * (Theme.light ? 0.4 : 1))
@@ -45,9 +45,9 @@ Item {
                 GradientStop { position: 0; color: panel.fill }
                 GradientStop { position: 1; color: panel.fill2 }
             }
-            PathSvg { path: "M0 0" + light.over(0, false) + "Z" }
+            PathSvg { path: light.loop ? light.ring(0, false) : "M0 0" + light.over(0, false) + "Z" }
         }
     }
-    LightLine { id: light; width: parent.width; x0: panel.x0; x1: panel.x1; rise: panel.rise; corner: panel.corner }
+    LightLine { id: light; width: parent.width; x0: panel.x0; x1: panel.x1; rise: panel.rise; corner: panel.corner; loop: !Theme.barJoined }
     MouseArea { x: panel.x0; y: -panel.rise; width: panel.x1 - panel.x0; height: panel.rise; acceptedButtons: Qt.AllButtons }      // clicks on it don't close it
 }

@@ -603,7 +603,7 @@ FloatingWindow {
     VCard {
         visible: win.toast !== ""
         strong: true
-        radius: 12
+        radius: Theme.soft(12)
         width: Math.min(win.width - 80, toastText.implicitWidth + 48)
         height: 46
         anchors.horizontalCenter: parent.horizontalCenter
@@ -637,7 +637,7 @@ FloatingWindow {
         width: 440
         height: rem.implicitHeight + 40
         strong: true
-        radius: 16
+        radius: Theme.soft(16)
         MouseArea { anchors.fill: parent }
         ColumnLayout {
             id: rem

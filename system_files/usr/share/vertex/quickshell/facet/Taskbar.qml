@@ -24,7 +24,7 @@ PanelWindow {
     readonly property int barH: Theme.barHeight + Theme.gap
     // 2.4: room above the bar for the clock's block to stand in. Windows still end at the
     // bar, and clicks beside the block go through.
-    readonly property int headroom: !narrow && !Theme.tablet ? 46 : 0
+    readonly property int headroom: !narrow && !Theme.tablet && lined ? 46 : 0
     implicitHeight: barH + headroom
     // Auto-hide (1.1.2): no reserved space, so windows and games use the full height.
     exclusiveZone: Ui.taskbarAutoHide ? 0 : barH
@@ -35,9 +35,48 @@ PanelWindow {
     // When hidden, only a thin strip along the bottom edge reacts (to bring it back);
     // everything else passes clicks straight through to the window underneath.
     mask: Region { item: bar.shown ? panel : edge; Region { x: block.x; y: bar.shown ? bar.implicitHeight - block.height : 0; width: bar.shown ? block.width : 0; height: bar.shown ? block.height : 0 } }
-    BackgroundEffect.blurRegion: Theme.glass && bar.shown ? barGlass : null
+    BackgroundEffect.blurRegion: !Theme.glass || !bar.shown || look === "solid" || look === "glow" ? null : floats ? platesGlass : barGlass
     // (in numbers: a Region doesn't notice when what its item is in has moved)
     Region { id: barGlass; y: bar.headroom; width: bar.width; height: bar.barH }
+    component PlateGlass: Region {
+        property int n: 0
+        readonly property var at: bar.plates[n] || { x: 0, w: 0 }
+        readonly property int big: Theme.cutCorners ? 30 : 17
+        readonly property int little: Theme.cutCorners ? 2 : 17
+        x: Math.round(at.x) + 1
+        y: 5
+        width: Math.max(0, Math.round(at.w) - 2)
+        height: at.w > 2 ? bar.barH - 10 : 0
+        topLeftRadius: big; bottomRightRadius: big; topRightRadius: little; bottomLeftRadius: little
+    }
+    Region {
+        id: platesGlass
+        PlateGlass { n: 0 }
+        PlateGlass { n: 1 }
+        PlateGlass { n: 2 }
+        PlateGlass { n: 3 }
+    }
+    // Settings > Taskbar > Style: the line of light, or one of Vertex's (BarBack.qml)
+    readonly property string look: Theme.barStyle
+    readonly property bool lined: look === "line"
+    readonly property bool floats: Theme.barFloats(look)
+    readonly property int side: floats ? 12 : 0         // off the screen's ends
+    // the pieces a floating one is made of; what's side by side is one piece
+    readonly property var plates: {
+        if (!floats) return [];
+        if (look === "floating") return [{ x: side, w: width - side * 2 }];
+        var trim = clockSide === "center" ? block.lean * 0.55 : 0, out = [];
+        var all = [[startIsland.x, startIsland.x + startIsland.width], [appsIsland.x, appsIsland.x + appsIsland.width],
+                   [block.x + trim, block.x + block.width - trim], [statusIsland.x - 4, clockSide === "right" ? block.x : width - side]];
+        if (lifted) all.splice(2, 1);        // the clock has gone up with Start
+        all.sort((a, b) => a[0] - b[0]);
+        for (var i = 0; i < all.length; i++) {
+            var last = out[out.length - 1];
+            if (last && all[i][0] - (last.x + last.w) < 22) last.w = Math.max(last.w, all[i][1] - last.x);
+            else out.push({ x: all[i][0], w: all[i][1] - all[i][0] });
+        }
+        return out;
+    }
 
     readonly property bool hovering: panelHover.hovered || edgeHover.hovered
     readonly property bool shown: !Ui.taskbarAutoHide || hovering || hideDelay.running || Ui.taskbarPeek
@@ -65,7 +104,7 @@ PanelWindow {
     function reach(h) { return Math.max(0, Math.ceil((barH - h) / 2) + 2); }
     // an open app shows its name, while there's room for them all
     readonly property int plateW: Theme.barHeight >= 60 ? 236 : 208
-    readonly property bool names: Theme.barOption("names") === "on" && !Theme.tablet
+    readonly property bool names: Theme.barOption("names") === "on" && look !== "dock" && !Theme.tablet
         && (openPins + Windows.extras.length) * plateW + (Apps.pins.length - openPins) * (btn + 18) + extrasW < room.w
     // 2.4: where the apps can be. The clock's block may stand in the middle, so they go on
     // one side of it: `from` is the left end of that room, `w` how wide it is.
@@ -97,9 +136,10 @@ PanelWindow {
     // 2.4: Bridge. The clock's block: left, middle or right. It stands up on an open desktop,
     // and comes level with the bar when a window reaches down to it or a panel is open.
     readonly property bool narrow: width < 1500
-    readonly property string clockSide: narrow && Theme.barOption("clock") === "center" ? "right" : Theme.barOption("clock")
-    readonly property string appSide: Theme.barOption("apps")
+    readonly property string clockSide: look === "dock" ? "right" : narrow && Theme.barOption("clock") === "center" ? "right" : Theme.barOption("clock")
+    readonly property string appSide: look === "dock" ? "center" : Theme.barOption("apps")
     readonly property bool blockFree: {
+        if (!lined) return false;
         if (Ui.settingsOpen || Ui.snapping || Ui.launcherOpen || Ui.deckOpen || Ui.powerOpen || Ui.weatherOpen || Ui.calendarOpen || Ui.menuOpen || Ui.liftOpen || peek.want || Ui.taskbarAutoHide || Theme.barOption("stand") === "off") return false;
         var sh = bar.screen ? bar.screen.height : 1440, x0 = block.x, x1 = block.x + block.width;
         for (var i = 0; i < Windows.list.length; i++) {
@@ -185,7 +225,7 @@ PanelWindow {
             width: tipLabel.implicitWidth + 26
             height: 34
             strong: true
-            radius: 10
+            radius: Theme.soft(10)
             Text {
                 id: tipLabel
                 anchors.centerIn: parent
@@ -267,7 +307,15 @@ PanelWindow {
         Item {
             id: haloBar
             anchors.fill: parent
+            BarBack {
+                visible: !bar.lined
+                anchors.fill: parent
+                look: bar.look
+                plates: bar.plates
+                away: Ui.settingsOpen || (Ui.liftOpen && !Ui.menuTiles)
+            }
             BarBridge {
+                visible: bar.lined
                 anchors.fill: parent
                 x0: block.x
                 x1: block.x + block.width
@@ -285,7 +333,7 @@ PanelWindow {
         // ── Left island: Alloy button + search ────────────────────────────
         Item {
             id: startIsland
-            x: 0
+            x: bar.side
             width: startMark.width + 30
             height: parent.height
 
@@ -479,7 +527,7 @@ PanelWindow {
         Item {
             id: statusIsland
             anchors.right: parent.right
-            anchors.rightMargin: (bar.clockSide === "right" ? block.width + 4 : 14)
+            anchors.rightMargin: (bar.clockSide === "right" ? block.width + 4 : 14) + bar.side
             width: rightRow.implicitWidth + bar.islandPad * 2
             height: parent.height
 
@@ -915,11 +963,12 @@ PanelWindow {
             id: block
             side: bar.clockSide
             barH: bar.barH
+            floats: bar.floats
             compact: bar.narrow
             now: clock.date
             rise: bar.blockFree && bar.shown ? bar.headroom - 6 : 0
             Behavior on rise { NumberAnimation { duration: Theme.reduceMotion ? 0 : 260; easing.type: Easing.OutCubic } }
-            x: side === "center" ? Math.round((parent.width - width) / 2) : side === "right" ? parent.width - width : startIsland.width - 20
+            x: side === "center" ? Math.round((parent.width - width) / 2) : side === "right" ? parent.width - width - bar.side : startIsland.x + startIsland.width - 20
             y: parent.height - height
             opacity: bar.lifted ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
@@ -941,7 +990,7 @@ PanelWindow {
             cursorShape: Qt.PointingHandCursor
             onClicked: Windows.showDesktop()
             onContainsMouseChanged: containsMouse ? bar.tip(cornerBtn, "Show the desktop (Super+D)") : bar.untip(cornerBtn)
-            Rectangle { x: 2; y: 14; width: 1; height: parent.height - 26; color: bar.clockSide === "right" ? Theme.edge : bar.endEdge }
+            Rectangle { visible: !bar.floats; x: 2; y: 14; width: 1; height: parent.height - 26; color: bar.clockSide === "right" ? Theme.edge : bar.endEdge }
             Rectangle { anchors.fill: parent; anchors.leftMargin: 3; anchors.topMargin: 4; color: Theme.accent; opacity: cornerBtn.pressed ? 1 : cornerBtn.containsMouse ? 0.7 : 0 }
         }
     }

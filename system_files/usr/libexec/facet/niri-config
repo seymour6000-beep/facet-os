@@ -107,6 +107,7 @@ base() {
         -e "s/background-color \"#1a2126\"/background-color \"#$(behind)\"/" \
         -e "s/^        xkb { }\$/        xkb { $(kb_layout) }/" \
         -e "s|^        numlock\$|        $numlock|" \
+        -e "s/^    geometry-corner-radius 14\$/    geometry-corner-radius $([ -e "$STATE/corners-cut" ] && echo 14 14 3 3 || echo 14)/" \
         -e "s/xcursor-size 24/xcursor-size $(cursor_size)/" "$SYS" |
     if [ -f "$STATE/reduce-motion" ]; then      # Alloy: "Reduce motion" is for app windows too
         sed -e 's/^animations {$/&\n    off/'

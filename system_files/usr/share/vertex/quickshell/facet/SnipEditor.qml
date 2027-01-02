@@ -130,7 +130,7 @@ VCard {
                 readonly property bool on: Qt.colorEqual(ed.ink, modelData)
                 implicitWidth: 22
                 implicitHeight: 22
-                radius: 11
+                radius: Theme.soft(11)
                 color: modelData
                 border.width: on ? 2 : 1
                 border.color: on ? Theme.text : Qt.rgba(1, 1, 1, 0.3)

@@ -56,7 +56,9 @@ Item {
     readonly property color main: tint.a > 0 ? tint : ownInk.a > 0 ? ownInk : overWall ? "#ffffff" : Theme.text
     readonly property bool duo: !exact && (tint.a === 0 || Qt.colorEqual(tint, Theme.text) || Qt.colorEqual(tint, Theme.plateText)) && !Qt.colorEqual(main, "#ffffff")
     readonly property bool pale: 0.299 * main.r + 0.587 * main.g + 0.114 * main.b > 0.6
-    function hex(v) { var c = Qt.lighter(v, 1); return Qt.rgba(c.r, c.g, c.b, 1).toString(); }
+    // (in steps while the accent is animated, so a picture isn't made again for every tiny change)
+    function step(n) { return Theme.accentAnimate ? Math.round(n * 24) / 24 : n; }
+    function hex(v) { var c = Qt.lighter(v, 1); return Qt.rgba(step(c.r), step(c.g), step(c.b), 1).toString(); }
     readonly property string drawn: shape === "" ? "" : Shapes.svg(shape, hex(main), hex(duo ? (pale ? Theme.pal.light : Theme.pal.mid) : main), duo ? 1 : 0.6)
     readonly property bool lined: String(resolved).indexOf("/icons/Halo/") > 0
     readonly property string resolved: {

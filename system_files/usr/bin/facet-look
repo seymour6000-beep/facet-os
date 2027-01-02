@@ -4,6 +4,8 @@
 #   away; KDE apps (Files…) get the same colour for highlights, and the window
 #   frames' coloured edges follow it in newly opened windows. 3.9.0: 37 colours.
 #   (Dec 30 - Jan 2) themes switch on by themselves unless turned off.
+# facet-look accent-animate on|off|status — the accent slowly drifts between two tones.
+# facet-look corners round|cut|status — round, or cut at an angle like Vertex's.
 # facet-look theme NAME|status — 4.3.0: dark (default), black, slate, plum, pine, cocoa,
 #   light or cream. Alloy follows it straight away; other apps get "prefer light" or
 #   "prefer dark", and KDE apps a matching colour set.
@@ -95,6 +97,7 @@ wear() {
 old() { sed -n "s/^$1=\([a-z0-9]\{1,16\}\)\$/\1/p" "$FACET_STATE/look-4" 2>/dev/null | head -1; }      # what you had before 5.0
 bar_ok() {
     case "$1=$2" in
+        style=line|style=crystal|style=floating|style=islands|style=dock|style=clear|style=solid|style=tinted|style=glow|\
         size=small|size=normal|size=large|apps=left|apps=center|apps=right|clock=left|clock=center|clock=right|stand=on|stand=off|song=on|song=off|\
         volume=slider|volume=number|corner=on|corner=off|search=box|search=icon|search=off|date=on|date=off|\
         weather=full|weather=short|desktops=on|desktops=off|overview=on|overview=off|names=on|names=off) return 0 ;;
@@ -131,6 +134,16 @@ case "${1:-}:${2:-}" in
         { grep -E '^[a-z]+=[a-z0-9]+$' "$FACET_STATE/snap-options" 2>/dev/null | grep -v "^$2="; printf '%s=%s\n' "$2" "$3"; } > "$FACET_STATE/snap-options.tmp"
         mv -f "$FACET_STATE/snap-options.tmp" "$FACET_STATE/snap-options" ;;
     share:*)        share_accent "$(cat "$ACCENT" 2>/dev/null || echo farsun)"; share_theme "$(theme_now)" ;;
+    # Vertex 3.9.0, back in Sunholm: the accent slowly drifts between two tones
+    accent-animate:on)     mkdir -p "$FACET_STATE"; touch "$FACET_STATE/accent-animated" ;;
+    accent-animate:off)    rm -f "$FACET_STATE/accent-animated" ;;
+    accent-animate:status) [ -f "$FACET_STATE/accent-animated" ] && echo on || echo off ;;
+    corners:round|corners:cut)
+        mkdir -p "$FACET_STATE"
+        if [ "$2" = cut ]; then touch "$FACET_STATE/corners-cut"; else rm -f "$FACET_STATE/corners-cut"; fi
+        [ "${VERTEX_COMPOSITOR:-}" = niri ] && /usr/libexec/facet/niri-config
+        true ;;
+    corners:status) [ -f "$FACET_STATE/corners-cut" ] && echo cut || echo round ;;
     accent:status)  a="$(cat "$ACCENT" 2>/dev/null)"; accent_rgb "$a" >/dev/null && echo "$a" || echo farsun ;;
     accent:*)
         rgb="$(accent_rgb "$2")" || { echo "facet-look: unknown accent: $2" >&2; exit 2; }
@@ -170,6 +183,7 @@ case "${1:-}:${2:-}" in
             printf '%s=%s\n' "$k" "$(head -c 32 "$FACET_STATE/$k" 2>/dev/null | tr -cd a-z0-9)"
         done > "$FACET_STATE/$kept"
         tidy
+        rm -f "$FACET_STATE/accent-animated"      # (left from Vertex: it starts off)
         touch "$FACET_STATE/look-alloy" "$FACET_STATE/look-sunholm"      # first, so a problem below can't change your look again later
         "$0" whole farsun ;;
     frames:)        frames ;;

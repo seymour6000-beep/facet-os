@@ -49,9 +49,9 @@ PanelWindow {
         { id: "sound",        label: "Sound",            facet: "sound",           group: "screen",   blurb: "Speakers, microphone and each app's volume" },
         { id: "equalizer",    label: "Equalizer",        facet: "music",           group: "screen",   blurb: "Bass, voices, treble, and your headphones evened out" },
         { id: "power",        label: "Power & sleep",    facet: "power",           group: "screen",   blurb: "Screen off, sleep and waking from the network" },
-        { id: "look",         label: "Theme & colours",  facet: "palette",         group: "look",     blurb: "Theme, accent colour, glass and motion" },
+        { id: "look",         label: "Theme & colours",  facet: "palette",         group: "look",     blurb: "Theme, accent colour, corners, glass and motion" },
         { id: "appearance",   label: "Background",       facet: "background",      group: "look",     blurb: "Background pictures, and your own photo" },
-        { id: "taskbar",      label: "Taskbar",          facet: "taskbar",         group: "look",     blurb: "Size, what's on it, and where" },
+        { id: "taskbar",      label: "Taskbar",          facet: "taskbar",         group: "look",     blurb: "Style, size, what's on it, and where" },
         { id: "live",         label: "Live desktop",     facet: "desktops",        group: "look",     blurb: "Weather, games, music and more on the desktop" },
         { id: "scenes",       label: "Scenes",           facet: "shifter",         group: "look",     blurb: "One shift sets the whole PC up" },
         { id: "snapping",     label: "Window snapping",  facet: "desktops",        group: "look",     blurb: "Windows side by side, in corners and layouts" },
@@ -90,9 +90,9 @@ PanelWindow {
         power: "sleep screen off idle wake network lan suspend night drive screensaver",
         bluetooth: "headphones controller pair device battery connect",
         internet: "wifi wi-fi ethernet cable network password ip connect",
-        look: "look & feel theme light mode dark mode black accent colour color glass motion animation",
+        look: "look & feel theme light mode dark mode black accent colour color animate lighting corners cut round glass motion animation",
         appearance: "appearance background wallpaper picture photo animated",
-        taskbar: "taskbar bar size icons centre center search clock date weather town desktops auto-hide hide left right middle song music volume corner show desktop",
+        taskbar: "taskbar bar style floating islands dock vertex clear solid tinted glow size icons centre center search clock date weather town desktops auto-hide hide left right middle song music volume corner show desktop",
         live: "widgets widget plates desktop weather game music temperature heat phone rail side",
         scenes: "scene shifter gear mode trucking gaming music movie quiet neutral routine profile",
         snapping: "snap windows side by side half halves quarter corner layout layouts split tile tiling arrange drag edge resize gap",
@@ -328,7 +328,7 @@ PanelWindow {
     Item {
         id: card
         readonly property alias glassArea: area
-        GlassShape { id: area; on: win.visible && panel.up === 1; left: card.x + 8; top: win.ground - card.height + 8; w: card.width - 16; h: card.height - 8; slant: 0 }
+        GlassShape { id: area; on: win.visible && panel.up === 1; left: card.x + 8; top: win.ground - card.height + 8; w: card.width - 16; h: card.height - 8; slant: 0; cut: Theme.cutCorners ? 32 : 0 }
         width: Math.min(win.width - (win.width < 1000 ? 48 : 160), 1620)
         height: Math.min(win.ground - 36, 1080)
         x: Math.round((win.width - width) / 2)
@@ -408,7 +408,7 @@ PanelWindow {
             height: 62
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 20
-            Rectangle { anchors.fill: parent; radius: 11; visible: verHit.containsMouse; color: Theme.over(0.06) }
+            Rectangle { anchors.fill: parent; radius: Theme.soft(11); visible: verHit.containsMouse; color: Theme.over(0.06) }
             FacetLogo { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 40; height: 40; colored: !Theme.light; ink: Theme.accent }
             Column {
                 x: 62
@@ -481,7 +481,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: thBody.implicitHeight + 32
-                        radius: 10
+                        radius: Theme.soft(10)
                         color: Theme.card
                         border.width: 1
                         border.color: Theme.edge
@@ -581,7 +581,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: accentCol.implicitHeight + 32
-                        radius: 10
+                        radius: Theme.soft(10)
                         color: Theme.card
                         border.width: 1
                         border.color: Theme.edge
@@ -663,6 +663,20 @@ PanelWindow {
                             }
                         }
                     }
+                    SettingRow {      // from Vertex 3.9
+                        title: "Animate accent colour"
+                        detail: "Your colour slowly drifts between two tones on the line of light, glows and buttons. Holds still while a window fills the screen, like a game, and with Reduce motion on."
+                        switchable: true
+                        checked: Theme.accentAnimate
+                        onToggled: on => { Theme.accentAnimate = on; Ui.run(["facet-look", "accent-animate", on ? "on" : "off"]); }
+                    }
+                    SettingRow {
+                        title: "Corners"
+                        detail: "Round, or cut at an angle like Vertex: on the line of light around panels, on buttons and on windows."
+                        choices: [["round", "Round"], ["cut", "Cut"]]
+                        current: Theme.cutCorners ? "cut" : "round"
+                        onPicked: value => { Theme.cutCorners = value === "cut"; Ui.run(["facet-look", "corners", value]); }
+                    }
                     SettingRow {
                         title: "Reduce motion"
                         detail: "Fewer animations in menus and windows."
@@ -686,6 +700,14 @@ PanelWindow {
                     spacing: 10
                     // 3.10.0: taskbar style
                     // 4.3: more taskbar choices (facet-look bar KEY VALUE)
+                    BarStyles {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 16
+                        Layout.rightMargin: 16
+                        Layout.topMargin: 6
+                        Layout.bottomMargin: 8
+                        onPicked: v => win.setBar("style", v)
+                    }
                     SettingRow {
                         title: "Taskbar size"
                         detail: "How tall it is, and how big its icons are."
@@ -695,13 +717,15 @@ PanelWindow {
                     }
                     // 2.4: Bridge
                     SettingRow {
+                        visible: Theme.barStyle !== "dock"
                         title: "Clock and weather"
-                        detail: "Where the line curves up over them."
+                        detail: Theme.barStyle === "line" ? "Where the line curves up over them." : "Where they are."
                         choices: [["left", "Left"], ["center", "Middle"], ["right", "Right"]]
                         current: Theme.barOption("clock")
                         onPicked: v => win.setBar("clock", v)
                     }
                     SettingRow {
+                        visible: Theme.barStyle !== "dock"
                         title: "Apps on the taskbar"
                         detail: Theme.barOption("clock") === "center" ? "Middle puts them right beside the clock." : "Where they line up."
                         choices: [["left", "Left"], ["center", "Middle"], ["right", "Right"]]
@@ -709,6 +733,7 @@ PanelWindow {
                         onPicked: v => win.setBar("apps", v)
                     }
                     SettingRow {
+                        visible: Theme.barStyle === "line"
                         title: "Clock stands up on an open desktop"
                         detail: "It comes level with the taskbar when a window needs the room. Off: always level."
                         switchable: true

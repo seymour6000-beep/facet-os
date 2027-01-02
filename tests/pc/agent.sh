@@ -74,6 +74,14 @@ n=$(as niri msg --json windows 2>/dev/null | python3 -c 'import json,sys; w=json
 as niri msg action close-window >/dev/null 2>&1; sleep 3; pkill -u $U -f quickshell/facet-write; pkill -u $U -f quickshell/facet-files; sleep 2
 run konsole konsole; sleep 8; pic terminal; pkill -u $U konsole; sleep 2
 run browser vertex-browser; sleep 14; pic browser; pkill -u $U -f vertex-browser; sleep 2
+# what came back from Vertex: the moving accent, cut corners and the other taskbars
+as facet-look accent-animate on; as env VERTEX_COMPOSITOR=niri facet-look corners cut; sleep 3; pic accent-1; pic accent-2
+run files2 facet-files /var/home/$U; sleep 9; pic cut-window; as niri msg action close-window >/dev/null 2>&1; pkill -u $U -f quickshell/facet-files; sleep 2
+q deck open; pic cut-controls; q deck close; sleep 2
+grep -q "geometry-corner-radius 14 14 3 3" /var/home/$U/.config/vertex/niri.kdl && ok "windows have cut corners" || bad "windows have cut corners"
+for s in crystal floating islands dock clear solid tinted glow; do as facet-look bar style $s; sleep 1; pic bar-$s; done
+as facet-look bar style islands; q deck open; pic islands-controls; q deck close; sleep 1; q launcher open; pic islands-start; q launcher close; sleep 2
+as facet-look bar style line; as env VERTEX_COMPOSITOR=niri facet-look corners round; as facet-look accent-animate off; sleep 2; pic as-before
 q power open; pic power; q power close; sleep 2
 q lock lock; sleep 3; pic lock; [ "$(q lock locked)" = true ] && ok "the screen locks" || bad "the screen locks"
 say "UNLOCK"; for _ in $(seq 1 15); do sleep 2; [ "$(q lock locked)" = false ] && break; done; [ "$(q lock locked)" = false ] && ok "the password unlocks it" || { bad "the password unlocks it"; pic still-locked; }

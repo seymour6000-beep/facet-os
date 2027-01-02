@@ -726,7 +726,7 @@ FloatingWindow {
     VCard {
         visible: win.filterOpen
         strong: true
-        radius: 12
+        radius: Theme.soft(12)
         width: 300
         height: Math.min(kindList.contentHeight + 12, win.height - 140)
         x: win.filterOpen ? Math.min(kinds.mapToItem(win.contentItem, 0, 0).x, win.width - width - 12) : 0
@@ -766,7 +766,7 @@ FloatingWindow {
         width: 440
         height: dlgCol.implicitHeight + 40
         strong: true
-        radius: 16
+        radius: Theme.soft(16)
         onVisibleChanged: {
             if (!visible) return;
             if (win.naming) { newName.text = "New folder"; newName.forceActiveFocus(); newName.selectAll(); }

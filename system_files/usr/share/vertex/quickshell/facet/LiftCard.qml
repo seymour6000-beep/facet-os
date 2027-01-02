@@ -26,6 +26,7 @@ Item {
         w: card.width - 12
         h: card.height - 6
         slant: 0
+        cut: Theme.cutCorners ? 24 : 0
     }
 
     readonly property real screenW: parent ? parent.width : 3440

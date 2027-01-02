@@ -176,7 +176,10 @@ Singleton {
     // ticks about 15 times a second (light on the GPU), and holds still while a
     // window is maximised or full screen (games: set by Wallpaper.qml), with
     // Reduce motion on, and on the sign-in screen.
-    readonly property bool accentAnimate: false      // Alloy: no accent lighting
+    // Off unless you turn it on. An app only does it while you're in it.
+    property bool accentAnimate: false
+    property bool inShell: false             // the desktop itself (Wallpaper.qml says so)
+    readonly property var drift: ({ farsun: { b: "#5a68dc", light2: "#bdc4ff" }, petrol: { b: "#2f5fa6", light2: "#a9c3f2" } })[accentOverride || accentName] || ({ b: pal.b, light2: pal.light2 })      // the second tone of the two that have just one
     property bool accentHold: false
     property real accentPhase: 0
     readonly property bool accentMoving: accentAnimate && !accentHold && !reduceMotion && accentOverride === ""
@@ -184,7 +187,7 @@ Singleton {
     property Timer accentTicker: Timer {
         interval: 66
         repeat: true
-        running: accentMoving
+        running: accentMoving && (inShell || Qt.application.active)
         onTriggered: accentPhase = (accentPhase + interval / 9000) % 1
     }
     function hexMix(x, y, t) {
@@ -192,16 +195,16 @@ Singleton {
         var q = Qt.rgba(parseInt(y.substr(1, 2), 16) / 255, parseInt(y.substr(3, 2), 16) / 255, parseInt(y.substr(5, 2), 16) / 255, 1);
         return Qt.rgba(p.r + (q.r - p.r) * t, p.g + (q.g - p.g) * t, p.b + (q.b - p.b) * t, 1);
     }
-    readonly property color accent: hexMix(pal.a, pal.b, accentWave)
+    readonly property color accent: hexMix(pal.a, drift.b, accentWave)
     readonly property color accent2: hexMix(pal.b, pal.a, accentWave)
     // (on a light theme the "light" shades are the deeper ones: they're for writing and thin lines)
-    readonly property color accentLight: light ? inked(hexMix(pal.a, pal.b, accentWave)) : hexMix(pal.light, pal.light2, accentWave)
+    readonly property color accentLight: light ? inked(hexMix(pal.a, drift.b, accentWave)) : hexMix(pal.light, drift.light2, accentWave)
     readonly property color accentLight2: light ? inked(hexMix(pal.b, pal.a, accentWave)) : hexMix(pal.light2, pal.light, accentWave)
     function inked(c) {      // dark enough to read on pale glass, whatever the colour
         var y = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b, k = y > 0.36 ? 0.36 / y : 1;
         return Qt.rgba(c.r * k, c.g * k, c.b * k, 1);
     }
-    readonly property color accentMid: hexMix(pal.mid, pal.light, accentWave * 0.5)
+    readonly property color accentMid: hexMix(pal.mid, drift.light2, accentWave * 0.7)
     readonly property color accentDeep: hexMix(pal.deep, pal.deep2, accentWave)
     readonly property color accentDeep2: hexMix(pal.deep2, pal.deep, accentWave)
     // the light accent with see-through-ness `a` (edges, glows, outlines)
@@ -213,7 +216,7 @@ Singleton {
     readonly property color here: acc(light ? 0.16 : 0.36)
     readonly property color hereDark: Qt.rgba(accentMid.r, accentMid.g, accentMid.b, 0.26)
     // on the glass that's dark in every theme (Start): always the light one
-    readonly property color glow: hexMix(pal.light, pal.light2, accentWave)
+    readonly property color glow: hexMix(pal.light, drift.light2, accentWave)
     function glows(a) { return Qt.rgba(glow.r, glow.g, glow.b, a); }
     function lit(a) { return Qt.rgba(accentLight.r, accentLight.g, accentLight.b, a); }
     // 3.9.0: the second light accent (the bottom-right cut's edge, etc.)
@@ -297,6 +300,14 @@ Singleton {
     readonly property color seam: look.seam || (light ? "#8d9aa1" : "#0f1518")
     // 5.0: app icons as bare lines (like the rest of Halo), or 4.x's crystal tiles.
     // Kept in ~/.local/state/facet/icon-style (one word); "lines" if missing.
+    property FileView accentAnimFile: FileView {
+        path: stateDir + "/accent-animated"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: accentAnimate = true
+        onLoadFailed: accentAnimate = false
+    }
     property string iconStyle: "lines"
     property FileView iconFile: FileView {
         path: stateDir + "/icon-style"
@@ -322,7 +333,23 @@ Singleton {
 
     // 4.3: more taskbar choices (facet-look bar KEY VALUE), one "key=value" a line in
     // ~/.local/state/facet/taskbar-options. Anything missing or odd is the first one.
+    // `style`: Sunholm's line of light, or one of Vertex's taskbars (BarBridge.qml, BarBack.qml)
+    readonly property var barStyles: [
+        { id: "line",     label: "Line of light", blurb: "Lifts over the clock" },
+        { id: "crystal",  label: "Vertex",        blurb: "Edge to edge, crystal facets" },
+        { id: "floating", label: "Floating",      blurb: "One bar, off the edges" },
+        { id: "islands",  label: "Islands",       blurb: "Separate floating pieces" },
+        { id: "dock",     label: "Dock",          blurb: "Your apps in the middle" },
+        { id: "clear",    label: "Clear",         blurb: "Nearly see-through" },
+        { id: "solid",    label: "Solid",         blurb: "Plain, with a bright edge" },
+        { id: "tinted",   label: "Tinted",        blurb: "Washed in your accent" },
+        { id: "glow",     label: "Glow",          blurb: "Lit from its top edge" }
+    ]
+    readonly property string barStyle: barOption("style")
+    function barFloats(s) { return s === "floating" || s === "islands" || s === "dock"; }
+    readonly property bool barJoined: !barFloats(barStyle)      // panels grow out of it; otherwise they stand by themselves
     readonly property var barChoices: ({
+        style: ["line", "crystal", "floating", "islands", "dock", "clear", "solid", "tinted", "glow"],
         size: ["normal", "small", "large"], apps: ["left", "center", "right"], clock: ["center", "left", "right"], stand: ["on", "off"], song: ["on", "off"], volume: ["slider", "number"], corner: ["on", "off"], names: ["on", "off"], search: ["box", "icon", "off"],
         date: ["on", "off"], weather: ["full", "short"], desktops: ["on", "off"], overview: ["on", "off"]
     })
@@ -423,7 +450,20 @@ Singleton {
     readonly property string mono: "JetBrains Mono"
 
     // 2.5: one shape for everything, softly rounded (the old corner styles are gone).
-    function cornerR(r) { return Math.min(8, r); }
+    function cornerR(r) { return Math.min(cutCorners ? 2 : 8, r); }
+    // Sunholm: Settings > Look > Corners. Round, or cut like Vertex's: the line of light goes
+    // round a panel at an angle, plates have two corners cut off, and small things are nearly square.
+    property bool cutCorners: false
+    function soft(r) { return cutCorners ? Math.min(3, r) : r; }
+    property FileView cornersFile: FileView {
+        path: stateDir + "/corners-cut"
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: cutCorners = true
+        onLoadFailed: cutCorners = false
+    }
     readonly property color ink: "#05070f"          // deepest navy (sign-in, game mode)
     readonly property color edgeLit: lit(0.55)
     readonly property int islandGap: 16             // space between the taskbar's three islands
@@ -447,9 +487,13 @@ Singleton {
     // Sunholm stands upright: 0. The plates' sides are straight and their corners round.
     readonly property real leanBy: 0
     // Sunholm's line of light (LightLine.qml): its colour at `k` of 0 (an end of the screen) to
-    // 1 (over the clock), `a` see-through
-    function lineAt(k, a) {
-        var p = k < 0.66 ? accentDeep : accentMid, q = k < 0.66 ? accentMid : mixed(accentLight, "#ffffff", light ? 0 : 0.75);
+    // 1 (over the clock), `a` see-through. `at` is how far across it is: with the accent
+    // animated the second tone travels along the line from left to right.
+    function lineAt(k, a, at) {
+        var w = at === undefined || !accentAnimate || accentOverride !== "" ? accentWave : 0.5 - 0.5 * Math.cos((accentPhase - at * 0.6) * 2 * Math.PI);
+        var lo = hexMix(pal.deep, pal.deep2, w), mid = hexMix(pal.mid, drift.light2, w * 0.7);
+        var hi = light ? inked(hexMix(pal.a, drift.b, w)) : hexMix(pal.light, drift.light2, w);
+        var p = k < 0.66 ? lo : mid, q = k < 0.66 ? mid : mixed(hi, "#ffffff", light ? 0 : accentAnimate ? 0.75 - 0.4 * w : 0.75);
         return mixed(p, q, k < 0.66 ? k / 0.66 : (k - 0.66) / 0.34, a);
     }
     function mixed(p, q, t, a) {
