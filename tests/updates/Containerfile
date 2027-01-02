@@ -6,7 +6,10 @@ COPY agent.sh /usr/libexec/alloy-vmtest
 COPY alloy-vmtest-user.service alloy-vmtest.service /usr/lib/systemd/system/
 # this commit's own update parts, so it can be tried while the image is still being built
 COPY own/ /tmp/own/
-RUN cp /tmp/own/update* /usr/libexec/facet/ && cp /tmp/own/facet-update /usr/bin/ && cp /tmp/own/*.qml /usr/share/vertex/quickshell/facet/ && rm -rf /tmp/own
+ARG PLAIN=""
+ARG RESTARTS=""
+RUN [ -z "$RESTARTS" ] || touch /etc/vmtest-restarts
+RUN [ -n "$PLAIN" ] && rm -rf /tmp/own && exit 0; cp /tmp/own/update* /usr/libexec/facet/ && cp /tmp/own/facet-update /usr/bin/ && cp /tmp/own/*.qml /usr/share/vertex/quickshell/facet/ && rm -rf /tmp/own
 RUN chmod 755 /usr/libexec/alloy-vmtest && systemctl enable alloy-vmtest-user.service alloy-vmtest.service && \
     systemctl mask facet-firstboot.service uupd.timer && \
     printf '[[registry]]\nlocation = "10.0.2.2:5000"\ninsecure = true\n' > /etc/containers/registries.conf.d/99-vmtest.conf && \

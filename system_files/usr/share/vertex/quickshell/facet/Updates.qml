@@ -62,7 +62,7 @@ Singleton {
         if (!canStop) return;
         stopping = true;
         message = "Stopping…";
-        Quickshell.execDetached(["facet-update", "stop"]);
+        stopProc.running = true;      // not execDetached: pkexec refuses someone whose parent has gone
     }
     function skip() {
         if (availableVersion === "") return;
@@ -181,6 +181,7 @@ Singleton {
             }
         }
     }
+    Process { id: stopProc; command: ["facet-update", "stop"] }
     Process {
         id: notesProc
         stdout: StdioCollector {
