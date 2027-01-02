@@ -15,6 +15,9 @@ jobs:
   update:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: { try: [update, restarts, restarts-before] }     # and the desktop started 30 times: this version, and the one that's out
     steps:
       - uses: actions/checkout@v4
       - uses: jlumbroso/free-disk-space@main
@@ -22,10 +25,12 @@ jobs:
       - name: Get the image
         run: |
           sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick skopeo jq >/dev/null
-          sudo chmod 666 /dev/kvm; img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/alloy-os:$(cat tests/updates/which)"
+          sudo chmod 666 /dev/kvm; img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/alloy-os:$(cat tests/updates/which)"; more=""
+          case ${{ matrix.try }} in restarts) more="--build-arg RESTARTS=1";; restarts-before) more="--build-arg RESTARTS=1 --build-arg PLAIN=1"; img="${img%:*}:stable";; esac
           sudo mkdir -p /mnt/reg; sudo podman run -d --name reg -v /mnt/reg:/var/lib/registry -p 5000:5000 docker.io/library/registry:2
           cp base/tests/vm/alloy-vmtest-user.service tests/updates/
-          sudo podman build -q --build-arg IMG="$img" -t localhost:5000/alloy-vm:stable tests/updates
+          q=system_files/usr/share/vertex/quickshell/facet; mkdir tests/updates/own; cp system_files/usr/libexec/facet/update* system_files/usr/bin/facet-update $q/Updates.qml $q/UpdatesWindow.qml $q/UpdatePopup.qml tests/updates/own/
+          sudo podman build -q $more --build-arg IMG="$img" -t localhost:5000/alloy-vm:stable tests/updates
           sudo podman build -q --build-arg IMG="$img" --build-arg V=3.99.0 --label org.opencontainers.image.version=3.99.0 -t localhost:5000/alloy-vm:next tests/updates
           for t in stable next; do sudo podman push -q --tls-verify=false localhost:5000/alloy-vm:$t; done
           sudo podman rmi $(sudo podman images -q --no-trunc | sort -u | grep -v "$(sudo podman inspect -f "{{.Image}}" reg)") -f >/dev/null 2>&1 || true; df -h / /mnt

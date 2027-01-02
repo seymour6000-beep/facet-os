@@ -36,7 +36,7 @@ Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-change
 
 **A new update engine**
 - One program now looks for and downloads new versions. It used to be three, and one of them didn't listen to the switch.
-- You see how much is downloaded, how fast, and how long it still takes. You can stop it, and it carries on from there next time.
+- You see how much is downloaded (the percentage never worked before), how fast, and how long it still takes. You can stop it, and it carries on from there next time.
 - When the connection drops, it tries again instead of giving up.
 - It checks that there's enough free space before it starts.
 

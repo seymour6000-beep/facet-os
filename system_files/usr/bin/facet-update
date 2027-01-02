@@ -329,7 +329,9 @@ case "${1:-}" in
     check)
         rm -f "$STATE/update-skip"
         exec pkexec /usr/libexec/facet/update check ;;
-    download|stop|apps|everything|live|vertex|other|stay)
+    stop)                                     # no exec: pkexec wants to see a parent that's still there
+        pkexec /usr/libexec/facet/update stop ;;
+    download|apps|everything|live|vertex|other|stay)
         exec pkexec /usr/libexec/facet/update "$1" ;;
     rollback|auto-on|auto-off)
         exec pkexec /usr/libexec/facet/update-admin "$1" ;;

@@ -7,6 +7,7 @@ say() { echo "$*" > /dev/virtio-ports/alloy.test; }
 U=tester
 if [ "$1" = user ]; then
     id $U >/dev/null 2>&1 || { useradd -m -G wheel -c "Test Person" $U && echo "$U:alloytest1" | chpasswd; }
+    d=/var/home/$U/.local/state/facet; [ -d $d ] || { mkdir -p $d; echo 0 > $d/idle-drive; chown -R $U: /var/home/$U/.local; }     # no screensaver in the pictures
     exit 0
 fi
 here=alloy; grep -q sunholm-os /usr/share/facet/image-ref && here=sunholm

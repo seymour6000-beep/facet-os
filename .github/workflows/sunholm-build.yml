@@ -1,6 +1,7 @@
 name: Build Sunholm
 # Builds the version in VERSION, tries it, and puts it on the server as sunholm-os:review. No PC
-# looks at :review: sunholm-release.yml makes it :stable, after it has been tested and looked at.
+# looks at :review. Then pretend PCs try that very build: a new one, one that has Alloy, an update, and there and back
+# with the buttons in Updates. :review: sunholm-release.yml makes it :stable, after it has been tested and looked at.
 # Runs when tests/release/build changes (write the day in it). Only ever writes sunholm-os.
 on:
   push:
@@ -17,7 +18,8 @@ env:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 300
+    outputs: { digest: "${{ steps.up.outputs.digest }}" }
     steps:
       - name: Check this is Sunholm
         run: '[ "$GITHUB_REF" = refs/heads/sunholm ]'
@@ -53,11 +55,13 @@ jobs:
         if: ${{ !cancelled() && steps.make.outcome == 'success' }}
         run: sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash localhost/sunholm:test /t/smoke-niri.sh
       - name: Put it on the server, for review
+        id: up
         run: |
           own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"; v="$(tr -d '[:space:]' < VERSION)"
           [ ! -f keys/cosign.pub ] || [ "$HAS_KEY" = true ] || { echo "::error::there is a public key but no secret one"; exit 1; }
           sudo podman tag localhost/sunholm:test "$own/sunholm-os:review"
           sudo podman push --digestfile /tmp/digest "$own/sunholm-os:review" "docker://$own/sunholm-os:review"
+          echo "digest=$(cat /tmp/digest)" >> "$GITHUB_OUTPUT"; skopeo logout ghcr.io >/dev/null 2>&1 || true
           skopeo inspect --no-creds "docker://$own/sunholm-os:review" > /tmp/new.json && echo "anyone can download it" || { echo "::warning::not public yet"; echo "${{ secrets.GITHUB_TOKEN }}" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin; skopeo inspect "docker://$own/sunholm-os:review" > /tmp/new.json; }
           jq -r '"version " + .Labels["org.opencontainers.image.version"] + "  digest " + .Digest' /tmp/new.json
           [ "$(jq -r '.Labels["org.opencontainers.image.version"]' /tmp/new.json)" = "$v" ]
@@ -73,3 +77,89 @@ jobs:
         run: |
           cosign login ghcr.io -u "${{ github.actor }}" -p "${{ secrets.GITHUB_TOKEN }}"
           cosign sign -y --key env://COSIGN_PRIVATE_KEY "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sunholm-os@$(cat /tmp/digest)"
+
+  pcs:
+    needs: build
+    permissions: { contents: read, packages: read }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jlumbroso/free-disk-space@main
+        with: { tool-cache: true, large-packages: false, swap-storage: false }
+      - name: Get the very build that waits for review
+        run: |
+          own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"; echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          sudo podman pull -q "$own/sunholm-os@${{ needs.build.outputs.digest }}"; sudo podman tag "$own/sunholm-os@${{ needs.build.outputs.digest }}" localhost/sunholm:test
+      - name: Get the pretend PCs ready
+        id: pcs
+        if: ${{ !cancelled() && steps.make.outcome == 'success' }}
+        run: |
+          sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick skopeo jq >/dev/null
+          sudo chmod 666 /dev/kvm; own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          sudo mkdir -p /mnt/reg; sudo podman run -d --name reg -v /mnt/reg:/var/lib/registry -p 5000:5000 docker.io/library/registry:2
+          for p in "new=localhost/sunholm:test" "old=$own/alloy-os:stable"; do
+            sudo podman build -q --pull=missing --build-arg IMG=${p#*=} -t localhost:5000/alloy-vm:${p%%=*} tests/pc
+            sudo podman push -q --tls-verify=false localhost:5000/alloy-vm:${p%%=*}
+            sudo podman rmi -f localhost:5000/alloy-vm:${p%%=*} "${p#*=}" >/dev/null 2>&1 || true
+          done
+          sudo podman rmi $(sudo podman images -q --no-trunc | sort -u | grep -v "$(sudo podman inspect -f "{{.Image}}" reg)") -f >/dev/null 2>&1 || true; df -h /
+      - name: A new PC
+        if: ${{ !cancelled() && steps.pcs.outcome == 'success' }}
+        run: r=0; { bash tests/pc/install.sh new /tmp/new.raw "--karg plymouth.ignore-serial-consoles" && python3 -u tests/pc/run.py /tmp/new.raw fresh vmshots; } || r=$?; rm -f /tmp/new.raw; exit $r
+      - name: A PC that has Alloy today
+        if: ${{ !cancelled() && steps.pcs.outcome == 'success' }}
+        run: bash tests/pc/install.sh old /tmp/up.raw && python3 -u tests/pc/run.py /tmp/up.raw update vmshots
+      - name: An optional update, start to finish
+        # Alloy 3.7's own test (tests/updates) with Sunholm: found, offered, stopped, downloaded, started, and back
+        if: ${{ !cancelled() && steps.pcs.outcome == 'success' }}
+        run: |
+          rm -f /tmp/up.raw; cp base/tests/vm/alloy-vmtest-user.service tests/updates/; mkdir -p tests/updates/own; touch tests/updates/own/none
+          printf 'FROM localhost:5000/alloy-vm:new\nRUN systemctl unmask facet-update-watch.timer\n' > /tmp/again
+          sudo podman build -q --tls-verify=false -t localhost/again:test -f /tmp/again tests/updates
+          sudo podman build -q --build-arg PLAIN=1 --build-arg IMG=localhost/again:test -t localhost:5000/alloy-vm:stable tests/updates
+          sudo podman build -q --build-arg PLAIN=1 --build-arg IMG=localhost/again:test --build-arg V=3.99.0 --label org.opencontainers.image.version=3.99.0 -t localhost:5000/alloy-vm:next tests/updates
+          for t in stable next; do sudo podman push -q --tls-verify=false localhost:5000/alloy-vm:$t; done
+          sudo podman rmi $(sudo podman images -q --no-trunc | sort -u | grep -v "$(sudo podman inspect -f "{{.Image}}" reg)") -f >/dev/null 2>&1 || true; df -h / /mnt
+          bash base/tests/vm/install.sh stable /tmp/opt.raw
+          skopeo copy -q --src-tls-verify=false --dest-tls-verify=false docker://localhost:5000/alloy-vm:next docker://localhost:5000/alloy-vm:stable
+          sudo podman rm -f reg; sudo podman run -d --name reg -v /mnt/reg:/var/lib/registry -p 5002:5000 docker.io/library/registry:2
+          printf 'server { listen 5000; client_max_body_size 0; location / { proxy_pass http://127.0.0.1:5002; proxy_set_header Host $http_host; proxy_max_temp_file_size 0; limit_rate 8m; } }\n' > /tmp/slow.conf
+          sudo podman run -d --name slow --network host -v /tmp/slow.conf:/etc/nginx/conf.d/default.conf:ro docker.io/library/nginx:alpine; sleep 4
+          python3 -u base/tests/vm/run.py /tmp/opt.raw updates vmshots
+      - name: Pictures
+        if: ${{ !cancelled() }}
+        run: for f in vmshots/*.jpg; do [ -f "$f" ] && { echo "#SHOT $(basename $f)"; base64 -w 3000 "$f" | sed 's/^/#D /'; echo "#ENDSHOT"; }; done; true
+
+  switch:
+    needs: build
+    permissions: { contents: read, packages: read }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jlumbroso/free-disk-space@main
+        with: { tool-cache: true, large-packages: false, swap-storage: false }
+      - name: Get the very build that waits for review
+        run: |
+          own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"; echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          sudo podman pull -q "$own/sunholm-os@${{ needs.build.outputs.digest }}"; sudo podman tag "$own/sunholm-os@${{ needs.build.outputs.digest }}" localhost/sunholm:test
+      - name: Put both on a server of our own
+        run: |
+          sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick skopeo jq >/dev/null
+          sudo chmod 666 /dev/kvm; own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          sudo mkdir -p /mnt/reg; sudo podman run -d --name reg -v /mnt/reg:/var/lib/registry -p 5000:5000 docker.io/library/registry:2
+          cp base/tests/vm/alloy-vmtest-user.service tests/updates/alloy-vmtest.service tests/switch/
+          git fetch -q --depth 60 origin alloy-sunholm-offer; mkdir -p tests/switch/files
+          git archive FETCH_HEAD $(git diff --name-only --diff-filter=d 5c313f539ddd0b397ef423ec1e69af20b66bc772 FETCH_HEAD -- system_files) | tar -x --strip-components=1 -C tests/switch/files; find tests/switch/files -type f
+          sudo podman build -q --build-arg IMG=localhost/sunholm:test --build-arg NAME=sunholm-os --label org.opencontainers.image.version="$(tr -d '[:space:]' < VERSION)" -t localhost:5000/sunholm-os:stable tests/switch
+          sudo podman build -q --pull=missing --build-arg IMG="$own/alloy-os:review" --build-arg NAME=alloy-os -t localhost:5000/alloy-os:stable tests/switch
+          for n in sunholm-os alloy-os; do sudo podman push -q --tls-verify=false localhost:5000/$n:stable; sudo skopeo inspect --tls-verify=false docker://localhost:5000/$n:stable | jq -r '.Labels["org.opencontainers.image.version"]'; done
+          sudo podman rmi $(sudo podman images -q --no-trunc | sort -u | grep -v "$(sudo podman inspect -f "{{.Image}}" reg)") -f >/dev/null 2>&1 || true; df -h / /mnt
+      - name: Install Alloy
+        run: sed -i 's#alloy-vm:#alloy-os:#g' base/tests/vm/install.sh; bash base/tests/vm/install.sh stable /tmp/up.raw
+      - name: Alloy, Sunholm, Alloy
+        run: python3 -u base/tests/vm/run.py /tmp/up.raw switch vmshots
+      - name: Pictures
+        if: ${{ !cancelled() }}
+        run: for f in vmshots/*.jpg; do [ -f "$f" ] && { echo "#SHOT $(basename $f)"; base64 -w 3000 "$f" | sed 's/^/#D /'; echo "#ENDSHOT"; }; done; true

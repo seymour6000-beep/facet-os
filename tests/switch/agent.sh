@@ -3,7 +3,7 @@
 export HOME=/root; S=/var/lib/alloy-vmtest; mkdir -p $S
 OUT=/dev/virtio-ports/alloy.test; U=tester
 say() { echo "$*" > $OUT; }
-each() { while IFS= read -r l; do say "$1 $l"; done; }
+each() { while IFS= read -r l || [ -n "$l" ]; do say "$1 $l"; done; }
 check() { if eval "$2"; then say "ok   $1"; else say "CHECK FAIL $1"; fi; }
 if [ "$1" = user ]; then
     id $U >/dev/null 2>&1 || { useradd -m -G wheel -c "Test Person" $U && echo "$U:alloytest1" | chpasswd; }
@@ -11,7 +11,7 @@ if [ "$1" = user ]; then
     d=/var/home/$U/.local/state/facet; [ -d $d ] || { mkdir -p $d; echo 0 > $d/idle-drive; echo 0 > $d/idle-screen; chown -R $U: /var/home/$U/.local; }
     exit 0
 fi
-as() { runuser -u $U -- env XDG_RUNTIME_DIR=/run/user/$(id -u $U) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u $U)/bus HOME=/var/home/$U "$@"; }
+as() { runuser -u $U -- env WAYLAND_DISPLAY="$(cd /run/user/$(id -u $U) 2>/dev/null && ls -d wayland-[0-9] | head -1)" XDG_RUNTIME_DIR=/run/user/$(id -u $U) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u $U)/bus HOME=/var/home/$U "$@"; }
 ipc() { as qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call updates "$@" 2>&1 | each IPC; }
 st() { as facet-update status 2>/dev/null; }
 staged() { bootc status --format=json 2>/dev/null | jq -r '.status.staged.image.imageDigest // ""'; }
@@ -21,7 +21,7 @@ say "BOOT turn=$turn system=$name version=$(cat /usr/share/facet/version)"
 for _ in $(seq 1 50); do [ "$(systemctl list-jobs --no-legend | grep -vc alloy-vmtest)" -le 0 ] && break; sleep 3; done
 say READY-LOGIN
 for _ in $(seq 1 100); do [ -e /run/user/$(id -u $U)/facet/shell-ready ] && [ ! -e /run/user/$(id -u $U)/facet/early ] && break; sleep 2; done
-say DESKTOP-READY; sleep 25
+say DESKTOP-READY; sleep 25; as qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call welcome close 2>&1 | each IPC; pkill -u $U -f steam; sleep 3
 go() {       # go OTHER TURN: take the other system from Updates
     for _ in $(seq 1 40); do st | grep -q "\"name\": \"$1\"" && break; sleep 10; done
     st | each STATUS
@@ -29,7 +29,7 @@ go() {       # go OTHER TURN: take the other system from Updates
     check "and nothing was taken" '[ -z "$(staged)" ]'
     ipc open; sleep 8; say "SHOT offers-$1"; sleep 8
     ipc press other; sleep 15; cat /run/facet/update-progress.json 2>/dev/null | each PROGRESS; say "SHOT going-to-$1"; sleep 5
-    for _ in $(seq 1 600); do [ -n "$(staged)" ] && [ "$(jq -r .downloading /run/facet/update.json)" = false ] && break; sleep 3; done
+    for i in $(seq 1 600); do [ $((i % 40)) = 0 ] && cat /run/facet/update-progress.json 2>/dev/null | each PROGRESS; [ -n "$(staged)" ] && [ "$(jq -r .downloading /run/facet/update.json)" = false ] && break; sleep 3; done
     check "$1 is downloaded" '[ -n "$(staged)" ]'
     sleep 12; st | each STATUS; check "it says what waits" 'st | grep -q "\"moving\": \"'$1'\""'
     say "SHOT ready-$1"; sleep 8
