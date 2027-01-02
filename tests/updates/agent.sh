@@ -67,3 +67,4 @@ case $turn in
     check "and runs" '[ "$(systemctl show -p Result --value uupd.service)" = success ]'
     say DONE; systemctl poweroff ;;
 esac
+# 3.7.0's own test image
