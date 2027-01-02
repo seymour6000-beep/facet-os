@@ -208,6 +208,7 @@ PanelWindow {
         }
 
         GridView {
+            cacheBuffer: 0      // see Launcher.qml: rows made ahead, in the background, can take the desktop down
             id: grid
             anchors.top: tabs.bottom
             anchors.topMargin: 10

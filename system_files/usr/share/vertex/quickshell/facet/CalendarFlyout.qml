@@ -272,6 +272,7 @@ PanelWindow {
             font.pixelSize: 15
         }
         ListView {
+            cacheBuffer: 0      // see Launcher.qml: rows made ahead, in the background, can take the desktop down
             id: list
             anchors.left: parent.left
             anchors.right: parent.right

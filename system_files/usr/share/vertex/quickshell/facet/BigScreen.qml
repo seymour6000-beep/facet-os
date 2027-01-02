@@ -439,6 +439,7 @@ PanelWindow {
 
         // Alloy: down the side, each with its wide picture
         ListView {
+            cacheBuffer: 0      // see Launcher.qml: rows made ahead, in the background, can take the desktop down
             id: side
             visible: win.wide
             x: 48 * win.s
@@ -515,6 +516,7 @@ PanelWindow {
             }
         }
         ListView {
+            cacheBuffer: 0      // see Launcher.qml: rows made ahead, in the background, can take the desktop down
             id: row
             visible: !win.wide
             anchors.left: parent.left
