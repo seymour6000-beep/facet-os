@@ -4,7 +4,7 @@
 export HOME=/root; S=/var/lib/alloy-vmtest; mkdir -p $S
 OUT=/dev/virtio-ports/alloy.test
 say() { echo "$*" > $OUT; }
-each() { while IFS= read -r l; do say "$1 $l"; done; }
+each() { while IFS= read -r l || [ -n "$l" ]; do say "$1 $l"; done; }
 U=tester
 if [ "$1" = user ]; then
     id $U >/dev/null 2>&1 || { useradd -m -G wheel -c "Test Person" $U && echo "$U:alloytest1" | chpasswd; }
@@ -15,7 +15,7 @@ if [ "$1" = user ]; then
 fi
 turn="$(cat $S/turn 2>/dev/null || echo 1)"
 say "BOOT turn=$turn version=$(cat /usr/share/facet/version)"
-as() { runuser -u $U -- env XDG_RUNTIME_DIR=/run/user/$(id -u $U) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u $U)/bus HOME=/var/home/$U "$@"; }
+as() { runuser -u $U -- env WAYLAND_DISPLAY="$(cd /run/user/$(id -u $U) 2>/dev/null && ls -d wayland-[0-9] | head -1)" XDG_RUNTIME_DIR=/run/user/$(id -u $U) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u $U)/bus HOME=/var/home/$U "$@"; }
 for _ in $(seq 1 50); do [ "$(systemctl list-jobs --no-legend | grep -vc alloy-vmtest)" -le 0 ] && break; sleep 3; done
 systemctl list-jobs --no-legend --no-pager | grep -v alloy-vmtest | each WAITS
 if [ "$turn" = 2 ]; then
@@ -37,7 +37,7 @@ sleep 150                                                       # settled: nobod
 /usr/libexec/alloy-look cpu 180 | each CPU
 /usr/libexec/alloy-look new 180 | each NEW
 for n in first second; do
-    t0=$(date +%s%N); as qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page sound >/dev/null 2>&1; say "OPEN Settings, the $n time: $(( ($(date +%s%N) - t0) / 1000000 )) ms"; sleep 4
+    t0=$(date +%s%N); as qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings page sound >/dev/null 2>&1 || say "CHECK FAIL the desktop did not hear it"; say "OPEN Settings, the $n time: $(( ($(date +%s%N) - t0) / 1000000 )) ms"; sleep 4
     as qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call settings close >/dev/null 2>&1; sleep 2
 done
 systemctl list-units --type=service --state=running --no-legend --plain --no-pager | awk '{print $1}' | each SYS

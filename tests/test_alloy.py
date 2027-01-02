@@ -511,7 +511,7 @@ class BackToVertex(unittest.TestCase):
             out, conf, log = self.go(d)
             self.assertIn('"ok": true', out)
             self.assertEqual(conf, "plain\n")
-            self.assertTrue(log.rstrip().endswith("switch ghcr.io/me/facet-os:stable\nplain"), log)
+            self.assertTrue(log.rstrip().endswith("switch --progress-fd 3 ghcr.io/me/facet-os:stable\nplain"), log)
 
     def test_it_does_not_switch_if_that_fails(self):
         with tempfile.TemporaryDirectory() as d:

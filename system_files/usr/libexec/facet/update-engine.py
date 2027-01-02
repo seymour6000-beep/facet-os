@@ -29,7 +29,7 @@ RUN = os.environ.get("FACET_RUN_DIR") or os.environ.get("FACET_PROGRESS_DIR") or
 SHARE = ROOT + "/usr/share/facet"
 AUTO = ROOT + "/var/lib/facet/updates-auto"                    # there: download new versions by themselves
 HOLD = os.environ.get("FACET_ROLLBACK_HOLD") or ROOT + "/var/lib/facet/rollback-hold"
-STATE, PROGRESS, PID, LOCK = (RUN + "/" + n for n in ("update.json", "update-progress.json", "update.pid", "update.lock"))
+STATE, PROGRESS, LOCK = (RUN + "/" + n for n in ("update.json", "update-progress.json", "update.lock"))
 STOP = RUN + "/update-stop"
 WAITS = [int(x) for x in os.environ.get("FACET_RETRY_WAITS", "5,20,60").split(",")]
 ONLINE = re.compile(r"network|resolve|connect|timed? ?out|tls|unexpected eof|reset by peer|broken pipe|temporar|50[0234]|i/o error on stream", re.I)
@@ -226,6 +226,7 @@ class Meter:
     def __init__(self):
         self.start = self.wrote = 0.0
         self.first = 0
+        self.phase = ""
 
     def line(self, text):
         try:
@@ -247,34 +248,49 @@ class Meter:
         else:
             return
         self.wrote = now
+        self.phase = out["phase"]
         put(PROGRESS, out)
 
 
-def bootc(args):
+def bootc(args, meter=True):
     """One try. Returns (worked, what it said)."""
-    fd = "--progress-fd" in run(["bootc", args[0], "--help"])[1]
     r, w = os.pipe()
     try:
-        p = subprocess.Popen(["bootc", args[0]] + (["--progress-fd", "3"] if fd else []) + args[1:], stdin=subprocess.DEVNULL,
+        # its help doesn't mention --progress-fd (it's a hidden option), so just use it
+        p = subprocess.Popen(["bootc", args[0]] + (["--progress-fd", "3"] if meter else []) + args[1:], stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True,
                              preexec_fn=lambda: os.dup2(w, 3), pass_fds=(3,))
     except OSError as e:
         os.close(r), os.close(w)
         return False, str(e)
     os.close(w)
-    with open(PID, "w") as f:
-        f.write(str(p.pid))
-    said = []
-    t = threading.Thread(target=lambda: said.append(p.stdout.read().decode("utf-8", "replace")), daemon=True)
-    t.start()
-    meter = Meter()
-    with os.fdopen(r, encoding="utf-8", errors="replace") as f:
-        for line in f:
-            meter.line(line)
-    p.wait()
-    t.join(5)
-    gone(PID)
-    return p.returncode == 0, "".join(said)
+    said, m = [], Meter()
+
+    def follow():
+        with os.fdopen(r, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                m.line(line)
+
+    jobs = [threading.Thread(target=lambda: said.append(p.stdout.read().decode("utf-8", "replace")), daemon=True),
+            threading.Thread(target=follow, daemon=True)]
+    for t in jobs:
+        t.start()
+    asked = 0.0
+    while p.poll() is None:                                    # "Stop" leaves a note; whoever started it ends it
+        if os.path.exists(STOP) and m.phase != "install":
+            if not asked or time.monotonic() - asked > 8:
+                try:
+                    os.killpg(p.pid, signal.SIGKILL if asked else signal.SIGTERM)
+                except OSError:
+                    pass
+                asked = asked or time.monotonic()
+        time.sleep(0.2)
+    for t in jobs:
+        t.join(5)
+    text = "".join(said)
+    if meter and p.returncode and "--progress-fd" in text and "unexpected argument" in text:
+        return bootc(args, False)
+    return p.returncode == 0, text
 
 
 def fetch(args):
@@ -327,7 +343,7 @@ def download(args=("upgrade",)):
     try:
         why, said = fetch(list(args))
     finally:
-        gone(STOP, PROGRESS, PID)
+        gone(STOP, PROGRESS)
         note(downloading=False)
     if why:
         print("update-engine: %s: %s" % (why, said.strip()[-600:]), file=sys.stderr)
@@ -353,12 +369,6 @@ def stop():
         return answer(False, "nothing", "Nothing is downloading.")
     with open(STOP, "w"):
         pass
-    pid = read(PID)
-    if pid.isdigit() and read("/proc/%s/comm" % pid) in ("bootc", os.environ.get("FACET_FAKE_COMM", "bootc")):
-        try:
-            os.killpg(int(pid), signal.SIGTERM)
-        except OSError:
-            pass
     return answer(True, "stopping", "Stopping…")
 
 
