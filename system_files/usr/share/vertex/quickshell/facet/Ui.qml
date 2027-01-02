@@ -393,7 +393,7 @@ Singleton {
         function close(): void { ui.updatesOpen = false; }
         // 3.7: the card's own buttons
         function press(what: string): void {
-            if (what === "download" || what === "check") Updates.act(what);
+            if (what === "download" || what === "check" || what === "other") Updates.act(what);
             else if (what === "stop") Updates.stop();
             else if (what === "skip") Updates.skip();
         }

@@ -16,7 +16,9 @@ Singleton {
     property bool skipped: false          // you pressed "Skip this version" for it
     property bool held: false             // it's the version you went back from
     property string moving: ""            // "Alloy" or "Vertex": what's downloaded is the other system
-    readonly property string readyName: (moving || "Alloy") + " OS"
+    readonly property string readyName: moving === "Sunholm" ? moving : (moving || "Alloy") + " OS"
+    property var other: ({})              // the sister system, once it's online: { name, version, size }
+    property bool going: false            // it's the sister system that is downloading
     property bool popup: false            // facet-update decides (once per version, not during games)
     property bool autoOn: false           // download new versions by themselves
     property bool busy: false             // a download is running (ours or the automatic one)
@@ -46,13 +48,15 @@ Singleton {
         if (actProc.running) return;
         working = true;
         stopping = false;
-        downloading = action === "download" || action === "everything" || action === "vertex";
+        downloading = action === "download" || action === "everything" || action === "vertex" || action === "other";
+        going = action === "other";
         progress = -1;
         progressText = "";
         phase = "";
         message = action === "check" ? "Checking…"
                 : action === "download" || action === "everything" ? "You can keep using your PC."
                 : action === "vertex" ? "Downloading Vertex… This can take a while: it's a whole system."
+                : action === "other" ? "You can keep using your PC. Nothing changes until you restart."
                 : action === "apps" ? "Updating apps…" : "One moment…";
         messageIsError = false;
         actProc.command = ["facet-update", action];
@@ -151,6 +155,7 @@ Singleton {
                 upd.popup = r.popup === true;
                 upd.availableVersion = r.available || "";
                 upd.availableSize = r.size || 0;
+                upd.other = r.other && r.other.name ? r.other : ({});
                 upd.skipped = r.skipped === true;
                 upd.held = r.held === true;
             }
@@ -173,6 +178,7 @@ Singleton {
                 upd.working = false;
                 if (upd.downloading && r.ok === true) upd.progress = 1;
                 upd.downloading = false;
+                upd.going = false;
                 upd.message = r.message || "";
                 upd.messageIsError = r.ok !== true;
                 upd.stopping = false;
