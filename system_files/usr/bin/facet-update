@@ -23,7 +23,7 @@ set -u
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/facet"
 ROOT="${FACET_ROOT:-}"
 SHARE="$ROOT/usr/share/facet"
-REPO_RAW="https://raw.githubusercontent.com/seymour6000-beep/facet-os/alloy/CHANGELOG.md"       # (main is Vertex, whose 1.x notes are other ones)
+REPO_RAW="https://raw.githubusercontent.com/seymour6000-beep/facet-os/sunholm/CHANGELOG.md"     # (main is Vertex and alloy is Alloy, with notes of their own)
 
 booted_version() { tr -d '[:space:]' < "$SHARE/version" 2>/dev/null; }
 

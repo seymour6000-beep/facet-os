@@ -80,6 +80,17 @@ class Sister(unittest.TestCase):
         self.assertIn('Updates.act("other")', w); self.assertIn("Updates.other.name !== undefined", w)
         self.assertIn("/sunholm-os", text(ROOT + "/build_files/build.sh"))
 
+    def test_sunholm_only_writes_its_own(self):
+        """Sunholm's build and release can't put anything in Alloy's or Vertex's place, and its notes are its own"""
+        for n in ("build", "release", "switch", "test"):
+            w = text(ROOT + "/.github/workflows/sunholm-%s.yml" % n)
+            self.assertIn("branches: [sunholm]", w)
+            self.assertEqual("packages: write" in w, n in ("build", "release"), n)
+            for l in w.splitlines():
+                if ("podman push" in l and "localhost" not in l) or ("skopeo copy" in l and "localhost" not in l):
+                    self.assertTrue("sunholm-os" in l or "$n:" in l, l); self.assertNotIn("alloy-os", l); self.assertNotIn("facet-os", l)
+        self.assertIn("facet-os/sunholm/CHANGELOG.md", text(ROOT + "/system_files/usr/bin/facet-update"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,75 @@
+name: Build Sunholm
+# Builds the version in VERSION, tries it, and puts it on the server as sunholm-os:review. No PC
+# looks at :review: sunholm-release.yml makes it :stable, after it has been tested and looked at.
+# Runs when tests/release/build changes (write the day in it). Only ever writes sunholm-os.
+on:
+  push:
+    branches: [sunholm]
+    paths: ["tests/release/build", ".github/workflows/sunholm-build.yml"]
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: sunholm-build
+  cancel-in-progress: true
+env:
+  HAS_KEY: ${{ secrets.SIGNING_SECRET != '' }}
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Check this is Sunholm
+        run: '[ "$GITHUB_REF" = refs/heads/sunholm ]'
+      - uses: actions/checkout@v4
+      - uses: jlumbroso/free-disk-space@main
+        with: { tool-cache: true, large-packages: false, swap-storage: false }
+      - name: Build the system
+        id: make
+        run: |
+          own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          curl -fsSL --max-time 60 -o build_files/awacy-games.json https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/HEAD/games.json || true
+          curl -fsSL --max-time 60 -o build_files/adblock-hosts.txt https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts || true
+          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          key="$( (git ls-files -s base | grep -v "base/tests/"; date -u +%G-%V) | sha256sum | cut -c1-16)"; echo "base $key"
+          if sudo podman pull -q "$own/alloy-os:base-$key"; then sudo podman tag "$own/alloy-os:base-$key" localhost/base:test
+          else sudo podman build --pull=newer -t localhost/base:test -f base/Containerfile base; fi
+          sudo podman build --pull=missing --build-arg BASE_IMAGE=localhost/base:test --build-arg IMAGE_REF="$own/sunholm-os:stable" \
+            --build-arg SOURCE_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --build-arg FACET_VERSION="$(tr -d '[:space:]' < VERSION)" \
+            --build-arg ENABLE_PLYMOUTH=1 -t localhost/sunholm:test -f Containerfile .
+          df -h /
+      - name: Core
+        if: ${{ !cancelled() && steps.make.outcome == 'success' }}
+        run: |
+          sudo podman run -d --name core --privileged --systemd=always -v "$PWD/tests:/t:ro,z" --entrypoint /sbin/init localhost/sunholm:test
+          r=0; sudo podman exec core bash /t/smoke-core.sh || r=$?; sudo podman rm -f core >/dev/null 2>&1 || true; exit $r
+      - name: The desktop's parts
+        if: ${{ !cancelled() && steps.make.outcome == 'success' }}
+        run: mkdir -p shots; sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash localhost/sunholm:test /t/smoke-shell.sh
+      - name: The taskbar's windows
+        if: ${{ !cancelled() && steps.make.outcome == 'success' }}
+        run: sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" --entrypoint bash localhost/sunholm:test /t/smoke-windows.sh
+      - name: The desktop on Niri
+        if: ${{ !cancelled() && steps.make.outcome == 'success' }}
+        run: sudo podman run --rm --privileged -v "$PWD/tests:/t:ro,z" -v "$PWD/shots:/shots:z" --entrypoint bash localhost/sunholm:test /t/smoke-niri.sh
+      - name: Put it on the server, for review
+        run: |
+          own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"; v="$(tr -d '[:space:]' < VERSION)"
+          [ ! -f keys/cosign.pub ] || [ "$HAS_KEY" = true ] || { echo "::error::there is a public key but no secret one"; exit 1; }
+          sudo podman tag localhost/sunholm:test "$own/sunholm-os:review"
+          sudo podman push --digestfile /tmp/digest "$own/sunholm-os:review" "docker://$own/sunholm-os:review"
+          skopeo inspect --no-creds "docker://$own/sunholm-os:review" > /tmp/new.json && echo "anyone can download it" || { echo "::warning::not public yet"; echo "${{ secrets.GITHUB_TOKEN }}" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin; skopeo inspect "docker://$own/sunholm-os:review" > /tmp/new.json; }
+          jq -r '"version " + .Labels["org.opencontainers.image.version"] + "  digest " + .Digest' /tmp/new.json
+          [ "$(jq -r '.Labels["org.opencontainers.image.version"]' /tmp/new.json)" = "$v" ]
+          for a in stable review; do skopeo inspect "docker://$own/alloy-os:$a" > /tmp/old.json && jq -rn --slurpfile n /tmp/new.json --slurpfile o /tmp/old.json --arg a "$a" \
+            '[$o[0].LayersData[].Digest] as $h | [$n[0].LayersData[] | select(.Digest as $d | $h | index($d) | not) | .Size] | "from alloy-os:\($a): \(length) new pieces, \(add / 1e6 | floor) MB"'; done
+      - if: env.HAS_KEY == 'true'
+        uses: sigstore/cosign-installer@v3
+      - name: Sign it
+        if: env.HAS_KEY == 'true'
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
+          COSIGN_PASSWORD: ""
+        run: |
+          cosign login ghcr.io -u "${{ github.actor }}" -p "${{ secrets.GITHUB_TOKEN }}"
+          cosign sign -y --key env://COSIGN_PRIVATE_KEY "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sunholm-os@$(cat /tmp/digest)"

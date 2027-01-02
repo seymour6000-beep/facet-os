@@ -2,7 +2,7 @@
 
 Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-changelog.md.
 
-## 0.0.1 — in development
+## 0.5.0 — January 2, 2027
 **Sunholm**
 - A new system, built on Alloy 3.7 and keeping what it does. New name, new logo, and a new look called Far Sun: dark water, a tiny sun and ice blue.
 - One line of light runs along the top of the taskbar and curves up over the clock in the middle.

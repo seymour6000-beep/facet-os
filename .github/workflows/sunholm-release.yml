@@ -1,0 +1,30 @@
+name: Release Sunholm
+# Makes the build that waits as sunholm-os:review the one PCs get (:stable). Runs when SUNHOLM_RELEASE
+# changes: its one line is the version and the digest that was tested. Only ever writes sunholm-os.
+on:
+  push:
+    branches: [sunholm]
+    paths: ["SUNHOLM_RELEASE"]
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: sunholm-release
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the tested build the one PCs get
+        run: |
+          set -euo pipefail
+          n="${GITHUB_REPOSITORY_OWNER,,}/sunholm-os"; read -r v digest < SUNHOLM_RELEASE
+          [ "$v" = "$(tr -d '[:space:]' < VERSION)" ] || { echo "::error::SUNHOLM_RELEASE and VERSION differ"; exit 1; }
+          echo "${{ secrets.GITHUB_TOKEN }}" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin
+          got="$(skopeo inspect --format '{{index .Labels "org.opencontainers.image.version"}} {{.Digest}}' "docker://ghcr.io/$n:review")"
+          echo "review is $got"; [ "$got" = "$v $digest" ] || { echo "::error::that isn't the one that was tested"; exit 1; }
+          curl -fsSL -o /tmp/pieces.py "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/b9b489d91aee50444c1afe4deb77a6db7b1c195e/base/tests/pieces.py"
+          python3 /tmp/pieces.py "$n" review
+          for t in "$v" stable; do skopeo copy --all --preserve-digests "docker://ghcr.io/$n:review" "docker://ghcr.io/$n:$t"; done
+          python3 /tmp/pieces.py "$n" stable
+          skopeo logout ghcr.io; skopeo inspect --no-creds "docker://ghcr.io/$n:stable" --format 'Public, {{index .Labels "org.opencontainers.image.version"}} {{.Digest}}'
