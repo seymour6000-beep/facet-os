@@ -1,0 +1,54 @@
+name: Sunholm switch test
+# A pretend PC goes from Alloy to Sunholm and back, only with the buttons in Updates (tests/switch).
+# Alloy is the newest build with the files of branch alloy-sunholm-offer on top. Publishes nothing.
+on:
+  push:
+    branches: [sunholm]
+    paths: ["tests/switch/**", ".github/workflows/sunholm-switch.yml"]
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: sunholm-switch
+  cancel-in-progress: true
+jobs:
+  switch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jlumbroso/free-disk-space@main
+        with: { tool-cache: true, large-packages: false, swap-storage: false }
+      - name: Build the system
+        id: make
+        run: |
+          own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          curl -fsSL --max-time 60 -o build_files/awacy-games.json https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/HEAD/games.json || true
+          curl -fsSL --max-time 60 -o build_files/adblock-hosts.txt https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts || true
+          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          key="$( (git ls-files -s base | grep -v "base/tests/"; date -u +%G-%V) | sha256sum | cut -c1-16)"; echo "base $key"
+          if sudo podman pull -q "$own/alloy-os:base-$key"; then sudo podman tag "$own/alloy-os:base-$key" localhost/base:test
+          else sudo podman build --pull=newer -t localhost/base:test -f base/Containerfile base; fi
+          sudo podman build --pull=missing --build-arg BASE_IMAGE=localhost/base:test --build-arg IMAGE_REF="$own/sunholm-os:stable" \
+            --build-arg SOURCE_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --build-arg FACET_VERSION="$(tr -d '[:space:]' < VERSION)" \
+            --build-arg ENABLE_PLYMOUTH=1 -t localhost/sunholm:test -f Containerfile .
+          df -h /
+      - name: Put both on a server of our own
+        run: |
+          sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 qemu-utils qemu-system-gui qemu-system-modules-opengl xvfb xdotool libgl1-mesa-dri libegl1 libegl-mesa0 libgles2 libgl1 libglx-mesa0 ovmf genisoimage imagemagick skopeo jq >/dev/null
+          sudo chmod 666 /dev/kvm; own="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          sudo mkdir -p /mnt/reg; sudo podman run -d --name reg -v /mnt/reg:/var/lib/registry -p 5000:5000 docker.io/library/registry:2
+          cp base/tests/vm/alloy-vmtest-user.service tests/updates/alloy-vmtest.service tests/switch/
+          git fetch -q --depth 2 origin alloy-sunholm-offer; mkdir -p tests/switch/files
+          git archive FETCH_HEAD $(git diff --name-only FETCH_HEAD~1 FETCH_HEAD -- system_files) | tar -x --strip-components=1 -C tests/switch/files; find tests/switch/files -type f
+          sudo podman build -q --build-arg IMG=localhost/sunholm:test --build-arg NAME=sunholm-os --label org.opencontainers.image.version="$(tr -d '[:space:]' < VERSION)" -t localhost:5000/sunholm-os:stable tests/switch
+          sudo podman build -q --pull=missing --build-arg IMG="$own/alloy-os:review" --build-arg NAME=alloy-os -t localhost:5000/alloy-os:stable tests/switch
+          for n in sunholm-os alloy-os; do sudo podman push -q --tls-verify=false localhost:5000/$n:stable; skopeo inspect --tls-verify=false docker://localhost:5000/$n:stable | jq -r '.Labels["org.opencontainers.image.version"]'; done
+          sudo podman rmi $(sudo podman images -q --no-trunc | sort -u | grep -v "$(sudo podman inspect -f "{{.Image}}" reg)") -f >/dev/null 2>&1 || true; df -h / /mnt
+      - name: Install Alloy
+        run: sed -i 's#alloy-vm:#alloy-os:#g' base/tests/vm/install.sh; bash base/tests/vm/install.sh stable /tmp/up.raw
+      - name: Alloy, Sunholm, Alloy
+        run: python3 -u base/tests/vm/run.py /tmp/up.raw switch vmshots
+      - name: Pictures
+        if: ${{ !cancelled() }}
+        run: for f in vmshots/*.jpg; do [ -f "$f" ] && { echo "#SHOT $(basename $f)"; base64 -w 3000 "$f" | sed 's/^/#D /'; echo "#ENDSHOT"; }; done; true

@@ -22,6 +22,7 @@ Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-change
 - **Cut corners are back** as a choice: Settings > Look > Theme & colours > Corners. Round, or Cut: the line of light goes round panels at an angle, and buttons, cards and windows have cut corners.
 - **Vertex's taskbars are back**: Settings > Taskbar shows nine, each as a small picture. Line of light (the usual one), Vertex, Floating, Islands, Dock, Clear, Solid, Tinted and Glow. With the floating ones, panels stand by themselves with the light all the way around them.
 - **Updates are optional**, from Alloy 3.7. Updates shows a new version with its size and what's in it, and waits until you press Download and install, or Skip this version. You see how far it is and how long it still takes, you can stop it, and it carries on from there next time. Prefer it the old way? Switch on "Download new versions by themselves".
+- You can go back to Alloy from Updates, where it is an optional switch. Alloy offers Sunholm in the same place.
 - A PC that comes from Alloy or Vertex gets Sunholm's look once, by itself. Your own photo stays as the background, and so do your taskbar choices and files.
 - Your profile picture is on the sign-in screen too when your desktop loads while the PC starts. It was missing there.
 - Settings, About says what it's built on: Fedora. It still said Bazzite.

@@ -1,0 +1,12 @@
+# A system with the switch tester inside, and its address on the test's own server. Never published.
+ARG IMG
+FROM ${IMG}
+ARG NAME
+COPY files/ /tmp/files/
+COPY agent.sh /usr/libexec/alloy-vmtest
+COPY alloy-vmtest-user.service alloy-vmtest.service /usr/lib/systemd/system/
+RUN if [ "$NAME" = alloy-os ]; then cp -a /tmp/files/usr/. /usr/; fi; rm -rf /tmp/files; \
+    chmod 755 /usr/libexec/alloy-vmtest && systemctl enable alloy-vmtest-user.service alloy-vmtest.service && \
+    systemctl unmask facet-update-watch.timer; systemctl mask facet-firstboot.service uupd.timer && \
+    printf '[[registry]]\nlocation = "10.0.2.2:5000"\ninsecure = true\n' > /etc/containers/registries.conf.d/99-vmtest.conf && \
+    echo "10.0.2.2:5000/$NAME:stable" > /usr/share/facet/image-ref

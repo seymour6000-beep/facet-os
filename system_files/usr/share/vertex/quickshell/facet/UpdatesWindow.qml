@@ -201,7 +201,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
-                                text: (Updates.ready ? Updates.readyName : Ui.osName(win.newVersion)) + (win.newVersion !== "" ? " " + win.newVersion : "")
+                                text: Updates.going ? Updates.other.name + " " + Updates.other.version : (Updates.ready ? Updates.readyName : Ui.osName(win.newVersion)) + (win.newVersion !== "" ? " " + win.newVersion : "")
                                 color: Theme.text
                                 font.family: Theme.font
                                 font.pixelSize: 26
@@ -227,7 +227,7 @@ PanelWindow {
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: win.offer ? "What's in it" : "What's new in " + Ui.version
+                        text: win.offer && !Updates.going ? "What's in it" : "What's new in " + Ui.version
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 15
@@ -358,6 +358,46 @@ PanelWindow {
                         }
                         Item { Layout.fillWidth: true }
                     }
+                }
+            }
+
+            // 3.8: the sister system, optional too. It shows when that one is really online
+            Item {
+                id: otherCard
+                visible: Updates.other.name !== undefined && !Updates.ready && !win.downloadingNow
+                Layout.fillWidth: true
+                implicitHeight: otherRow.implicitHeight + 28
+                SlantBox { anchors.fill: parent; round: 18; metal: false; color: Theme.over(0.05); edge: Theme.over(0.13) }
+                RowLayout {
+                    id: otherRow
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 22
+                    anchors.rightMargin: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 18
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+                        Text { text: "Optional"; color: Theme.accentLight; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+                        Text {
+                            text: (Updates.other.name || "") + " " + (Updates.other.version || "") + (Updates.other.size > 0 ? "  ·  " + Updates.sizeText(Updates.other.size) : "")
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 20
+                            font.weight: Font.Bold
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            text: (Updates.other.name === "Sunholm" ? "A system of its own, built on this one, with its own look." : "The system this one is built on.")
+                                + " Your files, apps and games stay. Make a backup first, and you can come back the same way."
+                            color: Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 15
+                        }
+                    }
+                    FButton { implicitHeight: 42; enabled2: !Updates.working && !Updates.busy; text: "Switch to " + (Updates.other.name || ""); onClicked: Updates.act("other") }
                 }
             }
 

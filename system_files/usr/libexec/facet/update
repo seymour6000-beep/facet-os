@@ -8,6 +8,7 @@
 #   everything  download + apps
 #   live        1.8.0: put a downloaded update in place now if it needs no restart
 #   vertex      download Vertex and use it from the next restart
+#   other       3.8: the sister system (Alloy has Sunholm, Sunholm has Alloy), from the next restart
 #   stay        drop a downloaded Vertex again (before restarting)
 # Prints one JSON line: {"ok": true|false, "message": "...", "available": true|false}
 set -u
@@ -83,6 +84,16 @@ case "$1" in
             *'"code": "failed"'*|"") say false "The download didn't work. Nothing was changed; you're still on Sunholm." ;;
             *) printf '%s\n' "$out" ;;
         esac
+        exit 1 ;;
+    other)
+        from="$(tr -d '[:space:]' < "${FACET_ROOT:-}/usr/share/facet/image-ref" 2>/dev/null)"
+        case "$from" in
+            */alloy-os:stable)   to="${from%/*}/sunholm-os:stable" name=Sunholm ;;
+            */sunholm-os:stable) to="${from%/*}/alloy-os:stable" name=Alloy ;;
+            *) say false "This PC doesn't get its updates from the usual place, so it can't switch."; exit 1 ;;
+        esac
+        out="$("$ENGINE" switch "$to")" && { say true "$name is downloaded. Restart your PC to switch." true; exit 0; }
+        if [ -n "$out" ]; then printf '%s\n' "$out"; else say false "The download didn't work. Nothing was changed. Try again later."; fi
         exit 1 ;;
     stay)
         if rpm-ostree cleanup --pending >/dev/null 2>&1; then say true "You're staying on Sunholm."

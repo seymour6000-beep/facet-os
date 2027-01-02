@@ -22,7 +22,7 @@ WORDS = [(r"\bAn Alloy Browser page\b", "A page of the browser"), (r"\ban Alloy 
 # what has to stay: names other programs look for, files you already have, and the mod in Software Inc.
 # (you switched it on under that name). And Alloy's own look, which is still one to pick.
 KEEP = [r"Alloy backups", r"Alloy company page", r"niri[:;]Alloy", r"Alloy-OS", r"AlloyCompany", r"Alloy Super key", r'"moving"', r"VertexBrowser",
-        r"Alloy OS changelog", r"Alloy (Night|Copper|Steel)", r"Alloy Halo", r"^Alloy$", r"echo Alloy ;;"]
+        r"Alloy OS changelog", r"Alloy (Night|Copper|Steel)", r"Alloy Halo", r"^Alloy$", r"echo Alloy ;;", r"name=Alloy ;;"]
 SKIP = ("/wallpapers/", "/alloy/softwareinc/", "/plymouth/", "/graphics/", "AlloyCompany", "/niri/config.kdl")
 
 
