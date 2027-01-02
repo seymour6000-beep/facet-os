@@ -4,7 +4,7 @@
     update-engine.py look            is there a new version? (one small question to the server)
     update-engine.py watch           the same, every 5 minutes; downloads it only if you chose that
     update-engine.py download        get the new version now
-    update-engine.py switch ADDRESS  get another system (Vertex)
+    update-engine.py switch ADDRESS  get another system (Vertex, or the sister system: OTHERS)
     update-engine.py stop            stop the download; what's already here is kept for next time
 
 Runs as root (from `update` and `update-watch`). What it knows is in two small files anyone may
@@ -34,6 +34,9 @@ STOP = RUN + "/update-stop"
 WAITS = [int(x) for x in os.environ.get("FACET_RETRY_WAITS", "5,20,60").split(",")]
 ONLINE = re.compile(r"network|resolve|connect|timed? ?out|tls|unexpected eof|reset by peer|broken pipe|temporar|50[0234]|i/o error on stream", re.I)
 FULL = re.compile(r"no space|not enough space|disk full|min-free", re.I)
+# Alloy and Sunholm are sister systems: each offers the other, as soon as that one is really online
+OTHERS = {"alloy-os:stable": ("Sunholm", "sunholm-os:stable"), "sunholm-os:stable": ("Alloy", "alloy-os:stable")}
+OTHER_EVERY = 6 * 3600
 OFFLINE = "Couldn’t reach the update server. Check your internet connection and try again."
 RUNNING = "Another update is already running. Try again in a few minutes."
 
@@ -143,29 +146,51 @@ def metered():
 
 # ------------------------------------------------------------------ looking
 
-def look():
-    """Ask the server. Returns what's known now, or None when it can't be reached."""
-    here, ref = read(SHARE + "/version"), read(SHARE + "/image-ref")
-    if not ref:
-        return None
-    code, out, _ = run(["skopeo", "inspect", "--no-tags", "--retry-times", "2", "docker://" + ref], 60)
+def ask(ref):
+    """What's at an address: (version, digest, its pieces), or None and why not."""
+    code, out, err = run(["skopeo", "inspect", "--no-tags", "--retry-times", "2", "docker://" + ref], 60)
     try:
         d = json.loads(out) if code == 0 else {}
     except ValueError:
         d = {}
     version = (d.get("Labels") or {}).get("org.opencontainers.image.version", "")
-    if not key(version):
+    return ((version, d.get("Digest") or "", d.get("LayersData") or []), "") if key(version) else (None, err)
+
+
+def missing(layers):
+    """How much of it isn't on this PC yet, in bytes."""
+    have = have_layers()
+    return 0 if have is None else sum(int(x.get("Size") or 0) for x in {x.get("Digest"): x for x in layers}.values()
+                                      if (x.get("Digest") or "").partition(":")[2].lower() not in have)
+
+
+def look_other(now=False):
+    """The sister system: its name, version and size, or nothing while it isn't online."""
+    base, _, name = read(SHARE + "/image-ref").rpartition("/")
+    if name not in OTHERS or not now and time.time() - state().get("other_asked", 0) < OTHER_EVERY:
+        return
+    found, err = ask(base + "/" + OTHERS[name][1])
+    if found:
+        note(other={"name": OTHERS[name][0], "version": found[0], "size": missing(found[2])}, other_asked=int(time.time()))
+    elif re.search(r"denied|unauthorized|unknown|not found|403|404", err, re.I) or not state().get("other"):
+        note(other={}, other_asked=int(time.time()))
+
+
+def look():
+    """Ask the server. Returns what's known now, or None when it can't be reached."""
+    here, ref = read(SHARE + "/version"), read(SHARE + "/image-ref")
+    if not ref:
+        return None
+    found, _ = ask(ref)
+    if not found:
         note(ok=False, asked=int(time.time()))
         return None
-    digest = d.get("Digest") or ""
+    version, digest, layers = found
     is_new = newer(version, here)
     old = state()
     size = old.get("size", 0) if old.get("digest") == digest and old.get("newer") else 0
     if is_new and not size:
-        have = have_layers()
-        if have is not None:
-            size = sum(int(x.get("Size") or 0) for x in {x.get("Digest"): x for x in d.get("LayersData") or []}.values()
-                       if (x.get("Digest") or "").partition(":")[2].lower() not in have)
+        size = missing(layers)
     held = bool(is_new and digest and digest in read(HOLD).split())
     if is_new and not held and read(HOLD):
         gone(HOLD)                                             # something newer than the one you went back from
@@ -181,6 +206,7 @@ def watch():
     s = look()
     if not s:
         return answer(True, "offline", OFFLINE)
+    look_other()
     if not s["newer"] or (there and not newer(s["version"], there)):
         return answer(True, "current", "Nothing new.")
     if s["held"] or not os.path.exists(AUTO):                  # optional: it's yours to choose
@@ -288,7 +314,7 @@ def download(args=("upgrade",)):
     if busy_elsewhere():
         return answer(False, "busy", RUNNING)
     mine = args[0] == "upgrade"
-    want = (look() or {}) if mine else {}
+    want = (look() or {}) if mine else dict(state().get("other") or {}, newer=True) if args[1].rpartition("/")[2] in OTHERS else {}
     need = 2 * want.get("size", 0) + 10 ** 9                   # it's packed while it downloads
     try:
         free = int(os.environ.get("FACET_FAKE_FREE") or shutil.disk_usage(ROOT + "/sysroot" if os.path.isdir(ROOT + "/sysroot") else "/").free)
@@ -342,6 +368,7 @@ def main():
         s = look()
         if not s:
             return answer(False, "offline", "Couldn't check for updates. Make sure you're online and try again.")
+        look_other(True)
         return answer(True, "new", "Alloy %s is out." % s["version"], True) if s["newer"] else answer(True, "current", "Alloy OS is up to date.")
     if a == ["watch"]:
         return watch()

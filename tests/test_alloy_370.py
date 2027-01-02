@@ -46,7 +46,7 @@ class Engine(unittest.TestCase):
         self.put("server", json.dumps({"Digest": digest, "Labels": {"org.opencontainers.image.version": version},
                                        "LayersData": [{"Digest": "sha256:" + A, "Size": 4 * 10 ** 9}, {"Digest": "sha256:" + B, "Size": 500 * 10 ** 6},
                                                       {"Digest": "sha256:" + C, "Size": 92 * 10 ** 6}, {"Digest": "sha256:" + C, "Size": 92 * 10 ** 6}]}))
-        self.tool("skopeo", 'echo asked >> "$T/asked"; [ -z "${OFFLINE:-}" ] && cat "$T/server"')
+        self.tool("skopeo", 'echo "$*" >> "$T/asked"; [ -z "${OFFLINE:-}" ] && cat "$T/server"')
 
     def bootc(self, body):
         self.tool("bootc", '[ "$2" = --help ] && { echo " --progress-fd <FD>"; exit; }\necho "$*" >> "$T/bootc.log"\n' + body)
@@ -150,7 +150,7 @@ class Engine(unittest.TestCase):
     def test_available_asks_only_when_old(self):
         self.assertEqual(self.fu("available"), {"ok": True, "version": "3.8.0", "newer": True, "size": 592 * 10 ** 6})
         self.fu("available"); self.fu("status")
-        self.assertEqual(len(self.log("asked")), 1)
+        self.assertEqual(sum("sunholm" not in l for l in self.log("asked")), 1)
 
     def test_offline(self):
         self.assertFalse(self.engine("look", OFFLINE="1")["ok"])

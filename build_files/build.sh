@@ -112,9 +112,9 @@ systemctl enable facet-update-watch.timer
 # ---------------------------------------------------------------- image signing policy
 # If you added keys/cosign.pub (and the SIGNING_SECRET repo secret), updates are
 # verified with it. Without a key, the image is accepted unsigned.
-# Vertex and Alloy can switch to each other, so both addresses are accepted.
+# Vertex, Alloy and Sunholm can switch to each other, so all their addresses are accepted.
 POLICY=/etc/containers/policy.json
-for REPO_REF in "${IMAGE_REF%/*}/facet-os" "${IMAGE_REF%/*}/alloy-os"; do
+for REPO_REF in "${IMAGE_REF%/*}/facet-os" "${IMAGE_REF%/*}/alloy-os" "${IMAGE_REF%/*}/sunholm-os"; do
     if [ -f "$CTX/keys/cosign.pub" ]; then
         install -Dm0644 "$CTX/keys/cosign.pub" /etc/pki/containers/facet-os.pub
         jq --arg r "$REPO_REF" '.transports.docker[$r] = [{

@@ -15,6 +15,7 @@
 #   facet-update gaming            exit 0 if a game is running (pop-ups wait)
 #   facet-update check|download|apps|everything|live   (through pkexec, no password; live = 1.8.0 install without a restart)
 #   facet-update vertex               switch this PC to Vertex at the next restart (through pkexec, no password)
+#   facet-update other                switch to the sister system (Alloy: Sunholm) at the next restart (the same way)
 #   facet-update stay                changed your mind before restarting: drop the downloaded Vertex
 #   facet-update rollback|auto-on|auto-off          (through pkexec, asks for the password)
 set -u
@@ -119,11 +120,11 @@ moving_to() {
     sr="$(staged_root)"; [ -n "$sr" ] || return 0
     r="$(tr -d '[:space:]' < "$sr/usr/share/facet/image-ref" 2>/dev/null)"
     [ "${r%:*}" = "$(tr -d '[:space:]' < "$SHARE/image-ref" 2>/dev/null | sed 's/:[^:/]*$//')" ] && return 0
-    case "$r" in */alloy-os:*) echo Alloy ;; */facet-os:*) echo Vertex ;; esac
+    case "$r" in */alloy-os:*) echo Alloy ;; */sunholm-os:*) echo Sunholm ;; */facet-os:*) echo Vertex ;; esac
 }
 
 # 3.7: what the engine (update-engine.py) last heard from the server, without going online:
-# "version newer size held age", one per line.
+# "version newer size held age other", one per line (other: {"name", "version", "size"} or {}).
 RUNFILE="${FACET_RUN_DIR:-/run/facet}/update.json"
 known() {
     python3 -I - "$RUNFILE" <<'PY'
@@ -134,14 +135,16 @@ try:
     v = v if re.fullmatch(r"\d+\.\d+\.\d+", v) else ""
     print(v, str(bool(d.get("newer"))).lower(), int(d.get("size") or 0), str(bool(d.get("held"))).lower(),
           max(0, int(time.time()) - int(d.get("asked") or 0)) if d.get("ok") else 999999, sep="\n")
+    o = d.get("other") or {}
+    print(json.dumps({"name": o["name"], "version": o["version"], "size": int(o.get("size") or 0)}) if o.get("name") in ("Alloy", "Sunholm") and re.fullmatch(r"\d+\.\d+\.\d+", o.get("version") or "") else "{}")
 except Exception:
-    print("", "false", 0, "false", 999999, sep="\n")
+    print("", "false", 0, "false", 999999, "{}", sep="\n")
 PY
 }
 skipped() { [ -n "${1:-}" ] && [ "$(head -n1 "$STATE/update-skip" 2>/dev/null)" = "$1" ]; }
 
 status() {
-    local b s m popup=false a=false bz=false k av="" size=0 held=false skip=false
+    local b s m popup=false a=false bz=false k av="" size=0 held=false skip=false other="{}"
     b="$(booted_version)"
     s="$(staged_version)"
     m="$(moving_to)"
@@ -152,7 +155,7 @@ status() {
         [ -n "$s" ] && want_popup "$s" && popup=true
     fi
     if [ -z "$s" ]; then                       # nothing downloaded: is there one to choose?
-        mapfile -t k < <(known)
+        mapfile -t k < <(known); other="${k[5]:-"{}"}"
         if newer "${k[0]}" "$b"; then
             av="${k[0]}" size="${k[2]}" held="${k[3]}"
             skipped "$av" && skip=true
@@ -160,8 +163,8 @@ status() {
         fi
     fi
     busy && bz=true
-    printf '{"booted": %s, "staged": %s, "popup": %s, "auto": %s, "busy": %s, "moving": %s, "available": %s, "size": %s, "held": %s, "skipped": %s}\n' \
-        "$(json_str "$b")" "$(json_str "$s")" "$popup" "$a" "$bz" "$(json_str "$m")" "$(json_str "$av")" "$size" "$held" "$skip"
+    printf '{"booted": %s, "staged": %s, "popup": %s, "auto": %s, "busy": %s, "moving": %s, "available": %s, "size": %s, "held": %s, "skipped": %s, "other": %s}\n' \
+        "$(json_str "$b")" "$(json_str "$s")" "$popup" "$a" "$bz" "$(json_str "$m")" "$(json_str "$av")" "$size" "$held" "$skip" "$other"
 }
 
 # The newest version. Asks the server only if that wasn't done in the last 6 minutes.
@@ -326,7 +329,7 @@ case "${1:-}" in
     check)
         rm -f "$STATE/update-skip"
         exec pkexec /usr/libexec/facet/update check ;;
-    download|stop|apps|everything|live|vertex|stay)
+    download|stop|apps|everything|live|vertex|other|stay)
         exec pkexec /usr/libexec/facet/update "$1" ;;
     rollback|auto-on|auto-off)
         exec pkexec /usr/libexec/facet/update-admin "$1" ;;
