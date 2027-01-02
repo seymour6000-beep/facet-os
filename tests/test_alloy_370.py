@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Alloy 3.7: a new version is an optional update, and the one engine behind it, with a pretend server."""
-import json, os, re, signal, subprocess, tempfile, time, unittest
+import json, os, subprocess, tempfile, time, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SF = os.path.join(ROOT, "system_files")
@@ -23,7 +23,7 @@ class Engine(unittest.TestCase):
         self.put("deps", '{"deployments": []}')
         self.env = dict(os.environ, PATH=t + "/bin:" + os.environ["PATH"], HOME=t + "/home", XDG_STATE_HOME=t + "/state", FACET_ROOT=t + "/root",
                         FACET_RUN_DIR=t + "/run", FACET_FAKE_RPMOSTREE=t + "/deps", FACET_RETRY_WAITS="0,0,0", FACET_FAKE_GAMING="0", FACET_FAKE_FREE=str(10 ** 12),
-                        FACET_UPDATE_HELPER=LIB + "update", FACET_LIVE_UPDATE=LIB + "live-update.py", T=t, FACET_FAKE_BUSY="0", FACET_FAKE_COMM="bash")
+                        FACET_UPDATE_HELPER=LIB + "update", FACET_LIVE_UPDATE=LIB + "live-update.py", T=t, FACET_FAKE_BUSY="0")
         self.tool("pgrep", "exit 1")
         self.tool("busctl", 'echo "u ${METERED:-4}"')
         self.tool("ostree", 'echo ostree/container/blob/sha256_3A_%s' % A)
@@ -49,7 +49,8 @@ class Engine(unittest.TestCase):
         self.tool("skopeo", 'echo asked >> "$T/asked"; [ -z "${OFFLINE:-}" ] && cat "$T/server"')
 
     def bootc(self, body):
-        self.tool("bootc", '[ "$2" = --help ] && { echo " --progress-fd <FD>"; exit; }\necho "$*" >> "$T/bootc.log"\n' + body)
+        # like the real one: --progress-fd works, but --help doesn't say so
+        self.tool("bootc", '[ "$2" = --help ] && { echo "Options: --quiet"; exit; }\necho "$*" >> "$T/bootc.log"\n' + body)
 
     def run_(self, *a, **env):
         return subprocess.run(a, env=dict(self.env, **env), capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
@@ -201,6 +202,19 @@ class Engine(unittest.TestCase):
         self.assertEqual(len(self.log()), 1)
         self.assertFalse(self.engine("stop")["ok"])
         self.bootc("echo ok"); self.assertEqual(self.engine("download")["code"], "downloaded")
+
+    def test_stop_one_that_will_not_listen(self):
+        self.bootc("trap '' TERM; while :; do sleep 0.2; done")
+        p = subprocess.Popen([LIB + "update", "download"], env=self.env, stdout=subprocess.PIPE, text=True)
+        for _ in range(100):
+            if self.log(): break
+            time.sleep(0.1)
+        self.engine("stop")
+        self.assertEqual(json.loads(p.communicate(timeout=20)[0])["code"], "stopped")
+
+    def test_a_bootc_without_progress(self):
+        self.bootc('case "$*" in *progress-fd*) echo "error: unexpected argument \'--progress-fd\' found" >&2; exit 2;; esac; echo ok')
+        self.assertEqual(self.engine("download")["code"], "downloaded"); self.assertEqual(self.log()[-1], "upgrade")
 
     def test_not_while_it_is_being_put_together(self):
         self.put("run/update-progress.json", '{"phase": "install"}'); self.put("run/update.json", '{"downloading": true}')

@@ -38,15 +38,17 @@ case $turn in
     ipc open; sleep 8; say "SHOT offered"; sleep 8
     ipc press download
     for _ in $(seq 1 120); do [ "$(jq -r .done /run/facet/update-progress.json 2>/dev/null || echo 0)" -gt 60000000 ] 2>/dev/null && break; sleep 0.5; done
+    check "it says how far it is" '[ -s /run/facet/update-progress.json ]'
     cat /run/facet/update-progress.json | each PROGRESS; say "SHOT downloading"; sleep 4
     ipc press stop; sleep 10
     check "stopped" '! pgrep -x bootc && [ "$(get downloading)" = false ] && [ -z "$(staged)" ]'
-    say "SHOT stopped"; sleep 6
+    say "SHOT stopped"; sleep 6; grep -q . /run/facet/update-stop && say "CHECK FAIL the note is still there"
     ipc press download
     for i in $(seq 1 300); do [ -n "$(staged)" ] && [ "$(get downloading)" = false ] && break; [ $((i % 15)) = 1 ] && cat /run/facet/update-progress.json 2>/dev/null | each PROGRESS; sleep 2; done
     check "downloaded, the very one that was offered" '[ "$(staged)" = "$(get digest)" ]'
     sleep 12; st | each STATUS; check "waits for the restart" 'st | grep -q "\"staged\": \"$NEW\""'
     say "SHOT ready"; sleep 8
+    as facet-update whatsnew $NEW | head -4 | each NOTES; check "the new version brings its notes" 'as facet-update whatsnew $NEW | grep -q "The first new thing"'
     journalctl -b --no-pager | grep -i "update-engine\|update-watch\|bootc" | tail -12 | each LOG
     ausearch -m avc -ts boot 2>/dev/null | grep -i "update\|bootc" | head -5 | each AVC
     echo 2 > $S/turn; sync; say REBOOT; systemctl reboot; sleep 600 ;;

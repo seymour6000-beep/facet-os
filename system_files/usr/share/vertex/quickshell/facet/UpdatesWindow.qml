@@ -41,6 +41,10 @@ PanelWindow {
     // the notes go with what the card is about: the new version, or the one you're on
     readonly property string newVersion: Updates.ready ? Updates.stagedVersion : Updates.canDownload ? Updates.availableVersion : ""
     onNewVersionChanged: if (visible) showNotes()
+    Connections {
+        target: Updates
+        function onReadyChanged() { if (win.visible) win.showNotes(); }      // a downloaded one brings its own notes
+    }
     function showNotes() {
         if (newVersion !== "") Updates.showWhatsNew();
         else { Updates.whatsNewOpen = false; Updates.loadNotes(""); }
@@ -131,7 +135,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 visible: text !== ""
                 wrapMode: Text.WordWrap
-                text: win.downloadingNow ? "" : Updates.message
+                text: win.downloadingNow || (Updates.ready && !Updates.messageIsError) ? "" : Updates.message
                 color: Updates.messageIsError ? Theme.bad : Theme.dim
                 font.family: Theme.font
                 font.pixelSize: 16
