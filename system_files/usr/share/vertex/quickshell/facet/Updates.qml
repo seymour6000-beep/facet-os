@@ -174,7 +174,7 @@ Singleton {
                 if (upd.downloading && r.ok === true) upd.progress = 1;
                 upd.downloading = false;
                 upd.message = r.message || "";
-                upd.messageIsError = r.ok !== true;
+                upd.messageIsError = r.ok !== true && r.code !== "stopped";
                 upd.stopping = false;
                 upd.phase = "";
                 upd.refresh();

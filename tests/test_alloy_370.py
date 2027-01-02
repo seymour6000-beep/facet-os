@@ -229,6 +229,14 @@ class Engine(unittest.TestCase):
     def test_the_folder_is_there_from_the_start(self):
         self.assertIn("\nd /run/facet 0755 root root -\n", text(SF + "/usr/lib/tmpfiles.d/alloy-updates.conf"))
 
+    def test_no_rows_made_ahead(self):
+        """Qt makes those in the background; a list that changes meanwhile crashed the desktop"""
+        import glob, re
+        for p in glob.glob(Q + "*.qml"):
+            s = text(p)
+            self.assertEqual(len(re.findall(r"(?m)^ *(?:ListView|GridView) \{", s)), len(re.findall(r"(?m)^ *cacheBuffer: 0\b", s)), p)
+        self.assertIn("model: win.sheet ? [] : win.shown", text(Q + "Launcher.qml"))
+
     def test_stop_keeps_its_parent(self):
         """pkexec: "Refusing to render service to dead parents", so never started loose"""
         self.assertNotIn('execDetached(["facet-update", "stop"])', text(Q + "Updates.qml"))

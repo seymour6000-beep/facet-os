@@ -92,6 +92,7 @@ PanelWindow {
             kind: "dark"
             Words { visible: win.list.length === 0; anchors.centerIn: parent; text: "Your products will be listed here"; color: Theme.plateDim; font.weight: Font.Medium }
             ListView {
+                cacheBuffer: 0      // see Launcher.qml: rows made ahead, in the background, can take the desktop down
                 id: rows
                 y: 26
                 width: parent.width; height: parent.height - 52

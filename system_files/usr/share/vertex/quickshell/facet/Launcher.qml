@@ -442,11 +442,15 @@ PanelWindow {
                         }
                     }
                     GridView {
+                        // 3.7: no tiles made ahead. Qt makes those in the background, and when the list of apps
+                        // changed in the middle of it (an app installed, the first sign-in), the whole desktop
+                        // crashed. And with the Deck open this grid can't be seen, so it has nothing to show.
+                        cacheBuffer: 0
                         id: grid
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
-                        model: win.shown
+                        model: win.sheet ? [] : win.shown
                         cellWidth: Math.floor(width / win.columns)
                         cellHeight: Math.max(96, Math.min(126, cellWidth * 0.94))
                         boundsBehavior: Flickable.StopAtBounds
