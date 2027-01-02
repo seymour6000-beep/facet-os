@@ -4,7 +4,7 @@
 export HOME=/root; S=/var/lib/alloy-vmtest; mkdir -p $S
 OUT=/dev/virtio-ports/alloy.test; U=tester; NEW=3.99.0
 say() { echo "$*" > $OUT; }
-each() { while IFS= read -r l; do say "$1 $l"; done; }
+each() { while IFS= read -r l || [ -n "$l" ]; do say "$1 $l"; done; }
 check() { if eval "$2"; then say "ok   $1"; else say "CHECK FAIL $1"; fi; }
 if [ "$1" = user ]; then
     id $U >/dev/null 2>&1 || { useradd -m -G wheel -c "Test Person" $U && echo "$U:alloytest1" | chpasswd; }
@@ -12,7 +12,7 @@ if [ "$1" = user ]; then
     d=/var/home/$U/.local/state/facet; [ -d $d ] || { mkdir -p $d; echo 0 > $d/idle-drive; echo 0 > $d/idle-screen; chown -R $U: /var/home/$U/.local; }
     exit 0
 fi
-as() { runuser -u $U -- env XDG_RUNTIME_DIR=/run/user/$(id -u $U) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u $U)/bus HOME=/var/home/$U "$@"; }
+as() { runuser -u $U -- env WAYLAND_DISPLAY="$(cd /run/user/$(id -u $U) 2>/dev/null && ls -d wayland-[0-9] | head -1)" XDG_RUNTIME_DIR=/run/user/$(id -u $U) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u $U)/bus HOME=/var/home/$U "$@"; }
 ipc() { as qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call updates "$@" 2>&1 | each IPC; }
 st() { as facet-update status 2>/dev/null; }
 get() { jq -r ".$1" /run/facet/update.json; }
@@ -46,7 +46,7 @@ case $turn in
     check "downloaded, the very one that was offered" '[ "$(staged)" = "$(get digest)" ]'
     sleep 12; st | each STATUS; check "waits for the restart" 'st | grep -q "\"staged\": \"$NEW\""'
     say "SHOT ready"; sleep 8
-    journalctl -b -u facet-update-watch -t update-engine.py --no-pager | tail -12 | each LOG
+    journalctl -b --no-pager | grep -i "update-engine\|update-watch\|bootc" | tail -12 | each LOG
     ausearch -m avc -ts boot 2>/dev/null | grep -i "update\|bootc" | head -5 | each AVC
     echo 2 > $S/turn; sync; say REBOOT; systemctl reboot; sleep 600 ;;
 2)
@@ -67,4 +67,3 @@ case $turn in
     check "and runs" '[ "$(systemctl show -p Result --value uupd.service)" = success ]'
     say DONE; systemctl poweroff ;;
 esac
-# 3.7.0's own test image
