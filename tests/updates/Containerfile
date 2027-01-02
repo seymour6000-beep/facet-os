@@ -9,7 +9,7 @@ COPY own/ /tmp/own/
 ARG PLAIN=""
 ARG RESTARTS=""
 ARG FIRSTS=""
-RUN [ -z "$RESTARTS" ] || touch /etc/vmtest-restarts; [ -z "$FIRSTS" ] || touch /etc/vmtest-firsts
+RUN [ -z "$RESTARTS" ] || touch /etc/vmtest-restarts; [ -z "$FIRSTS" ] || touch /etc/vmtest-firsts; [ "$FIRSTS" != once ] || touch /etc/vmtest-once
 RUN [ -n "$PLAIN" ] && rm -rf /tmp/own && exit 0; cp /tmp/own/update* /usr/libexec/facet/ && cp /tmp/own/facet-update /usr/bin/ && cp /tmp/own/*.qml /usr/share/vertex/quickshell/facet/ && rm -rf /tmp/own
 RUN chmod 755 /usr/libexec/alloy-vmtest && systemctl enable alloy-vmtest-user.service alloy-vmtest.service && \
     systemctl mask facet-firstboot.service uupd.timer && \

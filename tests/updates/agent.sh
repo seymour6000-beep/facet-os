@@ -32,6 +32,7 @@ say DESKTOP-READY; sleep 20
 if [ -e /etc/vmtest-firsts ]; then                              # a brand-new person signs in for the first time, again and again
     c=$(ls -d /var/home/$U/.cache/quickshell/crashes/*/ 2>/dev/null | wc -l); crashes
     [ $c -gt 0 ] && { echo x >> $S/bad; say "FIRST $n crashed"; } || say "FIRST $n fine"
+    [ -e /etc/vmtest-once ] && { say DONE; systemctl poweroff; exit; }      # the next start is from the fresh install again
     if [ $n -ge 22 ]; then say "FIRSTS crashed $(wc -l < $S/bad 2>/dev/null || echo 0) of $n"; say DONE; systemctl poweroff; exit; fi
     loginctl terminate-user $U; sleep 3; userdel -rf $U >/dev/null 2>&1; rm -rf /var/home/$U /var/lib/vertex-greeter/last-user /var/lib/vertex/accent/$U* /var/lib/facet/early* /var/lib/facet/*early*; find /var/lib -maxdepth 3 -name "*early-ok*" -delete 2>/dev/null
     rm -f $S/core-*; sync; say REBOOT; systemctl reboot; sleep 600
