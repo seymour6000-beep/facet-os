@@ -18,16 +18,25 @@ st() { as facet-update status 2>/dev/null; }
 get() { jq -r ".$1" /run/facet/update.json; }
 crashes() { # every crash of the desktop, with where it was
     for d in /var/home/$U/.cache/quickshell/crashes/*/; do [ -d "$d" ] && [ ! -e "$d/told" ] || continue; touch "$d/told"; say "CRASH $d at $(stat -c %y "$d")"
-        for f in "$d"*; do case "$f" in *.dmp|*told) ;; *) say "CRASH file $f"; head -c 9000 "$f" | tail -110 | each TRACE ;; esac; done; done
+        for f in "$d"*; do case "$f" in *.dmp|*told) ;; *) say "CRASH file $f"; case "$f" in *report.txt) { sed -n "/Instance Info/,/Log Tail/p" "$f"; tail -60 "$f"; } | cut -c1-260 | each TRACE;; esac ;; esac; done; done
     for p in $(coredumpctl list --no-legend --no-pager 2>/dev/null | grep -iE "qs|quickshell" | awk '{print $5}'); do [ -e $S/core-$p ] && continue; touch $S/core-$p
         coredumpctl info --no-pager $p 2>&1 | head -90 | cut -c1-200 | each CORE; done; }
 staged() { bootc status --format=json 2>/dev/null | jq -r '.status.staged.image.imageDigest // ""'; }
 turn="$(cat $S/turn 2>/dev/null || echo 1)"; v="$(cat /usr/share/facet/version)"
 say "BOOT turn=$turn version=$v"
 for _ in $(seq 1 50); do [ "$(systemctl list-jobs --no-legend | grep -vc alloy-vmtest)" -le 0 ] && break; sleep 3; done
+[ -e /etc/vmtest-firsts ] && { n=$(( $(cat $S/n 2>/dev/null || echo 0) + 1 )); echo $n > $S/n; }
 say READY-LOGIN
 for _ in $(seq 1 100); do [ -e /run/user/$(id -u $U)/facet/shell-ready ] && [ ! -e /run/user/$(id -u $U)/facet/early ] && break; sleep 2; done
-say DESKTOP-READY; sleep 20; crashes
+say DESKTOP-READY; sleep 20
+if [ -e /etc/vmtest-firsts ]; then                              # a brand-new person signs in for the first time, again and again
+    c=$(ls -d /var/home/$U/.cache/quickshell/crashes/*/ 2>/dev/null | wc -l); crashes
+    [ $c -gt 0 ] && { echo x >> $S/bad; say "FIRST $n crashed"; } || say "FIRST $n fine"
+    if [ $n -ge 22 ]; then say "FIRSTS crashed $(wc -l < $S/bad 2>/dev/null || echo 0) of $n"; say DONE; systemctl poweroff; exit; fi
+    loginctl terminate-user $U; sleep 3; userdel -rf $U >/dev/null 2>&1; rm -rf /var/home/$U /var/lib/vertex-greeter/.early* /var/lib/facet/early* /var/lib/facet/*early*; find /var/lib -maxdepth 3 -name "*early-ok*" -delete 2>/dev/null
+    rm -f $S/core-*; sync; say REBOOT; systemctl reboot; sleep 600
+fi
+crashes
 if [ -e /etc/vmtest-restarts ]; then                            # the desktop started again and again, Start opened right away
     D=/var/home/$U/.local/state/facet; SH=/usr/share/vertex/quickshell/facet/shell.qml
     for i in $(seq 1 30); do
