@@ -105,7 +105,7 @@ class Pins(Base):
 class Helpers(Base):
     def test_whats_new_is_alloys(self):
         src = read(SF, "bin/facet-update")
-        self.assertIn("facet-os/alloy/CHANGELOG.md", src)
+        self.assertIn("facet-os/sunholm/CHANGELOG.md", src)
         self.assertNotIn("facet-os/main/CHANGELOG.md", src)
 
     def test_sound_modes_with_spaces(self):
