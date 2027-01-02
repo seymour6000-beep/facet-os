@@ -96,7 +96,7 @@ PanelWindow {
                     spacing: 2
                     Text {
                         Layout.fillWidth: true
-                        text: (Updates.ready ? Updates.readyName : Ui.osName(pop.version)) + " " + pop.version + (Updates.ready ? " is ready" : " is available")
+                        text: (Updates.ready ? Updates.readyName : Ui.osName(pop.version)) + " " + pop.version + (Updates.ready ? " is ready" : " is out")
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 17
@@ -105,7 +105,7 @@ PanelWindow {
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: Updates.ready ? "Restart your PC to install it." : "Download it now, or press Later for a reminder."
+                        text: Updates.ready ? "Restart your PC to install it." : "An optional update" + (Updates.availableSize > 0 ? ", " + Updates.sizeText(Updates.availableSize) : "") + ". It waits in Updates until you choose it."
                         wrapMode: Text.WordWrap
                         color: Theme.dim
                         font.family: Theme.font

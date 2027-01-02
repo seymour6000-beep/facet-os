@@ -2,8 +2,10 @@
 # facet-update — Facet OS updates, for the Facet Updates app and the
 # "update ready" pop-up.
 #
-#   facet-update status            JSON: booted/staged version, pop-up wanted?, auto-update on?, busy?
-#   facet-update available         JSON: newest version on the update server (needs internet)
+#   facet-update status            JSON: booted/staged/available version, pop-up wanted?, auto-update on?, busy?
+#   facet-update available         JSON: newest version on the update server
+#   facet-update skip VERSION      3.7: don't mention this version again
+#   facet-update stop              3.7: stop the download
 #   facet-update notes [VERSION]   release notes (markdown) for VERSION (default: newest known)
 #   facet-update whatsnew [VERSION] everything new since the version you're on, up to VERSION (1.7.0)
 #   facet-update restart-wanted     JSON: does an update ask to install itself with a restart? (1.7.1)
@@ -71,9 +73,8 @@ gaming() {
     return 1
 }
 
-auto_on() { systemctl is-enabled uupd.timer >/dev/null 2>&1; }
+auto_on() { [ -e "$ROOT/var/lib/facet/updates-auto" ]; }
 busy() {
-    systemctl is-active --quiet uupd.service 2>/dev/null && return 0
     pgrep -f "bootc (upgrade|switch)|rpm-ostree (upgrade|rebase)" >/dev/null 2>&1
 }
 
@@ -121,38 +122,68 @@ moving_to() {
     case "$r" in */alloy-os:*) echo Alloy ;; */sunholm-os:*) echo Sunholm ;; */facet-os:*) echo Vertex ;; esac
 }
 
+# 3.7: what the engine (update-engine.py) last heard from the server, without going online:
+# "version newer size held age", one per line.
+RUNFILE="${FACET_RUN_DIR:-/run/facet}/update.json"
+known() {
+    python3 -I - "$RUNFILE" <<'PY'
+import json, re, sys, time
+try:
+    d = json.load(open(sys.argv[1]))
+    v = str(d.get("version") or "")
+    v = v if re.fullmatch(r"\d+\.\d+\.\d+", v) else ""
+    print(v, str(bool(d.get("newer"))).lower(), int(d.get("size") or 0), str(bool(d.get("held"))).lower(),
+          max(0, int(time.time()) - int(d.get("asked") or 0)) if d.get("ok") else 999999, sep="\n")
+except Exception:
+    print("", "false", 0, "false", 999999, sep="\n")
+PY
+}
+skipped() { [ -n "${1:-}" ] && [ "$(head -n1 "$STATE/update-skip" 2>/dev/null)" = "$1" ]; }
+
 status() {
-    local b s m popup=false a=false bz=false
+    local b s m popup=false a=false bz=false k av="" size=0 held=false skip=false
     b="$(booted_version)"
     s="$(staged_version)"
     m="$(moving_to)"
+    auto_on && a=true
     if [ -n "$m" ]; then want_popup "$s" any && popup=true
     else
         newer "$s" "$b" || s=""
         [ -n "$s" ] && want_popup "$s" && popup=true
     fi
-    auto_on && a=true
+    if [ -z "$s" ]; then                       # nothing downloaded: is there one to choose?
+        mapfile -t k < <(known)
+        if newer "${k[0]}" "$b"; then
+            av="${k[0]}" size="${k[2]}" held="${k[3]}"
+            skipped "$av" && skip=true
+            [ "$a$held$skip" = falsefalsefalse ] && want_popup "$av" && popup=true
+        fi
+    fi
     busy && bz=true
-    printf '{"booted": %s, "staged": %s, "popup": %s, "auto": %s, "busy": %s, "moving": %s}\n' \
-        "$(json_str "$b")" "$(json_str "$s")" "$popup" "$a" "$bz" "$(json_str "$m")"
+    printf '{"booted": %s, "staged": %s, "popup": %s, "auto": %s, "busy": %s, "moving": %s, "available": %s, "size": %s, "held": %s, "skipped": %s}\n' \
+        "$(json_str "$b")" "$(json_str "$s")" "$popup" "$a" "$bz" "$(json_str "$m")" "$(json_str "$av")" "$size" "$held" "$skip"
 }
 
+# The newest version. Asks the server only if that wasn't done in the last 6 minutes.
 available() {
-    local ref v=""
-    ref="$(cat "$SHARE/image-ref" 2>/dev/null)"
-    [ -n "$ref" ] || { echo '{"ok": false, "message": "Sunholm has no address to get updates from. Report a problem in Settings > About."}'; return 1; }
-    if v="$(timeout 60 skopeo inspect --retry-times 2 "docker://$ref" 2>/dev/null \
-            | python3 -c 'import json,sys; print(json.load(sys.stdin).get("Labels",{}).get("org.opencontainers.image.version",""))')" && [ -n "$v" ]; then
-        local popup=false nw=false
-        if newer "$v" "$(booted_version)" && [ -z "$(staged_version)" ]; then
-            nw=true
-            want_popup "$v" && popup=true
-        fi
-        printf '{"ok": true, "version": %s, "newer": %s, "popup": %s}\n' "$(json_str "$v")" "$nw" "$popup"
-    else
+    local k nw=false
+    mapfile -t k < <(known)
+    if [ "${k[4]}" -gt 360 ]; then
+        pkexec /usr/libexec/facet/update check >/dev/null 2>&1
+        mapfile -t k < <(known)
+    fi
+    if [ "${k[4]}" -gt 360 ]; then
         echo '{"ok": false, "message": "Couldn’t reach the update server. Check your internet connection and try again."}'
         return 1
     fi
+    newer "${k[0]}" "$(booted_version)" && [ -z "$(staged_version)" ] && nw=true
+    printf '{"ok": true, "version": %s, "newer": %s, "size": %s}\n' "$(json_str "${k[0]}")" "$nw" "${k[2]}"
+}
+
+# "Skip this version": no pop-up and no arrow for this one. "Check for updates" brings it back.
+skip() {
+    [[ "${1:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bad version" >&2; return 2; }
+    mkdir -p "$STATE"; printf '%s\n' "$1" > "$STATE/update-skip"
 }
 
 # 1.7.1: updates can ask to be installed with a restart. Only the image itself can
@@ -173,7 +204,7 @@ for dep in d.get("deployments", []):
 '
 }
 restart_wanted() {
-    local booted sv sr flag="" v="" lab=""
+    local booted sv sr flag=""
     booted="$(booted_version)"
     sv="$(staged_version)"
     # a switch between Vertex and Alloy never restarts the PC by itself
@@ -187,18 +218,6 @@ restart_wanted() {
             printf '{"want": false, "stage": "staged", "version": %s, "snoozed": false}\n' "$(json_str "$sv")"
         fi
         return 0
-    fi
-    local ref
-    ref="$(cat "$SHARE/image-ref" 2>/dev/null)"
-    if [ -n "$ref" ] && lab="$(timeout 60 skopeo inspect --retry-times 1 "docker://$ref" 2>/dev/null | python3 -c '
-import json, sys
-l = json.load(sys.stdin).get("Labels", {}) or {}
-print(l.get("org.opencontainers.image.version", ""), l.get("org.facet.restart-after", ""))')"; then
-        v="${lab%% *}"; flag="${lab#* }"
-        if [ -n "$v" ] && newer "$v" "$booted" && [ "$flag" = true ]; then
-            printf '{"want": true, "stage": "available", "version": %s, "snoozed": false}\n' "$(json_str "$v")"
-            return 0
-        fi
     fi
     echo '{"want": false, "stage": "none", "version": "", "snoozed": false}'
 }
@@ -303,11 +322,15 @@ case "${1:-}" in
     later)     later "${2:-}" ;;
     newer)     newer "${2:-}" "${3:-}" ;;
     gaming)    gaming ;;
-    check|download|apps|everything|live|vertex|stay)
+    skip)      skip "${2:-}" ;;
+    check)
+        rm -f "$STATE/update-skip"
+        exec pkexec /usr/libexec/facet/update check ;;
+    download|stop|apps|everything|live|vertex|stay)
         exec pkexec /usr/libexec/facet/update "$1" ;;
     rollback|auto-on|auto-off)
         exec pkexec /usr/libexec/facet/update-admin "$1" ;;
     *)
-        echo "usage: facet-update status|available|notes [V]|later V|newer A B|gaming|check|download|apps|everything|live|vertex|stay|rollback|auto-on|auto-off" >&2
+        echo "usage: facet-update status|available|notes [V]|later V|newer A B|gaming|skip V|check|download|stop|apps|everything|live|vertex|stay|rollback|auto-on|auto-off" >&2
         exit 2 ;;
 esac

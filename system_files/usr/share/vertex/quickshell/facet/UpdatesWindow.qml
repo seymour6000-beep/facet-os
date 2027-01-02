@@ -5,8 +5,9 @@ import Quickshell
 import Quickshell.Wayland
 import "lib/logic.js" as Logic
 
-// Alloy Updates (redrawn for Alloy 2 in 2.0.0): your version and what's new, check / download / restart,
-// app updates, automatic updates on or off, and going back a version.
+// Alloy Updates. 3.7: a new version is an optional update, on a card of its own with its size and what's
+// in it. You choose: download and install, or skip it. Also: your version, updating apps, letting
+// new versions download by themselves, and going back a version.
 PanelWindow {
     id: win
 
@@ -30,12 +31,19 @@ PanelWindow {
         confirmRollback = false;
         if (!visible) Updates.whatsNewOpen = false;
         if (visible) {
+            if (!Updates.working) Updates.message = "";
             Updates.refresh();
             Updates.checkServer();
-            if (!Updates.whatsNewOpen && (Updates.notesVersion === "" || Updates.notes === ""))
-                Updates.loadNotes(Updates.stagedVersion);
+            showNotes();
             keys.forceActiveFocus();
         }
+    }
+    // the notes go with what the card is about: the new version, or the one you're on
+    readonly property string newVersion: Updates.ready ? Updates.stagedVersion : Updates.canDownload ? Updates.availableVersion : ""
+    onNewVersionChanged: if (visible) showNotes()
+    function showNotes() {
+        if (newVersion !== "") Updates.showWhatsNew();
+        else { Updates.whatsNewOpen = false; Updates.loadNotes(""); }
     }
 
     Timer {
@@ -56,15 +64,9 @@ PanelWindow {
         Keys.onEscapePressed: Ui.updatesOpen = false
     }
 
-    // 2.0.0: `boxPath` outlines a box with softly rounded corners.
-    function boxPath(w, h) {
-        var r = 10;
-        return "M" + r + " 0H" + (w - r) + "Q" + w + " 0 " + w + " " + r + "V" + (h - r) + "Q" + w + " " + h + " " + (w - r) + " " + h + "H" + r + "Q0 " + h + " 0 " + (h - r) + "V" + r + "Q0 0 " + r + " 0Z";
-    }
     readonly property bool downloadingNow: (Updates.working && Updates.downloading) || Updates.busy
     readonly property bool progressKnown: Updates.downloading && Updates.progress >= 0
-    readonly property string shownVersion: Updates.ready ? Updates.stagedVersion
-                                         : Updates.canDownload ? Updates.availableVersion : Ui.version
+    readonly property bool offer: newVersion !== "" || downloadingNow
 
     WinFrame {
         id: card
@@ -84,152 +86,28 @@ PanelWindow {
             anchors.margins: 28
             spacing: 16
 
-            // Status: the mark, then the version and what's happening.
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 22
-
-                Item {
-                    id: tile
-                    implicitWidth: 108
-                    implicitHeight: 108
-                    // How much of the mark is lit: the download's progress, a
-                    // moving band while the size isn't known yet, all of it when ready.
-                    property real sweep: 0
-                    readonly property bool sweeping: win.visible && win.downloadingNow && !win.progressKnown
-                    readonly property real fill: win.progressKnown ? Updates.progress
-                                               : Updates.ready ? 1 : 0
-                    NumberAnimation on sweep {
-                        from: 0
-                        to: 1
-                        duration: 1400
-                        loops: Animation.Infinite
-                        running: tile.sweeping
-                    }
-
-                    Rectangle { anchors.fill: parent; radius: 22; color: Theme.over(0.05); border.width: 1; border.color: Updates.ready ? Qt.rgba(0.2, 0.83, 0.6, 0.5) : Theme.over(0.13) }
-                    // the mark; while something downloads it's dim, and lights up from the left
-                    FacetLogo { anchors.centerIn: parent; width: 82; height: 82; colored: !Theme.light; ink: Theme.accent; opacity: win.downloadingNow || Updates.ready ? 0.22 : 1 }
-                    // the lit part, filling left to right
-                    Item {
-                        id: litClip
-                        clip: true
-                        height: tile.height
-                        x: tile.sweeping ? tile.sweep * (tile.width * 1.35) - tile.width * 0.35 : 0
-                        width: tile.sweeping ? tile.width * 0.35 : tile.width * tile.fill
-                        Behavior on width { enabled: win.progressKnown; NumberAnimation { duration: Theme.motionNormal } }
-                        visible: win.downloadingNow || Updates.ready
-                        FacetLogo { x: (tile.width - width) / 2 - litClip.x; y: (tile.height - height) / 2; width: 82; height: 82; colored: !Theme.light; ink: Theme.accent }
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: tile.height * 0.72
-                        text: win.progressKnown ? Math.round(Updates.progress * 100) + "%"
-                            : win.downloadingNow ? "…"
-                            : Updates.ready ? "Ready" : ""
-                        color: Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: 18
-                        font.weight: Font.Bold
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 4
-                    Text {
-                        Layout.fillWidth: true
-                        text: win.downloadingNow ? "Downloading"
-                            : Updates.ready ? "Ready to install"
-                            : Updates.canDownload ? "There's an update"
-                            : Updates.working ? "One moment"
-                            : "You're on"
-                        color: Updates.ready ? Theme.good : Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 12
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                    }
-                    Row {
-                        spacing: 10
-                        Text {
-                            text: Updates.ready ? Updates.readyName : Ui.osName(win.shownVersion)
-                            color: Theme.text
-                            font.family: Theme.font
-                            font.pixelSize: 30
-                            font.weight: Font.Bold
-                        }
-                        Text {
-                            text: win.shownVersion
-                            color: Theme.accentLight
-                            font.family: Theme.font
-                            font.pixelSize: 30
-                            font.weight: Font.Bold
-                        }
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: Updates.working || Updates.message !== "" ? Updates.message
-                            : Updates.busy ? "Downloading the update in the background…"
-                            : Updates.ready ? "Restart your PC to install it. Your apps and files won't change."
-                            : Updates.canDownload ? "Download it now. It installs the next time you restart your PC."
-                            : Updates.autoOn ? "Sunholm looks for updates every few minutes and downloads them for you." : "Automatic updates are off. Press Check for updates to look for one."
-                        color: Updates.messageIsError ? Theme.bad : Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 16
-                    }
-                    // 1.3.3: download progress in words
-                    Text {
-                        Layout.fillWidth: true
-                        visible: win.downloadingNow
-                        text: win.progressKnown ? Math.round(Updates.progress * 100) + "%" + (Updates.progressText !== "" ? "  ·  " + Updates.progressText : "") : "Getting ready…"
-                        color: Theme.faint
-                        font.family: Theme.font
-                        font.pixelSize: 14
-                        elide: Text.ElideRight
-                    }
-                }
-            }
-
+            // the version you're on
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                // 1.7.0: what's in the update that's downloaded or available
-                FButton {
-                    visible: Updates.ready || Updates.canDownload
-                    implicitHeight: 40
-                    text: "What's in this update"
-                    onClicked: Updates.showWhatsNew()
-                }
-                FButton {
-                    visible: Updates.ready
-                    primary: true
-                    implicitHeight: 40
-                    text: "Restart and install"
-                    onClicked: Ui.restartForUpdate()
-                }
-                FButton {
-                    visible: !Updates.ready && Updates.canDownload
-                    primary: true
-                    implicitHeight: 40
-                    enabled2: !Updates.working && !Updates.busy
-                    text: "Download"
-                    onClicked: Updates.act("download")
-                }
-                FButton {
-                    visible: Updates.moving !== ""
-                    implicitHeight: 40
-                    enabled2: !Updates.working
-                    text: "Stay on Sunholm"
-                    onClicked: Updates.act("stay")
-                }
-                FButton {
-                    visible: !Updates.ready
-                    implicitHeight: 40
-                    enabled2: !Updates.working && !Updates.busy
-                    text: "Check for updates"
-                    onClicked: { Updates.act("check"); Updates.checkServer(); }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    Text {
+                        text: "You're on"
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 14
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: Ui.osLabel()
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 28
+                        font.weight: Font.Bold
+                        elide: Text.ElideRight
+                    }
                 }
                 FButton {
                     implicitHeight: 40
@@ -237,110 +115,253 @@ PanelWindow {
                     text: "Update my apps"
                     onClicked: Updates.act("apps")
                 }
-                Item { Layout.fillWidth: true }
+                FButton {
+                    implicitHeight: 40
+                    enabled2: !Updates.working && !Updates.busy
+                    text: "Check for updates"
+                    onClicked: Updates.act("check")
+                }
             }
-
-            // What's new
             Text {
                 Layout.fillWidth: true
-                Layout.topMargin: 4
-                text: (Updates.whatsNewOpen ? "What's in " + Updates.notesVersion + " (everything since " + Ui.version + ")"
-                                            : "What's new" + (Updates.notesVersion !== "" ? " in " + Updates.notesVersion : ""))
-                color: Theme.dim
+                visible: text !== ""
+                wrapMode: Text.WordWrap
+                text: win.downloadingNow ? "" : Updates.message
+                color: Updates.messageIsError ? Theme.bad : Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 12
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
+                font.pixelSize: 16
             }
+
+            // the card: the optional update, or what's new in the version you're on
             Item {
-                id: notesBox
+                id: notesCard
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Shape {
+                SlantBox {
                     anchors.fill: parent
-                    antialiasing: true
-                    preferredRendererType: Shape.CurveRenderer
-                    ShapePath {
-                        strokeWidth: 1
-                        strokeColor: Theme.edge
-                        fillGradient: LinearGradient {
-                            x1: 0; y1: 0; x2: notesBox.width; y2: notesBox.height
-                            GradientStop { position: 0; color: Theme.over(0.07) }
-                            GradientStop { position: 1; color: Theme.over(0.035) }
+                    round: 18
+                    metal: false
+                    color: win.offer ? Theme.card : Theme.over(0.05)
+                    edge: !win.offer ? Theme.over(0.13) : Updates.ready ? Theme.good : Theme.accentLight
+                }
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 22
+                    spacing: 14
+                    RowLayout {
+                        visible: win.offer
+                        Layout.fillWidth: true
+                        spacing: 18
+                        Item {
+                            id: tile
+                            implicitWidth: 76
+                            implicitHeight: 76
+                            // How much of the mark is lit: the download's progress, a
+                            // moving band while the size isn't known yet, all of it when ready.
+                            property real sweep: 0
+                            readonly property bool sweeping: win.visible && win.downloadingNow && !win.progressKnown
+                            readonly property real fill: win.progressKnown ? Updates.progress
+                                                       : Updates.ready ? 1 : 0
+                            NumberAnimation on sweep {
+                                from: 0
+                                to: 1
+                                duration: 1400
+                                loops: Animation.Infinite
+                                running: tile.sweeping
+                            }
+
+                            SlantBox { anchors.fill: parent; round: 18; metal: false; color: Theme.over(0.05); edge: Updates.ready ? Qt.rgba(0.2, 0.83, 0.6, 0.5) : Theme.over(0.13) }
+                            // the mark; while something downloads it's dim, and lights up from the left
+                            FacetLogo { anchors.centerIn: parent; width: 58; height: 58; colored: !Theme.light; ink: Theme.accent; opacity: win.downloadingNow ? 0.22 : 1 }
+                            // the lit part, filling left to right
+                            Item {
+                                id: litClip
+                                clip: true
+                                height: tile.height
+                                x: tile.sweeping ? tile.sweep * (tile.width * 1.35) - tile.width * 0.35 : 0
+                                width: tile.sweeping ? tile.width * 0.35 : tile.width * tile.fill
+                                Behavior on width { enabled: win.progressKnown; NumberAnimation { duration: Theme.motionNormal } }
+                                visible: win.downloadingNow
+                                FacetLogo { x: (tile.width - width) / 2 - litClip.x; y: (tile.height - height) / 2; width: 58; height: 58; colored: !Theme.light; ink: Theme.accent }
+                            }
                         }
-                        PathSvg { path: win.boxPath(notesBox.width, notesBox.height) }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+                            Text {
+                                text: win.downloadingNow ? (Updates.phase === "install" ? "Nearly there" : "Downloading")
+                                    : Updates.ready ? "Ready to install" : Updates.held ? "The version you went back from"
+                                    : Updates.skipped ? "Optional update · you skipped it" : "Optional update"
+                                color: Updates.ready ? Theme.good : Theme.accentLight
+                                font.family: Theme.font
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                text: (Updates.ready ? Updates.readyName : Ui.osName(win.newVersion)) + (win.newVersion !== "" ? " " + win.newVersion : "")
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: 26
+                                font.weight: Font.Bold
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                visible: win.downloadingNow
+                                text: (win.progressKnown && Updates.phase !== "install" ? Math.round(Updates.progress * 100) + "%  ·  " : "") + (Updates.progressText || "Getting ready…")
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 15
+                                elide: Text.ElideRight
+                            }
+                        }
+                        Text {
+                            visible: !win.downloadingNow && !Updates.ready && Updates.availableSize > 0
+                            text: Updates.sizeText(Updates.availableSize)
+                            color: Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 16
+                        }
                     }
-                }
-                Rectangle {
-                    visible: notesFlick.contentHeight > notesFlick.height
-                    anchors.right: parent.right
-                    anchors.rightMargin: 8
-                    y: 18 + notesFlick.visibleArea.yPosition * notesFlick.height
-                    width: 4
-                    height: Math.max(24, notesFlick.visibleArea.heightRatio * notesFlick.height)
-                    radius: Theme.cornerR(2)
-                    color: Theme.lit(notesFlick.moving ? 0.6 : 0.25)
-                    Behavior on color { ColorAnimation { duration: Theme.motionNormal } }
-                }
-                Flickable {
-                    id: notesFlick
-                    anchors.fill: parent
-                    anchors.margins: 18
-                    contentHeight: notesCol.implicitHeight
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-                    onContentHeightChanged: contentY = 0
-                    // 4.0: laid out as versions, headings and points with room to breathe
-                    Column {
-                        id: notesCol
-                        width: notesFlick.width - 10
-                        spacing: 9
-                        Repeater {
-                            model: Updates.notes !== "" ? Logic.noteBlocks(Updates.notes) : [{ kind: "text", html: "Loading…" }]
-                            delegate: Item {
-                                id: note
-                                required property var modelData
-                                required property int index
-                                readonly property string kind: modelData.kind
-                                readonly property bool point: kind === "bullet" || kind === "sub"
-                                width: notesCol.width
-                                height: noteText.implicitHeight + ((kind === "version" || kind === "heading") && index > 0 ? 10 : 0)
-                                // the Alloy chevron as the point's mark
-                                Shape {
-                                    visible: note.point
-                                    x: note.kind === "sub" ? 24 : 2
-                                    y: 6
-                                    width: 6
-                                    height: 9
-                                    antialiasing: true
-                                    ShapePath {
-                                        strokeWidth: 1.8
-                                        strokeColor: note.kind === "sub" ? Theme.faint : Theme.accent
-                                        fillColor: "transparent"
-                                        PathPolyline { path: [Qt.point(1, 0.5), Qt.point(5, 4.5), Qt.point(1, 8.5)] }
+                    Text {
+                        Layout.fillWidth: true
+                        text: win.offer ? "What's in it" : "What's new in " + Ui.version
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                    }
+                    Item {
+                        id: notesBox
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Rectangle {
+                            visible: notesFlick.contentHeight > notesFlick.height
+                            anchors.right: parent.right
+                            anchors.rightMargin: -10
+                            y: notesFlick.visibleArea.yPosition * notesFlick.height
+                            width: 4
+                            height: Math.max(24, notesFlick.visibleArea.heightRatio * notesFlick.height)
+                            radius: Theme.cornerR(2)
+                            color: Theme.lit(notesFlick.moving ? 0.6 : 0.25)
+                            Behavior on color { ColorAnimation { duration: Theme.motionNormal } }
+                        }
+                        Flickable {
+                            id: notesFlick
+                            anchors.fill: parent
+                            anchors.margins: 0
+                            contentHeight: notesCol.implicitHeight
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            onContentHeightChanged: contentY = 0
+                            // 4.0: laid out as versions, headings and points with room to breathe
+                            Column {
+                                id: notesCol
+                                width: notesFlick.width - 10
+                                spacing: 9
+                                Repeater {
+                                    model: Updates.notes !== "" ? Logic.noteBlocks(Updates.notes) : [{ kind: "text", html: "Loading…" }]
+                                    delegate: Item {
+                                        id: note
+                                        required property var modelData
+                                        required property int index
+                                        readonly property string kind: modelData.kind
+                                        readonly property bool point: kind === "bullet" || kind === "sub"
+                                        width: notesCol.width
+                                        height: noteText.implicitHeight + ((kind === "version" || kind === "heading") && index > 0 ? 10 : 0)
+                                        // the Alloy chevron as the point's mark
+                                        Shape {
+                                            visible: note.point
+                                            x: note.kind === "sub" ? 24 : 2
+                                            y: 6
+                                            width: 6
+                                            height: 9
+                                            antialiasing: true
+                                            ShapePath {
+                                                strokeWidth: 1.8
+                                                strokeColor: note.kind === "sub" ? Theme.faint : Theme.accent
+                                                fillColor: "transparent"
+                                                PathPolyline { path: [Qt.point(1, 0.5), Qt.point(5, 4.5), Qt.point(1, 8.5)] }
+                                            }
+                                        }
+                                        Text {
+                                            id: noteText
+                                            x: note.kind === "sub" ? 40 : note.point ? 18 : 0
+                                            width: parent.width - x
+                                            anchors.bottom: parent.bottom
+                                            wrapMode: Text.WordWrap
+                                            textFormat: Text.StyledText
+                                            text: note.modelData.html
+                                            color: note.kind === "heading" ? Theme.accentLight : note.kind === "version" || note.point ? Theme.text : Theme.dim
+                                            font.family: Theme.font
+                                            font.pixelSize: note.kind === "version" ? 19 : note.kind === "heading" ? 15 : 14
+                                            font.weight: note.kind === "version" || note.kind === "heading" ? Font.DemiBold : Font.Normal
+                                            lineHeight: 1.18
+                                        }
                                     }
-                                }
-                                Text {
-                                    id: noteText
-                                    x: note.kind === "sub" ? 40 : note.point ? 18 : 0
-                                    width: parent.width - x
-                                    anchors.bottom: parent.bottom
-                                    wrapMode: Text.WordWrap
-                                    textFormat: Text.StyledText
-                                    text: note.modelData.html
-                                    color: note.kind === "heading" ? Theme.accentLight : note.kind === "version" || note.point ? Theme.text : Theme.dim
-                                    font.family: Theme.font
-                                    font.pixelSize: note.kind === "version" ? 19 : note.kind === "heading" ? 15 : 14
-                                    font.weight: note.kind === "version" || note.kind === "heading" ? Font.DemiBold : Font.Normal
-                                    lineHeight: 1.18
                                 }
                             }
                         }
                     }
+                    Text {
+                        Layout.fillWidth: true
+                        visible: win.offer
+                        wrapMode: Text.WordWrap
+                        text: win.downloadingNow ? (Updates.message !== "" ? Updates.message : "You can keep using your PC.")
+                            : Updates.ready ? "Restart your PC to install it. Your apps and files won't change."
+                            : "You don't have to take it. Your PC stays on " + Ui.version + " until you do."
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 16
+                    }
+                    RowLayout {
+                        visible: win.offer && !(win.downloadingNow && !Updates.downloading)
+                        Layout.fillWidth: true
+                        spacing: 10
+                        FButton {
+                            visible: Updates.ready && !win.downloadingNow
+                            primary: true
+                            implicitHeight: 42
+                            text: "Restart and install"
+                            onClicked: Ui.restartForUpdate()
+                        }
+                        FButton {
+                            visible: Updates.canDownload && !win.downloadingNow
+                            primary: true
+                            implicitHeight: 42
+                            enabled2: !Updates.working
+                            text: "Download and install"
+                            onClicked: Updates.act("download")
+                        }
+                        FButton {
+                            visible: Updates.offered && !win.downloadingNow
+                            implicitHeight: 42
+                            enabled2: !Updates.working
+                            text: "Skip this version"
+                            onClicked: Updates.skip()
+                        }
+                        FButton {
+                            visible: Updates.downloading
+                            implicitHeight: 42
+                            enabled2: Updates.canStop
+                            text: "Stop"
+                            onClicked: Updates.stop()
+                        }
+                        FButton {
+                            visible: Updates.moving !== ""
+                            implicitHeight: 42
+                            enabled2: !Updates.working
+                            text: "Stay on Sunholm"
+                            onClicked: Updates.act("stay")
+                        }
+                        Item { Layout.fillWidth: true }
+                    }
                 }
             }
 
-            // Automatic updates
+            // new versions by themselves, or only when you choose
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
@@ -350,18 +371,17 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: "Install updates automatically"
+                        text: "Download new versions by themselves"
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 17
                         font.weight: Font.DemiBold
                     }
-                    // 1.2.5 fix: this line must wrap. In 1.2.4 it was too long to fit,
-                    // which pushed the whole window wider than its glass (cut-off switch).
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: "Sunholm looks for new versions every few minutes and downloads them for you. A pop-up tells you when one is ready to install."
+                        text: Updates.autoOn ? "On: a pop-up tells you when one is ready to install. Not during a game or on a phone's hotspot."
+                                             : "Off: Sunholm tells you about a new version and waits for you to choose it."
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 15

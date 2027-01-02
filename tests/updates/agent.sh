@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# 3.7: a whole optional update on a (virtual) PC, with the real bootc: offered but not taken, stopped
+# halfway, downloaded, started, and back again. Run by base/tests/vm/run.py.
+export HOME=/root; S=/var/lib/alloy-vmtest; mkdir -p $S
+OUT=/dev/virtio-ports/alloy.test; U=tester; NEW=3.99.0
+say() { echo "$*" > $OUT; }
+each() { while IFS= read -r l; do say "$1 $l"; done; }
+check() { if eval "$2"; then say "ok   $1"; else say "CHECK FAIL $1"; fi; }
+if [ "$1" = user ]; then
+    id $U >/dev/null 2>&1 || { useradd -m -G wheel -c "Test Person" $U && echo "$U:alloytest1" | chpasswd; }
+    mkdir -p /var/lib/facet; touch /var/lib/facet/firstboot-done
+    d=/var/home/$U/.local/state/facet; [ -d $d ] || { mkdir -p $d; echo 0 > $d/idle-drive; echo 0 > $d/idle-screen; chown -R $U: /var/home/$U/.local; }
+    exit 0
+fi
+as() { runuser -u $U -- env XDG_RUNTIME_DIR=/run/user/$(id -u $U) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u $U)/bus HOME=/var/home/$U "$@"; }
+ipc() { as qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call updates "$@" 2>&1 | each IPC; }
+st() { as facet-update status 2>/dev/null; }
+get() { jq -r ".$1" /run/facet/update.json; }
+staged() { bootc status --format=json 2>/dev/null | jq -r '.status.staged.image.imageDigest // ""'; }
+turn="$(cat $S/turn 2>/dev/null || echo 1)"; v="$(cat /usr/share/facet/version)"
+say "BOOT turn=$turn version=$v"
+for _ in $(seq 1 50); do [ "$(systemctl list-jobs --no-legend | grep -vc alloy-vmtest)" -le 0 ] && break; sleep 3; done
+say READY-LOGIN
+for _ in $(seq 1 100); do [ -e /run/user/$(id -u $U)/facet/shell-ready ] && [ ! -e /run/user/$(id -u $U)/facet/early ] && break; sleep 2; done
+say DESKTOP-READY; sleep 20
+case $turn in
+1)
+    echo "$v" > $S/first
+    for _ in $(seq 1 40); do [ "$(get version 2>/dev/null)" = $NEW ] && break; sleep 10; done    # the timer finds it by itself
+    cat /run/facet/update.json | each STATE
+    check "the 5-minute look found it" '[ "$(get version)" = $NEW ] && [ "$(get newer)" = true ]'
+    check "the size is what's new, about 450 MB ($(get size))" '[ "$(get size)" -gt 440000000 ] && [ "$(get size)" -lt 640000000 ]'
+    check "it wasn't taken" '[ -z "$(staged)" ]'
+    st | each STATUS
+    check "the desktop knows, and it's optional" 'st | grep -q "\"available\": \"$NEW\"" && st | grep -q "\"auto\": false"'
+    sleep 15; say "SHOT popup"; sleep 8
+    ipc open; sleep 8; say "SHOT offered"; sleep 8
+    ipc press download
+    for _ in $(seq 1 120); do [ "$(jq -r .done /run/facet/update-progress.json 2>/dev/null || echo 0)" -gt 60000000 ] 2>/dev/null && break; sleep 0.5; done
+    cat /run/facet/update-progress.json | each PROGRESS; say "SHOT downloading"; sleep 4
+    ipc press stop; sleep 10
+    check "stopped" '! pgrep -x bootc && [ "$(get downloading)" = false ] && [ -z "$(staged)" ]'
+    say "SHOT stopped"; sleep 6
+    ipc press download
+    for i in $(seq 1 300); do [ -n "$(staged)" ] && [ "$(get downloading)" = false ] && break; [ $((i % 15)) = 1 ] && cat /run/facet/update-progress.json 2>/dev/null | each PROGRESS; sleep 2; done
+    check "downloaded, the very one that was offered" '[ "$(staged)" = "$(get digest)" ]'
+    sleep 12; st | each STATUS; check "waits for the restart" 'st | grep -q "\"staged\": \"$NEW\""'
+    say "SHOT ready"; sleep 8
+    journalctl -b -u facet-update-watch -t update-engine.py --no-pager | tail -12 | each LOG
+    ausearch -m avc -ts boot 2>/dev/null | grep -i "update\|bootc" | head -5 | each AVC
+    echo 2 > $S/turn; sync; say REBOOT; systemctl reboot; sleep 600 ;;
+2)
+    check "the new version runs" '[ $v = $NEW ]'
+    say "SHOT new"; sleep 5
+    /usr/libexec/facet/update-admin auto-on | each ADMIN
+    /usr/libexec/facet/update-admin rollback | each ADMIN
+    check "the one you leave is remembered" '[ -s /var/lib/facet/rollback-hold ]'
+    echo 3 > $S/turn; sync; say REBOOT; systemctl reboot; sleep 600 ;;
+3)
+    check "back on the one from before" '[ $v = "$(cat $S/first)" ]'
+    /usr/libexec/facet/update-watch; cat /run/facet/update.json | each STATE
+    check "it's not put straight back, even with downloads by themselves on" '[ "$(get held)" = true ] && [ -z "$(staged)" ]'
+    rm -f /var/lib/facet/rollback-hold; /usr/libexec/facet/update-watch | each WATCH
+    check "by themselves works too" '[ -n "$(staged)" ]'
+    ExecS="$(systemctl show -p ExecStart uupd.service)"; check "the daily update leaves the system alone" '[[ "$ExecS" == *--disable-module-system* ]]'
+    timeout 600 systemctl start uupd.service; journalctl -b -u uupd.service --no-pager | tail -12 | cut -c1-300 | each UUPD
+    check "and runs" '[ "$(systemctl show -p Result --value uupd.service)" = success ]'
+    say DONE; systemctl poweroff ;;
+esac

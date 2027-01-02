@@ -705,7 +705,7 @@ PanelWindow {
                     reach: bar.reach(height)
                     readonly property string state2: Updates.ready ? "ready"
                         : (Updates.busy || Updates.downloading) ? "downloading"
-                        : Updates.canDownload ? "available" : ""
+                        : Updates.offered ? "available" : ""
                     visible: state2 !== ""
                     implicitWidth: bar.btn - 4
                     implicitHeight: bar.btn
@@ -732,7 +732,7 @@ PanelWindow {
                         onHoveredChanged: hovered && !Ui.updatesOpen
                             ? bar.tip(updateBtn, updateBtn.state2 === "ready" ? Ui.osLabel(Updates.stagedVersion) + " is ready · restart to finish"
                                 : updateBtn.state2 === "downloading" ? (Updates.progress >= 0 ? "Downloading update · " + Math.round(Updates.progress * 100) + "%" : "Downloading update…")
-                                : "Update available" + (Updates.availableVersion !== "" ? " · " + Ui.osLabel(Updates.availableVersion) : ""))
+                                : "Optional update · " + Ui.osLabel(Updates.availableVersion))
                             : bar.untip(updateBtn)
                     }
                 }

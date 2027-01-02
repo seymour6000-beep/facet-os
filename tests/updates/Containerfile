@@ -1,0 +1,14 @@
+# Two Alloys that are never published: the one that's installed, with the tester inside, and a newer one.
+ARG IMG
+FROM ${IMG}
+ARG V=""
+COPY agent.sh /usr/libexec/alloy-vmtest
+COPY alloy-vmtest-user.service alloy-vmtest.service /usr/lib/systemd/system/
+RUN chmod 755 /usr/libexec/alloy-vmtest && systemctl enable alloy-vmtest-user.service alloy-vmtest.service && \
+    systemctl mask facet-firstboot.service uupd.timer && \
+    printf '[[registry]]\nlocation = "10.0.2.2:5000"\ninsecure = true\n' > /etc/containers/registries.conf.d/99-vmtest.conf && \
+    echo 10.0.2.2:5000/alloy-vm:stable > /usr/share/facet/image-ref
+RUN [ -z "$V" ] || { echo "$V" > /usr/share/facet/version; sed -i 's/^recipe=.*/recipe=another/' /usr/share/facet/live-env; echo false > /usr/share/facet/restart-after; \
+    sed -i "0,/^## /s//## $V — today\n**A pretend version**\n- The first new thing.\n- The second one.\n\n## /" /usr/share/facet/CHANGELOG.md; head -c 150M /dev/urandom > /usr/share/facet/pretend1; }
+RUN [ -z "$V" ] || head -c 150M /dev/urandom > /usr/share/facet/pretend2
+RUN [ -z "$V" ] || head -c 150M /dev/urandom > /usr/share/facet/pretend3

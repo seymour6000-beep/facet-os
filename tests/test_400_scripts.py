@@ -298,25 +298,11 @@ class Bridge(unittest.TestCase):
 
 
 class Updates(Case):
-    def test_going_back_a_version_sticks(self):
-        self.mk("facet-update", '[ "$1" = restart-wanted ] && echo \'{"want": true, "stage": "available", "version": "4.0.1", "snoozed": false}\'; exit 0')
-        self.mk("pgrep", "exit 1")
-        s = self.script("usr/libexec/facet/auto-restart")
-        hold = self.t + "/hold"
-        open(hold, "w").write("sha256:abc\n")
-        self.sh("bash", s, FACET_RUN_DIR=self.t, FACET_ROLLBACK_HOLD=hold)
-        self.assertNotIn("facet-update download", self.logged())
-        os.remove(hold)
-        for d, _, fs in os.walk(self.t):                  # 3.6: half an hour later
-            if "restart-asked" in fs:
-                os.remove(os.path.join(d, "restart-asked"))
-        self.sh("bash", s, FACET_RUN_DIR=self.t, FACET_ROLLBACK_HOLD=hold)
-        self.assertIn("facet-update download", self.logged())
-
+    # going back a version sticks: test_alloy_370.py
     def test_update_checks_cannot_hang(self):
-        self.assertEqual(read("usr/bin/facet-update").count("timeout 60 skopeo inspect"), 2)
-        self.assertIn("timeout 300 bootc upgrade --check", read("usr/libexec/facet/update-watch"))
-        self.assertIn("timeout 300 bootc upgrade --check", read("usr/libexec/facet/update"))
+        e = read("usr/libexec/facet/update-engine.py")
+        self.assertIn('"skopeo", "inspect"', e)
+        self.assertIn("timeout=wait", e)
 
 
 class PhoneButtons(Case):

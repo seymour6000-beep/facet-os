@@ -104,8 +104,10 @@ systemctl disable sshd.service 2>/dev/null || true
 
 # ---------------------------------------------------------------- services
 systemctl enable facet-firstboot.service facet-boot.service
-# 1.6.5: new updates are looked for every 5 minutes (only while automatic updates are on).
+# 1.6.5: new versions are looked for every 5 minutes. 3.7: the daily update is for apps only
+# (uupd.service.d/50-alloy-apps.conf), so make sure this uupd knows how to leave the system alone.
 systemctl enable facet-update-watch.timer
+[[ "$(uupd --help 2>&1)" == *--disable-module-system* ]]
 
 # ---------------------------------------------------------------- image signing policy
 # If you added keys/cosign.pub (and the SIGNING_SECRET repo secret), updates are

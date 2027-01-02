@@ -4,7 +4,7 @@ Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-change
 
 ## 0.0.1 — in development
 **Sunholm**
-- A new system, built on Alloy 3.6 and keeping what it does. New name, new logo, and a new look called Far Sun: dark water, a tiny sun and ice blue.
+- A new system, built on Alloy 3.7 and keeping what it does. New name, new logo, and a new look called Far Sun: dark water, a tiny sun and ice blue.
 - One line of light runs along the top of the taskbar and curves up over the clock in the middle.
 - Start lifts that line up the screen, with your games, your apps and your recent files under it.
 - Starting up, signing in and the desktop are one scene now. The line of light lights up along the horizon while the PC starts and the planet goes round its star. On the sign-in screen the line curves up over your picture, and after the right password it sinks down to be your taskbar.
@@ -21,9 +21,23 @@ Alloy starts from Vertex OS 6.4.0. Vertex's own history is in docs/vertex-change
 - **The animated accent colour is back**, from Vertex: Settings > Look > Theme & colours > Animate accent colour. A second tone travels slowly along the line of light, and glows and buttons drift with it. It works with every accent colour, holds still while a window fills the screen and with Reduce motion on, and stays off until you turn it on.
 - **Cut corners are back** as a choice: Settings > Look > Theme & colours > Corners. Round, or Cut: the line of light goes round panels at an angle, and buttons, cards and windows have cut corners.
 - **Vertex's taskbars are back**: Settings > Taskbar shows nine, each as a small picture. Line of light (the usual one), Vertex, Floating, Islands, Dock, Clear, Solid, Tinted and Glow. With the floating ones, panels stand by themselves with the light all the way around them.
+- **Updates are optional**, from Alloy 3.7. Updates shows a new version with its size and what's in it, and waits until you press Download and install, or Skip this version. You see how far it is and how long it still takes, you can stop it, and it carries on from there next time. Prefer it the old way? Switch on "Download new versions by themselves".
 - A PC that comes from Alloy or Vertex gets Sunholm's look once, by itself. Your own photo stays as the background, and so do your taskbar choices and files.
 - Your profile picture is on the sign-in screen too when your desktop loads while the PC starts. It was missing there.
 - Settings, About says what it's built on: Fedora. It still said Bazzite.
+
+## 3.7.0 — January 2, 2027
+**Optional updates**
+- A new version of Alloy is now an optional update. It no longer downloads by itself: Updates shows it with its size and what's in it, and waits until you choose.
+- Press "Download and install", or "Skip this version" and Alloy won't bring that one up again. "Check for updates" brings it back.
+- Would you rather have it the old way? Switch on "Download new versions by themselves". Even then it waits while you play, and on a phone's hotspot.
+- Your apps still update once a day.
+
+**A new update engine**
+- One program now looks for and downloads new versions. It used to be three, and one of them didn't listen to the switch.
+- You see how much is downloaded, how fast, and how long it still takes. You can stop it, and it carries on from there next time.
+- When the connection drops, it tries again instead of giving up.
+- It checks that there's enough free space before it starts.
 
 ## 3.6.0 — January 1, 2027
 **Lighter**

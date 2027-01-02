@@ -46,6 +46,7 @@ while time.time() < end and q.poll() is None:
         print(l, flush=True); last = time.time(); fails += "CHECK FAIL" in l
         if l.startswith("READY-LOGIN"): login()
         if l.startswith("DESKTOP-READY"): shot("desktop"); key("meta_l"); time.sleep(4); shot("start"); key("meta_l")
+        if l.startswith("SHOT "): shot(l[5:].strip())
         if l.startswith("STEAM-READY"): shot("steam")
         done |= l.startswith("DONE")
     seen = len(lines)
