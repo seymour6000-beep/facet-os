@@ -23,6 +23,7 @@ for _ in $(seq 1 50); do [ "$(systemctl list-jobs --no-legend | grep -vc alloy-v
 say READY-LOGIN
 for _ in $(seq 1 100); do [ -e /run/user/$(id -u $U)/facet/shell-ready ] && [ ! -e /run/user/$(id -u $U)/facet/early ] && break; sleep 2; done
 say DESKTOP-READY; sleep 20
+as qs -p /usr/share/vertex/quickshell/facet/shell.qml ipc call welcome close 2>&1 | each IPC; pkill -u $U -f steam; sleep 3
 case $turn in
 1)
     echo "$v" > $S/first
@@ -33,7 +34,7 @@ case $turn in
     check "it wasn't taken" '[ -z "$(staged)" ]'
     st | each STATUS
     check "the desktop knows, and it's optional" 'st | grep -q "\"available\": \"$NEW\"" && st | grep -q "\"auto\": false"'
-    sleep 15; say "SHOT popup"; sleep 8
+    pkill -u $U -f steam; sleep 15; say "SHOT popup"; sleep 8
     ipc open; sleep 8; say "SHOT offered"; sleep 8
     ipc press download
     for _ in $(seq 1 120); do [ "$(jq -r .done /run/facet/update-progress.json 2>/dev/null || echo 0)" -gt 60000000 ] 2>/dev/null && break; sleep 0.5; done

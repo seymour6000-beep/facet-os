@@ -212,6 +212,9 @@ class Engine(unittest.TestCase):
         self.assertEqual(self.log(), [])
 
     # ---- the desktop
+    def test_the_folder_is_there_from_the_start(self):
+        self.assertIn("\nd /run/facet 0755 root root -\n", text(SF + "/usr/lib/tmpfiles.d/alloy-updates.conf"))
+
     def test_words(self):
         w = text(Q + "UpdatesWindow.qml")
         for s in ("Optional update", "Download and install", "Skip this version", "You don't have to take it.", '"Stop"', "Download new versions by themselves", "Restart and install"):
